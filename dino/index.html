@@ -58,7 +58,7 @@ body.vert .pc.p2{position:fixed;top:calc(50% + 8px);right:10px}
   <div class="pc p2" style="--c:var(--ember)"><b>Cam <span id="s1" style="margin-left:auto">0 sao</span></b><span class="bar"><i id="f1"></i></span><small id="h1"></small><div class="bag" id="bag1"></div></div>
 </div>
 <div class="camc" id="cam0"><button class="zin" aria-label="Phóng to">+</button><button class="zout" aria-label="Thu nhỏ">−</button><button class="rl" aria-label="Xoay trái">⟲</button><button class="rr" aria-label="Xoay phải">⟳</button></div><div class="camc" id="cam1"><button class="zin" aria-label="Phóng to">+</button><button class="zout" aria-label="Thu nhỏ">−</button><button class="rl" aria-label="Xoay trái">⟲</button><button class="rr" aria-label="Xoay phải">⟳</button></div>
-<div id="gbtn"><button id="ovw">Toàn cảnh</button><button id="snd" class="on">Âm thanh</button></div>
+<div id="gbtn"><button id="ovw">Toàn cảnh</button><button id="snd" class="on">Âm thanh</button><button id="qlt">Đồ họa: Cao</button></div>
 <div id="divider"></div>
 <div class="toast" id="toast0"></div><div class="toast" id="toast1"></div>
 
@@ -166,6 +166,10 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 <div id="load">Đang tải đảo…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){const show=m=>{let e=document.getElementById('errbox');if(!e){e=document.createElement('div');e.id='errbox';e.style.cssText='position:fixed;left:8px;bottom:60px;z-index:99;max-width:min(560px,90vw);background:#c0392b;color:#fff;font:13px/1.4 system-ui;padding:8px 12px;border-radius:10px;white-space:pre-wrap';document.body.appendChild(e)}e.textContent='Lỗi: '+m+'\nChụp màn hình này gửi cho người làm game nhé.'};
+ addEventListener('error',e=>show((e.message||'')+(e.lineno?' (dòng '+e.lineno+')':'')));addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&r.code)return;show(String(r&&r.message||r))})})();
+</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -369,7 +373,7 @@ function say(text){
 const view=$('#view');
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
+R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 const sky=new THREE.Mesh(new THREE.SphereGeometry(400,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false,
@@ -414,6 +418,7 @@ const water=new THREE.Mesh(new THREE.CircleGeometry(LAKE.r+.9,64),new THREE.Mesh
 water.rotation.x=-Math.PI/2;water.position.set(LAKE.x,WATER_Y,LAKE.z);water.receiveShadow=true;scene.add(water);
 const glint=new THREE.Mesh(new THREE.CircleGeometry(LAKE.r-.8,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.08,depthWrite:false}));
 glint.rotation.x=-Math.PI/2;glint.position.set(LAKE.x,WATER_Y+.01,LAKE.z);scene.add(glint);
+const S0=scene.children.length;
 for(let k=0;k<7;k++){const a=rnd()*6.3,d=1+rnd()*(LAKE.r-2.2),l=mesh(new THREE.CircleGeometry(.45+rnd()*.25,14,.4,5.6),0x3f8f3a,LAKE.x+Math.cos(a)*d,WATER_Y+.03,LAKE.z+Math.sin(a)*d);
   l.rotation.x=-Math.PI/2;l.rotation.z=rnd()*6;l.castShadow=false;scene.add(l);if(k%3===0)mesh(S(.1,8,6),0xffb3d1,l.position.x,WATER_Y+.1,l.position.z,scene)}
 for(let k=0;k<26;k++){const a=rnd()*6.3,d=LAKE.r+.2+rnd()*1.1,x=LAKE.x+Math.cos(a)*d,z=LAKE.z+Math.sin(a)*d,y=hAt(x,z),h=1+rnd()*.8;
@@ -427,7 +432,7 @@ for(const[x,z,r,h]of[[-65,-75,22,20],[-95,-30,18,15],[75,-70,24,22],[95,10,16,12
 /* Mây */
 const clouds=[];for(let k=0;k<10;k++){const g=new THREE.Group();const n=4+rnd()*4|0;
   for(let i=0;i<n;i++){const s=mesh(jit(new THREE.IcosahedronGeometry(1,2),.06),0xffffff,i*2.2-n,rnd()*1.2,rnd()*2,g,{roughness:1,emissive:0x8899aa,emissiveIntensity:.25});s.scale.setScalar(2+rnd()*2);s.castShadow=false}
-  g.position.set(rnd()*240-120,38+rnd()*14,rnd()*200-140);scene.add(g);clouds.push(g)}
+  g.position.set(rnd()*240-120,38+rnd()*14,rnd()*200-140);g.userData.dyn=1;scene.add(g);clouds.push(g)}
 
 /* ================= Cây, đá, cỏ, hoa ================= */
 const solids=[];
@@ -449,17 +454,26 @@ for(let n=0;n<22;n++){const a=rnd()*6.28,d=6+rnd()*30,x=Math.cos(a)*d,z=Math.sin
   if(sc>.8)solids.push({x,z,r:sc*1.1})}
 for(let n=0;n<26;n++){const a=rnd()*6.28,d=5+rnd()*29,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore)continue;
   const g=new THREE.Group();g.position.set(x,hAt(x,z),z);for(let i=0;i<7;i++){const f=mesh(new THREE.ConeGeometry(.18,1.3,4),0x3f9a3a,0,0,0,g);f.geometry.translate(0,.65,0);f.rotation.set(0,i*.9,.9+rnd()*.3);f.scale.z=.3;f.castShadow=false}scene.add(g)}
-const uT={value:0};
+function mergeStatic(from,to){const objs=scene.children.slice(from,to).filter(o=>!o.userData.dyn&&!o.isInstancedMesh&&!o.isSprite),by=new Map();
+  objs.forEach(o=>{o.updateMatrixWorld(true);o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;const k=m.material.uuid+(m.castShadow?'s':'');
+    if(!by.has(k))by.set(k,{mat:m.material,cast:m.castShadow,geos:[]});const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);by.get(k).geos.push(g)})});
+  objs.forEach(o=>scene.remove(o));
+  by.forEach(({mat,cast,geos})=>{let n=0;geos.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3);let off=0;
+    geos.forEach(g=>{pos.set(g.attributes.position.array,off*3);if(g.attributes.normal)nor.set(g.attributes.normal.array,off*3);off+=g.attributes.position.count;g.dispose()});
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.computeBoundingSphere();
+    const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m)})}
+mergeStatic(S0,scene.children.length);
+let grassIM=null,GRASS_N=0;const uT={value:0};
 {const N=coarse?1600:3600,geo=new THREE.ConeGeometry(.07,.7,3);geo.translate(0,.35,0);
  const mat=new THREE.MeshStandardMaterial({roughness:1});
  mat.onBeforeCompile=sh=>{sh.uniforms.uT=uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.35+instanceMatrix[3].z*.27;transformed.x+=sin(uT*1.9+ph)*.22*position.y*position.y;transformed.z+=cos(uT*1.4+ph)*.1*position.y;')};
- const im=new THREE.InstancedMesh(geo,mat,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),c=new THREE.Color();
+ const im=grassIM=new THREE.InstancedMesh(geo,mat,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),c=new THREE.Color();
  for(let i=0;i<N;i++){let x,z;for(let t=0;t<20;t++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*36;x=Math.cos(a)*d;z=Math.sin(a)*d;
      if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+1.3&&Math.hypot(x-NEST.x,z-NEST.z)>2.6)break}
    ps.set(x,hAt(x,z)-.03,z);e.set((Math.random()-.5)*.35,Math.random()*6.3,(Math.random()-.5)*.35);q.setFromEuler(e);const h=.6+Math.random()*1.1;sc.set(1,h,1);
    m4.compose(ps,q,sc);im.setMatrixAt(i,m4);c.setHSL(.24+Math.random()*.06,.55,.3+Math.random()*.15);im.setColorAt(i,c)}
- im.receiveShadow=true;scene.add(im);
+ im.receiveShadow=true;scene.add(im);GRASS_N=N;
  const F=180,fl=new THREE.InstancedMesh(S(.09,8,6),new THREE.MeshStandardMaterial({roughness:.6}),F),cols=[0xffffff,0xffe14d,0xff8ec6,0xb99cff,0xff6b4a];
  for(let i=0;i<F;i++){let x,z;do{const a=Math.random()*6.28,d=4+Math.random()*30;x=Math.cos(a)*d;z=Math.sin(a)*d}while(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+1.5);
    m4.makeTranslation(x,hAt(x,z)+.4+Math.random()*.2,z);fl.setMatrixAt(i,m4);fl.setColorAt(i,c.set(cols[i%5]))}scene.add(fl)}
@@ -803,7 +817,7 @@ function endSpk(pn,ok,msg){const s=pn.spk;mark(s.id,ok,s.text);ok?SFX.good():SFX
 let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;
   for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
-  if(!paused)update(dt);
+  if(!paused){update(dt);watchFps(dt)}
   updParts(dt);
   if((smokeT-=dt)<=0){smokeT=.3;FX.smoke();if(Math.random()<.3)FX.ember()}
   if((ripT-=dt)<=0){ripT=.8+Math.random()*1.5;const a=Math.random()*6.28,d=Math.random()*(LAKE.r-1.5);ripple(LAKE.x+Math.cos(a)*d,LAKE.z+Math.sin(a)*d,.6)}
@@ -888,9 +902,18 @@ function showEnd(){paused=true;SFX.good();P.forEach(roar);$('#end').hidden=false
   else e.textContent='Không sai câu nào. Quá giỏi!'}
 $('#again').onclick=()=>location.reload();
 $('#keep').onclick=()=>{$('#end').hidden=true;paused=false};
+let Q='high';try{Q=localStorage.getItem('dinoQ')||(coarse?'low':'high')}catch(e){}
+let fpsN=0,fpsT=0,autoDone=false;
+function applyQ(){const hi=Q==='high',dpr=devicePixelRatio||1;R.setPixelRatio(hi?Math.min(dpr,LAY.split?1.5:2):1);
+  const ms=hi?2048:1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  if(grassIM){grassIM.count=hi?GRASS_N:Math.floor(GRASS_N*.4)}
+  $('#qlt').textContent='Đồ họa: '+(hi?'Cao':'Thấp');layout()}
+$('#qlt').onclick=()=>{Q=Q==='high'?'low':'high';autoDone=true;try{localStorage.setItem('dinoQ',Q)}catch(e){}applyQ();SFX.click()};
+let fps0=0;function watchFps(){if(autoDone||paused||Q!=='high'){fps0=0;return}const now=performance.now();if(!fps0){fps0=now;fpsN=0;return}fpsN++;fpsT=(now-fps0)/1000;if(fpsT>=3){const f=fpsN/fpsT;fps0=0;
+  if(f<28){Q='low';autoDone=true;applyQ();toast('Máy hơi chậm nên game đã tự giảm đồ họa. Bấm "Đồ họa" để đổi lại.')}else if(tSec>12)autoDone=true}}
 const lvSync=()=>document.querySelectorAll('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===LK));lvSync();
 document.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>{LK=b.dataset.l;L=LV[LK];try{localStorage.setItem('dinoLevel',LK)}catch(e){}lvSync();SFX.init();SFX.click()});
-const go=s=>{$('#lvl').textContent=L.name;solo=s;started=true;layout();SFX.init();$('#start').hidden=true;paused=false;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
+const go=s=>{$('#start').hidden=true;$('#lvl').textContent=L.name;solo=s;started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 $('#m2').onclick=()=>go(false);$('#m1').onclick=()=>go(true);
 layout();$('#load').remove();
 requestAnimationFrame(loop);
