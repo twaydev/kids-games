@@ -210,7 +210,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <div class="seg" id="seg"><button data-n="1">1 người</button><button data-n="2" class="on">2 người</button></div>
       <div class="players" id="plWrap"><div class="slot0"></div>
       <div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="12" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button></div><div class="sw"></div></div></div>
-      <details class="howto"><summary>Cách điều khiển</summary><div class="keys" id="keys2"><table class="ktab two"><thead><tr><th></th><th><i class="kd" style="background:var(--leaf)"></i>Người 1</th><th><i class="kd" style="background:var(--ember)"></i>Người 2</th></tr></thead><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd></td><td><kbd>L</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td><td><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd></td><td><kbd>,</kbd><kbd>.</kbd></td></tr></tbody></table><p class="kfoot">Màn hình chia đôi, mỗi người trả lời riêng · Điện thoại: xoay ngang, mỗi người một cần điều khiển.</p></div>
+      <details class="howto"><summary>Cách điều khiển</summary><div class="keys" id="keys2"><div class="kgrid"><div class="kcol"><b class="kh"><i class="kd" style="background:var(--leaf)"></i>Người 1</b><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd></td></tr></tbody></table></div><div class="kcol"><b class="kh"><i class="kd" style="background:var(--ember)"></i>Người 2</b><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>L</kbd></td></tr><tr><th>Trả lời</th><td><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>,</kbd><kbd>.</kbd></td></tr></tbody></table></div></div><p class="kfoot">Điện thoại: xoay ngang, mỗi người giữ một cần điều khiển ở một góc.</p></div>
       <div class="keys" id="keys1" hidden><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="or">/</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd><span class="or">/</span><kbd>Space</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd><span class="or">· kéo chuột</span></td></tr><tr><th>Toàn cảnh</th><td><kbd>V</kbd><span class="or">· lăn chuột để zoom</span></td></tr></tbody></table><p class="kfoot">Điện thoại: xoay ngang, dùng cần điều khiển góc trái.</p></div></details>
       <button class="go big" id="mResume" hidden>Chơi tiếp</button>
       <button class="go big" id="mStart">Bắt đầu</button>
@@ -384,6 +384,14 @@ details.howto .keys{background:#f4f9f0;border-radius:14px;padding:6px 10px;margi
 #menu .mi{width:22px;text-align:center;font-size:17px}
 #menu #snd:not(.on) .mi{opacity:.35;text-decoration:line-through}
 body.twopad #tools{bottom:calc(240px + env(safe-area-inset-bottom))}
+/* phím 2 người thẳng cột với thẻ người chơi */
+details.howto #keys2{background:none;padding:0;margin-top:6px}
+.kgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.kcol{background:#f4f9f0;border-radius:14px;padding:8px 12px}
+.kh .kd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.kh{display:flex;align-items:center;font-size:13px;font-weight:900;color:var(--deep);margin-bottom:2px}
+@media(max-width:720px){.kgrid{grid-template-columns:1fr}}
+details.howto summary:focus,details.howto summary:focus-visible{outline:none}details.howto summary:hover{background:#f0f6ec}
 </style>
 <div id="load">Đang tải đảo…</div>
 
