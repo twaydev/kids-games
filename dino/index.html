@@ -18,6 +18,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd3ee;font:16px/1.45
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ===== Giao diện vui nhộn cho bé ===== */
+@keyframes bounceIn{0%{transform:scale(.6) translateY(30px);opacity:0}60%{transform:scale(1.04) translateY(-4px);opacity:1}100%{transform:none}}
+@keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+@keyframes floaty{50%{transform:translateY(-6px) rotate(-1.5deg)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes wiggle{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes stripes{to{background-position:28px 0}}
+@keyframes starfly{0%{transform:translate(-50%,-50%) scale(.3) rotate(0);opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1) rotate(180deg);opacity:0}}
+@keyframes fall{0%{transform:translateY(-10vh) rotate(0)}100%{transform:translateY(110vh) rotate(var(--r))}}
+@keyframes pulseOk{50%{transform:scale(1.06)}}
+button{transition:transform .12s,box-shadow .12s,filter .12s}
+button:not(:disabled):active{transform:translateY(3px) scale(.98);filter:brightness(.97)}
+button:not(:disabled):hover{filter:brightness(1.05)}
+.card{border-radius:28px;border:4px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.16),0 18px 40px rgba(0,0,0,.18);animation:bounceIn .45s cubic-bezier(.2,.9,.3,1.3)}
 </style>
 </head>
 <body>
@@ -177,8 +191,8 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <li><b>Rương báu</b> → vật phẩm vào túi</li>
       <li><b>Mục tiêu</b> → tìm 4 tổ trứng, ấp nở và nuôi con lớn</li>
     </ul>
-      <div class="pick"><button id="goOnline"><b>Nhiều máy</b><span>Chơi online cùng bạn bè, tối đa 10 người chung một đảo</span></button>
-        <button id="goLocal"><b>Một máy</b><span>1 người, hoặc 2 người chia đôi màn hình</span></button></div>
+      <div class="pick"><button id="goOnline"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="10" width="20" height="32" rx="5" fill="#fff"/><rect x="40" y="10" width="20" height="32" rx="5" fill="#fff"/><circle cx="14" cy="26" r="6" fill="#ffd23f"/><circle cx="50" cy="26" r="6" fill="#ff8ec6"/><path d="M26 16q6-6 12 0M29 20q3-3 6 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Nhiều máy</b><span>Chơi online cùng bạn bè, tối đa 10 người chung một đảo</span></button>
+        <button id="goLocal"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="6" y="6" width="52" height="36" rx="7" fill="#fff"/><rect x="11" y="11" width="20" height="26" rx="3" fill="#bfe7ff"/><rect x="33" y="11" width="20" height="26" rx="3" fill="#c8f0b4"/><circle cx="21" cy="26" r="5" fill="#5fb53f"/><circle cx="43" cy="26" r="5" fill="#ff8a3d"/></svg><b>Một máy</b><span>1 người, hoặc 2 người chia đôi màn hình</span></button></div>
       <p class="note">Bật loa để nghe tiếng bước chân, tiếng nhai và tiếng gầm. Câu hỏi là bộ mẫu Claude soạn theo các cấp Cambridge Starters, Movers và Flyers.</p>
     </div>
     <div id="scrOnline" hidden>
@@ -210,12 +224,69 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 </div>
 <div class="ov" id="end" hidden>
   <div class="card">
+    <svg class="trophy" viewBox="0 0 80 80" aria-hidden="true"><path d="M22 10h36v14c0 12-8 22-18 22S22 36 22 24z" fill="#ffc83d" stroke="#b07800" stroke-width="3"/><path d="M22 16H12c0 10 5 16 12 17M58 16h10c0 10-5 16-12 17" fill="none" stroke="#b07800" stroke-width="4"/><rect x="34" y="46" width="12" height="12" fill="#ffc83d" stroke="#b07800" stroke-width="3"/><rect x="24" y="58" width="32" height="10" rx="3" fill="#8b5a2b"/><path d="M40 18l3 6 6 .8-4.5 4.2 1.2 6.2L40 32l-5.7 3.2 1.2-6.2L31 24.8l6-.8z" fill="#fff"/></svg>
     <h1 style="margin:0;color:var(--deep);font-size:clamp(28px,7vw,42px);line-height:1.05">Cả nhà khủng long đã lớn!</h1>
     <p id="endTxt" style="font-size:18px"></p>
     <div id="endMiss"></div>
     <div class="row"><button class="go" id="again">Chơi lại</button><button class="ghost" id="keep">Chơi tiếp</button></div>
   </div>
 </div>
+<style>
+.qp .card{border:5px solid var(--c);padding:0 18px 16px;position:relative;overflow:visible}
+.qp .who{background:var(--c);color:#fff;margin:0 -18px 0;padding:8px 14px;border-radius:20px 20px 0 0;font-size:16px;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.who .mas{width:38px;height:38px;color:var(--c);flex:none;animation:bob 1.6s ease-in-out infinite;filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+.who .tag{background:#fff;color:var(--deep);font-weight:800}
+.tbar{height:12px;border-radius:12px;background:#eef1ea;margin:10px 0 12px;box-shadow:inset 0 2px 0 rgba(0,0,0,.06)}
+.tbar i{background:repeating-linear-gradient(-45deg,var(--c) 0 10px,color-mix(in srgb,var(--c) 75%,#fff) 10px 20px);background-size:28px 100%;animation:stripes .6s linear infinite;border-radius:12px;transition:width .2s linear}
+.tbar.hurry i{background:repeating-linear-gradient(-45deg,#e74c3c 0 10px,#ff8a7a 10px 20px);background-size:28px 100%}
+.tbar.hurry{animation:wiggle .3s infinite}
+.qtext{font-size:clamp(20px,4.6vw,26px);color:var(--deep)}
+.passage{border:3px dashed #cfe5c3;background:#f6fbf2!important;font-size:17px!important;line-height:1.5}
+.opts{gap:10px!important}
+.opts button{display:flex;align-items:center;gap:10px;text-align:left;min-height:56px;border-radius:18px;font-size:18px!important;padding:8px 12px!important;color:var(--ink)!important;animation:popIn .35s both;animation-delay:var(--d)}
+.opts button:nth-child(1){background:#fff1b8!important;box-shadow:0 5px 0 #e6c24d!important}.opts button:nth-child(2){background:#d6efff!important;box-shadow:0 5px 0 #8cc4ea!important}
+.opts button:nth-child(3){background:#ffdcea!important;box-shadow:0 5px 0 #eea0c0!important}.opts button:nth-child(4){background:#dbf5cd!important;box-shadow:0 5px 0 #9fd685!important}
+.opts .kb{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;color:var(--deep);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.opts button.ok{background:#8be06a!important;box-shadow:0 5px 0 #4f9a35!important;animation:pulseOk .5s 2}
+.opts button.ok .kb{background:#2e7d1e;color:#fff}
+.opts button.no{background:#ffb3a7!important;box-shadow:0 5px 0 #d9705f!important;opacity:.9}
+.opts button:disabled:not(.ok):not(.no){opacity:.55}
+.fb{font-size:20px!important;text-align:center}.fb.ok{animation:popIn .4s}
+.star{position:absolute;width:18px;height:18px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);pointer-events:none;animation:starfly .85s ease-out forwards;z-index:3}
+.row .ghost,.row .go{border-radius:16px;min-height:48px;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.chip{border-radius:14px!important;font-size:18px!important;animation:popIn .3s both}
+.build{border:3px dashed #b9d7ff;background:#f5faff;border-radius:18px}
+.mic{border-radius:18px!important;font-size:18px}
+/* start */
+#scrHome h1.fun span{display:inline-block;animation:bob 2.4s ease-in-out infinite;animation-delay:calc(var(--i)*.08s)}
+#scrHome h1.fun span:nth-child(4n+1){color:#2e8b3a}#scrHome h1.fun span:nth-child(4n+2){color:#e8742c}#scrHome h1.fun span:nth-child(4n+3){color:#2f6fd6}#scrHome h1.fun span:nth-child(4n){color:#c2408a}
+.pick button{animation:floaty 3.2s ease-in-out infinite;border:4px solid rgba(255,255,255,.5)}.pick button+button{animation-delay:-1.6s}
+.pick button:hover{animation:wiggle .4s}
+.pick .ic{width:72px;height:54px}
+.tasks li{background:#f4f9f0;border-radius:12px;padding:4px 10px}
+.lv button,.kinds button,.seg button{border-radius:14px}
+.lv button.on,.kinds button.on{animation:popIn .3s}
+.sw button.on{transform:scale(1.15)}
+.go.big{border-radius:20px;box-shadow:0 6px 0 #0b2018;font-size:21px}
+#mResume{box-shadow:0 6px 0 #1d4f9e}
+.pv{border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+/* HUD & toast */
+.pc{border-radius:18px;border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.14)}
+.pc b span[id^=s]{display:inline-flex;align-items:center;gap:3px}.pc b span[id^=s]::before{content:'';width:16px;height:16px;background:#ffc83d;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.pop{animation:popIn .5s}
+.bar{height:11px;border-radius:11px}
+#mid{border-radius:18px;border:3px solid rgba(255,255,255,.6)}
+.toast{background:#fff!important;color:var(--deep)!important;border:3px solid var(--deep);border-radius:20px!important;font-size:16px;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.toast::after{content:'';position:absolute;left:50%;bottom:-11px;width:16px;height:16px;background:#fff;border-right:3px solid var(--deep);border-bottom:3px solid var(--deep);transform:translateX(-50%) rotate(45deg)}
+@keyframes toastIn{0%{transform:translateX(-50%) scale(.4);opacity:0}70%{transform:translateX(-50%) scale(1.08)}100%{transform:translateX(-50%)}}
+.toast.on{animation:toastIn .35s}
+.act{border:4px solid rgba(255,255,255,.7)}.act:not(.idle){animation:bob 1.2s ease-in-out infinite}
+.camc button,#gbtn button{border-radius:16px!important;box-shadow:0 4px 0 rgba(0,0,0,.18)!important}
+/* end */
+.trophy{width:96px;height:96px;display:block;margin:0 auto 4px;animation:floaty 2s ease-in-out infinite}
+#end .card{text-align:center}#end .row{justify-content:center}#end ul{text-align:left}
+.confetti{position:fixed;top:0;width:12px;height:18px;border-radius:3px;z-index:6;pointer-events:none;animation:fall 3.5s linear forwards}
+</style>
 <div id="load">Đang tải đảo…</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -784,7 +855,7 @@ let solo=false,paused=true,won=false,tSec=0,started=false,over=false;
 const NET={role:null,conn:null,conns:new Map(),me:0,peer:null,ws:null,coop:null,hostSlot:0,migrating:false};
 const LAY={split:false,vert:false};
 function rectOf(i){const W=innerWidth,H=innerHeight;if(!LAY.split)return{x:0,y:0,w:W,h:H};return LAY.vert?{x:0,y:i?H/2:0,w:W,h:H/2}:{x:i?W/2:0,y:0,w:W/2,h:H}}
-const TPL='<div class="card"><div class="who"><span class="dot"></span><span class="whoN"></span><span class="tag kind"></span></div><div class="tbar"><i class="tfill"></i></div><p class="passage"></p><h2 class="qtext"></h2><div class="opts"></div><div class="spk"></div><div class="fb"></div><div class="row"><button class="ghost listen">Nghe</button><button class="go next" hidden>Tiếp tục</button></div></div>';
+const TPL='<div class="card"><div class="who"><svg class="mas" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff"/><path d="M14 12l2.5-5 2.5 5M19.5 10.5l2.5-5 2.5 5" fill="currentColor"/><path d="M7 27c0-9 6-15.5 14.5-15.5 6.5 0 11 4.2 11 9.6v2.6c0 3.3-2.4 5.3-5.5 5.3H11.5C9 29 7 28.3 7 27z" fill="currentColor"/><circle cx="25.5" cy="18.5" r="3" fill="#fff"/><circle cx="26.2" cy="19" r="1.6" fill="#173a2a"/><path d="M14 25.5q6 2.6 13 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span class="whoN"></span><span class="tag kind"></span></div><div class="tbar"><i class="tfill"></i></div><p class="passage"></p><h2 class="qtext"></h2><div class="opts"></div><div class="spk"></div><div class="fb"></div><div class="row"><button class="ghost listen">Nghe</button><button class="go next" hidden>Tiếp tục</button></div></div>';
 const PN=[0,1].map(i=>{const el=document.createElement('div');el.className='qp';el.hidden=true;el.innerHTML=TPL;document.body.appendChild(el);return{el,i,q:s=>el.querySelector('.'+s),cur:null,spk:null}});
 const TOASTS=[$('#toast0'),$('#toast1')];
 function layout(){const W=innerWidth,H=innerHeight;LAY.split=started&&!solo&&!NET.role;LAY.vert=H>W*1.05;R.setSize(W,H);
@@ -1057,11 +1128,16 @@ function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);pn.q('whoN'
   pn.el.hidden=false;p.busy=true;const fb=pn.q('fb');fb.textContent='';fb.className='fb';pn.q('next').hidden=true}
 function ask(p,q,cb){const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage;pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
-  const o=pn.q('opts');o.hidden=false;o.innerHTML='';q.opts.forEach((v,k)=>{const b=document.createElement('button');b.textContent=keyLbl(pn,k)+v;b.onclick=()=>choose(pn,k);o.appendChild(b)});
+  const o=pn.q('opts');o.hidden=false;o.innerHTML='';q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.06+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
   const l=pn.q('listen');l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(q.passage?q.passage+' '+q.q:q.q.replace('___','blank'))}
+const CHEER=['Giỏi quá!','Tuyệt vời!','Đúng rồi, siêu thật!','Xuất sắc!','Hoan hô!','Quá đỉnh!'];
+function burst(el){const card=el.closest('.card');if(!card)return;const r=el.getBoundingClientRect(),cr=card.getBoundingClientRect();
+  for(let i=0;i<12;i++){const s=document.createElement('i');s.className='star';const a=i/12*Math.PI*2,d=60+Math.random()*50;
+    s.style.left=(r.left-cr.left+r.width/2)+'px';s.style.top=(r.top-cr.top+r.height/2)+'px';s.style.setProperty('--x',Math.cos(a)*d+'px');s.style.setProperty('--y',Math.sin(a)*d+'px');
+    s.style.background=['#ffd23f','#ff8ec6','#7fc8ff','#8be06a'][i%4];card.appendChild(s);setTimeout(()=>s.remove(),900)}}
 function choose(pn,k){const c=pn.cur;if(!c||c.done)return;const q=c.q,ok=k>=0&&q.opts[k]===q.ans;c.done=true;c.ok=ok;mark(q.id,ok,q.label);ok?SFX.good():SFX.bad();
-  [...pn.q('opts').children].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans)b.className='ok';else if(i===k)b.className='no'});
-  const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?'Đúng rồi!':(k<0?'Hết giờ! ':'Chưa đúng. ')+'Đáp án: '+q.ans;
+  [...pn.q('opts').children].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans){b.className='ok';if(ok)burst(b)}else if(i===k)b.className='no'});
+  const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?CHEER[Math.random()*CHEER.length|0]:(k<0?'Hết giờ rồi! ':'Gần đúng rồi! ')+'Đáp án là: '+q.ans;
   const l=pn.q('listen');l.textContent='Nghe đáp án';l.onclick=()=>say(q.say);const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
   if(ok)c.auto=setTimeout(()=>closeQ(pn),1700)}
 function closeQ(pn){const c=pn.cur;if(!c)return;clearTimeout(c.auto);pn.cur=null;pn.el.hidden=true;c.p.busy=false;c.cb(c.ok)}
@@ -1114,7 +1190,7 @@ function endSpk(pn,ok,msg){const s=pn.spk;mark(s.id,ok,s.text);ok?SFX.good():SFX
 /* ================= Vòng lặp ================= */
 let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;
-  for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
+  for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';pn.q('tbar').classList.toggle('hurry',c.t<6);if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
   if(!paused){update(dt);watchFps(dt);netTick(dt)}
   saveTick(dt);
   pvTick(dt);
@@ -1189,7 +1265,7 @@ function update(dt){tSec+=dt;
   if(!won&&babies.filter(b=>b.s>=.8).length>=GOAL()){won=true;showEnd()}
   if((hudT-=dt)<=0){hudT=.15;hud()}}
 function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role?[P[NET.me]]:[P[0],P[1]];
-  cards.forEach((p,ci)=>{$('#n'+ci).closest('.pc').style.setProperty('--c',p.hex);$('#n'+ci).textContent=p.name+(p.lv?' - '+LV[p.lv].name:'');$('#f'+ci).style.width=p.food+'%';$('#f'+ci).parentNode.style.display='';$('#s'+ci).textContent=p.stars+' sao';const c=p.cand,h=$('#h'+ci);h.style.whiteSpace='';
+  cards.forEach((p,ci)=>{$('#n'+ci).closest('.pc').style.setProperty('--c',p.hex);$('#n'+ci).textContent=p.name+(p.lv?' - '+LV[p.lv].name:'');$('#f'+ci).style.width=p.food+'%';$('#f'+ci).parentNode.style.display='';{const se=$('#s'+ci),v=p.stars+' sao';if(se.textContent!==v){if(se.textContent){se.classList.remove('pop');void se.offsetWidth;se.classList.add('pop')}se.textContent=v}}const c=p.cand,h=$('#h'+ci);h.style.whiteSpace='';
     if(p.busy){h.className='';h.textContent='Đang trả lời câu hỏi…'}
     else if(p.food<20){h.className='low';h.textContent='Mệt lả vì đói! Tìm đồ ăn ngay.'}
     else{h.className='';h.textContent=(isChief(p)&&others()?'Chúa đảo · ':'')+moodTxt(p)+' · '+(solo&&p.i?'đi theo bạn':c?(tch?'':(ci&&!NET.role?'L':'F')+': ')+LBL[c.type]:'đi tìm đồ ăn…')}
@@ -1201,7 +1277,7 @@ function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role
   $('#tot').textContent=on.reduce((t,p)=>t+p.stars,0);const g=babies.length?Math.round(babies.reduce((s,b)=>s+(b.s-.35)/.45,0)/babies.length*100):0;
   $('#eggs').textContent=babies.length+'/'+GOAL()+(babies.length?' · lớn '+g+'%':'');
   const one=solo||!!NET.role;$('#a2').style.display=one?'none':'';$('#st2').style.display=one?'none':''}
-function showEnd(){paused=true;SFX.good();const on=P.filter(p=>!p.off);on.forEach(roar);$('#end').hidden=false;$('#endTxt').textContent='Cả đội được '+on.reduce((t,p)=>t+p.stars,0)+' sao ('+on.map(p=>p.name+' '+p.stars).join(', ')+').';
+function showEnd(){paused=true;SFX.good();for(let i=0;i<60;i++){const c=document.createElement('i');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=['#ffd23f','#ff8ec6','#7fc8ff','#8be06a','#ff8a3d','#b99cff'][i%6];c.style.animationDelay=Math.random()*1.5+'s';c.style.setProperty('--r',(Math.random()*720-360)+'deg');$('#end').appendChild(c);setTimeout(()=>c.remove(),5000)}const on=P.filter(p=>!p.off);on.forEach(roar);$('#end').hidden=false;$('#endTxt').textContent='Cả đội được '+on.reduce((t,p)=>t+p.stars,0)+' sao ('+on.map(p=>p.name+' '+p.stars).join(', ')+').';
   const e=$('#endMiss');e.innerHTML='';if(missed.size){const h=document.createElement('b');h.textContent='Cần ôn lại:';const ul=document.createElement('ul');
     [...missed.values()].forEach(v=>{const li=document.createElement('li');li.textContent=v;ul.appendChild(li)});e.append(h,ul)}
   else e.textContent='Không sai câu nào. Quá giỏi!'}
@@ -1278,6 +1354,7 @@ function pvTick(dt){if($('#start').hidden)return;PV.acc+=dt;if(PV.acc<1/30)retur
     PV.R.render(PV.scene,PV.cam);const c=cv.getContext('2d');c.clearRect(0,0,360,300);c.drawImage(PV.R.domElement,0,0);
     c.font='800 26px "Baloo 2", system-ui, sans-serif';const t=KINDS[PL[i].kind],w=c.measureText(t).width+28;c.fillStyle='rgba(23,58,42,.85)';c.fillRect(180-w/2,252,w,38);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,180,272)}}
 [0,1].forEach(i=>{const sw=$('#pl'+i+' .sw');COLS.forEach((c,ci)=>{const b=document.createElement('button');b.dataset.c=ci;b.style.background='#'+new THREE.Color(c[0]).getHexString();b.setAttribute('aria-label','Màu '+(ci+1));sw.appendChild(b)})});
+document.querySelectorAll('#scrHome h1').forEach(h=>{const t=h.textContent;h.textContent='';h.classList.add('fun');[...t].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch===' '?'\u00a0':ch;sp.style.setProperty('--i',i);h.appendChild(sp)})});
 const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').value=PL[i].name||'';r.querySelectorAll('.lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===PL[i].lv));
   r.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===PL[i].kind));r.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',+b.dataset.c===PL[i].col));
   r.querySelector('.dot').style.background='#'+new THREE.Color(COLS[PL[i].col][0]).getHexString();const cv=r.querySelector('.code .cv');if(cv)cv.textContent=PL[i].code});lvSync();
