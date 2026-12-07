@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Đảo Khủng Long</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE: vui, ấm, dành cho trẻ 9–12 tuổi
    IDEA: hòn đảo tiền sử sống động; câu hỏi hiện như tấm thẻ
    PICTURE: cảnh 3D toàn màn: trời, cỏ lay, hồ, núi lửa, khủng long
-   COLOUR and TYPE: lá xanh, cam hoàng hôn, vàng nắng; Baloo 2
+   COLOUR and TYPE: lá xanh, cam hoàng hôn, vàng nắng; Nunito (tròn, dấu tiếng Việt rõ)
    LAYOUT: game toàn màn, HUD hai góc trên, camera bên phải, cần điều khiển hai góc dưới */
 :root{--leaf:#5fb53f;--ember:#ff8a3d;--sun:#ffd23f;--ink:#1c2a1e;--card:#ffffff;--deep:#173a2a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#9fd3ee;font:16px/1.45 "Baloo 2",system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd3ee;font:600 16px/1.5 "Nunito",system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -198,10 +198,10 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <div id="scrOnline" hidden>
       <button class="back">← Quay lại</button>
       <h2>Chơi nhiều máy</h2>
-      <p class="lead">Mỗi máy nhập tên, chọn cấp độ rồi bấm "Vào đảo". Ai vào trước sẽ giữ đảo, những người sau tự vào chung. Tối đa 10 người.</p>
+      <p class="lead sm">Ai vào trước giữ đảo, người sau tự vào chung. Tối đa 10 người.</p>
       <div class="slot0"></div>
-      <div class="keys"><b>Máy tính:</b> W A S D hoặc phím mũi tên để đi, F hoặc Space để hành động, 1–4 để trả lời. Kéo chuột để xoay camera, lăn chuột để zoom, V xem toàn cảnh.<br>
-        <b>Điện thoại:</b> xoay ngang, dùng cần điều khiển ở góc trái và nút hành động bên cạnh.</div>
+      <details class="howto"><summary>Cách điều khiển</summary><div class="keys"><b>Máy tính:</b> W A S D hoặc phím mũi tên để đi, F hoặc Space để hành động, 1–4 để trả lời. Kéo chuột để xoay camera, lăn chuột để zoom, V xem toàn cảnh.<br>
+        <b>Điện thoại:</b> xoay ngang, dùng cần điều khiển ở góc trái và nút hành động bên cạnh.</div></details>
       <button class="go big" id="mo">Vào đảo</button>
       <p class="note" id="netMsg"></p>
     </div>
@@ -211,10 +211,10 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <div class="seg" id="seg"><button data-n="1">1 người</button><button data-n="2" class="on">2 người</button></div>
       <div class="players" id="plWrap"><div class="slot0"></div>
       <div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="12" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button></div><div class="sw"></div></div></div>
-      <div class="keys" id="keys2"><b>Màn hình chia đôi:</b> mỗi người một khung nhìn và trả lời câu hỏi riêng.<br>
+      <details class="howto"><summary>Cách điều khiển</summary><div class="keys" id="keys2"><b>Màn hình chia đôi:</b> mỗi người một khung nhìn và trả lời câu hỏi riêng.<br>
         <b>Người 1:</b> W A S D đi, F hành động, 1–4 trả lời, Q/E xoay camera · <b>Người 2:</b> phím mũi tên đi, L hành động, 7 8 9 0 trả lời, phím phẩy/chấm xoay camera.<br>
         <b>Điện thoại:</b> xoay ngang, mỗi người giữ một cần điều khiển.</div>
-      <div class="keys" id="keys1" hidden><b>Máy tính:</b> W A S D để đi, F hành động, 1–4 trả lời, Q/E xoay camera. Khủng long Cam tự đi theo bạn.<br><b>Điện thoại:</b> xoay ngang, dùng cần điều khiển ở góc trái.</div>
+      <div class="keys" id="keys1" hidden><b>Máy tính:</b> W A S D để đi, F hành động, 1–4 trả lời, Q/E xoay camera. Khủng long Cam tự đi theo bạn.<br><b>Điện thoại:</b> xoay ngang, dùng cần điều khiển ở góc trái.</div></details>
       <button class="go big" id="mResume" hidden>Chơi tiếp</button>
       <button class="go big" id="mStart">Bắt đầu</button>
       <p class="note" id="locMsg"></p>
@@ -286,6 +286,41 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 .trophy{width:96px;height:96px;display:block;margin:0 auto 4px;animation:floaty 2s ease-in-out infinite}
 #end .card{text-align:center}#end .row{justify-content:center}#end ul{text-align:left}
 .confetti{position:fixed;top:0;width:12px;height:18px;border-radius:3px;z-index:6;pointer-events:none;animation:fall 3.5s linear forwards}
+h1,h2,.qtext,.pick b,.who,.whoN{font-family:"Nunito",system-ui,sans-serif;font-weight:900;letter-spacing:-.01em}
+#start h1,#end h1{line-height:1.2!important;padding-top:4px}
+.qtext{line-height:1.3!important}
+button{font-weight:800}
+.opts button{line-height:1.25}
+.note,.keys,.lead,.passage{font-weight:600}
+/* ===== Gọn hơn ===== */
+#start .card{padding:16px 18px}
+#start h2{font-size:24px;margin:0 0 2px}
+.lead.sm{font-size:15px;margin:0 0 10px;color:#3d5340}
+.back{min-height:30px;font-size:15px}
+.who2{gap:8px 12px;margin-bottom:8px}
+.who2 .ctl{gap:6px 8px}
+.who2 input.nm{width:170px;min-height:40px;font-size:16px;padding:2px 12px;border-radius:12px}
+.who2 .lv{display:inline-flex;gap:0;background:#eef3ee;border-radius:12px;padding:3px}
+.who2 .lv button{min-height:34px;padding:2px 10px;font-size:14px;border-radius:10px;box-shadow:none;background:none}
+.who2 .lv button.on{background:var(--sun);box-shadow:0 2px 0 #d1a200}
+.who2 .kinds,.who2 .sw,.who2 .code{margin-left:0!important;gap:5px}
+.kinds button{min-height:32px!important;padding:2px 10px!important;font-size:13px!important;border-radius:10px!important;box-shadow:0 2px 0 #cfdccf!important}
+.who2 .sw button{width:24px!important;height:24px!important;min-height:24px!important}
+.sw button.on{outline-width:2px;outline-offset:1px;transform:scale(1.12)}
+.who2 .code{font-size:13px}.lnk{min-height:26px;font-size:13px}
+.who2{grid-template-columns:minmax(0,1fr) 150px}
+.pv{width:150px;height:125px;border-radius:14px}
+.players.two .pv{height:150px}
+.players.two .who2 input.nm{width:calc(100% - 26px)}
+.seg{margin:0 0 8px}.seg button{min-height:36px;padding:2px 16px}
+details.howto{margin:4px 0 10px;font-size:14px}
+details.howto summary{cursor:pointer;font-weight:800;color:var(--deep);min-height:32px;display:flex;align-items:center;gap:6px;list-style:none}
+details.howto summary::-webkit-details-marker{display:none}
+details.howto summary::before{content:'▸';transition:transform .2s}details.howto[open] summary::before{transform:rotate(90deg)}
+details.howto .keys{margin:4px 0 0;font-size:13px}
+.go.big{padding:9px;font-size:19px;min-height:50px;box-shadow:0 5px 0 #0b2018}
+#netMsg,#locMsg{margin:6px 0 0;min-height:0}
+@media(max-width:620px){.who2{grid-template-columns:1fr}.pv{width:100%;height:140px}.who2 input.nm{width:100%}}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -1352,7 +1387,7 @@ function pvTick(dt){if($('#start').hidden)return;PV.acc+=dt;if(PV.acc<1/30)retur
     const d=PV.d[i];PV.d.forEach(x=>{if(x)x.g.visible=x===d});d.g.rotation.y=.6+Math.sin(PV.t*.5+i)*.9;animDino(d,0,dt);if(Math.random()<dt*.15&&d.roar<=0)d.chomp=.6;
     const h=d.tagY;PV.cam.aspect=1.2;PV.cam.position.set(h*.9,h*.8,h*1.6+1.6);PV.cam.lookAt(0,h*.4,0);PV.cam.updateProjectionMatrix();
     PV.R.render(PV.scene,PV.cam);const c=cv.getContext('2d');c.clearRect(0,0,360,300);c.drawImage(PV.R.domElement,0,0);
-    c.font='800 26px "Baloo 2", system-ui, sans-serif';const t=KINDS[PL[i].kind],w=c.measureText(t).width+28;c.fillStyle='rgba(23,58,42,.85)';c.fillRect(180-w/2,252,w,38);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,180,272)}}
+    c.font='900 26px "Nunito", system-ui, sans-serif';const t=KINDS[PL[i].kind],w=c.measureText(t).width+28;c.fillStyle='rgba(23,58,42,.85)';c.fillRect(180-w/2,252,w,38);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,180,272)}}
 [0,1].forEach(i=>{const sw=$('#pl'+i+' .sw');COLS.forEach((c,ci)=>{const b=document.createElement('button');b.dataset.c=ci;b.style.background='#'+new THREE.Color(c[0]).getHexString();b.setAttribute('aria-label','Màu '+(ci+1));sw.appendChild(b)})});
 document.querySelectorAll('#scrHome h1').forEach(h=>{const t=h.textContent;h.textContent='';h.classList.add('fun');[...t].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch===' '?'\u00a0':ch;sp.style.setProperty('--i',i);h.appendChild(sp)})});
 const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').value=PL[i].name||'';r.querySelectorAll('.lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===PL[i].lv));
@@ -1366,7 +1401,7 @@ const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').v
 function needNames(n){let ok=true;for(let i=0;i<n;i++){const inp=$('#pl'+i+' input');if(!PL[i].name){inp.classList.add('need');if(ok)inp.focus();ok=false}}
   if(!ok){$('#netMsg').textContent=$('#locMsg').textContent='Nhập tên trước khi vào chơi nhé.'}return ok}
 function makeTag(txt,col,crown){const H=crown?200:128,top=crown?72:0,c=document.createElement('canvas');c.width=512;c.height=H;const g=c.getContext('2d');let fs=60;
-  do{g.font='800 '+fs+'px "Baloo 2", system-ui, sans-serif';fs-=2}while(g.measureText(txt).width>440&&fs>30);
+  do{g.font='900 '+fs+'px "Nunito", system-ui, sans-serif';fs-=2}while(g.measureText(txt).width>440&&fs>30);
   const w=Math.min(500,g.measureText(txt).width+56),x=(512-w)/2,y0=top+14,y1=top+114;g.fillStyle=crown?'rgba(120,80,0,.9)':'rgba(23,58,42,.86)';
   g.beginPath();g.moveTo(x+40,y0);g.arcTo(x+w,y0,x+w,y1,40);g.arcTo(x+w,y1,x,y1,40);g.arcTo(x,y1,x,y0,40);g.arcTo(x,y0,x+w,y0,40);g.fill();
   if(crown){g.fillStyle='#ffc83d';g.strokeStyle='#7a4c00';g.lineWidth=5;g.lineJoin='round';g.beginPath();
@@ -1396,6 +1431,7 @@ document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{nLocal=+b.dat
 $('#mResume').onclick=()=>go(nLocal===1,true);
 $('#mStart').onclick=()=>go(nLocal===1);$('#mo').onclick=()=>{if(!needNames(1))return;SFX.init();$('#mo').disabled=true;onlineStart()};
 layout();$('#load').remove();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{P.forEach(p=>{if(p.tag)setTag(p)});});
 requestAnimationFrame(loop);
 }
 </script>
