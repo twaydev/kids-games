@@ -220,6 +220,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <div hidden><div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="12" placeholder="Tên của bạn" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button></div><div class="sw"></div></div></div>
   </div>
 </div>
+<div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="egg"><i></i></div><b id="busyTxt">Đang tìm đảo của các bạn…</b><small>Chờ một chút nhé, sắp vào rồi!</small><button class="ghost" id="busyX" hidden>Hủy</button></div></div>
 <div class="ov" id="end" hidden>
   <div class="card">
     <svg class="trophy" viewBox="0 0 80 80" aria-hidden="true"><path d="M22 10h36v14c0 12-8 22-18 22S22 36 22 24z" fill="#ffc83d" stroke="#b07800" stroke-width="3"/><path d="M22 16H12c0 10 5 16 12 17M58 16h10c0 10-5 16-12 17" fill="none" stroke="#b07800" stroke-width="4"/><rect x="34" y="46" width="12" height="12" fill="#ffc83d" stroke="#b07800" stroke-width="3"/><rect x="24" y="58" width="32" height="10" rx="3" fill="#8b5a2b"/><path d="M40 18l3 6 6 .8-4.5 4.2 1.2 6.2L40 32l-5.7 3.2 1.2-6.2L31 24.8l6-.8z" fill="#fff"/></svg>
@@ -271,6 +272,13 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 .chs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}.chs b{font-size:14px;color:var(--deep);margin-right:2px}
 .chs button{min-height:36px;padding:2px 12px;border-radius:12px;background:#eef3ee;color:var(--deep);font-weight:800;font-size:14px;box-shadow:0 3px 0 #cfdccf}
 .chs button.on{background:var(--sun);box-shadow:0 3px 0 #d1a200}.chs button:disabled{opacity:.5;box-shadow:none}
+#busy{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(14,40,28,.55);backdrop-filter:blur(3px)}
+#busy[hidden]{display:none}
+#busy .bx{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:24px;padding:22px 28px;box-shadow:0 8px 0 rgba(0,0,0,.18);text-align:center;max-width:86vw;animation:pop .25s ease-out}
+#busy b{font-size:19px;color:var(--deep)}#busy small{font-size:14px;color:#5b6b5e}#busy .ghost{margin-top:6px;min-height:38px;padding:0 18px}
+#busy .egg{width:54px;height:66px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:#f4ecd2;border:3px solid #b8935a;position:relative;animation:wob 1s ease-in-out infinite;margin-bottom:6px}
+#busy .egg i{position:absolute;left:12px;top:16px;width:10px;height:10px;border-radius:50%;background:#b8935a;box-shadow:18px 10px 0 -1px #b8935a,6px 26px 0 -2px #b8935a}
+@keyframes wob{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
 #nextCh{width:100%;background:#2f6fd6;color:#fff;margin:6px 0 4px;box-shadow:0 6px 0 #1d4f9e}
 .pv{border:3px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.08)}
 /* HUD & toast */
@@ -1200,7 +1208,7 @@ function applyRestore(x){const p=P[NET.me];if(!x||p.restoredSelf)return;p.restor
 addEventListener('pagehide',()=>{if(NET.role==='host'&&others())pushSnap(true)});
 
 function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
-  if(m.t==='full'){netMsg('Đảo đã đủ 10 người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
+  if(m.t==='full'){netFail('Đảo đã đủ 10 người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
   else if(m.t==='hello'&&!h){if((m.ch||1)!==CH){saveAll(true);gotoCh(m.ch||1,{m:'on'});return}if(m.sh>shells){shells=m.sh;castleUpd()}if(!NET.role){NET.me=m.you;goOnline('guest')}else if(m.you!==NET.me)moveSelf(m.you);
     setChief(m.hs??0);(m.players||[]).forEach(applyMe);
     (m.babies||[]).slice(babies.length).forEach(([pi,s])=>{const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,ensurePlayer(pi),true);babies[babies.length-1].s=s}});
@@ -1239,8 +1247,10 @@ function guestWorld(dt){const w=NET.ws;if(!w)return;const k=Math.min(1,dt*8);
   (w.babies||[]).forEach((s,i)=>{if(babies[i])babies[i].s=s})}
 function loadPeer(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
   s.onload=res;s.onerror=()=>rej(new Error('Không tải được thư viện kết nối'));document.head.appendChild(s)})}
-const netMsg=t=>{$('#netMsg').textContent=t};
-async function onlineStart(){netMsg('Đang kết nối vào đảo…');try{await loadPeer()}catch(e){netMsg(e.message);return}tryHost()}
+const netMsg=t=>{$('#netMsg').textContent=t;$('#busyTxt').textContent=t};
+function netBusy(on,t){$('#busy').hidden=!on;if(t)$('#busyTxt').textContent=t;$('#mo').disabled=on;if(on){$('#netMsg').textContent='';clearTimeout(netBusy.k);$('#busyX').hidden=true;netBusy.k=setTimeout(()=>$('#busyX').hidden=false,12000)}}
+const netFail=t=>{netBusy(false);$('#netMsg').textContent=t};
+async function onlineStart(){netBusy(true,'Đang tìm đảo của các bạn…');try{await loadPeer()}catch(e){netFail(e.message);return}tryHost()}
 
 /* ---------- Giữ phòng (chúa đảo) ---------- */
 function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metadata.slot,slot=0;
@@ -1255,13 +1265,13 @@ function tryHost(){const peer=new Peer(ROOM,{debug:0});NET.peer=peer;NET.conns=n
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
     pullSnap().then(s=>{if(!s)return;if(s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
   peer.on('connection',acceptConn);
-  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netMsg('Lỗi kết nối: '+(e.type||e.message))})}
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
 function guestWire(conn){NET.conn=conn;conn.on('data',m=>onNet(m));conn.on('error',()=>{});conn.on('close',()=>{if(NET.conn!==conn)return;NET.conn=null;if(NET.role==='guest')migrate()})}
 function tryJoin(){const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json'});
     conn.on('open',()=>{ok=true;guestWire(conn)});
-    setTimeout(()=>{if(!ok){peer.destroy();netMsg('Đang thử lại…');setTimeout(tryHost,1500)}},7000)});
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!ok){peer.destroy();setTimeout(tryHost,1000)}}else if(!NET.role)netMsg('Lỗi kết nối: '+(e.type||e.message))})}
+    setTimeout(()=>{if(!ok){peer.destroy();netMsg('Mạng hơi chậm, đang thử lại…');setTimeout(tryHost,1500)}},7000)});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!ok){peer.destroy();setTimeout(tryHost,1000)}}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
 
 /* ---------- Chúa đảo thoát: chọn người khác và đồng bộ lại ---------- */
 function migrate(){if(NET.migrating)return;NET.migrating=true;const old=NET.hostSlot;const oldName=(P[old]||{}).name||'Chúa đảo';dropPlayer(old,true);
@@ -1283,7 +1293,7 @@ function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=new Pee
 function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
   o.items.forEach(id=>{if(!has(np,id)){np.items.push(id);equip(np.d,id)}});np.d.g.position.copy(o.d.g.position);np.d.g.rotation.y=o.d.g.rotation.y;
   babies.forEach(b=>{if(b.par===o)b.par=np});o.off=true;o.d.g.visible=false;np.off=false;np.d.g.visible=true;NET.me=ns;np.tag=null;setTag(np);bagHud(np)}
-function goOnline(role){NET.role=role;document.body.classList.add('online');solo=false;const p=ensurePlayer(NET.me);
+function goOnline(role){netBusy(false);NET.role=role;document.body.classList.add('online');solo=false;const p=ensurePlayer(NET.me);
   P.forEach(o=>{if(o.i!==NET.me){o.off=true;o.d.g.visible=false}});p.off=false;p.d.g.visible=true;
   {const a=NET.me/MAXP*Math.PI*2;p.d.g.position.set(Math.cos(a)*5,0,6+Math.sin(a)*5)}p.d.g.position.y=hAt(p.d.g.position.x,p.d.g.position.z);CS[0].T.copy(p.d.g.position);
   $('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · Online';chIntro();applyPlayer(p,0);started=true;
@@ -1595,11 +1605,12 @@ function resumeSync(){const sv=LS.get(saveKey(nLocal===1)),b=$('#mResume');b.hid
   if(sv){const d=new Date(sv.t);b.textContent='Chơi tiếp · đã lưu '+d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' '+d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'})+' · '+(sv.babies||[]).length+' khủng long con'}}
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{nLocal=+b.dataset.n;segSync();resumeSync();SFX.click()});segSync();resumeSync();
 $('#mResume').onclick=()=>go(nLocal===1,true);
-$('#mStart').onclick=()=>go(nLocal===1);$('#mo').onclick=()=>{if(!needNames(1))return;SFX.init();$('#mo').disabled=true;onlineStart()};
+$('#mStart').onclick=()=>go(nLocal===1);$('#mo').onclick=()=>{if(!needNames(1))return;SFX.init();onlineStart()};
 function chIntro(){if(CH>1)setTimeout(()=>toast('Chương '+CH+': '+CHC.n+'. '+(BEACH?'Nhặt '+CHC.shells+' vỏ sò để xây lâu đài cát! Bắt mồi thì nghe rồi chọn từ. Coi chừng thủy triều!':'')),1600)}
 {const box=$('#chPick'),u=unl();box.innerHTML='<b>Chương</b>';for(let n=1;n<=MAXCH;n++){const b=document.createElement('button');const lk=n>u&&n!==CH&&!URLCH;b.textContent=n+' · '+CHS[n].n+(lk?' (khóa)':'');b.disabled=lk;b.classList.toggle('on',n===CH);
   b.onclick=()=>{if(n!==CH){SFX.click();gotoCh(n,{scr:'scrLocal',n:nLocal})}};box.appendChild(b)}}
 if(CH>1)$('#goalL').textContent='Vỏ sò';
+$('#busyX').onclick=()=>location.reload();
 layout();$('#load').remove();
 {let a=null;try{a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');sessionStorage.removeItem('dinoAuto')}catch(e){}
  if(a&&a.n){nLocal=a.n;segSync();resumeSync()}
