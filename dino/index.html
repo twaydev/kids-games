@@ -129,10 +129,14 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 .lv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 12px;font-weight:700}
 .lv button{padding:4px 16px;background:#eef3ee;color:var(--deep);font-weight:800;font-size:16px;box-shadow:0 3px 0 #cfdccf}
 .lv button.on{background:var(--sun);box-shadow:0 3px 0 #d1a200}
-.who2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.who2 .dot{width:16px;height:16px;border-radius:50%}
+.who2{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:10px;align-items:center;margin:0 0 12px}
+.who2 .ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pv{width:180px;height:150px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#eaf7ff,#bfe3f2 70%);cursor:pointer;box-shadow:inset 0 -4px 0 rgba(0,0,0,.06)}
+@media(max-width:620px){.who2{grid-template-columns:1fr}.pv{width:100%;height:170px;order:-1}}.who2 .dot{width:16px;height:16px;border-radius:50%}
 .who2 input{font:inherit;font-size:16px;padding:4px 12px;border:2px solid #cfdccf;border-radius:12px;width:190px;min-height:44px;color:var(--ink)}.who2 input.need{border-color:#c0392b;background:#fff0ee}
 .who2 .lv{margin:0}
 .who2 .kinds,.who2 .sw{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-left:24px}
+.who2 .sw button{width:30px;height:30px;min-height:30px}
 .kinds button{padding:2px 12px;min-height:40px;background:#eef3ee;color:var(--deep);font-weight:700;font-size:14px;box-shadow:0 3px 0 #cfdccf}.kinds button.on{background:var(--deep);color:#fff;box-shadow:0 3px 0 #0b2018}
 .sw button{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}.sw button.on{outline:3px solid var(--deep);outline-offset:2px}.who2 .lv button{padding:4px 12px;font-size:15px}
 @media(max-width:600px){.tasks{grid-template-columns:1fr}}
@@ -1003,6 +1007,7 @@ let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;
   for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
   if(!paused){update(dt);watchFps(dt);netTick(dt)}
+  pvTick(dt);
   updParts(dt);
   if((smokeT-=dt)<=0){smokeT=.3;FX.smoke();if(Math.random()<.3)FX.ember()}
   if((ripT-=dt)<=0){ripT=.8+Math.random()*1.5;const a=Math.random()*6.28,d=Math.random()*(LAKE.r-1.5);ripple(LAKE.x+Math.cos(a)*d,LAKE.z+Math.sin(a)*d,.6)}
@@ -1103,6 +1108,22 @@ let fps0=0;function watchFps(){if(autoDone||paused||Q!=='high'){fps0=0;return}co
   if(f<28){Q='low';autoDone=true;applyQ();toast('Máy hơi chậm nên game đã tự giảm đồ họa. Bấm "Đồ họa" để đổi lại.')}else if(tSec>12)autoDone=true}}
 let PL=[{name:'',lv:LK,kind:'rex',col:0},{name:'',lv:LK,kind:'rex',col:1}];try{const v=JSON.parse(localStorage.getItem('dinoPl')||'null');if(v&&v.length===2)PL=v.map((r,i)=>Object.assign({kind:'rex',col:i},r))}catch(e){}
 const plSave=()=>{try{localStorage.setItem('dinoPl',JSON.stringify(PL))}catch(e){}};
+[0,1].forEach(i=>{const r=$('#pl'+i),ctl=document.createElement('div');ctl.className='ctl';while(r.firstChild)ctl.appendChild(r.firstChild);r.appendChild(ctl);
+  const cv=document.createElement('canvas');cv.className='pv';cv.width=360;cv.height=300;cv.title='Bấm để nghe khủng long gầm';r.appendChild(cv);
+  cv.addEventListener('click',()=>{SFX.init();const d=PV.d[i];if(d){d.roar=1.1;SFX.roar(0,false)}})});
+const PV={R:null,scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1.2,.1,100),d:[null,null],key:['',''],t:0,acc:0};
+{const s=PV.scene;s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05));const l=new THREE.DirectionalLight(0xfff3d6,1.3);l.position.set(3,7,5);s.add(l);
+ const gd=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x8fcf63,roughness:1}));gd.rotation.x=-Math.PI/2;s.add(gd);
+ for(let k=0;k<26;k++){const a=k*2.4,r=1.6+(k%5)*.35,b=new THREE.Mesh(new THREE.ConeGeometry(.05,.35,3),new THREE.MeshStandardMaterial({color:0x4f9a35,roughness:1}));b.position.set(Math.cos(a)*r,.17,Math.sin(a)*r);s.add(b)}}
+function pvTick(dt){if($('#start').hidden)return;PV.acc+=dt;if(PV.acc<1/30)return;dt=PV.acc;PV.acc=0;
+  if(!PV.R){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=1.05}catch(e){PV.R=false}}
+  if(!PV.R)return;PV.t+=dt;
+  for(const i of[0,1]){const row=$('#pl'+i),cv=row.querySelector('.pv');if(!cv||row.offsetParent===null)continue;
+    const key=PL[i].kind+':'+PL[i].col;if(PV.key[i]!==key){if(PV.d[i])PV.scene.remove(PV.d[i].g);const d=makeDino(...COLS[PL[i].col],'pv'+i+'c'+PL[i].col,PL[i].kind);PV.scene.add(d.g);PV.d[i]=d;PV.key[i]=key;d.roar=.9}
+    const d=PV.d[i];PV.d.forEach(x=>{if(x)x.g.visible=x===d});d.g.rotation.y=.6+Math.sin(PV.t*.5+i)*.9;animDino(d,0,dt);if(Math.random()<dt*.15&&d.roar<=0)d.chomp=.6;
+    const h=d.tagY;PV.cam.aspect=1.2;PV.cam.position.set(h*.9,h*.8,h*1.6+1.6);PV.cam.lookAt(0,h*.4,0);PV.cam.updateProjectionMatrix();
+    PV.R.render(PV.scene,PV.cam);const c=cv.getContext('2d');c.clearRect(0,0,360,300);c.drawImage(PV.R.domElement,0,0);
+    c.font='800 26px "Baloo 2", system-ui, sans-serif';const t=KINDS[PL[i].kind],w=c.measureText(t).width+28;c.fillStyle='rgba(23,58,42,.85)';c.fillRect(180-w/2,252,w,38);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,180,272)}}
 [0,1].forEach(i=>{const sw=$('#pl'+i+' .sw');COLS.forEach((c,ci)=>{const b=document.createElement('button');b.dataset.c=ci;b.style.background='#'+new THREE.Color(c[0]).getHexString();b.setAttribute('aria-label','Màu '+(ci+1));sw.appendChild(b)})});
 const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').value=PL[i].name||'';r.querySelectorAll('.lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===PL[i].lv));
   r.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===PL[i].kind));r.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',+b.dataset.c===PL[i].col));
