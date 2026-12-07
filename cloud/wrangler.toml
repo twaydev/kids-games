@@ -1,0 +1,14 @@
+name = "kids-sync"
+main = "worker.js"
+compatibility_date = "2025-11-01"
+
+# Gắn Worker vào sync.tway.dev (tway.dev đang dùng DNS của Cloudflare)
+routes = [{ pattern = "sync.tway.dev", custom_domain = true }]
+
+[[durable_objects.bindings]]
+name = "ISLAND"
+class_name = "Island"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Island"]

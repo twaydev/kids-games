@@ -163,7 +163,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <li><b>Ấp trứng</b> → đọc to một câu</li>
       <li><b>Con mồi lớn</b> → cả hai cùng trả lời</li>
       <li><b>Rương báu</b> → vật phẩm vào túi</li>
-      <li><b>Mục tiêu</b> → nở 3 trứng, nuôi con lớn</li>
+      <li><b>Mục tiêu</b> → tìm 4 tổ trứng, ấp nở và nuôi con lớn</li>
     </ul>
       <div class="pick"><button id="goOnline"><b>Nhiều máy</b><span>Chơi online cùng bạn bè, tối đa 10 người chung một đảo</span></button>
         <button id="goLocal"><b>Một máy</b><span>1 người, hoặc 2 người chia đôi màn hình</span></button></div>
@@ -441,7 +441,8 @@ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 
 /* ================= Địa hình ================= */
-const WR=60,LAKE={x:-16,z:-10,r:6.4,shore:9.2},NEST={x:9,z:7},WATER_Y=-.42;
+const WR=60,LAKE={x:-16,z:-10,r:6.4,shore:9.2},NESTS=[{x:9,z:7},{x:-32,z:26},{x:34,z:-26},{x:-6,z:-44}],NEST=NESTS[0],WATER_Y=-.42;
+const nearNest=(x,z,r)=>NESTS.some(N=>Math.hypot(x-N.x,z-N.z)<r);
 function hAt(x,z){const d=Math.hypot(x,z);let h=.35*Math.sin(x*.15)*Math.cos(z*.13)+.18*Math.sin(x*.31+z*.17);
   const ld=Math.hypot(x-LAKE.x,z-LAKE.z);if(ld<LAKE.r+1.5){const t=sm((LAKE.r+1.5-ld)/3);h=h*(1-t)-.9*t}
   if(d>62)h+=(d-62)*.5*(.6+.4*Math.sin(x*.21)*Math.cos(z*.17));return h}
@@ -450,7 +451,7 @@ function hAt(x,z){const d=Math.hypot(x,z);let h=.35*Math.sin(x*.15)*Math.cos(z*.
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=hAt(x,z);p.setY(i,h);
    c.copy(A).lerp(B,.5+.5*Math.sin(x*.21+Math.cos(z*.17)*2)*Math.cos(z*.19)+(Math.random()-.5)*.15);
    const ld=Math.hypot(x-LAKE.x,z-LAKE.z);if(ld<LAKE.r+2.8)c.lerp(SAND,sm((LAKE.r+2.8-ld)/1.5));
-   const nd=Math.hypot(x-NEST.x,z-NEST.z);if(nd<3.6)c.lerp(DIRT,sm((3.6-nd)/1.5)*.8);
+   const nd=Math.min(...NESTS.map(N=>Math.hypot(x-N.x,z-N.z)));if(nd<3.6)c.lerp(DIRT,sm((3.6-nd)/1.5)*.8);
    if(h>4)c.lerp(ROCK,sm((h-4)/6)*.7);col.push(c.r,c.g,c.b)}
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
  const gr=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));gr.receiveShadow=true;scene.add(gr)}
@@ -476,17 +477,27 @@ const clouds=[];for(let k=0;k<10;k++){const g=new THREE.Group();const n=4+rnd()*
 
 /* ================= Cây, đá, cỏ, hoa ================= */
 const solids=[];
+const CANOPY=[[0xf7a8c4,0xf48fb1,0xfbc4d8,0xffd6e6],[0xe8742c,0xd9482f,0xf2b134,0xc8412a],[0xf2c94c,0xe8b23a,0xffd96a,0xd9a326],[0xa784d8,0x9370db,0xb99ae6,0x8a6fcf],[0x8fd16a,0x7cc35a,0xa6dd7c,0x6fb84c]];
+function canopy(g,s,cols,n,h,spread){for(let i=0;i<n;i++){const c=mesh(jit(new THREE.IcosahedronGeometry(1,2),.12),cols[i%cols.length],(rnd()-.5)*spread*s,h*s+rnd()*1.3*s,(rnd()-.5)*spread*s,g);c.scale.setScalar((1+rnd()*.6)*s)}}
 function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1),t=rnd();
-  if(t<.4){const tr=mesh(new THREE.CylinderGeometry(.22*s,.42*s,3*s,8),0x6e4a2f,0,1.5*s,0,g);tr.rotation.z=(rnd()-.5)*.1;
-    const greens=[0x3f8f3a,0x4aa043,0x357a33,0x5aa84a];for(let i=0;i<5;i++){const c=mesh(jit(new THREE.IcosahedronGeometry(1,2),.12),greens[i%4],(rnd()-.5)*1.8*s,3.4*s+rnd()*1.3*s,(rnd()-.5)*1.8*s,g);c.scale.setScalar((1+rnd()*.6)*s)}}
-  else if(t<.75){mesh(new THREE.CylinderGeometry(.18*s,.3*s,1.6*s,8),0x5a3b24,0,.8*s,0,g);
-    for(let i=0;i<3;i++)mesh(jit(new THREE.ConeGeometry((1.9-i*.5)*s,(2.6-i*.4)*s,10,2),.07),[0x2c6e36,0x33803e,0x3c8f45][i],0,(2.1+i*1.25)*s,0,g)}
+  if(t<.26){const tr=mesh(new THREE.CylinderGeometry(.22*s,.42*s,3*s,8),0x6e4a2f,0,1.5*s,0,g);tr.rotation.z=(rnd()-.5)*.1;canopy(g,s,[0x3f8f3a,0x4aa043,0x357a33,0x5aa84a],5,3.4,1.8)}
+  else if(t<.44){const pal=CANOPY[(rnd()*4)|0];const tr=mesh(new THREE.CylinderGeometry(.2*s,.38*s,2.8*s,8),0x5c3b26,0,1.4*s,0,g);tr.rotation.z=(rnd()-.5)*.12;canopy(g,s,pal,6,3.2,2)}
+  else if(t<.54){const tr=mesh(new THREE.CylinderGeometry(.16*s,.22*s,4.2*s,8),0xf2efe6,0,2.1*s,0,g);
+    for(let i=0;i<6;i++){const m=mesh(new THREE.BoxGeometry(.2*s,.05*s,.05*s),0x2b2b2b,0,(.6+i*.6)*s,.2*s,g);m.rotation.y=i*1.3;m.castShadow=false}
+    canopy(g,s*.8,rnd()<.5?CANOPY[4]:CANOPY[2],5,5.2,1.3)}
+  else if(t<.72){mesh(new THREE.CylinderGeometry(.18*s,.3*s,1.6*s,8),0x5a3b24,0,.8*s,0,g);const blue=rnd()<.35;
+    for(let i=0;i<3;i++)mesh(jit(new THREE.ConeGeometry((1.9-i*.5)*s,(2.6-i*.4)*s,10,2),.07),blue?[0x2f6e6e,0x377f7c,0x41908a][i]:[0x2c6e36,0x33803e,0x3c8f45][i],0,(2.1+i*1.25)*s,0,g)}
+  else if(t<.82){const tr=mesh(new THREE.CylinderGeometry(.2*s,.34*s,2.2*s,8),0x6b4a2f,0,1.1*s,0,g);tr.rotation.z=(rnd()-.5)*.15;canopy(g,s*.9,[0x4f9e3f,0x5aac48,0x469436],4,2.6,1.6);
+    const fc=[0xff8c1a,0xe23b3b,0xffd23f][(rnd()*3)|0];for(let i=0;i<10;i++){const a=rnd()*6.3,r=(1+rnd()*.6)*s;mesh(S(.16*s,10,8),fc,Math.cos(a)*r,(2.6+rnd()*1.4)*s,Math.sin(a)*r,g,{roughness:.4})}}
+  else if(t<.9){const red=rnd()<.6;mesh(new THREE.CylinderGeometry(.3*s,.42*s,2*s,12),0xf4ecdc,0,1*s,0,g);
+    const cap=mesh(new THREE.SphereGeometry(1.5*s,20,12,0,Math.PI*2,0,Math.PI/2),red?0xd93b3b:0x4a7fd6,0,1.9*s,0,g);cap.scale.y=.7;
+    for(let i=0;i<9;i++){const a=i*.7,r=(.5+(i%3)*.35)*s,yy=Math.sqrt(Math.max(0,1.5*1.5*s*s-r*r))*.7;mesh(S(.13*s,8,6),0xffffff,Math.cos(a)*r,1.9*s+yy,Math.sin(a)*r,g)}}
   else{let px=0,py=0;for(let i=0;i<6;i++){const sg=mesh(new THREE.CylinderGeometry(.17*s,.21*s,.8*s,8),0x8a6a45,px,py+.4*s,0,g);sg.rotation.z=-.08*i;px+=.06*i*s;py+=.78*s}
     for(let i=0;i<7;i++){const lf=new THREE.Group();lf.position.set(px,py,0);lf.rotation.y=i*.9;g.add(lf);const l=mesh(new THREE.ConeGeometry(.3*s,2.6*s,4),0x4c9e3f,0,0,0,lf);l.geometry.translate(0,1.3*s,0);l.rotation.z=1.25;l.scale.z=.25}
     for(let i=0;i<3;i++)mesh(S(.16*s,8,6),0x7a5a2a,px+(i-1)*.18,py-.15,.15,g)}
   scene.add(g);return s}
 for(let n=0,t=0;n<85&&t<1500;t++){const a=rnd()*6.28,d=8+rnd()*(WR-9),x=Math.cos(a)*d,z=Math.sin(a)*d;
-  if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+2||Math.hypot(x-NEST.x,z-NEST.z)<6||Math.hypot(x,z)<6||solids.some(s=>Math.hypot(s.x-x,s.z-z)<4))continue;
+  if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+2||nearNest(x,z,6)||Math.hypot(x,z)<6||solids.some(s=>Math.hypot(s.x-x,s.z-z)<4))continue;
   const s=tree(x,z);solids.push({x,z,r:.6*s});n++}
 for(let n=0;n<110;n++){const a=rnd()*6.28,d=WR+3+rnd()*48;tree(Math.cos(a)*d,Math.sin(a)*d,1)}
 for(let n=0;n<55;n++){const a=rnd()*6.28,d=6+rnd()*(WR-5),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore)continue;
@@ -510,7 +521,7 @@ let grassIM=null,GRASS_N=0;const uT={value:0};
    '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.35+instanceMatrix[3].z*.27;transformed.x+=sin(uT*1.9+ph)*.22*position.y*position.y;transformed.z+=cos(uT*1.4+ph)*.1*position.y;')};
  const im=grassIM=new THREE.InstancedMesh(geo,mat,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),c=new THREE.Color();
  for(let i=0;i<N;i++){let x,z;for(let t=0;t<20;t++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(WR+2);x=Math.cos(a)*d;z=Math.sin(a)*d;
-     if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+1.3&&Math.hypot(x-NEST.x,z-NEST.z)>2.6)break}
+     if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+1.3&&!nearNest(x,z,2.6))break}
    ps.set(x,hAt(x,z)-.03,z);e.set((Math.random()-.5)*.35,Math.random()*6.3,(Math.random()-.5)*.35);q.setFromEuler(e);const h=.6+Math.random()*1.1;sc.set(1,h,1);
    m4.compose(ps,q,sc);im.setMatrixAt(i,m4);c.setHSL(.24+Math.random()*.06,.55,.3+Math.random()*.15);im.setColorAt(i,c)}
  im.receiveShadow=true;scene.add(im);GRASS_N=N;
@@ -619,24 +630,48 @@ function ensurePlayer(s){while(P.length<=s)P.push(makePlayer(P.length,true));ret
 
 /* ================= Con mồi, bụi quả, tổ trứng, con mồi lớn ================= */
 function spot(min=8){for(let t=0;t<60;t++){const a=rnd()*6.28,d=min+rnd()*(WR-2-min),x=Math.cos(a)*d,z=Math.sin(a)*d;
-  if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.shore+1&&Math.hypot(x-NEST.x,z-NEST.z)>5)return[x,z]}return[20,0]}
-const prey=[];for(let n=0;n<16;n++){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
-  const bo=mesh(S(.45,16,12),0x8a5a3b,0,.55,0,b);bo.scale.set(1,.85,1.35);mesh(S(.4,14,10),0xdcb892,0,.45,.1,b).scale.set(.85,.7,1.2);
-  mesh(S(.29,14,10),0x9a6844,0,.78,.58,b);mesh(S(.07,8,6),0x2b1a10,0,.74,.86,b);
-  for(const s of[-1,1]){mesh(S(.055,8,6),0x111111,s*.15,.85,.75,b);const e=mesh(new THREE.ConeGeometry(.09,.25,8),0x9a6844,s*.14,1.05,.5,b);e.rotation.z=-s*.3}
-  const tl=cone(.07,.75,0x7a4e33,b);tl.position.set(0,.65,-.55);tl.rotation.x=-.5;
-  const legs=[];for(const[x,z]of[[-.2,.3],[.2,.3],[-.2,-.3],[.2,-.3]]){const l=new THREE.Group();l.position.set(x,.4,z);b.add(l);mesh(new THREE.CylinderGeometry(.07,.05,.4,6),0x7a4e33,0,-.2,0,l);legs.push(l)}
-  const [x,z]=spot();g.position.set(x,hAt(x,z),z);scene.add(g);prey.push({g,b,legs,dir:Math.random()*6.3,alive:true,re:0,scare:0,ph:0})}
+  if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.shore+1&&!nearNest(x,z,5))return[x,z]}return[20,0]}
+const CRIT=['mouse','rabbit','frog','turtle','beetle','lizard','chick'];
+function makeCritter(kind){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const legs=[];let hop=0,spd=1;
+  const leg=(x,y,z,c,len=.4,r=.07)=>{const l=new THREE.Group();l.position.set(x,y,z);b.add(l);mesh(new THREE.CylinderGeometry(r,r*.7,len,6),c,0,-len/2,0,l);legs.push(l)};
+  const eyes=(x,y,z,r=.055)=>{for(const s of[-1,1]){mesh(S(r,8,6),0x111111,s*x,y,z,b);mesh(S(r*.35,6,4),0xffffff,s*x+s*r*.3,y+r*.4,z+r*.6,b)}};
+  if(kind==='mouse'){const bo=mesh(S(.45,16,12),0x8a5a3b,0,.55,0,b);bo.scale.set(1,.85,1.35);mesh(S(.4,14,10),0xdcb892,0,.45,.1,b).scale.set(.85,.7,1.2);
+    mesh(S(.29,14,10),0x9a6844,0,.78,.58,b);mesh(S(.07,8,6),0x2b1a10,0,.74,.86,b);eyes(.15,.85,.75);
+    for(const s of[-1,1]){const e=mesh(new THREE.ConeGeometry(.09,.25,8),0x9a6844,s*.14,1.05,.5,b);e.rotation.z=-s*.3}
+    const tl=cone(.07,.75,0x7a4e33,b);tl.position.set(0,.65,-.55);tl.rotation.x=-.5;for(const[x,z]of[[-.2,.3],[.2,.3],[-.2,-.3],[.2,-.3]])leg(x,.4,z,0x7a4e33)}
+  else if(kind==='rabbit'){const c=rnd()<.5?0xf3efe8:0xb8a99a;const bo=mesh(S(.45,16,12),c,0,.55,-.05,b);bo.scale.set(.9,.9,1.2);mesh(S(.3,14,10),c,0,.95,.45,b);
+    for(const s of[-1,1]){const e=mesh(S(1,10,8),c,s*.12,1.45,.35,b);e.scale.set(.08,.32,.05);e.rotation.z=-s*.15;const ei=mesh(S(1,8,6),0xf2a7b8,s*.12,1.45,.39,b);ei.scale.set(.05,.25,.02);ei.rotation.z=-s*.15}
+    mesh(S(.06,8,6),0xe88aa0,0,.93,.74,b);eyes(.15,1.02,.65);mesh(S(.15,10,8),0xffffff,0,.65,-.6,b);for(const[x,z]of[[-.18,.3],[.18,.3],[-.2,-.3],[.2,-.3]])leg(x,.4,z,c,.35,.08);hop=1;spd=1.15}
+  else if(kind==='frog'){const c=0x5fb33a;const bo=mesh(S(.45,16,12),c,0,.38,0,b);bo.scale.set(1.1,.65,1.15);mesh(S(.38,12,10),0xcfe8a0,0,.3,.1,b).scale.set(.9,.45,.95);
+    for(const s of[-1,1]){mesh(S(.14,10,8),c,s*.22,.68,.3,b);mesh(S(.08,8,6),0x111111,s*.25,.74,.38,b);const bl=mesh(S(1,10,8),c,s*.42,.2,-.2,b);bl.scale.set(.15,.12,.32)}
+    mesh(S(1,10,8),0x3a7a22,0,.4,.48,b).scale.set(.25,.03,.05);for(const[x,z]of[[-.25,.3],[.25,.3],[-.42,-.25],[.42,-.25]])leg(x,.25,z,c,.22,.06);hop=1.6;spd=.9}
+  else if(kind==='turtle'){const sh=mesh(new THREE.SphereGeometry(.55,18,10,0,Math.PI*2,0,Math.PI/2),0x5d7a3a,0,.28,0,b);sh.scale.set(1,.75,1.15);
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;mesh(S(.12,8,6),0x7d9a4f,Math.cos(a)*.3,.55,Math.sin(a)*.34,b).scale.y=.4}mesh(S(.13,8,6),0x7d9a4f,0,.66,0,b).scale.y=.4;
+    mesh(S(.6,14,8),0xd8c58a,0,.26,0,b).scale.set(.9,.12,1.05);mesh(S(.17,12,10),0x8fb067,0,.35,.68,b);eyes(.08,.42,.8,.04);
+    for(const[x,z]of[[-.38,.35],[.38,.35],[-.38,-.35],[.38,-.35]])leg(x,.25,z,0x8fb067,.2,.09);spd=.55}
+  else if(kind==='beetle'){const c=[0x2a4fb0,0xc0392b,0x1f8a5a][(rnd()*3)|0];const bo=mesh(S(.35,16,12),c,0,.32,-.05,b,{metalness:.5,roughness:.25});bo.scale.set(1,.7,1.3);
+    mesh(new THREE.BoxGeometry(.02,.2,.8),0x111111,0,.52,-.05,b);mesh(S(.16,10,8),0x1a1a1a,0,.3,.45,b);eyes(.08,.36,.56,.035);
+    for(const s of[-1,1]){const an=mesh(new THREE.CylinderGeometry(.012,.012,.4,4),0x1a1a1a,s*.08,.5,.62,b);an.rotation.x=.9;an.rotation.z=s*.4;for(const z of[.2,0,-.2])leg(s*.3,.25,z,0x1a1a1a,.25,.025)}spd=1.1}
+  else if(kind==='lizard'){const c=[0x2bb5a6,0xe07b2c,0x6cbd45][(rnd()*3)|0];const bo=mesh(S(.25,14,10),c,0,.28,0,b);bo.scale.set(1,.7,2.2);
+    mesh(S(.18,12,10),c,0,.3,.6,b).scale.set(1,.8,1.4);eyes(.1,.38,.7,.04);const tl=cone(.13,1.2,c,b);tl.position.set(0,.26,-.5);
+    for(let i=0;i<4;i++)mesh(S(.06,6,4),0xffffff,0,.44,.3-i*.2,b).scale.y=.4;
+    for(const[x,z]of[[-.28,.3],[.28,.3],[-.28,-.3],[.28,-.3]]){leg(x,.22,z,c,.22,.05);legs[legs.length-1].rotation.z=x>0?-.9:.9}spd=1.3}
+  else{const c=0xffd84a;mesh(S(.32,14,10),c,0,.55,0,b).scale.set(1,.95,1.1);mesh(S(.22,12,10),c,0,.9,.22,b);const bk=new THREE.ConeGeometry(.06,.16,8);bk.rotateX(Math.PI/2);mesh(bk,0xff8c1a,0,.88,.45,b);
+    eyes(.1,.96,.36,.035);for(const s of[-1,1]){const w=mesh(S(1,8,6),0xf5c732,s*.3,.58,0,b);w.scale.set(.06,.18,.22)}for(const x of[-.1,.1])leg(x,.3,0,0xff8c1a,.3,.03);hop=.6}
+  return{g,b,legs,hop,spd}}
+const prey=[];for(let n=0;n<21;n++){const kind=CRIT[n%CRIT.length],c=makeCritter(kind),[x,z]=spot();c.g.position.set(x,hAt(x,z),z);scene.add(c.g);
+  prey.push({g:c.g,b:c.b,legs:c.legs,hop:c.hop,spd:c.spd,kind,dir:Math.random()*6.3,alive:true,re:0,scare:0,ph:0})}
 const bushes=[];for(let n=0;n<18;n++){const g=new THREE.Group(),[x,z]=spot(6);g.position.set(x,hAt(x,z),z);
   for(let i=0;i<4;i++){const l=mesh(jit(new THREE.IcosahedronGeometry(.75,2),.1),[0x2f7d32,0x37903a][i%2],(i%2-.5)*.8,.75+(i>1?.3:0),(i>>1)*.6-.3,g);l.scale.setScalar(1+rnd()*.3)}
   const br=new THREE.Group();g.add(br);
   for(let k=0;k<11;k++){const a=k*.57,h=.55+((k*37)%5)*.14;mesh(S(.15,10,8),0xd81f3a,Math.cos(a)*1.15,h+.3,Math.sin(a)*1.05,br,{roughness:.3})}
   scene.add(g);bushes.push({g,br,has:true,t:0,x,z});solids.push({x,z,r:1.2})}
-{const ny=hAt(NEST.x,NEST.z),n=mesh(jit(new THREE.TorusGeometry(1.7,.6,10,22),.08),0x8b6a3e,NEST.x,ny+.35,NEST.z);n.rotation.x=-Math.PI/2;scene.add(n);
- for(let i=0;i<30;i++){const a=i*.21,s=mesh(new THREE.CylinderGeometry(.03,.03,1.4,4),0xb89255,NEST.x+Math.cos(a)*1.7,ny+.75,NEST.z+Math.sin(a)*1.7,scene);s.rotation.set(Math.random(),a,1.3)}}
-const eggs=[0,1,2].map(k=>{const ny=hAt(NEST.x,NEST.z),e=mesh(S(.5,18,14),0xf4ecd2,NEST.x+Math.cos(k*2.1)*.7,ny+.75,NEST.z+Math.sin(k*2.1)*.7,null,{roughness:.5});
-  e.scale.set(1,1.3,1);scene.add(e);for(let s=0;s<5;s++)mesh(S(.08,8,6),0xb8935a,Math.cos(s*1.7)*.45,-.2+s*.13,Math.sin(s*1.7)*.42,e);return{m:e,done:false,y:e.position.y}});
-solids.push({x:NEST.x,z:NEST.z,r:1.7});
+const EGGC=[[0xf4ecd2,0xb8935a],[0xdff1ff,0x6f9fd8],[0xe4f7df,0x5fae58],[0xffe1ec,0xd77aa0]];
+NESTS.forEach(N=>{const ny=hAt(N.x,N.z),n=mesh(jit(new THREE.TorusGeometry(1.7,.6,10,22),.08),0x8b6a3e,N.x,ny+.35,N.z);n.rotation.x=-Math.PI/2;scene.add(n);
+ for(let i=0;i<30;i++){const a=i*.21,s=mesh(new THREE.CylinderGeometry(.03,.03,1.4,4),0xb89255,N.x+Math.cos(a)*1.7,ny+.75,N.z+Math.sin(a)*1.7,scene);s.rotation.set(rnd(),a,1.3)}
+ solids.push({x:N.x,z:N.z,r:1.7})});
+const eggs=[];NESTS.forEach((N,ni)=>{for(let k=0;k<3;k++){const ny=hAt(N.x,N.z),[c0,c1]=EGGC[ni%EGGC.length],e=mesh(S(.5,18,14),c0,N.x+Math.cos(k*2.1)*.7,ny+.75,N.z+Math.sin(k*2.1)*.7,null,{roughness:.5});
+  e.scale.set(1,1.3,1);scene.add(e);for(let s=0;s<5;s++)mesh(S(.08,8,6),c1,Math.cos(s*1.7)*.45,-.2+s*.13,Math.sin(s*1.7)*.42,e);eggs.push({m:e,done:false,y:e.position.y,n:ni})}});
 const big=(()=>{const g=new THREE.Group(),b=new THREE.Group();g.add(b);const body=mesh(S(1,22,16),0x7a8ba3,0,2.2,0,b);body.scale.set(1.6,1.3,2.5);
   mesh(S(1,18,12),0xa9b6c6,0,1.85,.2,b).scale.set(1.3,.9,2.1);
   const h=new THREE.Group();h.position.set(0,2.3,2.6);b.add(h);const hd=mesh(S(1,16,12),0x8696ad,0,0,.4,h);hd.scale.set(.65,.6,.85);
@@ -731,8 +766,9 @@ function moodFx(p,dt){const d=p.d,tr=sm((40-p.food)/40),hp=sm((p.food-72)/20);d.
 const moodTxt=p=>p.food<30?'Mệt mỏi':p.food>72?'Khỏe mạnh':'Hơi đói';
 
 /* ================= Bố cục màn hình (chia đôi) ================= */
+const GOAL=()=>solo?3:NET.role?6:4;
 let solo=false,paused=true,won=false,tSec=0,started=false,over=false;
-const NET={role:null,conn:null,conns:new Map(),me:0,peer:null,ws:null,coop:null};
+const NET={role:null,conn:null,conns:new Map(),me:0,peer:null,ws:null,coop:null,hostSlot:0,migrating:false};
 const LAY={split:false,vert:false};
 function rectOf(i){const W=innerWidth,H=innerHeight;if(!LAY.split)return{x:0,y:0,w:W,h:H};return LAY.vert?{x:0,y:i?H/2:0,w:W,h:H/2}:{x:i?W/2:0,y:0,w:W/2,h:H}}
 const TPL='<div class="card"><div class="who"><span class="dot"></span><span class="whoN"></span><span class="tag kind"></span></div><div class="tbar"><i class="tfill"></i></div><p class="passage"></p><h2 class="qtext"></h2><div class="opts"></div><div class="spk"></div><div class="fb"></div><div class="row"><button class="ghost listen">Nghe</button><button class="go next" hidden>Tiếp tục</button></div></div>';
@@ -809,7 +845,7 @@ function findCand(p){const q=p.d.g.position,k=has(p,'glasses')?1.45:1;
   for(const r of prey)if(r.alive&&dist(q,r.g.position)<2.5*k)return{type:'prey',pos:r.g.position,o:r};
   for(const c of chests)if(c.on&&dist(q,c.g.position)<2.6*k)return{type:'chest',pos:c.g.position,o:c};
   for(const b of bushes)if(b.has&&dist(q,b.g.position)<3*k)return{type:'berry',pos:b.g.position,o:b};
-  if(dist(q,NEST)<3.7&&eggs.some(e=>!e.done)){const e=eggs.find(e=>!e.done);return{type:'egg',pos:e.m.position,o:e}}
+  for(let ni=0;ni<NESTS.length;ni++)if(dist(q,NESTS[ni])<3.7*k){const e=eggs.find(e=>!e.done&&e.n===ni);if(e)return{type:'egg',pos:e.m.position,o:e}}
   const ld=dist(q,LAKE);if(ld<LAKE.shore){const k=(LAKE.r-1)/ld;return{type:'water',pos:{x:LAKE.x+(q.x-LAKE.x)*k,y:WATER_Y,z:LAKE.z+(q.z-LAKE.z)*k}}}
   return null}
 
@@ -827,7 +863,7 @@ function worldApply(k,i,pi,x){const p=P[pi];if(!p)return;const q=P[i]||p;
   else if(k==='scare'){const o=prey[i];if(!o)return;const g=o.g.position;o.scare=3;SFX.squeak(panOf(g));FX.dust(g.x,g.y,g.z,6)}
   else if(k==='berry'){const b=bushes[i];if(!b||!b.has)return;const g=b.g.position;p.d.chomp=.6;SFX.crunch(panOf(g));SFX.pop(panOf(g));FX.berry(g.x,g.y,g.z);b.has=false;b.br.visible=false;b.t=25}
   else if(k==='chest'){const ch=chests[i];if(!ch||!ch.on)return;const g=ch.g.position;ch.on=false;ch.open=1.2;ch.t=30;SFX.pop(panOf(g));FX.sparkle(g.x,g.y-1,g.z);FX.hatch(g.x,g.y,g.z)}
-  else if(k==='egg'){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,p)}
+  else if(k==='egg'){const e=eggs.find(z=>!z.done&&z.n===i)||eggs.find(z=>!z.done);if(e)hatchWorld(e,p)}
   else if(k==='bigwin'){const bp=big.g.position;roarFx(p);if(q!==p)setTimeout(()=>roarFx(q),350);SFX.rumble();p.d.chomp=q.d.chomp=1;FX.crumbs(bp.x,bp.y+1,bp.z);
     if(!x)x=spot(18);big.g.position.set(x[0],hAt(x[0],x[1]),x[1]);toast('Cùng nhau săn được con mồi lớn!');return x}
   else if(k==='bigfail'){const bp=big.g.position;big.scare=4;SFX.rumble();FX.dust(bp.x,bp.y,bp.z,12);toast('Con mồi lớn chạy mất. Cả hai phải trả lời đúng!')}}
@@ -844,7 +880,7 @@ function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;const 
   else if(c.type==='water'){if(p.cd>0){toast(p.name+' vừa uống xong, chờ '+Math.ceil(p.cd)+' giây nữa',p.i);return}
     const w=c.pos;ask(p,makeQ('r',p),ok=>{p.cd=15;if(ok){p.d.chomp=.9;SFX.gulp(panOf(w));SFX.splash(panOf(w));FX.splash(w.x,w.y,w.z);ripple(w.x,w.z,1.4);setTimeout(()=>ripple(w.x,w.z,1),300);feed(p,15,15)}})}
   else if(c.type==='egg'){if(p.food<50){toast('Cần no từ 50 trở lên mới ấp được trứng. Đi kiếm ăn trước nhé!',p.i);return}
-    askSpeak(p,ok=>{if(!ok||!eggs.some(e=>!e.done))return;p.stars+=25;p.food-=15;floatText(p.d.g.position,'+25 sao',p.hex,p.i);world('egg',0,p.i)})}
+    const ni=c.o.n;askSpeak(p,ok=>{if(!ok||!eggs.some(e=>!e.done))return;p.stars+=25;p.food-=15;floatText(p.d.g.position,'+25 sao',p.hex,p.i);world('egg',ni,p.i)})}
   else if(c.type==='big'){
     if(NET.role&&others()){const near=P.filter(o=>!o.off&&o.i!==p.i&&dist(o.d.g.position,big.g.position)<7.5).sort((x,y)=>x.busy-y.busy)[0];
       if(!near){roar(p);toast('Con mồi lớn quá! Gọi một bạn khác tới cùng săn.',p.i);return}
@@ -857,15 +893,19 @@ function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;const 
     else{let ra=null,rb=null;const chk=()=>{if(ra!==null&&rb!==null)fin(ra,rb)};ask(p,mkQ2(p),a=>{ra=a;chk()});ask(q,mkQ2(q),b=>{rb=b;chk()})}}}
 function hatchWorld(e,p,quiet){e.done=true;e.m.visible=false;const q=e.m.position;if(!quiet){SFX.crack();FX.hatch(q.x,q.y,q.z)}
   const d=makeDino(...COLS[p.col??p.i],null,p.kind);d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(.35);scene.add(d.g);d.roar=.8;setTimeout(()=>SFX.roar(panOf(q),true),400);
-  babies.push({d,par:p,s:.35});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
+  babies.push({d,par:p,pname:p.name,s:.35});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
 
 /* ================= Chơi online: 1 phòng chung, tối đa 10 người (WebRTC qua PeerJS) ================= */
-const MAXP=10,ROOM='kidstway-dinoisland-v2';
+/* Chúa đảo = máy đang giữ phòng. Chúa đảo thoát -> người có số ghế nhỏ nhất còn lại lên thay.
+   Ảnh chụp đảo được gửi lên Cloudflare (Worker + Durable Object) để chúa đảo mới tải về khi cần. */
+const MAXP=10,ROOM='kidstway-dinoisland-v2',SYNC_URL='https://sync.tway.dev/island/'+ROOM;
 const others=()=>NET.role==='host'?NET.conns.size>0:!!(NET.conn&&NET.conn.open);
 function bcast(m,except){NET.conns.forEach((c,s)=>{if(s!==except)try{c.open&&c.send(m)}catch(e){}})}
 const send=m=>{if(NET.role==='guest'){try{NET.conn&&NET.conn.open&&NET.conn.send(m)}catch(e){}}else if(NET.role==='host')bcast(m)};
 function deliver(slot,m){if(slot===NET.me)onNet(m,NET.me);else{const c=NET.conns.get(slot);try{c&&c.open&&c.send(m)}catch(e){}}}
-/* Con mồi lớn: 2 người đứng gần cùng trả lời, máy giữ phòng điều phối */
+const isChief=p=>!!NET.role&&p&&p.i===NET.hostSlot;
+function setChief(s){const old=NET.hostSlot;NET.hostSlot=s;[old,s].forEach(i=>{const p=P[i];if(p&&!p.off)setTag(p)})}
+/* Con mồi lớn: 2 người đứng gần cùng trả lời, chúa đảo điều phối */
 function coopStart(q){const a=NET.me,b=q.i;if(NET.role==='host')hostCoop(a,b);else send({t:'coopReq',a,b})}
 function hostCoop(a,b){if(NET.coop&&Date.now()-NET.coop.t<60000)return;NET.coop={a,b,ra:null,rb:null,t:Date.now()};deliver(a,{t:'coopAsk'});deliver(b,{t:'coopAsk'})}
 function coopAsk(){const p=P[NET.me];if(p.busy){coopAnswer(false);return}toast('Cùng săn con mồi lớn! Trả lời đúng nhé.');ask(p,mkQ2(p),ok=>coopAnswer(ok))}
@@ -875,71 +915,127 @@ function coopGot(slot,ok){const c=NET.coop;if(!c)return;if(slot===c.a)c.ra=ok;el
 function coopResult(win){if(win)feed(P[NET.me],50,20)}
 const r2=v=>Math.round(v*100)/100;
 function meMsg(){const p=P[NET.me],g=p.d.g;return{t:'me',from:NET.me,name:p.name,lv:p.lv,kind:p.kind,col:p.col,x:r2(g.position.x),z:r2(g.position.z),ry:r2(g.rotation.y),v:r2(Math.hypot(p.vx,p.vz)),food:Math.round(p.food),stars:p.stars,busy:p.busy?1:0,items:p.items,roar:p.roarN||0}}
-function applyMe(m){const s=m.from;if(s==null||s===NET.me||s>=MAXP)return;const p=ensurePlayer(s);
+function applyMe(m){const s=m.from;if(s==null||s===NET.me||s>=MAXP)return;const p=ensurePlayer(s),fresh=p.off;
   if(p.off){p.off=false;p.d.g.visible=true;p.d.g.position.set(m.x,hAt(m.x,m.z),m.z);p.roarN=m.roar||0}
   p.net=m;p.food=m.food;p.stars=m.stars;p.busy=!!m.busy;
+  if(m.kind&&(m.kind!==p.kind||m.col!==p.col)&&setLook(p,m.kind,m.col))p.tag=null;
   (m.items||[]).forEach(id=>{if(!has(p,id)){p.items.push(id);equip(p.d,id)}});
   if((m.roar||0)>(p.roarN||0)){p.roarN=m.roar;roarFx(p)}
-  if(m.kind&&(m.kind!==p.kind||m.col!==p.col)&&setLook(p,m.kind,m.col))p.tag=null;
-  if(m.name&&(m.name!==p.name||m.lv!==p.lv||!p.tag)){p.name=m.name;p.lv=LV[m.lv]?m.lv:p.lv;setTag(p)}}
-function dropPlayer(s){const p=P[s];if(!p||p.off)return;p.off=true;p.d.g.visible=false;p.net=null;p.busy=false;const m=markers[s];if(m)m.g.visible=m.r.visible=false;toast(p.name+' đã rời đảo.')}
+  if(m.name&&(m.name!==p.name||m.lv!==p.lv||!p.tag)){p.name=m.name;p.lv=LV[m.lv]?m.lv:p.lv;setTag(p)}
+  if(m.name)adoptBabies(p);
+  if(fresh&&NET.role==='host'&&m.name)restoreFor(p)}
+function dropPlayer(s,quiet){const p=P[s];if(!p||p.off)return;p.off=true;p.d.g.visible=false;p.net=null;p.busy=false;const m=markers[s];if(m)m.g.visible=m.r.visible=false;if(!quiet)toast(p.name+' đã rời đảo.')}
+
+/* ---------- Đồng bộ ảnh chụp đảo với Cloudflare ---------- */
+NET.store=new Map();
+function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.name,{name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,items:p.items.slice(),food:Math.round(p.food)}));
+  return{v:1,t:Date.now(),chief:(P[NET.hostSlot]||{}).name||'',eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({pn:b.pname||b.par.name,kind:b.par.kind,col:b.par.col,s:r2(b.s)})),
+    bush:bushes.map(b=>b.has?1:0),chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z)],
+    players:[...NET.store.values()].slice(-60)}}
+async function pushSnap(final){if(NET.role!=='host')return;try{await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(snapshot()),keepalive:!!final})}catch(e){}}
+async function pullSnap(){try{const r=await fetch(SYNC_URL,{cache:'no-store'});if(!r.ok)return null;const s=await r.json();return s&&s.v===1?s:null}catch(e){return null}}
+function applySnap(s,full){if(!s)return;(s.players||[]).forEach(x=>{if(x&&x.name&&!NET.store.has(x.name))NET.store.set(x.name,x)});if(!full)return;
+  (s.bush||[]).forEach((h,i)=>{const b=bushes[i];if(b){b.has=!!h;b.br.visible=!!h;if(!h)b.t=10}});
+  (s.chest||[]).forEach(([x,z,on],i)=>{const c=chests[i];if(!c)return;c.g.position.set(x,hAt(x,z),z);c.on=!!on;c.g.visible=!!on;c.lid.rotation.x=0;if(!on)c.t=15});
+  if(s.big)big.g.position.set(s.big[0],hAt(s.big[0],s.big[1]),s.big[1]);
+  if(!babies.length)(s.babies||[]).forEach(b=>{const e=eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;const q=e.m.position;
+    const d=makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind);d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
+    const par=P.find(p=>!p.off&&p.name===b.pn)||P[NET.me];babies.push({d,par,pname:b.pn,s:b.s||.35})})}
+function adoptBabies(p){babies.forEach(b=>{if(b.pname&&b.pname===p.name&&b.par!==p)b.par=p})}
+function restoreFor(p){const x=NET.store.get(p.name);if(!x||p.restored)return;p.restored=true;if(p.i===NET.me)applyRestore(x);else deliver(p.i,{t:'restore',stars:x.stars,items:x.items,food:x.food})}
+function applyRestore(x){const p=P[NET.me];if(!x||p.restoredSelf)return;p.restoredSelf=true;if((x.stars||0)>p.stars)p.stars=x.stars;if(x.food)p.food=Math.max(p.food,x.food);
+  (x.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);equip(p.d,id)}});bagHud(p);if(x.stars||(x.items||[]).length)toast('Chào mừng '+p.name+' quay lại! Sao và túi đồ đã được khôi phục.')}
+addEventListener('pagehide',()=>{if(NET.role==='host'&&others())pushSnap(true)});
+
 function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
   if(m.t==='full'){netMsg('Đảo đã đủ 10 người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
-  else if(m.t==='hello'&&!h){NET.me=m.you;goOnline('guest');(m.players||[]).forEach(applyMe);
-    (m.babies||[]).forEach(([pi,s])=>{const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,ensurePlayer(pi),true);babies[babies.length-1].s=s}})}
+  else if(m.t==='hello'&&!h){if(!NET.role){NET.me=m.you;goOnline('guest')}else if(m.you!==NET.me)moveSelf(m.you);
+    setChief(m.hs??0);(m.players||[]).forEach(applyMe);
+    (m.babies||[]).slice(babies.length).forEach(([pi,s])=>{const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,ensurePlayer(pi),true);babies[babies.length-1].s=s}});
+    NET.migrating=false}
   else if(m.t==='me'){if(h){m.from=src;bcast(m,src)}applyMe(m)}
   else if(m.t==='left'&&!h)dropPlayer(m.from);
-  else if(m.t==='world'&&!h)NET.ws=m;
+  else if(m.t==='world'&&!h){NET.ws=m;NET.wsAt=performance.now();if(m.hs!=null&&m.hs!==NET.hostSlot)setChief(m.hs)}
   else if(m.t==='claim'&&h){const x=worldApply(m.k,m.i,m.pi);bcast({t:'fx',k:m.k,i:m.i,pi:m.pi,x})}
   else if(m.t==='fx'&&!h)worldApply(m.k,m.i,m.pi,m.x);
   else if(m.t==='grow'&&h)babies.forEach(b=>b.s=Math.min(.8,b.s+.06));
   else if(m.t==='coopReq'&&h)hostCoop(m.a,m.b);
   else if(m.t==='coopAsk')coopAsk();
   else if(m.t==='coopAns'&&h)coopGot(m.slot,!!m.ok);
-  else if(m.t==='coopRes')coopResult(!!m.win)}
-let netT=0,worldT=0;
-function netTick(dt){if(!NET.role||!others())return;
+  else if(m.t==='coopRes')coopResult(!!m.win);
+  else if(m.t==='restore')applyRestore(m)}
+let netT=0,worldT=0,snapT=8;
+function netTick(dt){if(!NET.role)return;
+  if(NET.role==='host'&&(snapT-=dt)<=0){snapT=15;pushSnap()}
+  if(!others())return;
   if((netT-=dt)<=0){netT=.066;send(meMsg())}
   if(NET.role==='host'&&(worldT-=dt)<=0){worldT=.1;
-    bcast({t:'world',prey:prey.map(r=>[r2(r.g.position.x),r2(r.g.position.z),r2(r.dir),r.alive?1:0]),bush:bushes.map(b=>b.has?1:0),
+    bcast({t:'world',hs:NET.me,prey:prey.map(r=>[r2(r.g.position.x),r2(r.g.position.z),r2(r.dir),r.alive?1:0]),bush:bushes.map(b=>b.has?1:0),
       chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z),r2(big.dir)],babies:babies.map(b=>r2(b.s))})}}
 function remoteStep(p,dt){const n=p.net,g=p.d.g.position,m=markers[p.i];if(m)m.g.visible=m.r.visible=false;p.cand=null;
   if(!n){animDino(p.d,0,dt);moodFx(p,dt);return}const k=Math.min(1,dt*10);g.x+=(n.x-g.x)*k;g.z+=(n.z-g.z)*k;g.y=hAt(g.x,g.z);
   turn(p.d.g,n.ry,k);animDino(p.d,n.v,dt,(i,kk)=>stepFx(p.d,i,kk));moodFx(p,dt)}
 function guestWorld(dt){const w=NET.ws;if(!w)return;const k=Math.min(1,dt*8);
-  w.prey.forEach(([x,z,d,a],i)=>{const r=prey[i];if(!r)return;if(!a){r.alive=false;r.g.visible=false;return}const g=r.g.position;
+  w.prey.forEach(([x,z,d,a],i)=>{const r=prey[i];if(!r)return;r.dir=d;if(!a){r.alive=false;r.g.visible=false;return}const g=r.g.position;
     if(!r.alive){g.set(x,hAt(x,z),z);r.alive=true;r.g.visible=true}const ox=g.x,oz=g.z;g.x+=(x-g.x)*k;g.z+=(z-g.z)*k;g.y=hAt(g.x,g.z);turn(r.g,d,k);
-    const sp=Math.hypot(g.x-ox,g.z-oz)/Math.max(dt,.001);r.ph+=dt*sp*5;r.b.position.y=Math.abs(Math.sin(r.ph))*.12;r.legs.forEach((l,j)=>l.rotation.x=Math.sin(r.ph+(j%2?Math.PI:0)+(j>1?Math.PI/2:0))*.8*Math.min(1,sp))});
+    const sp=Math.hypot(g.x-ox,g.z-oz)/Math.max(dt,.001);r.ph+=dt*sp*5;r.b.position.y=Math.abs(Math.sin(r.ph*(r.hop?.5:1)))*(r.hop?.25*r.hop:.12)*Math.min(1,sp);r.legs.forEach((l,j)=>l.rotation.x=Math.sin(r.ph+(j%2?Math.PI:0)+(j>1?Math.PI/2:0))*.8*Math.min(1,sp))});
   w.bush.forEach((hb,i)=>{const b=bushes[i];if(!b)return;if(hb&&!b.has)FX.berry(b.x,b.g.position.y,b.z);b.has=!!hb;b.br.visible=!!hb});
   w.chest.forEach(([x,z,on],i)=>{const c=chests[i];if(!c)return;if(on&&!c.on){c.g.position.set(x,hAt(x,z),z);c.lid.rotation.x=0;c.g.visible=true;c.open=0}c.on=!!on});
-  {const[x,z,d]=w.big,g=big.g.position,ox=g.x,oz=g.z;if(Math.hypot(x-g.x,z-g.z)>10)g.set(x,0,z);g.x+=(x-g.x)*k;g.z+=(z-g.z)*k;g.y=hAt(g.x,g.z);turn(big.g,d,dt*2);
+  {const[x,z,d]=w.big,g=big.g.position,ox=g.x,oz=g.z;big.dir=d;if(Math.hypot(x-g.x,z-g.z)>10)g.set(x,0,z);g.x+=(x-g.x)*k;g.z+=(z-g.z)*k;g.y=hAt(g.x,g.z);turn(big.g,d,dt*2);
     const sp=Math.hypot(g.x-ox,g.z-oz)/Math.max(dt,.001);big.ph+=dt*sp*2.2;const s=Math.sin(big.ph);big.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?s:-s)*.35*Math.min(1,sp))}
   (w.babies||[]).forEach((s,i)=>{if(babies[i])babies[i].s=s})}
 function loadPeer(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
   s.onload=res;s.onerror=()=>rej(new Error('Không tải được thư viện kết nối'));document.head.appendChild(s)})}
 const netMsg=t=>{$('#netMsg').textContent=t};
 async function onlineStart(){netMsg('Đang kết nối vào đảo…');try{await loadPeer()}catch(e){netMsg(e.message);return}tryHost()}
+
+/* ---------- Giữ phòng (chúa đảo) ---------- */
+function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metadata.slot,slot=0;
+    if(Number.isInteger(want)&&want>0&&want<MAXP&&want!==NET.me&&!NET.conns.has(want))slot=want;else for(let s=1;s<MAXP;s++)if(s!==NET.me&&!NET.conns.has(s)){slot=s;break}
+    if(!slot){try{conn.send({t:'full'})}catch(e){}setTimeout(()=>conn.close(),600);return}
+    NET.conns.set(slot,conn);conn.on('data',m=>onNet(m,slot));conn.on('error',()=>{});
+    conn.on('close',()=>{if(NET.conns.get(slot)!==conn)return;NET.conns.delete(slot);dropPlayer(slot);bcast({t:'left',from:slot})});
+    const players=[meMsg(),...P.filter(p=>!p.off&&p.i!==NET.me&&p.i!==slot&&p.net).map(p=>p.net)];
+    conn.send({t:'hello',you:slot,hs:NET.me,players,babies:babies.map(b=>[b.par.i,r2(b.s)])});
+    if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
 function tryHost(){const peer=new Peer(ROOM,{debug:0});NET.peer=peer;NET.conns=new Map();
-  peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host')});
-  peer.on('connection',conn=>{conn.on('open',()=>{let slot=0;for(let s=1;s<MAXP;s++)if(!NET.conns.has(s)){slot=s;break}
-      if(!slot){try{conn.send({t:'full'})}catch(e){}setTimeout(()=>conn.close(),600);return}
-      NET.conns.set(slot,conn);conn.on('data',m=>onNet(m,slot));conn.on('error',()=>{});
-      conn.on('close',()=>{if(NET.conns.get(slot)!==conn)return;NET.conns.delete(slot);dropPlayer(slot);bcast({t:'left',from:slot})});
-      const players=[meMsg(),...P.filter(p=>!p.off&&p.i!==NET.me&&p.i!==slot&&p.net).map(p=>p.net)];
-      conn.send({t:'hello',you:slot,players,babies:babies.map(b=>[b.par.i,r2(b.s)])});SFX.good();toast('Có bạn mới vào đảo!')})});
+  peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
+    pullSnap().then(s=>{if(!s)return;applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
+  peer.on('connection',acceptConn);
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netMsg('Lỗi kết nối: '+(e.type||e.message))})}
+function guestWire(conn){NET.conn=conn;conn.on('data',m=>onNet(m));conn.on('error',()=>{});conn.on('close',()=>{if(NET.conn!==conn)return;NET.conn=null;if(NET.role==='guest')migrate()})}
 function tryJoin(){const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json'});
-    conn.on('open',()=>{ok=true;NET.conn=conn;conn.on('data',m=>onNet(m));conn.on('error',()=>{});
-      conn.on('close',()=>{if(NET.conn!==conn)return;NET.conn=null;if(NET.role)toast('Mất kết nối với đảo. Tải lại trang để vào lại.')})});
+    conn.on('open',()=>{ok=true;guestWire(conn)});
     setTimeout(()=>{if(!ok){peer.destroy();netMsg('Đang thử lại…');setTimeout(tryHost,1500)}},7000)});
   peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!ok){peer.destroy();setTimeout(tryHost,1000)}}else if(!NET.role)netMsg('Lỗi kết nối: '+(e.type||e.message))})}
+
+/* ---------- Chúa đảo thoát: chọn người khác và đồng bộ lại ---------- */
+function migrate(){if(NET.migrating)return;NET.migrating=true;const old=NET.hostSlot;const oldName=(P[old]||{}).name||'Chúa đảo';dropPlayer(old,true);
+  const next=P.filter(p=>!p.off).map(p=>p.i).sort((a,b)=>a-b)[0];
+  if(next===NET.me){toast(oldName+' đã rời đảo. Bạn là chúa đảo mới!');becomeHost(0)}
+  else{toast(oldName+' đã rời đảo. '+((P[next]||{}).name||'Bạn khác')+' là chúa đảo mới, đang kết nối lại…');setChief(next);setTimeout(()=>rejoin(0),2500)}}
+function becomeHost(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;
+  const peer=new Peer(ROOM,{debug:0});
+  peer.on('open',()=>{NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
+    bushes.forEach(b=>{if(!b.has)b.t=10});chests.forEach(c=>{if(!c.on)c.t=15});
+    const stale=!NET.wsAt||performance.now()-NET.wsAt>5000;pullSnap().then(s=>applySnap(s,stale));SFX.good()});
+  peer.on('connection',acceptConn);
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}})}
+function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
+  peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json',metadata:{slot:NET.me,back:1}});
+    conn.on('open',()=>{ok=true;guestWire(conn)});
+    setTimeout(()=>{if(ok)return;peer.destroy();if(n<6)rejoin(n+1);else{toast('Chúa đảo mới chưa vào được, bạn sẽ giữ đảo.');becomeHost(0)}},4000)});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'&&!ok){peer.destroy();if(n<6)setTimeout(()=>rejoin(n+1),1500);else becomeHost(0)}})}
+function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
+  o.items.forEach(id=>{if(!has(np,id)){np.items.push(id);equip(np.d,id)}});np.d.g.position.copy(o.d.g.position);np.d.g.rotation.y=o.d.g.rotation.y;
+  babies.forEach(b=>{if(b.par===o)b.par=np});o.off=true;o.d.g.visible=false;np.off=false;np.d.g.visible=true;NET.me=ns;np.tag=null;setTag(np);bagHud(np)}
 function goOnline(role){NET.role=role;solo=false;const p=ensurePlayer(NET.me);
   P.forEach(o=>{if(o.i!==NET.me){o.off=true;o.d.g.visible=false}});p.off=false;p.d.g.visible=true;
   {const a=NET.me/MAXP*Math.PI*2;p.d.g.position.set(Math.cos(a)*5,0,6+Math.sin(a)*5)}p.d.g.position.y=hAt(p.d.g.position.x,p.d.g.position.z);CS[0].T.copy(p.d.g.position);
   $('#start').hidden=true;$('#lvl').textContent='Online';applyPlayer(p,0);started=true;
   try{layout()}catch(e){}try{SFX.init()}catch(e){}paused=false;applyQ();
-  toast(role==='host'?'Chào '+p.name+'! Bạn mở đảo. Bạn bè chỉ cần bấm "Chơi online" là vào chung.':'Chào '+p.name+'! Bạn đã vào đảo chung.');setTimeout(()=>roar(p),300)}
+  toast(role==='host'?'Chào '+p.name+'! Bạn là chúa đảo. Bạn bè chỉ cần bấm "Vào đảo" là vào chung.':'Chào '+p.name+'! Bạn đã vào đảo chung.');setTimeout(()=>roar(p),300)}
 
 /* ================= Bảng câu hỏi (mỗi người một bảng) ================= */
 const panelFor=p=>PN[LAY.split?p.i:0];
@@ -1055,12 +1151,12 @@ function update(dt){tSec+=dt;
       m.r.position.set(c.x,y+.08,c.z);const s=(big2?2.6:1)*(1+Math.sin(tSec*6)*.08);m.r.scale.setScalar(s)}}
   if(NET.role==='guest')guestWorld(dt);else for(const r of prey){const g=r.g.position;if(!r.alive){if((r.re-=dt)<=0){const[x,z]=spot();g.set(x,hAt(x,z),z);r.alive=true;r.g.visible=true}continue}
     let near=null,nd=7;for(const p of P){if(p.busy||p.off)continue;const dd=dist(p.d.g.position,g);if(dd<nd){nd=dd;near=p}}
-    const was=r.fleeing;r.scare=Math.max(0,r.scare-dt);let sp=1.3;r.fleeing=!!(near&&(nd<4.5||r.scare));
-    if(r.fleeing){r.dir=Math.atan2(g.x-near.d.g.position.x,g.z-near.d.g.position.z);sp=r.scare?6:3.2;if(!was)SFX.squeak(panOf(g))}
+    const was=r.fleeing;r.scare=Math.max(0,r.scare-dt);let sp=1.3*r.spd;r.fleeing=!!(near&&(nd<4.5||r.scare));
+    if(r.fleeing){r.dir=Math.atan2(g.x-near.d.g.position.x,g.z-near.d.g.position.z);sp=(r.scare?6:3.2)*r.spd;if(!was)SFX.squeak(panOf(g))}
     else if(Math.random()<dt*.6)r.dir+=(Math.random()-.5)*2;
     if(P.some(p=>p.busy&&p.cand&&p.cand.o===r))sp=0;
     g.x+=Math.sin(r.dir)*sp*dt;g.z+=Math.cos(r.dir)*sp*dt;const ox=g.x,oz=g.z;push(g,.4);if(ox!==g.x||oz!==g.z)r.dir+=1.5+Math.random();
-    turn(r.g,r.dir,Math.min(1,dt*8));r.ph+=dt*sp*5;g.y=hAt(g.x,g.z);r.b.position.y=Math.abs(Math.sin(r.ph))*.12;
+    turn(r.g,r.dir,Math.min(1,dt*8));r.ph+=dt*sp*5;g.y=hAt(g.x,g.z);r.b.position.y=Math.abs(Math.sin(r.ph*(r.hop?.5:1)))*(r.hop?.25*r.hop:.12);
     r.legs.forEach((l,i)=>l.rotation.x=Math.sin(r.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.8);if(r.fleeing&&sp&&Math.random()<dt*6)FX.dust(g.x,g.y,g.z,1)}
   updChests(dt,tSec);
   if(NET.role!=='guest')for(const b of bushes)if(!b.has&&(b.t-=dt)<=0){b.has=true;b.br.visible=true;FX.berry(b.x,b.g.position.y,b.z)}
@@ -1075,21 +1171,21 @@ function update(dt){tSec+=dt;
     const g=bb.d.g,dx=tx-g.position.x,dz=tz-g.position.z,dd=Math.hypot(dx,dz),sp=dd>.4?Math.min(7.5,dd*3):0;
     if(sp){g.position.x+=dx/dd*sp*dt;g.position.z+=dz/dd*sp*dt;turn(g,Math.atan2(dx,dz),Math.min(1,dt*8))}push(g.position,.4);g.position.y=hAt(g.position.x,g.position.z);
     const sc=g.scale.x+(bb.s-g.scale.x)*Math.min(1,dt*3);g.scale.setScalar(sc);animDino(bb.d,sp/1.5,dt,(i,k)=>stepFx(bb.d,i,k,true))});
-  eggs.forEach((e,i)=>{if(e.done)return;const ready=P.some(p=>!p.off&&p.food>=50&&dist(p.d.g.position,NEST)<5);e.m.rotation.z=ready?Math.sin(tSec*9+i*2)*.15*(Math.sin(tSec*1.5+i)>.3?1:0):0;e.m.position.y=e.y});
-  if(!won&&babies.length===3&&babies.every(b=>b.s>=.8)){won=true;showEnd()}
+  eggs.forEach((e,i)=>{if(e.done)return;const ready=P.some(p=>!p.off&&p.food>=50&&dist(p.d.g.position,NESTS[e.n])<5);e.m.rotation.z=ready?Math.sin(tSec*9+i*2)*.15*(Math.sin(tSec*1.5+i)>.3?1:0):0;e.m.position.y=e.y});
+  if(!won&&babies.filter(b=>b.s>=.8).length>=GOAL()){won=true;showEnd()}
   if((hudT-=dt)<=0){hudT=.15;hud()}}
 function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role?[P[NET.me]]:[P[0],P[1]];
   cards.forEach((p,ci)=>{$('#n'+ci).closest('.pc').style.setProperty('--c',p.hex);$('#n'+ci).textContent=p.name+(p.lv?' - '+LV[p.lv].name:'');$('#f'+ci).style.width=p.food+'%';$('#f'+ci).parentNode.style.display='';$('#s'+ci).textContent=p.stars+' sao';const c=p.cand,h=$('#h'+ci);h.style.whiteSpace='';
     if(p.busy){h.className='';h.textContent='Đang trả lời câu hỏi…'}
     else if(p.food<20){h.className='low';h.textContent='Mệt lả vì đói! Tìm đồ ăn ngay.'}
-    else{h.className='';h.textContent=moodTxt(p)+' · '+(solo&&p.i?'đi theo bạn':c?(tch?'':(ci&&!NET.role?'L':'F')+': ')+LBL[c.type]:'đi tìm đồ ăn…')}
+    else{h.className='';h.textContent=(isChief(p)&&others()?'Chúa đảo · ':'')+moodTxt(p)+' · '+(solo&&p.i?'đi theo bạn':c?(tch?'':(ci&&!NET.role?'L':'F')+': ')+LBL[c.type]:'đi tìm đồ ăn…')}
     const btn=$('#a'+(ci+1));btn.textContent=c?LBL[c.type]:'Gầm';btn.classList.toggle('idle',!c)});
   const on=P.filter(p=>!p.off);
   if(!NET.role)$('#n1').closest('.pc').style.setProperty('--c',P[1].hex);
   if(NET.role){$('#n1').closest('.pc').style.setProperty('--c','#173a2a');const list=on.slice().sort((a,b)=>b.stars-a.stars);$('#n1').textContent='Trên đảo: '+list.length+'/10';$('#s1').textContent='';$('#f1').parentNode.style.display='none';
-    const h=$('#h1');h.className='';h.style.whiteSpace='pre-line';h.textContent=list.length>1?list.map((p,k)=>(k+1)+'. '+p.name+(p.lv?' - '+LV[p.lv].name:'')+(p.i===NET.me?' (bạn)':'')+' · '+p.stars+' sao').join('\n'):'Chờ bạn ở máy khác vào…';$('#bag1').innerHTML=''}
+    const h=$('#h1');h.className='';h.style.whiteSpace='pre-line';h.textContent=list.length>1?list.map((p,k)=>(k+1)+'. '+p.name+(p.lv?' - '+LV[p.lv].name:'')+(isChief(p)?' · chúa đảo':'')+(p.i===NET.me?' (bạn)':'')+' · '+p.stars+' sao').join('\n'):'Chờ bạn ở máy khác vào…';$('#bag1').innerHTML=''}
   $('#tot').textContent=on.reduce((t,p)=>t+p.stars,0);const g=babies.length?Math.round(babies.reduce((s,b)=>s+(b.s-.35)/.45,0)/babies.length*100):0;
-  $('#eggs').textContent=babies.length+'/3'+(babies.length?' · lớn '+g+'%':'');
+  $('#eggs').textContent=babies.length+'/'+GOAL()+(babies.length?' · lớn '+g+'%':'');
   const one=solo||!!NET.role;$('#a2').style.display=one?'none':'';$('#st2').style.display=one?'none':''}
 function showEnd(){paused=true;SFX.good();const on=P.filter(p=>!p.off);on.forEach(roar);$('#end').hidden=false;$('#endTxt').textContent='Cả đội được '+on.reduce((t,p)=>t+p.stars,0)+' sao ('+on.map(p=>p.name+' '+p.stars).join(', ')+').';
   const e=$('#endMiss');e.innerHTML='';if(missed.size){const h=document.createElement('b');h.textContent='Cần ôn lại:';const ul=document.createElement('ul');
@@ -1135,12 +1231,17 @@ const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').v
   r.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{PL[i].col=+b.dataset.c;plSave();lvSync();SFX.init();SFX.click()})});
 function needNames(n){let ok=true;for(let i=0;i<n;i++){const inp=$('#pl'+i+' input');if(!PL[i].name){inp.classList.add('need');if(ok)inp.focus();ok=false}}
   if(!ok){$('#netMsg').textContent=$('#locMsg').textContent='Nhập tên trước khi vào chơi nhé.'}return ok}
-function makeTag(txt,col){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');let fs=60;
+function makeTag(txt,col,crown){const H=crown?200:128,top=crown?72:0,c=document.createElement('canvas');c.width=512;c.height=H;const g=c.getContext('2d');let fs=60;
   do{g.font='800 '+fs+'px "Baloo 2", system-ui, sans-serif';fs-=2}while(g.measureText(txt).width>440&&fs>30);
-  const w=Math.min(500,g.measureText(txt).width+56);g.fillStyle='rgba(23,58,42,.86)';const x=(512-w)/2;g.beginPath();g.moveTo(x+40,14);g.arcTo(x+w,14,x+w,114,40);g.arcTo(x+w,114,x,114,40);g.arcTo(x,114,x,14,40);g.arcTo(x,14,x+w,14,40);g.fill();
-  g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,68);const t=new THREE.CanvasTexture(c);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,fog:false,toneMapped:false}));sp.scale.set(3.4,.85,1);sp.renderOrder=20;return sp}
-function setTag(p){if(p.tag){p.d.g.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}p.tag=makeTag(p.name+(p.lv?' - '+LV[p.lv].name:''),p.hex);p.tag.position.y=p.d.tagY||4.6;p.d.g.add(p.tag);
+  const w=Math.min(500,g.measureText(txt).width+56),x=(512-w)/2,y0=top+14,y1=top+114;g.fillStyle=crown?'rgba(120,80,0,.9)':'rgba(23,58,42,.86)';
+  g.beginPath();g.moveTo(x+40,y0);g.arcTo(x+w,y0,x+w,y1,40);g.arcTo(x+w,y1,x,y1,40);g.arcTo(x,y1,x,y0,40);g.arcTo(x,y0,x+w,y0,40);g.fill();
+  if(crown){g.fillStyle='#ffc83d';g.strokeStyle='#7a4c00';g.lineWidth=5;g.lineJoin='round';g.beginPath();
+    g.moveTo(206,70);g.lineTo(196,18);g.lineTo(228,44);g.lineTo(256,8);g.lineTo(284,44);g.lineTo(316,18);g.lineTo(306,70);g.closePath();g.fill();g.stroke();
+    g.fillStyle='#e63946';for(const[cx,cy]of[[256,52],[226,58],[286,58]]){g.beginPath();g.arc(cx,cy,6,0,7);g.fill()}}
+  g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,top+68);const t=new THREE.CanvasTexture(c);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,fog:false,toneMapped:false}));sp.scale.set(3.4,.85*H/128,1);sp.renderOrder=20;return sp}
+function setTag(p){if(p.tag){p.d.g.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}const cr=isChief(p);
+  p.tag=makeTag(p.name+(p.lv?' - '+LV[p.lv].name:''),p.hex,cr);p.tag.position.y=(p.d.tagY||4.6)+(cr?.3:0);p.d.g.add(p.tag);
 }
 function setLook(p,kind,col){kind=KINDS[kind]?kind:'rex';col=COLS[col]?col:p.i%COLS.length;if(p.kind===kind&&p.col===col&&p.d.kind===kind)return false;
   const old=p.d.g;if(p.tag){old.remove(p.tag);p.tag=null}const d=makeDino(...COLS[col],'p'+p.i+'c'+col,kind);d.g.position.copy(old.position);d.g.rotation.y=old.rotation.y;d.g.visible=old.visible;
