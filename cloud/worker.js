@@ -1,4 +1,5 @@
-// kids-sync: lưu ảnh chụp đảo của game Đảo Khủng Long.
+// kids-sync: lưu ảnh chụp đảo và hồ sơ từng bé của game Đảo Khủng Long.
+// GET/PUT /island/:id  — ảnh chụp đảo;  GET/PUT /player/:code — hồ sơ bé (mã khôi phục).
 // Mỗi đảo là một Durable Object (SQLite). Chúa đảo PUT ảnh chụp ~15 giây/lần và khi rời trang;
 // chúa đảo mới hoặc người mở đảo đầu tiên GET về để khôi phục.
 const ALLOW = /^https:\/\/(kids\.tway\.dev|[\w-]+\.vercel\.app)$|^http:\/\/localhost(:\d+)?$/;
@@ -32,10 +33,12 @@ export default {
       'Vary': 'Origin',
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    const m = new URL(req.url).pathname.match(/^\/island\/([\w-]{1,64})$/);
+    const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return new Response('not found', { status: 404, headers: cors });
     if (req.method === 'PUT' && origin && !ALLOW.test(origin)) return new Response('forbidden', { status: 403, headers: cors });
-    const stub = env.ISLAND.get(env.ISLAND.idFromName(m[1]));
+    // Đảo: tên đảo; hồ sơ bé: "player:<mã>". Mỗi cái là một Durable Object riêng.
+    const name = m[1] === 'island' ? m[2] : 'player:' + m[2].toUpperCase();
+    const stub = env.ISLAND.get(env.ISLAND.idFromName(name));
     const res = await stub.fetch(req);
     const headers = new Headers(res.headers);
     for (const [k, v] of Object.entries(cors)) headers.set(k, v);
