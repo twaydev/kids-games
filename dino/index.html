@@ -690,7 +690,7 @@ const TOASTS=[$('#toast0'),$('#toast1')];
 function layout(){const W=innerWidth,H=innerHeight;LAY.split=started&&!solo&&!NET.role;LAY.vert=H>W*1.05;R.setSize(W,H);
   document.body.classList.toggle('split',LAY.split);document.body.classList.toggle('vert',LAY.split&&LAY.vert);
   PN.forEach((pn,i)=>{const r=rectOf(i);Object.assign(pn.el.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})});
-  TOASTS.forEach((t,i)=>{const r=rectOf(i);t.style.left=(r.x+r.w/2)+'px';t.style.top=(r.y+(LAY.split&&LAY.vert&&i?70:140))+'px'})}
+  TOASTS.forEach((t,i)=>{const r=rectOf(i);t.style.left=(r.x+r.w/2)+'px';t.style.top=(r.y+r.h-(coarse?240:130))+'px'})}
 addEventListener('resize',layout);
 
 /* ================= Camera riêng cho từng người ================= */
@@ -884,7 +884,7 @@ function tryJoin(){const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
   peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!ok){peer.destroy();setTimeout(tryHost,1000)}}else if(!NET.role)netMsg('Lỗi kết nối: '+(e.type||e.message))})}
 function goOnline(role){NET.role=role;solo=false;const p=ensurePlayer(NET.me);
   P.forEach(o=>{if(o.i!==NET.me){o.off=true;o.d.g.visible=false}});p.off=false;p.d.g.visible=true;
-  p.d.g.position.set(-6+NET.me*1.5,0,6);p.d.g.position.y=hAt(p.d.g.position.x,p.d.g.position.z);CS[0].T.copy(p.d.g.position);
+  {const a=NET.me/MAXP*Math.PI*2;p.d.g.position.set(Math.cos(a)*5,0,6+Math.sin(a)*5)}p.d.g.position.y=hAt(p.d.g.position.x,p.d.g.position.z);CS[0].T.copy(p.d.g.position);
   $('#start').hidden=true;$('#lvl').textContent='Online';applyPlayer(p,0);started=true;
   try{layout()}catch(e){}try{SFX.init()}catch(e){}paused=false;applyQ();
   toast(role==='host'?'Chào '+p.name+'! Bạn mở đảo. Bạn bè chỉ cần bấm "Chơi online" là vào chung.':'Chào '+p.name+'! Bạn đã vào đảo chung.');setTimeout(()=>roar(p),300)}
@@ -892,7 +892,7 @@ function goOnline(role){NET.role=role;solo=false;const p=ensurePlayer(NET.me);
 /* ================= Bảng câu hỏi (mỗi người một bảng) ================= */
 const panelFor=p=>PN[LAY.split?p.i:0];
 const keyLbl=(pn,k)=>coarse?'':((LAY.split&&pn.i?['7','8','9','0'][k]:k+1)+'. ');
-function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);pn.q('whoN').textContent=p.name+' trả lời · '+LV[p.lv||LK].name;pn.q('kind').textContent=tag;
+function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);pn.q('whoN').textContent=p.name+' - '+LV[p.lv||LK].name+' trả lời';pn.q('kind').textContent=tag;
   pn.el.hidden=false;p.busy=true;const fb=pn.q('fb');fb.textContent='';fb.className='fb';pn.q('next').hidden=true}
 function ask(p,q,cb){const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage;pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
@@ -1026,7 +1026,7 @@ function update(dt){tSec+=dt;
   if(!won&&babies.length===3&&babies.every(b=>b.s>=.8)){won=true;showEnd()}
   if((hudT-=dt)<=0){hudT=.15;hud()}}
 function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role?[P[NET.me]]:[P[0],P[1]];
-  cards.forEach((p,ci)=>{$('#n'+ci).closest('.pc').style.setProperty('--c',p.hex);$('#n'+ci).textContent=p.name+(p.lv?' · '+LV[p.lv].name:'');$('#f'+ci).style.width=p.food+'%';$('#f'+ci).parentNode.style.display='';$('#s'+ci).textContent=p.stars+' sao';const c=p.cand,h=$('#h'+ci);h.style.whiteSpace='';
+  cards.forEach((p,ci)=>{$('#n'+ci).closest('.pc').style.setProperty('--c',p.hex);$('#n'+ci).textContent=p.name+(p.lv?' - '+LV[p.lv].name:'');$('#f'+ci).style.width=p.food+'%';$('#f'+ci).parentNode.style.display='';$('#s'+ci).textContent=p.stars+' sao';const c=p.cand,h=$('#h'+ci);h.style.whiteSpace='';
     if(p.busy){h.className='';h.textContent='Đang trả lời câu hỏi…'}
     else if(p.food<20){h.className='low';h.textContent='Mệt lả vì đói! Tìm đồ ăn ngay.'}
     else{h.className='';h.textContent=moodTxt(p)+' · '+(solo&&p.i?'đi theo bạn':c?(tch?'':(ci&&!NET.role?'L':'F')+': ')+LBL[c.type]:'đi tìm đồ ăn…')}
@@ -1034,7 +1034,7 @@ function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role
   const on=P.filter(p=>!p.off);
   if(!NET.role)$('#n1').closest('.pc').style.setProperty('--c',P[1].hex);
   if(NET.role){$('#n1').closest('.pc').style.setProperty('--c','#173a2a');const list=on.slice().sort((a,b)=>b.stars-a.stars);$('#n1').textContent='Trên đảo: '+list.length+'/10';$('#s1').textContent='';$('#f1').parentNode.style.display='none';
-    const h=$('#h1');h.className='';h.style.whiteSpace='pre-line';h.textContent=list.length>1?list.map((p,k)=>(k+1)+'. '+p.name+(p.i===NET.me?' (bạn)':'')+' · '+p.stars+' sao').join('\n'):'Chờ bạn ở máy khác vào…';$('#bag1').innerHTML=''}
+    const h=$('#h1');h.className='';h.style.whiteSpace='pre-line';h.textContent=list.length>1?list.map((p,k)=>(k+1)+'. '+p.name+(p.lv?' - '+LV[p.lv].name:'')+(p.i===NET.me?' (bạn)':'')+' · '+p.stars+' sao').join('\n'):'Chờ bạn ở máy khác vào…';$('#bag1').innerHTML=''}
   $('#tot').textContent=on.reduce((t,p)=>t+p.stars,0);const g=babies.length?Math.round(babies.reduce((s,b)=>s+(b.s-.35)/.45,0)/babies.length*100):0;
   $('#eggs').textContent=babies.length+'/3'+(babies.length?' · lớn '+g+'%':'');
   const one=solo||!!NET.role;$('#a2').style.display=one?'none':'';$('#st2').style.display=one?'none':''}
@@ -1061,11 +1061,12 @@ const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').v
   r.querySelectorAll('.lv button').forEach(b=>b.onclick=()=>{PL[i].lv=b.dataset.l;plSave();lvSync();SFX.init();SFX.click()})});
 function needNames(n){let ok=true;for(let i=0;i<n;i++){const inp=$('#pl'+i+' input');if(!PL[i].name){inp.classList.add('need');if(ok)inp.focus();ok=false}}
   if(!ok){$('#netMsg').textContent=$('#locMsg').textContent='Nhập tên trước khi vào chơi nhé.'}return ok}
-function makeTag(txt,col){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='800 64px "Baloo 2", system-ui, sans-serif';
+function makeTag(txt,col){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');let fs=60;
+  do{g.font='800 '+fs+'px "Baloo 2", system-ui, sans-serif';fs-=2}while(g.measureText(txt).width>440&&fs>30);
   const w=Math.min(500,g.measureText(txt).width+56);g.fillStyle='rgba(23,58,42,.86)';const x=(512-w)/2;g.beginPath();g.moveTo(x+40,14);g.arcTo(x+w,14,x+w,114,40);g.arcTo(x+w,114,x,114,40);g.arcTo(x,114,x,14,40);g.arcTo(x,14,x+w,14,40);g.fill();
   g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,68);const t=new THREE.CanvasTexture(c);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,fog:false,toneMapped:false}));sp.scale.set(3.6,.9,1);sp.renderOrder=20;return sp}
-function setTag(p){if(p.tag){p.d.g.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}p.tag=makeTag(p.name,p.hex);p.tag.position.y=4.6;p.d.g.add(p.tag);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,fog:false,toneMapped:false}));sp.scale.set(4.4,1.1,1);sp.renderOrder=20;return sp}
+function setTag(p){if(p.tag){p.d.g.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}p.tag=makeTag(p.name+(p.lv?' - '+LV[p.lv].name:''),p.hex);p.tag.position.y=4.6;p.d.g.add(p.tag);
 }
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;setTag(p)}
 const go=s=>{if(!needNames(s?1:2))return;$('#start').hidden=true;$('#lvl').textContent=s?'1 người':'2 người';applyPlayer(P[0],0);if(s){P[1].name='Cam';P[1].lv=PL[0].lv;setTag(P[1])}else applyPlayer(P[1],1);solo=s;started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
