@@ -72,8 +72,8 @@ body.vert .pc.p2{position:fixed;top:calc(50% + 8px);right:10px}
   <div id="mid"><span id="lvl">Flyers</span> · <b id="tot">0</b> sao<br>Trứng nở <b id="eggs">0/3</b></div>
   <div class="pc p2" style="--c:var(--ember)"><b><span id="n1">Cam</span> <span id="s1" style="margin-left:auto">0 sao</span></b><span class="bar"><i id="f1"></i></span><small id="h1"></small><div class="board" id="board" hidden></div><div class="bag" id="bag1"></div></div>
 </div>
-<div class="camc" id="cam0"><button class="zin" aria-label="Phóng to">+</button><button class="zout" aria-label="Thu nhỏ">−</button><button class="rl" aria-label="Xoay trái">⟲</button><button class="rr" aria-label="Xoay phải">⟳</button></div><div class="camc" id="cam1"><button class="zin" aria-label="Phóng to">+</button><button class="zout" aria-label="Thu nhỏ">−</button><button class="rl" aria-label="Xoay trái">⟲</button><button class="rr" aria-label="Xoay phải">⟳</button></div>
-<div id="gbtn"><button id="ovw">Toàn cảnh</button><button id="snd" class="on">Âm thanh</button><button id="qlt">Đồ họa: Cao</button></div>
+<div id="tools"><div class="tb"><button id="zin" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zout" title="Thu nhỏ (−)" aria-label="Thu nhỏ">−</button><button id="ovw" title="Xem toàn cảnh (V)" aria-label="Xem toàn cảnh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg></button><button id="more" title="Thêm" aria-label="Thêm tuỳ chọn" aria-haspopup="menu" aria-expanded="false">⋯</button></div>
+<div id="menu" role="menu" hidden><button id="rl" role="menuitem"><span class="mi">⟲</span>Xoay trái</button><button id="rr" role="menuitem"><span class="mi">⟳</span>Xoay phải</button><button id="snd" role="menuitem" class="on"><span class="mi">♪</span><span class="lb">Âm thanh: Bật</span></button><button id="qlt" role="menuitem"><span class="mi">◐</span><span class="lb">Đồ họa: Cao</span></button></div></div>
 <div id="divider"></div>
 <div class="toast" id="toast0"></div><div class="toast" id="toast1"></div>
 
@@ -371,6 +371,19 @@ details.howto .keys{background:#f4f9f0;border-radius:14px;padding:6px 10px;margi
 .ktab .or{color:#8a958a;font-size:12px;margin:0 5px}
 .kfoot{margin:4px 0 0;font-size:12px;color:#5b6b5d}
 @media(max-width:520px){.ktab .or{display:none}}
+/* ===== Thanh công cụ góc phải dưới ===== */
+#tools{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#tools .tb{display:flex;gap:4px;background:rgba(255,255,255,.92);border:3px solid #fff;border-radius:18px;padding:4px;box-shadow:0 4px 0 rgba(0,0,0,.16)}
+#tools .tb button{width:42px;min-height:42px;padding:0;border-radius:13px;background:#eef3ee;color:var(--deep);font-weight:900;font-size:22px;line-height:1;display:grid;place-items:center}
+#tools .tb button svg{width:22px;height:22px}
+#tools .tb button.on{background:var(--deep);color:#fff}
+#menu{order:-1;display:flex;flex-direction:column;gap:2px;min-width:190px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 6px 0 rgba(0,0,0,.14),0 12px 30px rgba(0,0,0,.18);animation:popIn .2s;transform-origin:bottom right}
+#menu[hidden]{display:none}
+#menu button{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:11px;background:none;color:var(--deep);font-weight:800;font-size:15px;text-align:left}
+#menu button:hover{background:#f0f6ec}
+#menu .mi{width:22px;text-align:center;font-size:17px}
+#menu #snd:not(.on) .mi{opacity:.35;text-decoration:line-through}
+body.twopad #tools{bottom:calc(240px + env(safe-area-inset-bottom))}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -959,11 +972,16 @@ const viewAt=(x,y)=>{if(!LAY.split)return 0;return LAY.vert?(y<innerHeight/2?0:1
    p.x=e.clientX;p.y=e.clientY;if(same.length===2){const d=Math.hypot(same[0].x-same[1].x,same[0].y-same[1].y);if(pd)c.zoom=Math.max(.35,Math.min(3.2,c.zoom*pd/d));pd=d}});
  const up=e=>{ptr.delete(e.pointerId);pd=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  el.addEventListener('wheel',e=>{e.preventDefault();const c=CS[viewAt(e.clientX,e.clientY)];c.zoom=Math.max(.35,Math.min(3.2,c.zoom*(1+e.deltaY*.0012)))},{passive:false})}
-const zoomBy=(i,f)=>{CS[i].zoom=Math.max(.35,Math.min(3.2,CS[i].zoom*f));SFX.click()};
-[0,1].forEach(i=>{const g=s=>$('#cam'+i+' .'+s);g('zin').onclick=()=>zoomBy(i,.8);g('zout').onclick=()=>zoomBy(i,1.25);
-  g('rl').onclick=()=>{CS[i].yaw+=.5;SFX.click()};g('rr').onclick=()=>{CS[i].yaw-=.5;SFX.click()}});
+const zoomBy=(i,f)=>{CS[i].zoom=Math.max(.35,Math.min(3.2,CS[i].zoom*f))};
+const camAll=fn=>{views().forEach(fn);SFX.click()};
+$('#zin').onclick=()=>camAll(i=>zoomBy(i,.8));$('#zout').onclick=()=>camAll(i=>zoomBy(i,1.25));
+$('#rl').onclick=()=>camAll(i=>CS[i].yaw+=.5);$('#rr').onclick=()=>camAll(i=>CS[i].yaw-=.5);
 const ovw=()=>{over=!over;$('#ovw').classList.toggle('on',over);SFX.click()};$('#ovw').onclick=ovw;
-$('#snd').onclick=()=>{SFX.init();$('#snd').classList.toggle('on',SFX.toggle())};
+$('#snd').onclick=()=>{SFX.init();const on=SFX.toggle();$('#snd').classList.toggle('on',on);$('#snd .lb').textContent='Âm thanh: '+(on?'Bật':'Tắt')};
+function menuOpen(v){$('#menu').hidden=!v;$('#more').setAttribute('aria-expanded',v);$('#more').classList.toggle('on',v)}
+$('#more').onclick=e=>{e.stopPropagation();menuOpen($('#menu').hidden);SFX.click()};
+addEventListener('pointerdown',e=>{if(!$('#menu').hidden&&!e.target.closest('#tools'))menuOpen(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')menuOpen(false)});
 
 /* ================= Điều khiển nhân vật ================= */
 const keys={},joy=[{x:0,y:0},{x:0,y:0}];
@@ -1361,7 +1379,7 @@ function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role
    else{card.style.setProperty('--c','#173a2a');$('#n1').textContent='Trên đảo · '+on.length+'/10';$('#f1').parentNode.style.display='none';$('#bag1').innerHTML='';renderBoard(on)}}
   $('#tot').textContent=on.reduce((t,p)=>t+p.stars,0);const g=babies.length?Math.round(babies.reduce((s,b)=>s+(b.s-.35)/.45,0)/babies.length*100):0;
   $('#eggs').textContent=babies.length+'/'+GOAL()+(babies.length?' · lớn '+g+'%':'');
-  const one=solo||!!NET.role;$('#a2').style.display=one?'none':'';$('#st2').style.display=one?'none':''}
+  document.body.classList.toggle('twopad',$('#pad').classList.contains('on')&&!solo&&!NET.role&&started);const one=solo||!!NET.role;$('#a2').style.display=one?'none':'';$('#st2').style.display=one?'none':''}
 let boardSig='',boardRank={};
 const CROWN='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14L1 3l6 5 5-7 5 7 6-5-1 11z" fill="#ffc83d" stroke="#8a5a00" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 function renderBoard(on){const list=on.slice().sort((a,b)=>b.stars-a.stars||a.i-b.i),me=list.findIndex(p=>p.i===NET.me);
@@ -1391,7 +1409,7 @@ let fpsN=0,fpsT=0,autoDone=false;
 function applyQ(){const hi=Q==='high',dpr=devicePixelRatio||1;R.setPixelRatio(hi?Math.min(dpr,LAY.split?1.5:2):1);
   const ms=hi?(coarse?1024:2048):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(grassIM){grassIM.count=hi?GRASS_N:Math.floor(GRASS_N*.4)}
-  $('#qlt').textContent='Đồ họa: '+(hi?'Cao':'Thấp');layout()}
+  $('#qlt .lb').textContent='Đồ họa: '+(hi?'Cao':'Thấp');layout()}
 $('#qlt').onclick=()=>{Q=Q==='high'?'low':'high';autoDone=true;try{localStorage.setItem('dinoQ',Q)}catch(e){}applyQ();SFX.click()};
 let fps0=0;function watchFps(){if(autoDone||paused||Q!=='high'){fps0=0;return}const now=performance.now();if(!fps0){fps0=now;fpsN=0;return}fpsN++;fpsT=(now-fps0)/1000;if(fpsT>=3){const f=fpsN/fpsT;fps0=0;
   if(f<28){Q='low';autoDone=true;applyQ();toast('Máy hơi chậm nên game đã tự giảm đồ họa. Bấm "Đồ họa" để đổi lại.')}else if(tSec>12)autoDone=true}}
