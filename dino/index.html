@@ -220,6 +220,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <div hidden><div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="12" placeholder="Tên của bạn" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button></div><div class="sw"></div></div></div>
   </div>
 </div>
+<div id="tmap" hidden><div class="th"><b>Bản đồ kho báu</b><span id="tmN"></span></div><div id="tmL"></div></div>
 <div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="egg"><i></i></div><b id="busyTxt">Đang tìm đảo của các bạn…</b><small>Chờ một chút nhé, sắp vào rồi!</small><button class="ghost" id="busyX" hidden>Hủy</button></div></div>
 <div class="ov" id="end" hidden>
   <div class="card">
@@ -272,6 +273,11 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 .chs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}.chs b{font-size:14px;color:var(--deep);margin-right:2px}
 .chs button{min-height:36px;padding:2px 12px;border-radius:12px;background:#eef3ee;color:var(--deep);font-weight:800;font-size:14px;box-shadow:0 3px 0 #cfdccf}
 .chs button.on{background:var(--sun);box-shadow:0 3px 0 #d1a200}.chs button:disabled{opacity:.5;box-shadow:none}
+#tmap{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:2;width:min(520px,72vw);background:#fff4d6;border:3px solid #c9a25a;border-radius:16px;padding:6px 12px 8px;box-shadow:0 4px 0 rgba(0,0,0,.15);color:#4a3410;font-size:15px;line-height:1.35}
+#tmap .th{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8a6420;margin-bottom:2px}#tmap .th b{font-weight:900}
+#tmap p{margin:3px 0;display:flex;gap:8px;align-items:flex-start}#tmap p span{flex:1;font-weight:800}#tmap p i{font-style:normal;font-size:12px;color:#8a6420;font-weight:800;white-space:nowrap;padding-top:2px}
+#tmap button{flex:none;min-height:30px;padding:0 10px;border-radius:10px;background:#c9a25a;color:#fff;font-weight:800;font-size:13px}
+body.split #tmap{width:min(480px,46vw)}
 #busy{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(14,40,28,.55);backdrop-filter:blur(3px)}
 #busy[hidden]{display:none}
 #busy .bx{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:24px;padding:22px 28px;box-shadow:0 8px 0 rgba(0,0,0,.18);text-align:center;max-width:86vw;animation:pop .25s ease-out}
@@ -647,13 +653,30 @@ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 
 /* ================= Chương ================= */
-const CHS={1:{n:'Đồng cỏ Khởi đầu',end:'Cả nhà khủng long đã lớn!'},2:{n:'Bãi biển San hô',beach:true,listen:true,shells:10,end:'Lâu đài cát đã xong!'}},MAXCH=2;
+const CHS={1:{n:'Đồng cỏ Khởi đầu',end:'Cả nhà khủng long đã lớn!'},2:{n:'Bãi biển San hô',beach:true,listen:true,shells:10,end:'Lâu đài cát đã xong!'},3:{n:'Rừng rậm Kho báu',jungle:true,treasure:3,end:'Tìm được hết kho báu!'}},MAXCH=3;
 let CH=1,URLCH=false;try{const u=+new URLSearchParams(location.search).get('ch');if(CHS[u]){CH=u;URLCH=true}}catch(e){}
-const CHC=CHS[CH],BEACH=!!CHC.beach;
+const CHC=CHS[CH],BEACH=!!CHC.beach,JUNGLE=!!CHC.jungle;
 const unl=()=>{try{return Math.max(1,Math.min(MAXCH,+localStorage.getItem('dinoUnl')||1))}catch(e){return 1}};
 const unlock=n=>{try{if(n>unl())localStorage.setItem('dinoUnl',n)}catch(e){}};
 const hop=()=>{let a=[];try{a=JSON.parse(sessionStorage.getItem('dinoHop')||'[]')}catch(e){}const t=Date.now();a=a.filter(x=>t-x<60000);if(a.length>=2)return false;a.push(t);try{sessionStorage.setItem('dinoHop',JSON.stringify(a))}catch(e){}return true};
 function gotoCh(n,auto){try{sessionStorage.setItem('dinoAuto',JSON.stringify(auto||{}))}catch(e){}location.href=location.pathname+(n>1?'?ch='+n:'')}
+/* Chương 3: mốc và chỗ giấu kho báu (hướng cửa nhà: +z) */
+const LMK=JUNGLE?{red:{x:-24,z:4,n:'red tree'},blue:{x:6,z:-24,n:'blue tree'},hut:{x:22,z:14,n:'old hut'},boat:{x:-8.4,z:-10,n:'boat'},rock:{x:-10,z:20,n:'big rock'},fall:{x:0,z:56,n:'waterfall'}}:{};
+const SLOTS=JUNGLE?{redU:[-24,4,2.8],redN:[-19.5,4,2.5],hutF:[22,18,2.6],hutB:[22,10,2.6],hutN:[26.5,14,2.6],boatI:[-8.4,-10,2.4],boatN:[-6.6,-5.4,2.4],
+  blueU:[6,-24,2.8],blueN:[10.5,-24,2.5],rockO:[-10,20,3.8],rockN:[-10,25.5,2.5],fallU:[0,52.5,2.8],fallN:[6,52,2.5],mid:[-17,12,2.8]}:{};
+const nearLmk=(x,z,r)=>Object.values(LMK).some(L=>Math.hypot(x-L.x,z-L.z)<r)||Object.values(SLOTS).some(S=>Math.hypot(x-S[0],z-S[1])<r-2);
+const TRS=[
+ ['redU',"The treasure is under the red tree.","Find the tree with red leaves. The treasure is under it, not next to it.","The treasure isn't near the water. Look for the tall tree with red leaves and dig under it."],
+ ['hutB',"The treasure is behind the hut.","Go to the old hut. The treasure isn't in front of the door. It's behind the hut.","Walk to the old hut, but don't dig by the green door. The treasure is on the other side, behind the hut."],
+ ['boatI',"The treasure is in the boat.","Go to the pond. There's a small boat there. The treasure is in the boat.","Someone left the treasure in a small wooden boat. You'll find the boat next to the pond."],
+ ['blueN',"The treasure is next to the blue tree.","Find the tree with blue leaves. Don't dig under it. The treasure is next to it.","The pirates hid it beside a strange tree with blue leaves. It isn't underneath the tree, it's next to it."],
+ ['hutF',"The treasure is in front of the hut.","Go to the old hut and find the door. The treasure is in front of the hut.","Look for the hut with the green door. The treasure is buried right in front of it, not behind it."],
+ ['rockO',"The treasure is on the big rock.","The treasure is on the biggest rock in the jungle. Go and find it!","There's a huge grey rock in the middle of the trees. The treasure is on top of it, not next to it."],
+ ['fallU',"The treasure is under the waterfall.","Listen for the water! The treasure is under the waterfall.","Follow the sound of falling water to the cliff. The treasure is under the waterfall, in the little pool."],
+ ['mid',"The treasure is between the big rock and the red tree.","Go to the big rock. Then walk to the red tree. The treasure is between them.","Stand halfway between the huge grey rock and the tree with red leaves. That's where you should dig."]];
+const TORD=(()=>{const a=TRS.map((_,i)=>i);let x=11;for(let i=a.length-1;i>0;i--){x=(x*16807)%2147483647;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a})();
+const trNow=()=>TRS[TORD[shells%TRS.length]];
+if(JUNGLE){scene.fog.color.set(0xbcd8b6);scene.fog.near=45;scene.fog.far=125;sky.material.uniforms.mid.value.set(0xb4dcc0);sky.material.uniforms.bot.value.set(0xcfe6cf)}
 if(BEACH){scene.fog.color.set(0xd8eff4);sky.material.uniforms.mid.value.set(0xbfe7f6);sky.material.uniforms.bot.value.set(0xe4f5f6)}
 
 /* ================= Địa hình ================= */
@@ -667,6 +690,7 @@ function hAt(x,z){const d=Math.hypot(x,z);let h=.35*Math.sin(x*.15)*Math.cos(z*.
  const BSAND=new THREE.Color(0xf3dfa6),WET=new THREE.Color(0xb89a62),A=new THREE.Color(0x6cbd45),B=new THREE.Color(0x467f2c),SAND=new THREE.Color(0xd9c58a),DIRT=new THREE.Color(0x8f7048),ROCK=new THREE.Color(0x8a8477),c=new THREE.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=hAt(x,z);p.setY(i,h);
    c.copy(A).lerp(B,.5+.5*Math.sin(x*.21+Math.cos(z*.17)*2)*Math.cos(z*.19)+(Math.random()-.5)*.15);
+   if(JUNGLE){c.multiplyScalar(.7);c.g*=1.06}
    if(BEACH){const d=Math.hypot(x,z);c.lerp(SAND,1-sm((28-d)/10)*.85+(Math.random()-.5)*.05);c.lerp(BSAND,.55);if(h<.15)c.lerp(WET,sm((.15-h)/.5)*.8)}
    const ld=Math.hypot(x-LAKE.x,z-LAKE.z);if(ld<LAKE.r+2.8)c.lerp(SAND,sm((LAKE.r+2.8-ld)/1.5));
    const nd=Math.min(...NESTS.map(N=>Math.hypot(x-N.x,z-N.z)));if(nd<3.6)c.lerp(DIRT,sm((3.6-nd)/1.5)*.8);
@@ -705,7 +729,7 @@ const clouds=[];for(let k=0;k<10;k++){const g=new THREE.Group();const n=4+rnd()*
 const solids=[];
 const CANOPY=[[0xf7a8c4,0xf48fb1,0xfbc4d8,0xffd6e6],[0xe8742c,0xd9482f,0xf2b134,0xc8412a],[0xf2c94c,0xe8b23a,0xffd96a,0xd9a326],[0xa784d8,0x9370db,0xb99ae6,0x8a6fcf],[0x8fd16a,0x7cc35a,0xa6dd7c,0x6fb84c]];
 function canopy(g,s,cols,n,h,spread){for(let i=0;i<n;i++){const c=mesh(jit(new THREE.IcosahedronGeometry(1,2),.12),cols[i%cols.length],(rnd()-.5)*spread*s,h*s+rnd()*1.3*s,(rnd()-.5)*spread*s,g);c.scale.setScalar((1+rnd()*.6)*s)}}
-function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1),t=BEACH&&rnd()<.7?.95:rnd();
+function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1),t=BEACH&&rnd()<.7?.95:JUNGLE?[.1,.1,.2,.95,.6,.78,.1,.3][(rnd()*8)|0]:rnd();
   if(t<.26){const tr=mesh(new THREE.CylinderGeometry(.22*s,.42*s,3*s,8),0x6e4a2f,0,1.5*s,0,g);tr.rotation.z=(rnd()-.5)*.1;canopy(g,s,[0x3f8f3a,0x4aa043,0x357a33,0x5aa84a],5,3.4,1.8)}
   else if(t<.44){const pal=CANOPY[(rnd()*4)|0];const tr=mesh(new THREE.CylinderGeometry(.2*s,.38*s,2.8*s,8),0x5c3b26,0,1.4*s,0,g);tr.rotation.z=(rnd()-.5)*.12;canopy(g,s,pal,6,3.2,2)}
   else if(t<.54){const tr=mesh(new THREE.CylinderGeometry(.16*s,.22*s,4.2*s,8),0xf2efe6,0,2.1*s,0,g);
@@ -722,14 +746,14 @@ function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z
     for(let i=0;i<7;i++){const lf=new THREE.Group();lf.position.set(px,py,0);lf.rotation.y=i*.9;g.add(lf);const l=mesh(new THREE.ConeGeometry(.3*s,2.6*s,4),0x4c9e3f,0,0,0,lf);l.geometry.translate(0,1.3*s,0);l.rotation.z=1.25;l.scale.z=.25}
     for(let i=0;i<3;i++)mesh(S(.16*s,8,6),0x7a5a2a,px+(i-1)*.18,py-.15,.15,g)}
   scene.add(g);return s}
-for(let n=0,t=0;n<(BEACH?45:85)&&t<1500;t++){const a=rnd()*6.28,d=8+rnd()*(WR-9),x=Math.cos(a)*d,z=Math.sin(a)*d;
-  if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+2||nearNest(x,z,6)||Math.hypot(x,z)<(BEACH?11:6)||solids.some(s=>Math.hypot(s.x-x,s.z-z)<4))continue;
+for(let n=0,t=0;n<(BEACH?45:JUNGLE?115:85)&&t<2500;t++){const a=rnd()*6.28,d=8+rnd()*(WR-9),x=Math.cos(a)*d,z=Math.sin(a)*d;
+  if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+2||nearNest(x,z,6)||nearLmk(x,z,6.5)||Math.hypot(x,z)<(BEACH?11:6)||solids.some(s=>Math.hypot(s.x-x,s.z-z)<4))continue;
   const s=tree(x,z);solids.push({x,z,r:.6*s});n++}
 for(let n=0;n<(BEACH?0:110);n++){const a=rnd()*6.28,d=WR+3+rnd()*48;tree(Math.cos(a)*d,Math.sin(a)*d,1)}
-for(let n=0;n<55;n++){const a=rnd()*6.28,d=6+rnd()*(WR-5),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||BEACH&&Math.hypot(x,z+6)<5)continue;
+for(let n=0;n<55;n++){const a=rnd()*6.28,d=6+rnd()*(WR-5),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||BEACH&&Math.hypot(x,z+6)<5||nearLmk(x,z,5))continue;
   const sc=.4+rnd()*.9,r=mesh(jit(new THREE.IcosahedronGeometry(1,2),.18),[0x8d8a82,0x7a776f,0x9d978a][n%3],x,hAt(x,z)+sc*.3,z);r.scale.set(sc*1.2,sc*.8,sc);r.rotation.y=rnd()*6;scene.add(r);
   if(sc>.8)solids.push({x,z,r:sc*1.1})}
-for(let n=0;n<65;n++){const a=rnd()*6.28,d=5+rnd()*(WR-5),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore)continue;
+for(let n=0;n<(JUNGLE?150:65);n++){const a=rnd()*6.28,d=5+rnd()*(WR-5),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearLmk(x,z,4))continue;
   const g=new THREE.Group();g.position.set(x,hAt(x,z),z);for(let i=0;i<7;i++){const f=mesh(new THREE.ConeGeometry(.18,1.3,4),0x3f9a3a,0,0,0,g);f.geometry.translate(0,.65,0);f.rotation.set(0,i*.9,.9+rnd()*.3);f.scale.z=.3;f.castShadow=false}scene.add(g)}
 function mergeStatic(from,to){const objs=scene.children.slice(from,to).filter(o=>!o.userData.dyn&&!o.isInstancedMesh&&!o.isSprite),by=new Map();
   objs.forEach(o=>{o.updateMatrixWorld(true);o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;const k=m.material.uuid+(m.castShadow?'s':'');
@@ -739,7 +763,22 @@ function mergeStatic(from,to){const objs=scene.children.slice(from,to).filter(o=
     geos.forEach(g=>{pos.set(g.attributes.position.array,off*3);if(g.attributes.normal)nor.set(g.attributes.normal.array,off*3);off+=g.attributes.position.count;g.dispose()});
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.computeBoundingSphere();
     const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m)})}
+const signs=[];let fall=null;
+if(JUNGLE){const L=LMK,G=(x,z)=>{const g=new THREE.Group();g.position.set(x,hAt(x,z),z);scene.add(g);return g};
+  {const g=G(L.red.x,L.red.z);mesh(new THREE.CylinderGeometry(.5,.8,5,10),0x5c3b26,0,2.5,0,g);canopy(g,1.5,[0xd9342b,0xe8552f,0xc22a22,0xf0743a],8,3.6,2.4);solids.push({x:L.red.x,z:L.red.z,r:.9})}
+  {const g=G(L.blue.x,L.blue.z);mesh(new THREE.CylinderGeometry(.45,.75,4.6,10),0x5a4a3a,0,2.3,0,g);canopy(g,1.4,[0x3f7fe0,0x5b97f0,0x2f6fd6,0x7fb2ff],8,3.4,2.4);solids.push({x:L.blue.x,z:L.blue.z,r:.9})}
+  {const g=G(L.hut.x,L.hut.z);mesh(new THREE.BoxGeometry(4,2.6,4),0x9c6b3e,0,1.3,0,g);const rf=mesh(new THREE.ConeGeometry(3.4,2.2,4),0x6b4a2a,0,3.7,0,g);rf.rotation.y=Math.PI/4;
+    mesh(new THREE.BoxGeometry(1.1,1.8,.12),0x2e9b4a,0,.9,2.02,g);mesh(new THREE.BoxGeometry(.8,.7,.1),0x2b2b2b,1.2,1.6,-2.02,g);solids.push({x:L.hut.x,z:L.hut.z,r:2.6})}
+  {const g=G(L.boat.x,L.boat.z);g.position.y=Math.max(g.position.y,WATER_Y+.1);g.rotation.y=.4;const hull=mesh(new THREE.CylinderGeometry(1,1,3.4,14,1,true,0,Math.PI),0x8b5a2b,0,.85,0,g,{side:THREE.DoubleSide});hull.rotation.set(Math.PI/2,0,Math.PI);
+    mesh(new THREE.BoxGeometry(1.9,.1,.4),0x6b4220,0,.75,0,g);const oar=mesh(new THREE.BoxGeometry(.1,.08,2.4),0xc9a26b,.7,1,.3,g);oar.rotation.y=.3}
+  {const g=G(L.rock.x,L.rock.z);const r=mesh(jit(new THREE.IcosahedronGeometry(1,2),.15),0x8d8a82,0,.9,0,g);r.scale.set(2.5,1.3,2.3);solids.push({x:L.rock.x,z:L.rock.z,r:2.3})}
+  {const g=G(L.fall.x,L.fall.z);const c=mesh(jit(new THREE.BoxGeometry(14,9,4,6,4,2),.06),0x7a6f62,0,4.5,1,g);c.castShadow=false;
+    for(const x of[-5.5,5.5])canopy(g,1,[0x3f8f3a,0x4aa043,0x357a33],4,9.2,2.2);
+    const pool=mesh(new THREE.CircleGeometry(2.6,28),0x2f9bc9,0,.06,-3.5,g,{roughness:.1,metalness:.2});pool.rotation.x=-Math.PI/2;pool.castShadow=false;solids.push({x:L.fall.x,z:L.fall.z+1,r:5.5})}
+  const wm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,8.6,1,8),new THREE.MeshStandardMaterial({color:0x8fd3f5,roughness:.1,transparent:true,opacity:.85,emissive:0x3f8fc9,emissiveIntensity:.3}));
+  wm.position.set(L.fall.x,hAt(L.fall.x,L.fall.z)+4.4,L.fall.z-1.05);wm.rotation.y=Math.PI;wm.userData.dyn=1;scene.add(wm);fall=wm}
 mergeStatic(S0,scene.children.length);
+if(JUNGLE)Object.values(LMK).forEach(L=>{const sp=makeTag(L.n,'#ffe9a8',false);sp.scale.multiplyScalar(.8);sp.position.set(L.x,hAt(L.x,L.z)+(L.n==='waterfall'?10.5:L.n==='big rock'?3.6:L.n==='boat'?2.6:L.n==='old hut'?6:7.6),L.z);scene.add(sp);signs.push(sp)});
 let grassIM=null,GRASS_N=0;const uT={value:0};
 {const N=(coarse?2800:7000)*(BEACH?.2:1)|0,geo=new THREE.ConeGeometry(.07,.7,3);geo.translate(0,.35,0);
  const mat=new THREE.MeshStandardMaterial({roughness:1});
@@ -856,8 +895,8 @@ function ensurePlayer(s){while(P.length<=s)P.push(makePlayer(P.length,true));ret
 
 /* ================= Con mồi, bụi quả, tổ trứng, con mồi lớn ================= */
 function spot(min=8){for(let t=0;t<60;t++){const a=rnd()*6.28,d=min+rnd()*(WR-2-min),x=Math.cos(a)*d,z=Math.sin(a)*d;
-  if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.shore+1&&!nearNest(x,z,5))return[x,z]}return[20,0]}
-const CRIT=BEACH?['crab','turtle','crab','chick','frog','crab','beetle']:['mouse','rabbit','frog','turtle','beetle','lizard','chick'];
+  if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.shore+1&&!nearNest(x,z,5)&&!nearLmk(x,z,6))return[x,z]}return[20,0]}
+const CRIT=JUNGLE?['frog','lizard','beetle','snake','parrot','lizard','frog']:BEACH?['crab','turtle','crab','chick','frog','crab','beetle']:['mouse','rabbit','frog','turtle','beetle','lizard','chick'];
 function makeCritter(kind){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const legs=[];let hop=0,spd=1;
   const leg=(x,y,z,c,len=.4,r=.07)=>{const l=new THREE.Group();l.position.set(x,y,z);b.add(l);mesh(new THREE.CylinderGeometry(r,r*.7,len,6),c,0,-len/2,0,l);legs.push(l)};
   const eyes=(x,y,z,r=.055)=>{for(const s of[-1,1]){mesh(S(r,8,6),0x111111,s*x,y,z,b);mesh(S(r*.35,6,4),0xffffff,s*x+s*r*.3,y+r*.4,z+r*.6,b)}};
@@ -882,6 +921,12 @@ function makeCritter(kind){const g=new THREE.Group(),b=new THREE.Group();g.add(b
     mesh(S(.18,12,10),c,0,.3,.6,b).scale.set(1,.8,1.4);eyes(.1,.38,.7,.04);const tl=cone(.13,1.2,c,b);tl.position.set(0,.26,-.5);
     for(let i=0;i<4;i++)mesh(S(.06,6,4),0xffffff,0,.44,.3-i*.2,b).scale.y=.4;
     for(const[x,z]of[[-.28,.3],[.28,.3],[-.28,-.3],[.28,-.3]]){leg(x,.22,z,c,.22,.05);legs[legs.length-1].rotation.z=x>0?-.9:.9}spd=1.3}
+  else if(kind==='snake'){const c=[0x3f9a3a,0xd9a326,0x2b8a8a][(rnd()*3)|0];for(let i=0;i<7;i++){const sg=mesh(S(.2-i*.018,12,8),i%2?c:0xf2d04a,Math.sin(i*.9)*.25,.2,.5-i*.28,b);sg.scale.y=.75}
+    mesh(S(.22,12,8),c,0,.24,.75,b).scale.set(1,.7,1.3);eyes(.1,.36,.85,.035);const tg=mesh(new THREE.BoxGeometry(.04,.02,.25),0xe63946,0,.2,1.02,b);tg.castShadow=false;spd=.8}
+  else if(kind==='parrot'){const c=[0xe63946,0x2a9d4b,0x2f6fd6][(rnd()*3)|0];mesh(S(.3,14,10),c,0,.6,0,b).scale.set(.9,1.1,1);mesh(S(.22,12,10),c,0,1,.15,b);
+    const bk=new THREE.ConeGeometry(.08,.2,8);bk.rotateX(Math.PI/2+.5);mesh(bk,0xf2d04a,0,.95,.38,b);eyes(.1,1.05,.3,.035);
+    for(const s of[-1,1]){const w=mesh(S(1,8,6),[0xffc83d,0x2f6fd6,0xe63946][(rnd()*3)|0],s*.28,.65,-.05,b);w.scale.set(.06,.25,.3)}
+    const tl=mesh(new THREE.BoxGeometry(.12,.04,.6),c,0,.45,-.45,b);tl.rotation.x=-.5;for(const x of[-.1,.1])leg(x,.32,0,0x555555,.3,.03);hop=.8}
   else if(kind==='crab'){const c=[0xe8552f,0xf07a2a,0xd9402b][(rnd()*3)|0];const bo=mesh(S(.42,16,10),c,0,.42,0,b);bo.scale.set(1.25,.55,.95);
     for(const s of[-1,1]){const st=mesh(new THREE.CylinderGeometry(.03,.03,.25,5),c,s*.14,.66,.28,b);mesh(S(.07,8,6),0x111111,s*.14,.8,.3,b);
       const arm=mesh(new THREE.CylinderGeometry(.05,.05,.35,6),c,s*.48,.45,.32,b);arm.rotation.z=s*1.1;const cl=mesh(S(.16,10,8),c,s*.64,.55,.5,b);cl.scale.set(1,.7,1.3);
@@ -962,7 +1007,7 @@ const flies=[];for(let i=0;i<12;i++){const g=new THREE.Group(),c=[0xffd23f,0xff8
 const ITEMS=[{id:'claws',n:'Móng vuốt dài',fx:'Bắt mồi được thêm 10 no.'},{id:'hat',n:'Nón Giáng sinh',fx:'Trông thật vui!'},
   {id:'boots',n:'Giày chạy',fx:'Chạy nhanh hơn.'},{id:'scarf',n:'Khăn quàng',fx:'Đói chậm hơn.'},
   {id:'glasses',n:'Kính râm',fx:'Thấy mục tiêu từ xa hơn.'},{id:'bag',n:'Ba lô',fx:'Hái quả được thêm 10 no.'},
-  {id:'crown',n:'Vương miện',fx:'Mỗi lần ăn được thêm 5 sao.'},{id:'float',n:'Phao bơi',fx:'Không bị sóng đẩy khi thủy triều lên.',rw:2}];
+  {id:'crown',n:'Vương miện',fx:'Mỗi lần ăn được thêm 5 sao.'},{id:'float',n:'Phao bơi',fx:'Không bị sóng đẩy khi thủy triều lên.',rw:2},{id:'safari',n:'Mũ thám hiểm',fx:'Thấy chỗ đào từ xa hơn.',rw:3}];
 const has=(p,id)=>p.items.includes(id);
 function equip(d,id){const add=(geo,c,x,y,z,par,o)=>mesh(geo,c,x,y,z,par,o);
   if(id==='claws'){d.fts.forEach(ft=>{for(const tx of[-.12,0,.12]){const c=new THREE.ConeGeometry(.05,.45,6);c.rotateX(Math.PI/2);add(c,0xfff6d8,tx,-.03,.55,ft)}});
@@ -975,6 +1020,8 @@ function equip(d,id){const add=(geo,c,x,y,z,par,o)=>mesh(geo,c,x,y,z,par,o);
   else if(id==='glasses'){const g=new THREE.Group();g.position.set(0,.18,.43);d.head.add(g);
     for(const s of[-1,1]){const l=add(new THREE.CylinderGeometry(.13,.13,.04,16),0x111111,s*.25,0,0,g,{roughness:.2,metalness:.5});l.rotation.x=Math.PI/2}add(new THREE.BoxGeometry(.25,.04,.04),0x111111,0,.03,0,g)}
   else if(id==='bag'){const y=d.back.y,z=d.back.z;add(new THREE.BoxGeometry(.75,.6,.45),0x8b5a2b,0,y,z,d.b);add(new THREE.BoxGeometry(.77,.2,.47),0x6b4220,0,y+.25,z,d.b);add(new THREE.BoxGeometry(.12,.1,.05),0xffc83d,0,y+.15,z+.25,d.b)}
+  else if(id==='safari'){const h=new THREE.Group();h.position.set(0,.3,0);d.head.add(h);const cp=add(new THREE.SphereGeometry(.36,16,10,0,Math.PI*2,0,Math.PI/2),0xd9c48a,0,0,0,h);
+    const br=add(new THREE.CylinderGeometry(.62,.62,.04,20),0xc9b277,0,0,0,h);add(new THREE.CylinderGeometry(.37,.37,.08,16),0x6b4a2a,0,.05,0,h)}
   else if(id==='float'){const r=add(new THREE.TorusGeometry(.95,.22,10,24),0xff7a2f,0,d.back.y*.7,0,d.b,{roughness:.5});r.rotation.x=Math.PI/2;
     for(let k=0;k<4;k++){const w=add(new THREE.TorusGeometry(.95,.235,10,4,.45),0xffffff,0,d.back.y*.7,0,d.b);w.rotation.set(Math.PI/2,0,k*Math.PI/2)}}
   else if(id==='crown'){const c=new THREE.Group();c.position.set(0,.36,.12);d.head.add(c);const m={metalness:.7,roughness:.3};
@@ -1000,9 +1047,10 @@ if(BEACH){const g=new THREE.Group(),cx=0,cz=-6,SC=0xe7c983,SD=0xd6b36c;g.positio
   {const t=new THREE.Group();g.add(t);mesh(new THREE.CylinderGeometry(.03,.03,1.4,5),0x6b4a2f,0,5.2,0,t);const f=mesh(new THREE.BoxGeometry(.7,.42,.03),0xe63946,.36,5.7,0,t);f.castShadow=false;add(t)}
   {const t=new THREE.Group();g.add(t);[[-1.9,0],[1.9,.6],[0,1.95],[-.8,-1.95]].forEach(([x,z],k)=>{const s=mesh(new THREE.SphereGeometry(.2,10,6,0,Math.PI*2,0,Math.PI/2),[0xffb3c7,0xffd2a8,0xc9b5ff,0xfff0d6][k],x,.8,z,t);s.scale.y=.5});add(t)}
   scene.add(g);castle.g=g;solids.push({x:cx,z:cz,r:2.3})}
-function castleUpd(){castle.parts.forEach((m,i)=>{const v=i<shells;if(v&&!m.visible){m.visible=true;const q=castle.g.position;FX.sparkle(q.x,q.y+1,q.z)}})}
+function castleUpd(){mapUpd();castle.parts.forEach((m,i)=>{const v=i<shells;if(v&&!m.visible){m.visible=true;const q=castle.g.position;FX.sparkle(q.x,q.y+1,q.z)}})}
 const covered=b=>BEACH&&TIDE.lv>.3&&Math.hypot(b.x,b.z)>40;
-const chDone=()=>BEACH?shells>=CHC.shells:babies.filter(b=>b.s>=.8).length>=GOAL();
+const trGoal=()=>NET.role?5:CHC.treasure;
+const chDone=()=>JUNGLE?shells>=trGoal():BEACH?shells>=CHC.shells:babies.filter(b=>b.s>=.8).length>=GOAL();
 function openChest(ch,p){ch.on=false;ch.open=1.2;ch.t=30;const pos=ch.g.position,left=ITEMS.filter(it=>!it.rw&&!has(p,it.id));
   SFX.good();SFX.pop(panOf(pos));FX.sparkle(pos.x,pos.y-1,pos.z);FX.hatch(pos.x,pos.y,pos.z);p.stars+=10;
   if(left.length){const it=left[Math.random()*left.length|0];p.items.push(it.id);equip(p.d,it.id);bagHud(p);floatText(pos,it.n,'#ffd23f',p.i);toast(p.name+' nhận được '+it.n+'! '+it.fx,p.i)}
@@ -1098,11 +1146,13 @@ function floatText(p,txt,col,who){for(const i of(who==null||!LAY.split?views():[
   const el=document.createElement('div');el.className='ft';el.textContent=txt;el.style.color=col;el.style.left=(r.x+(v3.x*.5+.5)*r.w)+'px';el.style.top=(r.y+(-v3.y*.5+.5)*r.h)+'px';
   document.body.appendChild(el);setTimeout(()=>el.remove(),1450)}}
 
-const LBL={chest:'Mở rương',prey:'Bắt mồi',berry:BEACH?'Nhặt vỏ sò':'Hái quả',water:'Uống nước',egg:'Ấp trứng',big:'Săn mồi lớn'};
+const LBL={dig:'Đào ở đây',chest:'Mở rương',prey:'Bắt mồi',berry:BEACH?'Nhặt vỏ sò':'Hái quả',water:'Uống nước',egg:'Ấp trứng',big:'Săn mồi lớn'};
 function findCand(p){const q=p.d.g.position,k=has(p,'glasses')?1.45:1;
   if(dist(q,big.g.position)<5.4*k)return{type:'big',pos:big.g.position,o:big};
   for(const r of prey)if(r.alive&&dist(q,r.g.position)<2.5*k)return{type:'prey',pos:r.g.position,o:r};
   for(const c of chests)if(c.on&&dist(q,c.g.position)<2.6*k)return{type:'chest',pos:c.g.position,o:c};
+  if(JUNGLE){let best=null,bd=1e9;for(const id in SLOTS){const[x,z,r]=SLOTS[id],d=Math.hypot(q.x-x,q.z-z);if(d<r*(has(p,'safari')?1.3:1)&&d<bd){bd=d;best=id}}
+    if(best){const[x,z]=SLOTS[best];return{type:'dig',pos:{x,y:hAt(x,z),z},o:best}}}
   for(const b of bushes)if(b.has&&!covered(b)&&dist(q,b.g.position)<3*k)return{type:'berry',pos:b.g.position,o:b};
   for(let ni=0;ni<NESTS.length;ni++)if(dist(q,NESTS[ni])<3.7*k){const e=eggs.find(e=>!e.done&&e.n===ni);if(e)return{type:'egg',pos:e.m.position,o:e}}
   const ld=dist(q,LAKE);if(ld<LAKE.shore){const k=(LAKE.r-1)/ld;return{type:'water',pos:{x:LAKE.x+(q.x-LAKE.x)*k,y:WATER_Y,z:LAKE.z+(q.z-LAKE.z)*k}}}
@@ -1125,6 +1175,10 @@ function worldApply(k,i,pi,x){const p=P[pi];if(!p)return;const q=P[i]||p;
   else if(k==='egg'){const e=eggs.find(z=>!z.done&&z.n===i)||eggs.find(z=>!z.done);if(e)hatchWorld(e,p)}
   else if(k==='bigwin'){const bp=big.g.position;roarFx(p);if(q!==p)setTimeout(()=>roarFx(q),350);SFX.rumble();p.d.chomp=q.d.chomp=1;FX.crumbs(bp.x,bp.y+1,bp.z);
     if(!x)x=spot(18);big.g.position.set(x[0],hAt(x[0],x[1]),x[1]);toast('Cùng nhau săn được con mồi lớn!');return x}
+  else if(k==='treasure'){if(i!==shells)return;const id=trNow()[0],[x,z]=SLOTS[id],y=hAt(x,z);shells++;SFX.good();SFX.pop(panOf({x,z}));FX.sparkle(x,y,z);FX.hatch(x,y,z);
+    const g=new THREE.Group();g.position.set(x,y,z);mesh(new THREE.BoxGeometry(1.1,.62,.75),0x8b5a2b,0,.31,0,g);mesh(new THREE.BoxGeometry(1.14,.26,.79),0xffc83d,0,.75,0,g,{metalness:.6,roughness:.3});scene.add(g);
+    setTimeout(()=>{scene.remove(g)},6000);p.stars+=20;floatText({x,y,z},'+20 sao','#ffd23f',p.i);
+    toast(p.name+' tìm thấy kho báu! '+Math.min(shells,trGoal())+'/'+trGoal()+(shells<trGoal()?' · Xem bản đồ mới.':''));mapUpd()}
   else if(k==='tide'){if(i!==TIDE.on||TIDE.won)return;TIDE.hits++;const g=p.d.g.position;FX.splash(g.x,g.y,g.z);floatText(g,'Sóng lùi '+TIDE.hits+'/3','#7fd6ff');
     if(TIDE.hits>=3){TIDE.won=true;TIDE.beat=i-1;SFX.good();P.filter(o=>!o.off&&(!NET.role||o.i===NET.me)).forEach(o=>o.stars+=10)}}
   else if(k==='bigfail'){const bp=big.g.position;big.scare=4;SFX.rumble();FX.dust(bp.x,bp.y,bp.z,12);toast('Con mồi lớn chạy mất. Cả hai phải trả lời đúng!')}}
@@ -1142,6 +1196,9 @@ function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;const 
     const w=c.pos;ask(p,makeQ('r',p),ok=>{p.cd=15;if(ok){p.d.chomp=.9;SFX.gulp(panOf(w));SFX.splash(panOf(w));FX.splash(w.x,w.y,w.z);ripple(w.x,w.z,1.4);setTimeout(()=>ripple(w.x,w.z,1),300);feed(p,15,15)}})}
   else if(c.type==='egg'){if(p.food<50){toast('Cần no từ 50 trở lên mới ấp được trứng. Đi kiếm ăn trước nhé!',p.i);return}
     const ni=c.o.n;askSpeak(p,ok=>{if(!ok||!eggs.some(e=>!e.done))return;p.stars+=25;p.food-=15;floatText(p.d.g.position,'+25 sao',p.hex,p.i);world('egg',ni,p.i)})}
+  else if(c.type==='dig'){const now=performance.now();if(now-(p.digT||0)<2500)return;p.digT=now;const pos=c.pos;p.d.chomp=.6;SFX.step(1,panOf(pos));FX.dust(pos.x,pos.y,pos.z,10);
+    if(shells>=trGoal()){toast('Đã tìm đủ kho báu rồi!',p.i);return}
+    if(c.o===trNow()[0])world('treasure',shells,p.i);else{SFX.bad();toast('Không có kho báu ở đây. Đọc lại bản đồ nhé!',p.i)}}
   else if(c.type==='big'){
     if(NET.role&&others()){const near=P.filter(o=>!o.off&&o.i!==p.i&&dist(o.d.g.position,big.g.position)<7.5).sort((x,y)=>x.busy-y.busy)[0];
       if(!near){roar(p);toast('Con mồi lớn quá! Gọi một bạn khác tới cùng săn.',p.i);return}
@@ -1319,7 +1376,7 @@ function burst(el){const card=el.closest('.card');if(!card)return;const r=el.get
   for(let i=0;i<12;i++){const s=document.createElement('i');s.className='star';const a=i/12*Math.PI*2,d=60+Math.random()*50;
     s.style.left=(r.left-cr.left+r.width/2)+'px';s.style.top=(r.top-cr.top+r.height/2)+'px';s.style.setProperty('--x',Math.cos(a)*d+'px');s.style.setProperty('--y',Math.sin(a)*d+'px');
     s.style.background=['#ffd23f','#ff8ec6','#7fc8ff','#8be06a'][i%4];card.appendChild(s);setTimeout(()=>s.remove(),900)}}
-function choose(pn,k){const c=pn.cur;if(!c||c.done)return;const q=c.q,ok=k>=0&&q.opts[k]===q.ans;c.done=true;c.ok=ok;if(ok&&TIDE.on&&!TIDE.won)world('tide',TIDE.on,c.p.i);mark(q.id,ok,q.label);ok?SFX.good():SFX.bad();
+function choose(pn,k){const c=pn.cur;if(!c||c.done)return;const q=c.q,ok=k>=0&&q.opts[k]===q.ans;c.done=true;c.ok=ok;if(ok&&BEACH&&TIDE.on&&!TIDE.won)world('tide',TIDE.on,c.p.i);mark(q.id,ok,q.label);ok?SFX.good():SFX.bad();
   [...pn.q('opts').children].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans){b.className='ok';if(ok)burst(b)}else if(i===k)b.className='no'});
   const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?CHEER[Math.random()*CHEER.length|0]:(k<0?'Hết giờ rồi! ':'Gần đúng rồi! ')+'Đáp án là: '+q.ans;
   const l=pn.q('listen');l.textContent='Nghe đáp án';l.onclick=()=>say(q.say);const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
@@ -1447,6 +1504,9 @@ function update(dt){tSec+=dt;
     const sc=g.scale.x+(bb.s-g.scale.x)*Math.min(1,dt*3);g.scale.setScalar(sc);animDino(bb.d,sp/1.5,dt,(i,k)=>stepFx(bb.d,i,k,true))});
   eggs.forEach((e,i)=>{if(e.done)return;const ready=P.some(p=>!p.off&&p.food>=50&&dist(p.d.g.position,NESTS[e.n])<5);e.m.rotation.z=ready?Math.sin(tSec*9+i*2)*.15*(Math.sin(tSec*1.5+i)>.3?1:0):0;e.m.position.y=e.y});
   if(!won&&chDone()){won=true;showEnd()}
+  if(JUNGLE){const t=Date.now()/1000,ph=t%95,fg=ph>75?1:0;TIDE.lv+=(fg-TIDE.lv)*Math.min(1,dt*.5);scene.fog.near=45-33*TIDE.lv;scene.fog.far=125-85*TIDE.lv;
+    if(fg&&!TIDE.on){TIDE.on=1;toast('Sương mù! Khó nhìn đường rồi. Đọc kỹ bản đồ nhé.')}else if(!fg&&TIDE.on){TIDE.on=0;toast('Sương mù tan rồi!')}
+    if(fall)fall.material.emissiveIntensity=.25+.12*Math.sin(tSec*9)}
   if(BEACH){const hi=tideNow();
     if(hi&&!TIDE.on){TIDE.on=hi;TIDE.hits=0;TIDE.won=false;SFX.splash(null,1.6);setTimeout(()=>SFX.splash(null,1.2),500);toast('Thủy triều lên! Chạy lên đồi cát. Cả đội trả lời đúng 3 câu để đẩy lùi sóng.')}
     else if(!hi&&TIDE.on){TIDE.on=0;bushes.forEach(b=>{if(Math.hypot(b.x,b.z)>40&&!b.has){b.has=true;b.t=0}});toast(TIDE.won?'Cả đội đẩy lùi được thủy triều! Mỗi bạn +10 sao.':'Sóng rút rồi! Sóng để lại vỏ sò mới ven biển.')}
@@ -1465,7 +1525,7 @@ function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role
    if(!lb)card.style.setProperty('--c',P[1].hex);
    else{card.style.setProperty('--c','#173a2a');$('#n1').textContent='Trên đảo · '+on.length+'/10';$('#f1').parentNode.style.display='none';$('#bag1').innerHTML='';renderBoard(on)}}
   $('#tot').textContent=on.reduce((t,p)=>t+p.stars,0);const g=babies.length?Math.round(babies.reduce((s,b)=>s+(b.s-.35)/.45,0)/babies.length*100):0;
-  $('#eggs').textContent=BEACH?Math.min(shells,CHC.shells)+'/'+CHC.shells+(TIDE.on&&!TIDE.won?' · Triều '+TIDE.hits+'/3':''):babies.length+'/'+GOAL()+(babies.length?' · lớn '+g+'%':'');
+  $('#eggs').textContent=JUNGLE?Math.min(shells,trGoal())+'/'+trGoal():BEACH?Math.min(shells,CHC.shells)+'/'+CHC.shells+(TIDE.on&&!TIDE.won?' · Triều '+TIDE.hits+'/3':''):babies.length+'/'+GOAL()+(babies.length?' · lớn '+g+'%':'');
   document.body.classList.toggle('twopad',$('#pad').classList.contains('on')&&!solo&&!NET.role&&started);const one=solo||!!NET.role;$('#a2').style.display=one?'none':'';$('#st2').style.display=one?'none':''}
 let boardSig='',boardRank={};
 const CROWN='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14L1 3l6 5 5-7 5 7 6-5-1 11z" fill="#ffc83d" stroke="#8a5a00" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -1610,10 +1670,14 @@ function resumeSync(){const sv=LS.get(saveKey(nLocal===1)),b=$('#mResume');b.hid
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{nLocal=+b.dataset.n;segSync();resumeSync();SFX.click()});segSync();resumeSync();
 $('#mResume').onclick=()=>go(nLocal===1,true);
 $('#mStart').onclick=()=>go(nLocal===1);$('#mo').onclick=()=>{if(!needNames(1))return;SFX.init();onlineStart()};
-function chIntro(){if(CH>1)setTimeout(()=>toast('Chương '+CH+': '+CHC.n+'. '+(BEACH?'Nhặt '+CHC.shells+' vỏ sò để xây lâu đài cát! Bắt mồi thì nghe rồi chọn từ. Coi chừng thủy triều!':'')),1600)}
+function mapUpd(){if(!JUNGLE)return;const box=$('#tmap');box.hidden=!started||shells>=trGoal();$('#tmN').textContent=Math.min(shells+1,trGoal())+'/'+trGoal();const L=$('#tmL');L.innerHTML='';
+  const ps=NET.role?[P[NET.me]]:P.filter(p=>!p.off),seen=new Set();ps.forEach(p=>{const lv=p.lv||LK;if(seen.has(lv))return;seen.add(lv);const t=trNow()[{starters:1,movers:2,flyers:3}[lv]||3];
+    const r=document.createElement('p'),w=document.createElement('i'),tx=document.createElement('span'),b=document.createElement('button');w.textContent=LV[lv].name;tx.textContent=t;b.textContent='Nghe';b.onclick=()=>{SFX.init();say(t)};
+    if(ps.length>1)r.append(w);r.append(tx,b);L.appendChild(r)})}
+function chIntro(){if(JUNGLE)setTimeout(mapUpd,300);if(CH>1)setTimeout(()=>toast('Chương '+CH+': '+CHC.n+'. '+(JUNGLE?'Đọc bản đồ kho báu, đi tới đúng chỗ rồi bấm Đào ở đây!':BEACH?'Nhặt '+CHC.shells+' vỏ sò để xây lâu đài cát! Bắt mồi thì nghe rồi chọn từ. Coi chừng thủy triều!':'')),1600)}
 {const box=$('#chPick'),u=unl();box.innerHTML='<b>Chương</b>';for(let n=1;n<=MAXCH;n++){const b=document.createElement('button');const lk=n>u&&n!==CH&&!URLCH;b.textContent=n+' · '+CHS[n].n+(lk?' (khóa)':'');b.disabled=lk;b.classList.toggle('on',n===CH);
   b.onclick=()=>{if(n!==CH){SFX.click();gotoCh(n,{scr:'scrLocal',n:nLocal})}};box.appendChild(b)}}
-if(CH>1)$('#goalL').textContent='Vỏ sò';
+if(CH>1)$('#goalL').textContent=JUNGLE?'Kho báu':'Vỏ sò';
 $('#busyX').onclick=()=>location.reload();
 layout();$('#load').remove();
 {let a=null;try{a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');sessionStorage.removeItem('dinoAuto')}catch(e){}
