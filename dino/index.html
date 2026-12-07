@@ -133,15 +133,23 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 .who2 input{font:inherit;font-size:16px;padding:4px 12px;border:2px solid #cfdccf;border-radius:12px;width:190px;min-height:44px;color:var(--ink)}.who2 input.need{border-color:#c0392b;background:#fff0ee}
 .who2 .lv{margin:0}.who2 .lv button{padding:4px 12px;font-size:15px}
 @media(max-width:600px){.tasks{grid-template-columns:1fr}}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 10px}
+.pick button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:18px;color:#fff;background:#2f6fd6;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.pick button+button{background:var(--deep)}.pick b{font-size:24px;line-height:1.1}.pick span{font-size:14px;line-height:1.3;opacity:.92}
+.back{background:none;color:var(--deep);font-weight:700;padding:0;min-height:36px}
+#start h2{margin:2px 0 6px;font-size:28px;line-height:1.1;color:var(--deep)}
+.seg{display:inline-flex;background:#eef3ee;border-radius:14px;padding:4px;gap:4px;margin:2px 0 12px}.seg button{padding:4px 20px;font-weight:800;background:none;color:var(--deep)}.seg button.on{background:var(--sun)}
+.go.big{width:100%;padding:12px;font-size:19px;font-weight:800;margin-top:4px}
+@media(max-width:600px){.pick{grid-template-columns:1fr}}
 #end ul{columns:2;padding-left:18px;margin:6px 0}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;background:#fff;border-radius:12px;padding:4px 12px;font-size:14px}
 </style>
 <div class="ov" id="start">
   <div class="card">
-    <h1>Đảo Khủng Long</h1>
-    <p class="lead">Hai chú khủng long cùng săn mồi, kiếm ăn và nuôi con. Muốn làm gì cũng phải trả lời đúng tiếng Anh.</p>
-    <div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="12" placeholder="Tên người chơi 1" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div></div><div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="12" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div></div><p class="note" style="margin:-4px 0 10px">Người chơi 2 chỉ cần điền khi chơi 2 người trên 1 máy. Chơi online thì mỗi máy điền dòng đầu.</p>
-    <ul class="tasks">
+    <div id="scrHome">
+      <h1>Đảo Khủng Long</h1>
+      <p class="lead">Các chú khủng long cùng săn mồi, kiếm ăn và nuôi con. Muốn làm gì cũng phải trả lời đúng tiếng Anh.</p>
+      <ul class="tasks">
       <li><b>Bắt mồi</b> → từ vựng</li>
       <li><b>Hái quả</b> → ngữ pháp</li>
       <li><b>Uống nước ở hồ</b> → đọc hiểu</li>
@@ -150,14 +158,34 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <li><b>Rương báu</b> → vật phẩm vào túi</li>
       <li><b>Mục tiêu</b> → nở 3 trứng, nuôi con lớn</li>
     </ul>
-    <div class="keys"><b>2 người:</b> màn hình chia đôi, mỗi người một khung nhìn và trả lời câu hỏi riêng. Bạn này trả lời thì bạn kia vẫn chơi tiếp.<br>
-      <b>Xanh:</b> W A S D đi, F hành động, 1–4 trả lời, Q/E xoay camera · <b>Cam:</b> phím mũi tên đi, L hành động, 7 8 9 0 trả lời, phím phẩy/chấm xoay camera.<br>
-      <b>Camera:</b> kéo chuột trên nửa màn hình của mình để xoay, lăn chuột để zoom, V xem toàn cảnh.<br>
-      <b>Điện thoại:</b> xoay ngang, mỗi người giữ một cần điều khiển. Vuốt trên nửa của mình để xoay, chụm hai ngón để zoom.<br>
-      <b>Sức khỏe:</b> đói thì khủng long mệt, nhạt màu và đi chậm; no thì khỏe, nhún nhảy.</div>
-    <div class="modes"><button id="m2">2 người, 1 máy</button><button id="m1">1 người (Cam tự đi theo)</button><button id="mo">Chơi online (tối đa 10 người)</button></div>
-    <p class="note" id="netMsg">Chơi online: ai cũng bấm nút này là vào chung một hòn đảo, tối đa 10 người. Mỗi người một màu khủng long, tên hiện trên đầu.</p>
-    <p class="note">Bật loa để nghe tiếng bước chân, tiếng nhai và tiếng gầm. Câu hỏi là bộ mẫu Claude soạn theo các cấp Cambridge Starters, Movers và Flyers.</p>
+      <div class="pick"><button id="goOnline"><b>Nhiều máy</b><span>Chơi online cùng bạn bè, tối đa 10 người chung một đảo</span></button>
+        <button id="goLocal"><b>Một máy</b><span>1 người, hoặc 2 người chia đôi màn hình</span></button></div>
+      <p class="note">Bật loa để nghe tiếng bước chân, tiếng nhai và tiếng gầm. Câu hỏi là bộ mẫu Claude soạn theo các cấp Cambridge Starters, Movers và Flyers.</p>
+    </div>
+    <div id="scrOnline" hidden>
+      <button class="back">← Quay lại</button>
+      <h2>Chơi nhiều máy</h2>
+      <p class="lead">Mỗi máy nhập tên, chọn cấp độ rồi bấm "Vào đảo". Ai vào trước sẽ giữ đảo, những người sau tự vào chung. Tối đa 10 người.</p>
+      <div class="slot0"></div>
+      <div class="keys"><b>Máy tính:</b> W A S D hoặc phím mũi tên để đi, F hoặc Space để hành động, 1–4 để trả lời. Kéo chuột để xoay camera, lăn chuột để zoom, V xem toàn cảnh.<br>
+        <b>Điện thoại:</b> xoay ngang, dùng cần điều khiển ở góc trái và nút hành động bên cạnh.</div>
+      <button class="go big" id="mo">Vào đảo</button>
+      <p class="note" id="netMsg"></p>
+    </div>
+    <div id="scrLocal" hidden>
+      <button class="back">← Quay lại</button>
+      <h2>Chơi trên một máy</h2>
+      <div class="seg" id="seg"><button data-n="1">1 người</button><button data-n="2" class="on">2 người</button></div>
+      <div class="slot0"></div>
+      <div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="12" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div></div>
+      <div class="keys" id="keys2"><b>Màn hình chia đôi:</b> mỗi người một khung nhìn và trả lời câu hỏi riêng.<br>
+        <b>Người 1:</b> W A S D đi, F hành động, 1–4 trả lời, Q/E xoay camera · <b>Người 2:</b> phím mũi tên đi, L hành động, 7 8 9 0 trả lời, phím phẩy/chấm xoay camera.<br>
+        <b>Điện thoại:</b> xoay ngang, mỗi người giữ một cần điều khiển.</div>
+      <div class="keys" id="keys1" hidden><b>Máy tính:</b> W A S D để đi, F hành động, 1–4 trả lời, Q/E xoay camera. Khủng long Cam tự đi theo bạn.<br><b>Điện thoại:</b> xoay ngang, dùng cần điều khiển ở góc trái.</div>
+      <button class="go big" id="mStart">Bắt đầu</button>
+      <p class="note" id="locMsg"></p>
+    </div>
+    <div hidden><div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="12" placeholder="Tên của bạn" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div></div></div>
   </div>
 </div>
 <div class="ov" id="end" hidden>
@@ -1032,7 +1060,7 @@ const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').v
   inp.addEventListener('keydown',e=>e.stopPropagation());
   r.querySelectorAll('.lv button').forEach(b=>b.onclick=()=>{PL[i].lv=b.dataset.l;plSave();lvSync();SFX.init();SFX.click()})});
 function needNames(n){let ok=true;for(let i=0;i<n;i++){const inp=$('#pl'+i+' input');if(!PL[i].name){inp.classList.add('need');if(ok)inp.focus();ok=false}}
-  if(!ok){$('#netMsg').textContent='Nhập tên trước khi vào chơi nhé.'}return ok}
+  if(!ok){$('#netMsg').textContent=$('#locMsg').textContent='Nhập tên trước khi vào chơi nhé.'}return ok}
 function makeTag(txt,col){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='800 64px "Baloo 2", system-ui, sans-serif';
   const w=Math.min(500,g.measureText(txt).width+56);g.fillStyle='rgba(23,58,42,.86)';const x=(512-w)/2;g.beginPath();g.moveTo(x+40,14);g.arcTo(x+w,14,x+w,114,40);g.arcTo(x+w,114,x,114,40);g.arcTo(x,114,x,14,40);g.arcTo(x,14,x+w,14,40);g.fill();
   g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,68);const t=new THREE.CanvasTexture(c);
@@ -1041,7 +1069,15 @@ function setTag(p){if(p.tag){p.d.g.remove(p.tag);p.tag.material.map.dispose();p.
 }
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;setTag(p)}
 const go=s=>{if(!needNames(s?1:2))return;$('#start').hidden=true;$('#lvl').textContent=s?'1 người':'2 người';applyPlayer(P[0],0);if(s){P[1].name='Cam';P[1].lv=PL[0].lv;setTag(P[1])}else applyPlayer(P[1],1);solo=s;started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
-$('#m2').onclick=()=>go(false);$('#m1').onclick=()=>go(true);$('#mo').onclick=()=>{if(!needNames(1))return;SFX.init();$('#mo').disabled=true;onlineStart()};
+let nLocal=2;
+function scr(id){['scrHome','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);if(id!=='scrHome')$('#'+id+' .slot0').appendChild($('#pl0'));
+  $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(id!=='scrHome'&&!inp.value)setTimeout(()=>inp.focus(),50)}
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');
+document.querySelectorAll('#start .back').forEach(b=>b.onclick=()=>scr('scrHome'));
+const segSync=()=>{document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===nLocal));$('#pl1').hidden=nLocal===1;$('#keys1').hidden=nLocal!==1;$('#keys2').hidden=nLocal===1;
+  $('#pl0 input').placeholder=nLocal===1||!$('#scrLocal').hidden&&false?'Tên của bạn':'Tên của bạn'};
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{nLocal=+b.dataset.n;segSync();SFX.click()});segSync();
+$('#mStart').onclick=()=>go(nLocal===1);$('#mo').onclick=()=>{if(!needNames(1))return;SFX.init();$('#mo').disabled=true;onlineStart()};
 layout();$('#load').remove();
 requestAnimationFrame(loop);
 }
