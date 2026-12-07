@@ -652,6 +652,7 @@ let CH=1,URLCH=false;try{const u=+new URLSearchParams(location.search).get('ch')
 const CHC=CHS[CH],BEACH=!!CHC.beach;
 const unl=()=>{try{return Math.max(1,Math.min(MAXCH,+localStorage.getItem('dinoUnl')||1))}catch(e){return 1}};
 const unlock=n=>{try{if(n>unl())localStorage.setItem('dinoUnl',n)}catch(e){}};
+const hop=()=>{let a=[];try{a=JSON.parse(sessionStorage.getItem('dinoHop')||'[]')}catch(e){}const t=Date.now();a=a.filter(x=>t-x<60000);if(a.length>=2)return false;a.push(t);try{sessionStorage.setItem('dinoHop',JSON.stringify(a))}catch(e){}return true};
 function gotoCh(n,auto){try{sessionStorage.setItem('dinoAuto',JSON.stringify(auto||{}))}catch(e){}location.href=location.pathname+(n>1?'?ch='+n:'')}
 if(BEACH){scene.fog.color.set(0xd8eff4);sky.material.uniforms.mid.value.set(0xbfe7f6);sky.material.uniforms.bot.value.set(0xe4f5f6)}
 
@@ -1209,7 +1210,7 @@ addEventListener('pagehide',()=>{if(NET.role==='host'&&others())pushSnap(true)})
 
 function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
   if(m.t==='full'){netFail('Đảo đã đủ 10 người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
-  else if(m.t==='hello'&&!h){if((m.ch||1)!==CH){saveAll(true);gotoCh(m.ch||1,{m:'on'});return}if(m.sh>shells){shells=m.sh;castleUpd()}if(!NET.role){NET.me=m.you;goOnline('guest')}else if(m.you!==NET.me)moveSelf(m.you);
+  else if(m.t==='hello'&&!h){if((m.ch||1)!==CH){if(URLCH||!hop()){chMismatch(m.ch||1);return}saveAll(true);gotoCh(m.ch||1,{m:'on'});return}if(m.sh>shells){shells=m.sh;castleUpd()}if(!NET.role){NET.me=m.you;goOnline('guest')}else if(m.you!==NET.me)moveSelf(m.you);
     setChief(m.hs??0);(m.players||[]).forEach(applyMe);
     (m.babies||[]).slice(babies.length).forEach(([pi,s])=>{const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,ensurePlayer(pi),true);babies[babies.length-1].s=s}});
     NET.migrating=false}
@@ -1250,6 +1251,9 @@ function loadPeer(){return new Promise((res,rej)=>{if(window.Peer)return res();c
 const netMsg=t=>{$('#netMsg').textContent=t;$('#busyTxt').textContent=t};
 function netBusy(on,t){$('#busy').hidden=!on;if(t)$('#busyTxt').textContent=t;$('#mo').disabled=on;if(on){$('#netMsg').textContent='';clearTimeout(netBusy.k);$('#busyX').hidden=true;netBusy.k=setTimeout(()=>$('#busyX').hidden=false,12000)}}
 const netFail=t=>{netBusy(false);$('#netMsg').textContent=t};
+function chMismatch(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;NET.role=null;
+  netFail('Đảo chung đang chơi Chương '+n+': '+CHS[n].n+', còn bạn đang mở Chương '+CH+'. ');
+  const b=document.createElement('button');b.className='lnk';b.textContent='Vào Chương '+n+' cùng các bạn';b.onclick=()=>{hop();gotoCh(n,{m:'on'})};$('#netMsg').appendChild(b)}
 async function onlineStart(){netBusy(true,'Đang tìm đảo của các bạn…');try{await loadPeer()}catch(e){netFail(e.message);return}tryHost()}
 
 /* ---------- Giữ phòng (chúa đảo) ---------- */
@@ -1263,7 +1267,7 @@ function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metad
     if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
 function tryHost(){const peer=new Peer(ROOM,{debug:0});NET.peer=peer;NET.conns=new Map();
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
-    pullSnap().then(s=>{if(!s)return;if(s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
+    pullSnap().then(s=>{if(!s)return;if(!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
   peer.on('connection',acceptConn);
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
 function guestWire(conn){NET.conn=conn;conn.on('data',m=>onNet(m));conn.on('error',()=>{});conn.on('close',()=>{if(NET.conn!==conn)return;NET.conn=null;if(NET.role==='guest')migrate()})}
