@@ -15,6 +15,11 @@
 <title>Đảo Khủng Long</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script>/* PWA trên iPhone (thanh trạng thái trong suốt): vùng hiển thị báo thiếu đúng bằng chiều cao thanh trạng thái, để lại dải trống ở đáy.
+   Tính chiều cao thật từ kích thước màn hình rồi dùng cho các lớp phủ toàn màn hình */
+(function(){const sa=matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone;if(!sa)return;const d=document.documentElement;d.classList.add('pwa');
+ const f=()=>{const port=innerHeight>=innerWidth,sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),H=Math.max(innerHeight,port?sh:sw),W=Math.max(innerWidth,port?sw:sh);d.style.setProperty('--fullH',H+'px');d.style.setProperty('--fullW',W+'px')};
+ f();addEventListener('resize',f);addEventListener('orientationchange',()=>{f();setTimeout(f,300);setTimeout(f,800)})})();</script>
 <script>/* Mở lại trang để chuyển chương/chế độ: che màn hình đầu ngay từ đầu, tránh nháy qua lại */try{const a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');if(a&&(a.m||(a.scr&&a.scr!=='scrHome'))||/[?&]dao=/.test(location.search))document.documentElement.classList.add('boot')}catch(e){}</script>
 <style>
 #updBar{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;background:#173a2a;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;font:800 14px "Nunito",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)}#updBar button{min-height:34px;padding:0 12px;border:0;border-radius:10px;background:#ffd23f;color:#3a2a00;font:900 14px "Nunito",system-ui,sans-serif;cursor:pointer}#updBar button.x{background:rgba(255,255,255,.15);color:#fff;padding:0 10px}
@@ -898,6 +903,11 @@ body.twopad:not(.vert) #tools{bottom:calc(14px + env(safe-area-inset-bottom))!im
 
 /* Khung 3D luôn phủ kín màn hình kể cả khi iPhone báo kích thước trễ */
 #view canvas{width:100%!important;height:100%!important}
+
+/* PWA: phủ kín đúng chiều cao thật của màn hình */
+html.pwa,html.pwa body{height:var(--fullH,100vh)}
+html.pwa #view{top:0;left:0;right:auto;bottom:auto;width:var(--fullW,100vw);height:var(--fullH,100vh)}
+html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100vh)}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2798,7 +2808,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:55';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 06:05';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
