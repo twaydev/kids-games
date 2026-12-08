@@ -800,6 +800,28 @@ body.misJoin #tmap{left:max(10px,env(safe-area-inset-left))!important;transform:
 body.misJoin #tmap .th #tmT,body.misJoin #tmap .th #tmN{display:none}
 body.misJoin #tmap .th{margin:0}body.misJoin #tmap .th:not(:has(#tmClk:not(:empty))){display:none}
 body.misJoin #tmap:not([hidden]){display:flex;gap:10px;align-items:center;border-top:1.5px dashed #f0dca0!important}body.misJoin #tmap .th{flex:none}body.misJoin #tmap #tmL{flex:1;min-width:0;padding-top:2px;color:#4a3410}
+
+/* Khối nhiệm vụ: thẻ + gợi ý nằm chung một hộp (không lệch khi đổi cỡ) */
+#misBox{position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(var(--hudH,90px) + 8px);z-index:4;width:min(400px,calc(100vw - 20px));display:flex;flex-direction:column;pointer-events:none}
+#misBox[hidden]{display:none}
+#misBox>*{pointer-events:auto}
+#misBox #misC{position:relative!important;left:auto!important;top:auto!important;width:100%!important;max-width:none!important;box-sizing:border-box;z-index:1!important}
+body.misJoin #misBox #tmap{position:relative!important;top:auto!important;left:auto!important;width:100%!important;margin:0;transform:none!important}
+#misC .mIc{position:relative;cursor:pointer;animation:misIc 4s ease-in-out infinite}
+@keyframes misIc{0%,78%,100%{transform:none}84%{transform:translateY(-5px) rotate(-8deg)}90%{transform:translateY(0) rotate(6deg)}95%{transform:rotate(-3deg)}}
+.misPlus{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-weight:900;font-size:16px;color:#e8742c;text-shadow:0 2px 0 #fff;animation:misPlus 1.2s ease-out forwards;pointer-events:none}
+@keyframes misPlus{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1;transform:translate(-50%,-8px) scale(1.2)}100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+/* Thu gọn: chỉ còn biểu tượng tròn có vòng sáng */
+#misBox.mini{width:auto}
+#misBox.mini #misC{width:auto!important;padding:4px!important;border-radius:50%!important;border-width:3px!important;animation:misGlow 2.4s ease-in-out infinite}
+#misBox.mini #misC .mTx,#misBox.mini #misC .mHint,#misBox.mini #tmap{display:none!important}
+#misBox.mini #misC .mIc{width:46px;height:46px;font-size:26px}
+#misBox.mini #misC::after{content:attr(data-n);position:absolute;right:-6px;bottom:-6px;background:#173a2a;color:#ffd23f;font-weight:900;font-size:11px;border-radius:9px;padding:1px 6px}
+@keyframes misGlow{0%,100%{box-shadow:0 4px 0 #d9ae20,0 0 0 0 rgba(255,210,63,.7)}50%{box-shadow:0 4px 0 #d9ae20,0 0 0 9px rgba(255,210,63,0)}}
+@media(prefers-reduced-motion:reduce){#misC .mIc,#misBox.mini #misC{animation:none}}
+
+/* Chưa vào chơi (màn hình bắt đầu): ẩn thanh người chơi kiểu cũ ở nền */
+body:not(.playing) #hud{display:none!important}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2673,7 +2695,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 03:50';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:15';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2754,7 +2776,7 @@ function chPickCenter(){const row=document.querySelector('#chPick .chRow'),c=row
 if(CHC.gl)$('#goalL').textContent=CHC.gl;
 if(TOWN||CAVE||SKY)$('#tmT').textContent=TOWN?'Bưu kiện của bạn':'';
 $('#busyX').onclick=()=>location.reload();
-{const hud=$('#hud'),upd=()=>{const b=Math.max(...[...hud.children].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().bottom),0);const tm=$('#tmap'),mc=$('#misC'),t2=Math.max(tm&&!tm.hidden?tm.getBoundingClientRect().bottom:0,mc&&!mc.hidden?mc.getBoundingClientRect().bottom:0);document.documentElement.style.setProperty('--hudH',Math.round(b)+'px');document.documentElement.style.setProperty('--toastY',Math.round(Math.max(b,t2))+'px')};
+{const hud=$('#hud'),upd=()=>{const b=Math.max(...[...hud.children].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().bottom),0);const tm=$('#tmap'),mc=$('#misBox'),t2=Math.max(tm&&!tm.hidden?tm.getBoundingClientRect().bottom:0,mc&&!mc.hidden?mc.getBoundingClientRect().bottom:0);document.documentElement.style.setProperty('--hudH',Math.round(b)+'px');document.documentElement.style.setProperty('--toastY',Math.round(Math.max(b,t2))+'px')};
  window.__hv=upd;try{const ro=new ResizeObserver(upd);ro.observe(hud);ro.observe($('#tmap'))}catch(e){}addEventListener('resize',upd);setInterval(upd,1000)}
 document.querySelector('.pc.p2').addEventListener('click',()=>{if(NET.role)$('#board').classList.toggle('open')});
 /* ================= Thống kê học tập theo từng bé (theo mã) ================= */
@@ -2791,8 +2813,8 @@ const MIS={1:['🥚','Ấp nở trứng'],2:['🐚','Nhặt vỏ sò xây lâu �
 const MS={last:-1,idle:0,arrow:null,at:0,tgt:null};
 function misProg(){const m=String($('#eggs').textContent||'').match(/(\d+)\s*\/\s*(\d+)/);return m?[+m[1],+m[2]]:[0,0]}
 function misBar(){const[a,b]=misProg(),n=Math.min(b,10);let h='';for(let i=0;i<n;i++)h+='<i class="'+(i<a?'on':'')+'"></i>';return h+'<small>'+a+'/'+b+'</small>'}
-function misDraw(){$('#misI').textContent=(MIS[CH]||['⭐'])[0];$('#misT').textContent=LAVA&&shells>=goalN()?'Đấu Rồng lửa ở đấu trường':(MIS[CH]||['',''])[1];$('#misB').innerHTML=misBar()}
-function misOpen(on){const P2=$('#misP');P2.hidden=!on;$('#misC').setAttribute('aria-expanded',on);$('#misBub').hidden=true;if(!on)return;SFX.click();MS.idle=0;
+function misDraw(){try{const[a,b]=misProg();$('#misC').dataset.n=a+'/'+b}catch(e){}$('#misI').textContent=(MIS[CH]||['⭐'])[0];$('#misT').textContent=LAVA&&shells>=goalN()?'Đấu Rồng lửa ở đấu trường':(MIS[CH]||['',''])[1];$('#misB').innerHTML=misBar()}
+function misOpen(on){const P2=$('#misP');if(on){const r=$('#misBox').getBoundingClientRect();P2.style.top=(r.bottom+8)+'px';$('#misBox').classList.remove('mini')}P2.hidden=!on;$('#misC').setAttribute('aria-expanded',on);$('#misBub').hidden=true;if(!on)return;SFX.click();MS.idle=0;
   const I=CHINFO[CH],[a,b]=misProg(),cur=a<=0?0:a<b?1:2;$('#misPT').textContent='Chương '+CH+' · '+$('#misT').textContent;
   const ol=$('#misSt');ol.innerHTML='';I.how.forEach((t,i)=>{const li=document.createElement('li');li.className=i<cur?'done':i===cur?'cur':'';li.textContent=t;ol.appendChild(li)})}
 /* mục tiêu gần nhất để chỉ đường */
@@ -2810,17 +2832,22 @@ function misTargets(p){const L=[],pos=o=>o&&(o.g?o.g.position:o.position||o);
 function misGuide(){const p=P[NET.role?NET.me:0];if(!p)return;const g=p.d.g.position,L=misTargets(p);
   if(!L.length){toast(JUNGLE?'Đọc bản đồ kho báu ở trên rồi đi tìm nhé!':'Làm theo các bước ở trên nhé!');return}
   let best=null,bd=1e9;L.forEach(q=>{const d=Math.hypot(q.x-g.x,q.z-g.z);if(d<bd){bd=d;best=q}});MS.tgt={x:best.x,z:best.z};MS.at=10;
-  if(!MS.arrow){const a=new THREE.Group();const c=mesh(new THREE.ConeGeometry(.55,1.3,4),new THREE.MeshBasicMaterial({color:0xffe600,transparent:true,opacity:1,depthTest:false,toneMapped:false,fog:false}),0,0,.6,a);c.rotation.x=Math.PI/2;c.renderOrder=30;
-    const st=mesh(new THREE.BoxGeometry(.32,.18,1),new THREE.MeshBasicMaterial({color:0xffe600,transparent:true,opacity:1,depthTest:false,toneMapped:false,fog:false}),0,0,-.4,a);st.renderOrder=30;scene.add(a);MS.arrow=a}
-  misOpen(false);toast('Đi theo mũi tên vàng nhé!')}
-function misTick(dt){const on=started&&document.body.classList.contains('hudA');$('#misC').hidden=!on;document.body.classList.toggle('misOn',on);if(!on){$('#misP').hidden=true;$('#misBub').hidden=true;return}
-  const[a]=misProg(),k=a+':'+shells+':'+(LAVA?DR.r:0);if(k!==MS.last){if(MS.last!==-1&&a>0){const c=$('#misC');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}MS.last=k;MS.idle=0;misDraw()}
-  if(!paused&&$('#misP').hidden){MS.idle+=dt;if(MS.idle>90){MS.idle=-60;$('#misBub').hidden=false;const c=$('#misC');c.classList.remove('wig');void c.offsetWidth;c.classList.add('wig');setTimeout(()=>$('#misBub').hidden=true,8000)}}
-  {const tm=$('#tmap'),mc=$('#misC'),j=!tm.hidden;mc.classList.toggle('joined',j);document.body.classList.toggle('misJoin',j);if(j){const r=mc.getBoundingClientRect();tm.style.top=(r.bottom-2)+'px'}}
+  if(!MS.arrow){/* nón tròn màu vàng nằm ngang, mũi nhọn chỉ về mục tiêu */const a=new THREE.Group();
+    const c=mesh(new THREE.ConeGeometry(.6,1.7,28,1),new THREE.MeshStandardMaterial({color:0xffd21f,roughness:.55,metalness:0,emissive:0x6a4a00,emissiveIntensity:.35,depthTest:false,transparent:true}),0,0,0,a);c.rotation.x=Math.PI/2;c.castShadow=true;c.renderOrder=30;
+    const cap=mesh(new THREE.CircleGeometry(.6,28),new THREE.MeshStandardMaterial({color:0xffe98a,roughness:.6,depthTest:false,transparent:true}),0,0,-.85,a);cap.rotation.y=Math.PI;cap.renderOrder=31;scene.add(a);MS.arrow=a}
+  misOpen(false);toast('Đi theo hình nón vàng nhé!')}
+function misTick(dt){document.body.classList.toggle('playing',!!started);const on=started&&document.body.classList.contains('hudA');$('#misC').hidden=!on;$('#misBox').hidden=!on;{const tm=$('#tmap');if(!on&&tm.parentNode===$('#misBox'))document.body.appendChild(tm)}document.body.classList.toggle('misOn',on);if(!on){$('#misP').hidden=true;$('#misBub').hidden=true;return}
+  const[a]=misProg(),k=a+':'+shells+':'+(LAVA?DR.r:0);if(k!==MS.last){if(MS.last!==-1&&a>0){const c=$('#misC');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');const pl=document.createElement('span');pl.className='misPlus';pl.textContent='+1';$('#misI').appendChild(pl);setTimeout(()=>pl.remove(),1200);try{SFX.good()}catch(e){}}MS.last=k;MS.idle=0;misDraw()}
+  if(!paused&&$('#misP').hidden){MS.idle+=dt;if(MS.idle>90){MS.idle=-60;{const r=$('#misBox').getBoundingClientRect();$('#misBub').style.top=(r.bottom+8)+'px'}$('#misBub').hidden=false;const c=$('#misC');c.classList.remove('wig');void c.offsetWidth;c.classList.add('wig');setTimeout(()=>$('#misBub').hidden=true,8000)}}
+  {const tm=$('#tmap'),bx=$('#misBox'),mc=$('#misC'),j=!tm.hidden;if(tm.parentNode!==bx)bx.appendChild(tm);mc.classList.toggle('joined',j);document.body.classList.toggle('misJoin',j)}
   const A=MS.arrow;if(A){const p=P[NET.role?NET.me:0];MS.at-=dt;const g=p&&p.d.g.position,t=MS.tgt;
     if(!g||!t||MS.at<=0){A.visible=false;MS.tgt=null}else{const d=Math.hypot(t.x-g.x,t.z-g.z);if(d<4){A.visible=false;MS.tgt=null;MS.at=0;toast('Tới nơi rồi!');return}
-      A.visible=true;const ux=(t.x-g.x)/d,uz=(t.z-g.z)/d,f=2.8+.35*Math.sin(tSec*6),ax=g.x+ux*f,az=g.z+uz*f;A.position.set(ax,hAt(ax,az)+.45,az);A.rotation.y=Math.atan2(ux,uz);A.scale.setScalar(1.25)}}}
-['#misC','#misP','#misBub'].forEach(q=>document.body.appendChild($(q)));$('#misC').onclick=()=>misOpen($('#misP').hidden);$('#misX').onclick=()=>misOpen(false);$('#misGo').onclick=misGuide;$('#misBub').onclick=()=>misOpen(true);
+      A.visible=true;const ux=(t.x-g.x)/d,uz=(t.z-g.z)/d,f=2.8+.35*Math.sin(tSec*6),ax=g.x+ux*f,az=g.z+uz*f;A.position.set(ax,hAt(ax,az)+.75,az);A.rotation.y=Math.atan2(ux,uz);A.scale.setScalar(1)}}}
+{const bx=document.createElement('div');bx.id='misBox';bx.hidden=true;document.body.appendChild(bx);bx.appendChild($('#misC'));['#misP','#misBub'].forEach(q=>document.body.appendChild($(q)));
+ try{if(localStorage.getItem('dinoMisMini')==='1')bx.classList.add('mini')}catch(e){}
+ /* chạm biểu tượng: thu gọn / mở rộng thẻ nhiệm vụ */
+ $('#misI').addEventListener('click',e=>{e.stopPropagation();const m=bx.classList.toggle('mini');try{localStorage.setItem('dinoMisMini',m?'1':'0')}catch(x){}misOpen(false);SFX.click()})}
+$('#misC').onclick=()=>misOpen($('#misP').hidden);$('#misX').onclick=()=>misOpen(false);$('#misGo').onclick=misGuide;$('#misBub').onclick=()=>misOpen(true);
 addEventListener('pointerdown',e=>{if(!$('#misP').hidden&&!e.target.closest('#misP')&&!e.target.closest('#misC'))misOpen(false)});
 const MAPBASE=location.pathname.endsWith('/')?location.pathname:location.pathname.endsWith('.html')?location.pathname.replace(/[^/]*$/,''):location.pathname+'/';
 const chImg=n=>MAPBASE+'img/ch'+n+'.jpg';
