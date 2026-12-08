@@ -1,6 +1,6 @@
 import W,{IslandStore as Island} from './worker.js';
 const objs=new Map();let writes=0;
-const env={ISLAND:{idFromName:n=>n,get:n=>{if(!objs.has(n)){const store=new Map();objs.set(n,new Island({storage:{get:async k=>store.get(k),put:async(k,v)=>{writes++;store.set(k,v)}}}))}return objs.get(n)}}};
+const env={STORE:{idFromName:n=>n,get:n=>{if(!objs.has(n)){const store=new Map();objs.set(n,new Island({storage:{get:async k=>store.get(k),put:async(k,v)=>{writes++;store.set(k,v)}}}))}return objs.get(n)}}};
 const O='https://kids.tway.dev';
 const call=async(method,path,body,origin=O,extra={})=>{const h={'content-type':'application/json',...extra};if(origin)h.origin=origin;const r=await W.fetch(new Request('https://sync.tway.dev'+path,{method,headers:h,body:body?JSON.stringify(body):undefined}),env);return r.status+' '+(await r.text()).slice(0,40)};
 const isl='/island/kidstway-dinoisland-v2',pl='/player/ABCD-1234';

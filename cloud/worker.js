@@ -132,7 +132,7 @@ export default {
       if (req.headers.get('upgrade') !== 'websocket') return reply('expected websocket', 426);
       if (!okOrigin) return reply('forbidden', 403);
       if (!ISLAND_ID.test(ws[1])) return reply('not found', 404);
-      return env.RELAY.get(env.RELAY.idFromName(ws[1])).fetch(req);
+      return env.LINK.get(env.LINK.idFromName(ws[1])).fetch(req);
     }
     const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return reply('not found', 404);
@@ -145,7 +145,7 @@ export default {
       if (len > LIMIT[kind]) return reply('too big', 413);
     }
     const name = kind === 'island' ? id : 'player:' + id;
-    const stub = env.ISLAND.get(env.ISLAND.idFromName(name));
+    const stub = env.STORE.get(env.STORE.idFromName(name));
     const h = new Headers(req.headers); h.set('x-kind', kind);
     const fwd = new Request(req, { headers: h });
     const res = await stub.fetch(fwd);

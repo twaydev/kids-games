@@ -6,7 +6,7 @@ compatibility_date = "2025-11-01"
 routes = [{ pattern = "sync.tway.dev", custom_domain = true }]
 
 [[durable_objects.bindings]]
-name = "ISLAND"
+name = "STORE"
 class_name = "IslandStore"
 
 [[migrations]]
@@ -14,13 +14,14 @@ tag = "v1"
 new_sqlite_classes = ["Island"]
 
 [[durable_objects.bindings]]
-name = "RELAY"
+name = "LINK"
 class_name = "IslandRelay"
 
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Relay"]
 
+# Binding đổi tên (STORE, LINK) để Cloudflare cho phép xoá lớp cũ.
 # v3: xoá sạch dữ liệu cũ. Xoá hai lớp cũ (mất toàn bộ đảo đã lưu, hồ sơ sao lưu và kết nối đang mở)
 # rồi tạo hai lớp mới trống. Muốn xoá sạch lần nữa: thêm migration v4 tương tự với tên lớp mới khác.
 [[migrations]]
