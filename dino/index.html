@@ -271,14 +271,14 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <div class="seg" id="seg"><button data-n="1">1 người</button><button data-n="2" class="on">2 người</button></div>
       <div class="chs" id="chPick"></div>
       <div class="players" id="plWrap"><div class="slot0"></div>
-      <div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="10" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button><button data-k="anky">Giáp chùy</button></div><div class="sw"></div></div></div>
+      <div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="10" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button><button data-k="anky">Giáp chùy</button><button data-k="raptor">Móng vuốt</button><button data-k="spino">Gai buồm</button><button data-k="pachy">Đầu cứng</button><button data-k="para">Mào kèn</button><button data-k="ptero">Thằn lằn bay</button></div><div class="sw"></div></div></div>
       <details class="howto"><summary>Cách điều khiển</summary><div class="keys" id="keys2"><div class="kgrid"><div class="kcol"><b class="kh"><i class="kd" style="background:var(--leaf)"></i>Người 1</b><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd></td></tr></tbody></table></div><div class="kcol"><b class="kh"><i class="kd" style="background:var(--ember)"></i>Người 2</b><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>L</kbd></td></tr><tr><th>Trả lời</th><td><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>,</kbd><kbd>.</kbd></td></tr></tbody></table></div></div><p class="kfoot">Điện thoại: xoay ngang, mỗi người giữ một cần điều khiển ở một góc.</p></div>
       <div class="keys" id="keys1" hidden><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="or">/</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd><span class="or">/</span><kbd>Space</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd><span class="or">· kéo chuột</span></td></tr><tr><th>Toàn cảnh</th><td><kbd>V</kbd><span class="or">· lăn chuột để zoom</span></td></tr></tbody></table><p class="kfoot">Điện thoại: xoay ngang, dùng cần điều khiển góc trái.</p></div></details>
       <button class="go big" id="mResume" hidden>Chơi tiếp</button>
       <button class="go big" id="mStart">Bắt đầu</button>
       <p class="note" id="locMsg"></p>
     </div>
-    <div hidden><div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="10" placeholder="Tên của bạn" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button><button data-k="anky">Giáp chùy</button></div><div class="sw"></div></div></div>
+    <div hidden><div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="10" placeholder="Tên của bạn" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button><button data-k="anky">Giáp chùy</button><button data-k="raptor">Móng vuốt</button><button data-k="spino">Gai buồm</button><button data-k="pachy">Đầu cứng</button><button data-k="para">Mào kèn</button><button data-k="ptero">Thằn lằn bay</button></div><div class="sw"></div></div></div>
   </div>
 </div>
 <div id="actHint" hidden></div>
@@ -1010,7 +1010,12 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
       else if(kind==='long'){/* hú trầm, ngân, có rung như voi/cá voi */C({f0:118,fm:196,f1:92,dur:1.15,noise:.08,am:0,vib:5.2,vibD:7,form:[[330,6,1],[760,7,.6],[1500,9,.18]],vol:1.3,att:.16})}
       else if(kind==='steg'){/* khịt mũi rồi ụt ịt ba tiếng như hà mã */noise('bandpass',1100,.2,.9*k,pan,dl,1.2,500);
         for(let i=0;i<3;i++)C({f0:108-i*6,f1:84,dur:.17,noise:.35,am:17,amD:.75,form:[[360,4,1],[820,5,.5]],vol:1.5,att:.02,dl:dl+(.24+i*.2)*k})}
-      else if(kind==='anky'){/* gừ trầm như lợn rừng, hai nhịp */C({f0:78,fm:92,f1:60,dur:.55,noise:.5,am:26,amD:.65,form:[[300,4,1],[680,5,.6],[1300,7,.2]],vol:1.3,att:.04});C({f0:70,f1:55,dur:.35,noise:.55,am:24,amD:.7,form:[[280,4,1],[640,5,.5]],vol:1.1,att:.03,dl:dl+.6*k})}},
+      else if(kind==='anky'){/* gừ trầm như lợn rừng, hai nhịp */C({f0:78,fm:92,f1:60,dur:.55,noise:.5,am:26,amD:.65,form:[[300,4,1],[680,5,.6],[1300,7,.2]],vol:1.3,att:.04});C({f0:70,f1:55,dur:.35,noise:.55,am:24,amD:.7,form:[[280,4,1],[640,5,.5]],vol:1.1,att:.03,dl:dl+.6*k})}
+      else if(kind==='raptor'){/* rít cao, ríu ran như chim lớn */for(let i=0;i<3;i++)C({f0:620-i*40,fm:780,f1:420,dur:.16,noise:.35,am:38,amD:.5,form:[[1400,6,1],[2800,8,.5]],vol:.7,att:.01,dl:dl+i*.17*k})}
+      else if(kind==='spino'){/* gầm ướt, ục ục như cá sấu */C({f0:70,fm:84,f1:48,dur:.9,noise:.6,am:28,amD:.7,form:[[240,4,1],[560,5,.7],[1100,6,.3]],vol:1,att:.08,sub:1});noise('lowpass',500,.4,.35*k,pan,dl+.7*k,1,120)}
+      else if(kind==='pachy'){/* kêu ngắn như dê, ba tiếng */for(let i=0;i<3;i++)C({f0:260,fm:300,f1:220,dur:.18,noise:.2,am:12,amD:.6,vib:7,vibD:20,form:[[700,5,1],[1500,6,.5]],vol:.9,att:.02,dl:dl+i*.22*k})}
+      else if(kind==='para'){/* thổi kèn trầm, ngân dài */C({f0:140,fm:150,f1:128,dur:1.2,noise:.05,am:0,vib:3.5,vibD:3,form:[[280,8,1],[560,9,.8],[840,10,.5],[1120,10,.25]],vol:1.2,att:.2})}
+      else if(kind==='ptero'){/* kêu khàn như hải âu */C({f0:520,fm:640,f1:380,dur:.35,noise:.3,am:22,amD:.5,form:[[1100,5,1],[2200,7,.5]],vol:.75,att:.02});C({f0:480,f1:360,dur:.25,noise:.3,am:22,amD:.5,form:[[1000,5,1],[2000,7,.4]],vol:.65,att:.02,dl:dl+.4*k})}},
     /* bite = tiếng ăn riêng từng loài (phát sau khi trả lời đúng), hunt = kêu + ăn (dùng khi bấm chọn loài) */
     bite(kind,pan,dl=0){dbg('bite',kind,'dl='+dl,'ok='+ok());if(!ok()){later(()=>this.bite(kind,pan,dl));return}
       if(kind==='rex'){tone('sine',90,38,.2,.8,pan,dl);noise('lowpass',900,.16,.9,pan,dl,1,150);for(let i=0;i<3;i++)noise('highpass',2400,.04,.35,pan,dl+.08+i*.06)}
@@ -1018,8 +1023,12 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
       else if(kind==='long'){noise('bandpass',3200,.35,.3,pan,dl,2,1400);tone('sine',180,420,.16,.35,pan,dl+.4)}
       else if(kind==='steg'){for(let i=0;i<3;i++)noise('bandpass',650,.08,.6,pan,dl+i*.14,2)}
       else if(kind==='anky'){tone('sine',110,50,.18,.7,pan,dl);for(let i=0;i<4;i++)noise('bandpass',900+i*120,.07,.55,pan,dl+.1+i*.12,2)}
+      else if(kind==='raptor'||kind==='pachy'){for(let i=0;i<4;i++)noise('highpass',2000+i*300,.045,.45,pan,dl+i*.08)}
+      else if(kind==='spino'){tone('sine',85,40,.18,.7,pan,dl);noise('bandpass',1400,.25,.35,pan,dl+.1,2,600)}
+      else if(kind==='para'){for(let i=0;i<4;i++)noise('bandpass',700+i*80,.07,.5,pan,dl+i*.12,2)}
+      else if(kind==='ptero'){noise('bandpass',2600,.18,.4,pan,dl,2,900);tone('sine',300,140,.12,.4,pan,dl+.2)}
       else this.chomp(pan)},
-    hunt(kind,pan){dbg('hunt',kind,'ok='+ok());if(!ok()){later(()=>this.hunt(kind,pan));return}this.voice(kind,pan);this.bite(kind,pan,{rex:1,tri:.95,long:1.1,steg:.95,anky:1.05}[kind]||.5)},
+    hunt(kind,pan){dbg('hunt',kind,'ok='+ok());if(!ok()){later(()=>this.hunt(kind,pan));return}this.voice(kind,pan);this.bite(kind,pan,{rex:1,tri:.95,long:1.1,steg:.95,anky:1.05,raptor:.6,spino:.95,pachy:.6,para:1.2,ptero:.4}[kind]||.5)},
     crunch(pan){for(let i=0;i<5;i++)noise('highpass',2600+Math.random()*2400,.04,.35,pan,i*.07)},
     gulp(pan){for(let i=0;i<2;i++)tone('sine',240,640,.15,.35,pan,i*.24);noise('bandpass',1300,.4,.2,pan,0,1.4,380)},
     splash(pan,v=1){noise('bandpass',1800,.45,.3*v,pan,0,.8,420)},
@@ -1351,7 +1360,7 @@ let grassIM=null,GRASS_N=0;const uT={value:0};
 
 /* ================= Khủng long ================= */
 function cone(r,len,c,p,seg=10){const g=new THREE.ConeGeometry(r,len,seg);g.rotateX(-Math.PI/2);g.translate(0,0,-len/2);return mesh(g,c,0,0,0,p)}
-const KINDS={rex:'Bạo chúa',tri:'Ba sừng',long:'Cổ dài',steg:'Phiến lưng',anky:'Giáp chùy'};
+const KINDS={rex:'Bạo chúa',tri:'Ba sừng',long:'Cổ dài',steg:'Phiến lưng',anky:'Giáp chùy',raptor:'Móng vuốt',spino:'Gai buồm',pachy:'Đầu cứng',para:'Mào kèn',ptero:'Thằn lằn bay'};
 function dinoEyes(head,x,y,z,r,MC,dark){r*=1.12;const lids=[];for(const s of[-1,1]){const bl=mesh(S(1,10,8),0xff9db0,s*(x+r*.15),y-r*1.15,z+r*.35,head,{emissive:0xff7f96,emissiveIntensity:.18});bl.scale.set(r*.62,r*.34,r*.5);bl.castShadow=false;mesh(S(r,12,10),0xfffdf2,s*x,y,z,head);mesh(S(r*.62,10,8),0x15110d,s*(x+r*.4),y+r*.08,z+r*.4,head);
   mesh(S(r*.2,6,4),0xffffff,s*(x+r*.65),y+r*.35,z+r*.8,head,{emissive:0xffffff,emissiveIntensity:.6});const lid=mesh(S(r*1.12,12,10),MC,s*x,y+r*.25,z+r*.08,head);lid.scale.y=.01;lids.push(lid);const arc=mesh(new THREE.TorusGeometry(r*.62,r*.12,6,14,Math.PI),0x2a1c12,s*(x+r*.3),y+r*.05,z+r*.95,head);arc.rotation.y=s*.35;arc.visible=false;arc.castShadow=false;(lids.arcs||(lids.arcs=[])).push(arc);
   const br=mesh(S(1,10,8),dark,s*x*.96,y+r*1.28,z+r*.1,head);br.scale.set(r*.85,r*.18,r*.55);br.rotation.z=-s*.18;br.castShadow=false}return lids}
@@ -1436,6 +1445,78 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
     {const last=tail[tail.length-1];const club=mesh(jit(new THREE.IcosahedronGeometry(.34,1),.12),SPOT,0,0,-.75,last);club.scale.set(1.25,.8,1);mesh(jit(new THREE.IcosahedronGeometry(.2,1),.1),ACC,0,.18,-.75,last)}
     for(const[x,y,z]of[[-.62,.85,.8],[.62,.85,.8],[-.62,.9,-.75],[.62,.9,-.75]]){const L=dinoLeg(b,x,y,z,MC,MB,.27);hips.push(L.h);fts.push(L.ft)}
     neck={y:1.05,z:1.35,rx:1.2};back={y:1.9,z:.2};tagY=3.3}
+  else if(kind==='raptor'){ /* Móng vuốt: nhỏ, nhanh, lông vũ trên đầu và tay, móng câu ở chân */
+    body=mesh(S(),MC,0,1.35,0,b);body.scale.set(.5,.5,1.0);mesh(S(),MB,0,1.2,.15,b).scale.set(.4,.36,.8);stripes(0,1.2,.15,.4,.36,.8,4);spots(0,1.35,0,.5,.5,1,3,.1);
+    for(let k=0;k<5;k++){const z=.55-k*.3,f=mesh(new THREE.ConeGeometry(.07,.3,6),ACC,0,1.35+.5*Math.sqrt(Math.max(0,1-Math.pow(z,2)))+.08,z,b);f.rotation.x=-.7}
+    const nk=mesh(new THREE.CylinderGeometry(.17,.27,.8,12),MC,0,1.72,.82,b);nk.rotation.x=.6;
+    head=new THREE.Group();head.position.set(0,2.08,1.18);b.add(head);
+    mesh(S(),MC,0,.04,.1,head).scale.set(.27,.24,.38);mesh(S(),MC,0,-.03,.45,head).scale.set(.19,.15,.3);
+    for(let k=0;k<3;k++){const f=mesh(new THREE.ConeGeometry(.06,.34-k*.06,6),ACC,0,.27,-.02-k*.13,head);f.rotation.x=-1.1}
+    lids=dinoEyes(head,.18,.12,.22,.085,MC,dark);
+    jaw=new THREE.Group();jaw.position.set(0,-.12,.1);head.add(jaw);mesh(S(),MB,0,-.03,.3,jaw).scale.set(.16,.06,.3);
+    for(let k=0;k<4;k++)for(const s of[-1,1]){const t=mesh(new THREE.ConeGeometry(.025,.08,5),0xfffbea,s*(.14-k*.015),-.14,.38+k*.08,head);t.rotation.x=Math.PI;t.castShadow=false}
+    tail=dinoTail(b,1.4,-.85,.3,6,.72,MC,ACC);{const last=tail[tail.length-1];for(const s of[-1,0,1]){const f=mesh(new THREE.ConeGeometry(.07,.45,6),ACC,s*.1,0,-.75,last);f.rotation.x=-Math.PI/2;f.rotation.z=s*.5}}
+    for(const s of[-1,1]){const L=dinoLeg(b,s*.32,1.15,-.05,MC,MB,.2);hips.push(L.h);fts.push(L.ft);const c=new THREE.ConeGeometry(.05,.26,6);c.rotateX(-.6);mesh(c,0x3b2b25,s*.1,.1,.2,L.ft);
+      const a=new THREE.Group();a.position.set(s*.33,1.5,.6);b.add(a);const ar=mesh(new THREE.CylinderGeometry(.07,.05,.5,8),MC,0,-.18,.12,a);ar.rotation.x=1;arms.push(a);
+      const fw=mesh(new THREE.BoxGeometry(.04,.2,.42),ACC,s*.06,-.22,.08,a);fw.rotation.x=1;
+      for(const tx of[-.03,.03]){const c2=new THREE.ConeGeometry(.025,.11,5);c2.rotateX(Math.PI*.7);mesh(c2,0x3b2b25,tx,-.36,.34,a)}}
+    neck={y:1.7,z:.82,rx:.6};back={y:1.9,z:-.2};tagY=3.4}
+  else if(kind==='spino'){ /* Gai buồm: thân lớn, cánh buồm trên lưng, mõm dài như cá sấu */
+    body=mesh(S(),MC,0,1.75,0,b);body.scale.set(.72,.7,1.35);mesh(S(),MB,0,1.55,.15,b).scale.set(.6,.52,1.1);stripes(0,1.55,.15,.6,.52,1.1,5);spots(0,1.75,-.1,.72,.7,1.35,3,.13);
+    {const g2=new THREE.CircleGeometry(1,28,0,Math.PI);g2.scale(1.25,1.15,1);g2.rotateY(Math.PI/2);const sl=mesh(g2,ACC,0,2.3,-.05,b,{side:THREE.DoubleSide});sl.castShadow=true;
+      for(let k=0;k<7;k++){const a=(k+.5)/7*Math.PI,h=Math.sin(a)*1.1;const r=mesh(new THREE.CylinderGeometry(.03,.045,h,5),dark,0,2.3+h/2,-Math.cos(a)*1.15,b);r.castShadow=false}}
+    const nk=mesh(new THREE.CylinderGeometry(.27,.42,1.05,14),MC,0,2.25,1.05,b);nk.rotation.x=.75;
+    head=new THREE.Group();head.position.set(0,2.72,1.5);b.add(head);
+    mesh(S(),MC,0,.05,.05,head).scale.set(.32,.28,.42);mesh(S(),MC,0,-.04,.6,head).scale.set(.18,.14,.55);mesh(S(.1,10,8),MC,0,.08,.95,head);
+    lids=dinoEyes(head,.21,.16,.16,.1,MC,dark);
+    jaw=new THREE.Group();jaw.position.set(0,-.13,.05);head.add(jaw);mesh(S(),MB,0,-.03,.5,jaw).scale.set(.15,.07,.55);
+    for(let k=0;k<6;k++)for(const s of[-1,1]){const t=mesh(new THREE.ConeGeometry(.025,.09,5),0xfffbea,s*(.15-k*.006),-.15,.35+k*.13,head);t.rotation.x=Math.PI;t.castShadow=false}
+    tail=dinoTail(b,1.72,-1.15,.44,6,.9,MC,ACC);head.scale.setScalar(1.1);
+    for(const s of[-1,1]){const L=dinoLeg(b,s*.46,1.5,-.15,MC,MB,.27);hips.push(L.h);fts.push(L.ft);
+      const a=new THREE.Group();a.position.set(s*.45,1.85,.9);b.add(a);const ar=mesh(new THREE.CylinderGeometry(.1,.08,.6,8),MC,0,-.22,.12,a);ar.rotation.x=.9;arms.push(a);
+      for(const tx of[-.04,.04]){const c=new THREE.ConeGeometry(.035,.16,5);c.rotateX(Math.PI*.7);mesh(c,0x3b2b25,tx,-.44,.36,a)}}
+    neck={y:2.15,z:.95,rx:.75};back={y:2.1,z:-.95};tagY=5.3}
+  else if(kind==='pachy'){ /* Đầu cứng: đi hai chân, đầu tròn như mũ bảo hiểm có núm */
+    body=mesh(S(),MC,0,1.4,0,b);body.scale.set(.62,.6,1.0);mesh(S(),MB,0,1.25,.12,b).scale.set(.5,.44,.82);stripes(0,1.25,.12,.5,.44,.82,4);spots(0,1.4,-.05,.62,.6,1,3,.12);
+    const nk=mesh(new THREE.CylinderGeometry(.23,.32,.6,12),MC,0,1.85,.75,b);nk.rotation.x=.55;
+    head=new THREE.Group();head.position.set(0,2.15,1.0);b.add(head);
+    mesh(S(),MC,0,0,.12,head).scale.set(.3,.26,.34);mesh(S(),MC,0,-.08,.4,head).scale.set(.18,.14,.18);
+    const dm=mesh(S(.36,18,14),ACC,0,.2,.02,head);dm.scale.set(1,.9,1.05);
+    for(let k=0;k<9;k++){const a=k/8*Math.PI;mesh(S(.06,8,6),0xf1e6c8,Math.cos(a)*.34,.05+Math.sin(a)*.05,-.15-Math.sin(a)*.12,head)}
+    lids=dinoEyes(head,.2,.06,.26,.085,MC,dark);
+    jaw=new THREE.Group();jaw.position.set(0,-.16,.2);head.add(jaw);mesh(S(),MB,0,-.02,.18,jaw).scale.set(.14,.06,.18);
+    tail=dinoTail(b,1.42,-.85,.34,5,.72,MC,ACC);head.scale.setScalar(1.12);
+    for(const s of[-1,1]){const L=dinoLeg(b,s*.36,1.2,-.05,MC,MB,.23);hips.push(L.h);fts.push(L.ft);
+      const a=new THREE.Group();a.position.set(s*.36,1.55,.6);b.add(a);const ar=mesh(new THREE.CylinderGeometry(.07,.055,.38,8),MC,0,-.15,.08,a);ar.rotation.x=.9;arms.push(a)}
+    neck={y:1.82,z:.72,rx:.55};back={y:1.95,z:-.25};tagY=3.7}
+  else if(kind==='para'){ /* Mào kèn: mỏ vịt, mào hình ống dài ngả ra sau */
+    body=mesh(S(),MC,0,1.75,0,b);body.scale.set(.82,.75,1.35);mesh(S(),MB,0,1.52,.12,b).scale.set(.7,.52,1.1);stripes(0,1.52,.12,.7,.52,1.1,5);spots(0,1.75,0,.82,.75,1.35,3,.14);
+    for(let k=0;k<6;k++){const z=.8-k*.4,s=mesh(S(1,12,10),ACC,0,1.75+.75*Math.sqrt(Math.max(0,1-Math.pow(z/1.35,2)))-.02,z,b);s.scale.set(.08,.13,.14)}
+    const nk=mesh(new THREE.CylinderGeometry(.24,.42,1.15,14),MC,0,2.35,1.25,b);nk.rotation.x=.55;
+    head=new THREE.Group();head.position.set(0,2.92,1.62);b.add(head);
+    mesh(S(),MC,0,.04,.1,head).scale.set(.3,.27,.4);mesh(S(),MB,0,-.1,.5,head).scale.set(.24,.09,.3);
+    {const cr=mesh(new THREE.CylinderGeometry(.1,.13,1.3,10),ACC,0,.62,-.42,head);cr.rotation.x=-1.0;mesh(S(.1,10,8),ACC,0,.98,-.97,head)}
+    lids=dinoEyes(head,.22,.14,.2,.09,MC,dark);
+    jaw=new THREE.Group();jaw.position.set(0,-.15,.12);head.add(jaw);mesh(S(),MB,0,-.02,.32,jaw).scale.set(.2,.06,.28);
+    tail=dinoTail(b,1.75,-1.2,.42,5,.9,MC,ACC);head.scale.setScalar(1.1);
+    for(const[x,y,z,t]of[[-.45,1.4,.8,.2],[.45,1.4,.8,.2],[-.6,1.6,-.65,.32],[.6,1.6,-.65,.32]]){const L=dinoLeg(b,x,y,z,MC,MB,t);hips.push(L.h);fts.push(L.ft)}
+    neck={y:2.3,z:1.2,rx:.55};back={y:2.45,z:-.2};tagY=4.9}
+  else if(kind==='ptero'){ /* Thằn lằn bay: mỏ dài, mào nhọn, đi bằng chân sau và khớp cánh */
+    body=mesh(S(),MC,0,1.55,0,b);body.scale.set(.42,.48,.72);mesh(S(),MB,0,1.45,.12,b).scale.set(.34,.38,.58);
+    const nk=mesh(new THREE.CylinderGeometry(.13,.2,.7,10),MC,0,2.0,.55,b);nk.rotation.x=.55;
+    head=new THREE.Group();head.position.set(0,2.32,.85);b.add(head);
+    mesh(S(),MC,0,0,0,head).scale.set(.24,.22,.3);
+    {const bk=new THREE.ConeGeometry(.11,.95,10);bk.rotateX(Math.PI/2);mesh(bk,0xf0c24a,0,-.05,.65,head);
+     const cr=new THREE.ConeGeometry(.1,.75,8);cr.rotateX(-Math.PI/2);const c=mesh(cr,ACC,0,.12,-.45,head);c.scale.x=.5;c.rotation.x=-.25}
+    lids=dinoEyes(head,.17,.08,.14,.08,MC,dark);
+    jaw=new THREE.Group();jaw.position.set(0,-.1,.15);head.add(jaw);{const lj=new THREE.ConeGeometry(.07,.75,8);lj.rotateX(Math.PI/2);mesh(lj,0xe0b03c,0,-.02,.4,jaw)}
+    tail=dinoTail(b,1.5,-.68,.14,3,.35,MC,ACC);
+    const WM=M(new THREE.Color(col).lerp(new THREE.Color(belly),.45).getHex(),{side:THREE.DoubleSide,name:tag?tag+'w':undefined});
+    for(const s of[-1,1]){const L=dinoLeg(b,s*.42,1.45,.42,MC,MB,.13);hips.push(L.h);fts.push(L.ft);const len=1.4;
+      const gw=new THREE.BufferGeometry();gw.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0, 0,-len*.9,.05, s*1.35,.55,-.45, 0,0,0, s*1.35,.55,-.45, -s*.15,-.15,-.85],3));gw.computeVertexNormals();
+      const wg=mesh(gw,WM,0,0,0,L.h);wg.castShadow=true;const bn=mesh(new THREE.CylinderGeometry(.04,.03,1.5,6),MC,s*.67,.28,-.22,L.h);bn.rotation.set(-.4,0,-s*1.05);arms.push(L.h)}
+    for(const s of[-1,1]){const L=dinoLeg(b,s*.28,1.2,-.38,MC,MB,.16);hips.push(L.h);fts.push(L.ft)}
+    neck={y:1.95,z:.5,rx:.55};back={y:2.0,z:-.1};tagY=3.7}
   else{ /* steg */
     body=mesh(S(),MC,0,1.45,-.05,b);body.scale.set(.85,.82,1.4);mesh(S(),MB,0,1.2,.1,b).scale.set(.7,.55,1.15);stripes(0,1.2,.1,.7,.55,1.15,5);
     const nk=mesh(new THREE.CylinderGeometry(.2,.32,.75,12),MC,0,1.2,1.35,b);nk.rotation.x=1.05;
@@ -2679,15 +2760,20 @@ function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTip
 $('#again').onclick=()=>{saveAll(true);gotoCh(CH,{scr:'scrMap'})};$('#cert').onclick=showCert;$('#certX').onclick=()=>{$('#certOv').hidden=true};$('#certPrint').onclick=()=>window.print();
 $('#keep').onclick=()=>{$('#end').hidden=true;paused=false};
 $('#again').textContent='Về bản đồ';
-let Q='high';try{Q=localStorage.getItem('dinoQ')||(coarse?'low':'high')}catch(e){}
-let fpsN=0,fpsT=0,autoDone=false;
+/* Đồ họa: mặc định Cao. Bé tự chọn thì giữ nguyên, không bao giờ tự đổi.
+   Chưa chọn thì chỉ tự hạ khi máy chậm thật: bỏ qua 8 giây đầu (đang dựng đảo, nạp shader),
+   đo từng đợt 4 giây, hạ khi 2 đợt liền dưới 22 khung/giây; trang bị ẩn thì không tính. */
+let Q='high',qManual=false;try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'){Q=v;qManual=true}else if(sessionStorage.getItem('dinoQa')==='low')Q='low'}catch(e){}
+let fpsN=0,fpsT=0,autoDone=qManual,fpsBad=0;
 function applyQ(){const hi=Q==='high',dpr=devicePixelRatio||1;R.setPixelRatio(hi?Math.min(dpr,LAY.split?1.5:2):1);
   const ms=hi?(coarse?1024:2048):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(grassIM){grassIM.count=hi?GRASS_N:Math.floor(GRASS_N*.4)}
   $('#qlt .lb').textContent='Đồ họa: '+(hi?'Cao':'Thấp');layout()}
-$('#qlt').onclick=()=>{Q=Q==='high'?'low':'high';autoDone=true;try{localStorage.setItem('dinoQ',Q)}catch(e){}applyQ();SFX.click()};
-let fps0=0;function watchFps(){if(autoDone||paused||Q!=='high'){fps0=0;return}const now=performance.now();if(!fps0){fps0=now;fpsN=0;return}fpsN++;fpsT=(now-fps0)/1000;if(fpsT>=3){const f=fpsN/fpsT;fps0=0;
-  if(f<28){Q='low';autoDone=true;applyQ();toast('Máy hơi chậm nên game đã tự giảm đồ họa. Bấm "Đồ họa" để đổi lại.')}else if(tSec>12)autoDone=true}}
+$('#qlt').onclick=()=>{Q=Q==='high'?'low':'high';autoDone=qManual=true;try{localStorage.setItem('dinoQm',Q);sessionStorage.removeItem('dinoQa')}catch(e){}applyQ();SFX.click()};
+let fps0=0;function watchFps(){if(autoDone||paused||Q!=='high'||document.hidden||tSec<8){fps0=0;return}const now=performance.now();if(!fps0){fps0=now;fpsN=0;fpsT=0;return}
+  if(now-fps0-fpsT*1000>500){fps0=0;return}/* khung bị ngắt quãng (chuyển tab, hộp thoại) thì đo lại */
+  fpsN++;fpsT=(now-fps0)/1000;if(fpsT>=4){const f=fpsN/fpsT;fps0=0;fpsT=0;
+  if(f<22){if(++fpsBad>=2){Q='low';autoDone=true;try{sessionStorage.setItem('dinoQa','low')}catch(e){}applyQ();toast('Máy hơi chậm nên game đã tự giảm đồ họa. Bấm "Đồ họa" để đổi lại.')}}else{fpsBad=0;if(tSec>40)autoDone=true}}}
 /* ================= Định danh & lưu tiến độ ================= */
 /* Lớp 1: mỗi bé có một mã (cũng là mã khôi phục) cất trong trình duyệt.
    Lớp 2: tự lưu hồ sơ bé + đảo (chế độ một máy) vào trình duyệt.
@@ -2808,7 +2894,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 06:05';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 08:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
