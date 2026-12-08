@@ -5,6 +5,10 @@ compatibility_date = "2025-11-01"
 # Gắn Worker vào sync.tway.dev (tway.dev đang dùng DNS của Cloudflare)
 routes = [{ pattern = "sync.tway.dev", custom_domain = true }]
 
+# Workers AI cho giọng đọc tiếng Anh (/tts)
+[ai]
+binding = "AI"
+
 [[durable_objects.bindings]]
 name = "STORE"
 class_name = "IslandStore"

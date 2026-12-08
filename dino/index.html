@@ -96,11 +96,8 @@ body.vert .pc.p2{position:fixed;top:calc(50% + 8px);right:10px}
 <div id="tools"><button id="socB" class="new" title="Nói với bạn (T)" aria-label="Nói với bạn" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/><circle cx="9" cy="10.5" r="1.3" fill="#2f6fd6"/><circle cx="12.5" cy="10.5" r="1.3" fill="#2f6fd6"/><circle cx="16" cy="10.5" r="1.3" fill="#2f6fd6"/></svg><span>Nói</span><i class="dot"></i></button><div class="tb"><button id="zin" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zout" title="Thu nhỏ (−)" aria-label="Thu nhỏ">−</button><button id="ovw" title="Xem toàn cảnh (V)" aria-label="Xem toàn cảnh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg></button><button id="more" title="Thêm" aria-label="Thêm tuỳ chọn" aria-haspopup="menu" aria-expanded="false">⋯</button></div>
 <div id="menu" role="menu" hidden><button id="goHome" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5h3v5H18V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Về màn hình chính</span></button><button id="reGame" role="menuitem"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lb">Tải lại màn chơi</span></button><div class="msep"></div><button id="rl" role="menuitem"><span class="mi">⟲</span>Xoay trái</button><button id="rr" role="menuitem"><span class="mi">⟳</span>Xoay phải</button><button id="snd" role="menuitem" class="on"><span class="mi">♪</span><span class="lb">Âm thanh: Bật</span></button><button id="qlt" role="menuitem"><span class="mi">◐</span><span class="lb">Đồ họa: Cao</span></button><p class="ver" aria-hidden="true">Phiên bản <b id="verT"></b></p></div></div>
 <div id="socP" role="dialog" aria-label="Nói với bạn" hidden>
-  <div class="sHd"><b>Nói với bạn</b><button class="sX" id="socX" aria-label="Đóng">×</button></div>
-  <div class="sPh" id="socPh"></div>
-  <div class="sEm" id="socEm"></div>
-  <div class="sFr" id="socFr"></div>
-  <label class="sMu"><input type="checkbox" id="socMu"> Ẩn lời nói của bạn khác</label>
+  <div class="sHd"><button class="sBk" id="socBk" aria-label="Quay lại" hidden>‹</button><b id="socT">Cả đảo</b><button class="sX" id="socX" aria-label="Đóng">×</button></div>
+  <div id="socBody"></div>
 </div>
 <div id="divider"></div>
 <div class="toast" id="toast0"></div><div class="toast" id="toast1"></div>
@@ -733,6 +730,22 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
  #scrMap.det .shImg img{height:100%;aspect-ratio:auto}
  #scrMap.det .shBtns{margin-top:auto!important;padding-top:10px}
 }
+
+/* Bảng Nói/Hành động gọn: menu 2 nút, danh sách câu, lưới hành động */
+#socP{top:auto!important;width:min(300px,calc(100vw - 24px))!important;max-height:min(70vh,480px)!important;padding:8px!important}
+#socP .sHd{gap:6px;margin-bottom:6px}#socP .sHd b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#socP .sBk{width:34px;height:34px;border-radius:10px;background:#eef3ee;color:var(--deep);font-size:22px;line-height:1;flex:none}
+#socBody.s-menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#socP .sBig{position:relative;min-height:78px;border-radius:16px;background:#eaf2ff;color:#1f4f9a;font-weight:900;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 #c7d8f3}
+#socP .sBig+.sBig{background:#fff6d6;color:#5a4a20;box-shadow:0 3px 0 #ecdca0}#socP .sBig span{font-size:26px;line-height:1.1}
+#socP .sBig kbd{position:absolute;right:8px;top:6px;font:800 11px Nunito,system-ui;color:#8a968a;border:1.5px solid #d6e0d0;border-radius:6px;padding:0 4px}
+#socBody.s-say{display:flex;flex-direction:column;gap:5px}
+#socP .sPhr{display:grid;grid-template-columns:20px 1fr;column-gap:8px;align-items:center;text-align:left;min-height:42px;padding:4px 10px;border-radius:12px;background:#eaf2ff;color:#1f4f9a;font-weight:900;font-size:15px;box-shadow:0 2px 0 #c7d8f3}
+#socP .sPhr i{grid-row:1/3;font-style:normal;font-size:11px;color:#8aa0c4;font-weight:800}#socP .sPhr small{font-size:11px;font-weight:700;color:#6a80a6}
+#socBody.s-act{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#socP .sAct{min-height:62px;border-radius:14px;background:#fff6d6;color:#5a4a20;font-weight:800;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 0 #ecdca0}
+#socP .sAct span{font-size:22px;line-height:1.15}
+@media(pointer:coarse){#socP .sBig kbd{display:none}#socP .sPhr i{display:none}#socP .sPhr{grid-template-columns:1fr}}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -865,6 +878,7 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
 let ttsWarm=false;
 ['touchend','click','keydown','pointerup'].forEach(ev=>addEventListener(ev,()=>{SFX.init();
   /* iOS chỉ cho đọc tiếng Anh sau khi đã đọc một lần trong lúc chạm: đọc một câu rỗng để mở khoá */
+  try{ttsUnlock()}catch(e){}
   if(!ttsWarm){ttsWarm=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}},{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>SFX.init(),50)});
 
@@ -880,10 +894,18 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
       try{rec.start()}catch(e){rej(e)}})},
     stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}}}
 const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
+/* Giọng đọc: phát file mp3 từ máy chủ (Cloudflare) bằng <audio> vì iPhone hay không đọc speechSynthesis; lỗi thì quay về giọng của máy */
+const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true;
+function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.preload='auto'}return ttsA}
+function ttsUnlock(){try{const a=ttsEl();if(a.dataset.u)return;a.dataset.u=1;a.src='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function ttsPlay(text,fb){const t=String(text||'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/_{2,}/g,'blank').replace(/[^A-Za-z0-9 .,!?'":;()\-]/g,' ').replace(/\s+/g,' ').trim().slice(0,220);
+  if(!t||!ttsOk){fb();return}let done=false;const a=ttsEl();const fail=()=>{if(done)return;done=true;fb()};
+  try{a.pause();a.onerror=()=>{ttsOk=false;setTimeout(()=>ttsOk=true,60000);fail()};a.onplaying=()=>{done=true};a.src=TTSU+encodeURIComponent(t);a.playbackRate=.9;try{a.preservesPitch=true}catch(e){}
+    const p=a.play();if(p&&p.catch)p.catch(fail);setTimeout(()=>{if(!done&&(a.paused||a.readyState<2))fail()},3500)}catch(e){fail()}}
 function say(text){
   const fb=()=>{try{const S=speechSynthesis,go=()=>{try{const u=new SpeechSynthesisUtterance(text);const vs=S.getVoices(),v=vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=.75;S.resume();S.speak(u)}catch(e){}};
     if(S.speaking||S.pending){S.cancel();setTimeout(go,150)}else go()}catch(e){}};
-  if(tts)tts.speak(text,{language:'en',rate:.75}).catch(e=>{if(e&&e.code==='not_granted')tts=null;if(!e||e.code!=='viewer_stopped')fb()});else fb()}
+  if(tts)tts.speak(text,{language:'en',rate:.75}).catch(e=>{if(e&&e.code==='not_granted')tts=null;if(!e||e.code!=='viewer_stopped')ttsPlay(text,fb)});else ttsPlay(text,fb)}
 
 /* ================= Renderer, trời, ánh sáng ================= */
 const view=$('#view');
@@ -1793,7 +1815,13 @@ const viewAt=(x,y)=>{if(!LAY.split)return 0;return LAY.vert?(y<innerHeight/2?0:1
  el.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const c=CS[p.v],same=[...ptr.values()].filter(q=>q.v===p.v);
    if(same.length===1){c.yaw-=(e.clientX-p.x)*.006;c.pitch=Math.max(.2,Math.min(1.4,c.pitch+(e.clientY-p.y)*.004))}
    p.x=e.clientX;p.y=e.clientY;if(same.length===2){const d=Math.hypot(same[0].x-same[1].x,same[0].y-same[1].y);if(pd)c.zoom=Math.max(.35,Math.min(3.2,c.zoom*pd/d));pd=d}});
- const up=e=>{ptr.delete(e.pointerId);pd=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ const RC=new THREE.Raycaster(),NV=new THREE.Vector2();let dn=null;el.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()}});
+ /* Chạm nhanh vào khủng long của bạn khác: mở menu Nói / Hành động với bạn ấy */
+ const pick=e=>{if(!NET.role||!started||!dn)return;if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>10||performance.now()-dn.t>450)return;
+   NV.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);RC.setFromCamera(NV,cams[0]);RC.camera=cams[0];let best=null,bd=1e9;
+   P.forEach(o=>{if(!o||o.i===NET.me||o.off||!o.name||!o.d.g.visible)return;const h=RC.intersectObject(o.d.g,true);if(h.length&&h[0].distance<bd){bd=h[0].distance;best=o}});
+   if(best){SFX.init();socOpenFor(best.i,'menu')}};
+ const up=e=>{pick(e);ptr.delete(e.pointerId);pd=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
  el.addEventListener('wheel',e=>{e.preventDefault();const c=CS[viewAt(e.clientX,e.clientY)];c.zoom=Math.max(.35,Math.min(3.2,c.zoom*(1+e.deltaY*.0012)))},{passive:false})}
 const zoomBy=(i,f)=>{CS[i].zoom=Math.max(.35,Math.min(3.2,CS[i].zoom*f))};
 const camAll=fn=>{views().forEach(fn);SFX.click()};
@@ -1812,7 +1840,9 @@ const isOpen=pn=>!pn.el.hidden,nextOf=pn=>{const n=pn.q('next');if(!n.hidden)n.c
 const P2KEYS={Digit7:0,Digit8:1,Digit9:2,Digit0:3,Numpad1:0,Numpad2:1,Numpad3:2,Numpad4:3};
 addEventListener('keydown',e=>{keys[e.code]=true;if(/Arrow|Space/.test(e.code))e.preventDefault();if(e.repeat||paused)return;
   const A=PN[0],B=PN[1];
-  if(NET.role&&e.code==='KeyT'&&!isOpen(A)){socOpen($('#socP').hidden);return}
+  if(NET.role&&!isOpen(A)&&(e.code==='KeyT'||e.code==='KeyG')){const o=nearFriend(P[NET.me],12);if(!$('#socP').hidden&&SOC.tab===(e.code==='KeyT'?'say':'act')){socOpen(false);return}socOpenFor(o?o.i:null,e.code==='KeyT'?'say':'act');return}
+  if(NET.role&&!$('#socP').hidden&&/^Digit[1-8]$/.test(e.code)){const bs=$('#socBody').querySelectorAll('button');const b=bs[+e.code[5]-1];if(b)b.click();return}
+  if(NET.role&&!$('#socP').hidden&&e.code==='Escape'){socOpen(false);return}
   if(NET.role){const ACT=['KeyF','Space','Enter','KeyL'].includes(e.code);if(isOpen(A)){if(/^Digit[1-4]$/.test(e.code))choose(A,+e.code[5]-1);if(ACT)nextOf(A)}else if(ACT)act(P[NET.me]);if(e.code==='KeyV')ovw();return}
   if(isOpen(A)){if(/^Digit[1-4]$/.test(e.code))choose(A,+e.code[5]-1);if(e.code==='KeyF'||e.code==='Space'||(!LAY.split&&e.code==='Enter'))nextOf(A)}
   else if(e.code==='KeyF'||e.code==='Space')act(P[0]);
@@ -2078,33 +2108,39 @@ function socApply(m){const p=P[m.from];if(!p||m.from===NET.me)return;const me=P[
 function hi5Win(o){const me=P[NET.me],k=o.code||o.name,now=Date.now();if(now-(SOC.star[k]||0)<60000){toast('Đập tay với '+o.name+'!');return}SOC.star[k]=now;me.stars+=1;SFX.good();
   const g=me.d.g.position;FX.sparkle(g.x,g.y+3,g.z);toast('Đập tay với '+o.name+'! +1 sao')}
 function socPhrase(i){const me=P[NET.me];if(!socSend('phr',i))return;bubble(me,PH[i][0]);say(PH[i][0]);socOpen(false)}
-function socEmo(i){const me=P[NET.me],k=EMO[i][0];if(k==='hi5'){const o=nearFriend(me,6);if(!o){toast('Lại gần một bạn để đập tay nhé.');return}
-    if(!socSend('hi5',0,o.i))return;emote(me,'hi5');SOC.sent[o.i]=performance.now();if(performance.now()-(SOC.got[o.i]||0)<5000){SOC.got[o.i]=0;hi5Win(o);socSend2('hi5ok',0,o.i)}else toast('Chờ '+o.name+' đập tay lại…');socOpen(false);return}
-  if(!socSend('emo',i))return;emote(me,k);socOpen(false)}
 function socSend2(k,a,to){/* tin xác nhận đi kèm, không tính giới hạn bấm */const m={t:'so',from:NET.me,k,a,to};if(NET.role==='host')socRoute(m,NET.me);else send(m)}
-function socGive(){const me=P[NET.me],o=nearFriend(me,6);if(!o)return;if(me.food<30){toast('Bạn cần trên 30 no mới tặng được.');return}SOC.ask={k:'give',o};socDraw()}
-function socGiveYes(){const me=P[NET.me],o=SOC.ask&&SOC.ask.o;SOC.ask=null;if(!o||o.off||dist(me.d.g.position,o.d.g.position)>7){toast('Bạn ấy đi xa rồi.');socDraw();return}
-  if(!socSend('give',0,o.i))return;me.food-=20;const g=o.d.g.position;FX.sparkle(g.x,g.y+2,g.z);toast('Bạn đã tặng '+o.name+' thức ăn. Thật tốt bụng!');me.gave=(me.gave||0)+1;socOpen(false)}
-function socFollow(){const me=P[NET.me],o=nearFriend(me,9);if(!o)return;SOC.fol=o.i;socSend2('fol',0,o.i);toast('Đang đi theo '+o.name+'. Chạm cần điều khiển để tự đi.');socOpen(false)}
-function folStop(byUser){if(SOC.fol==null)return;SOC.fol=null;if(byUser)toast('Bạn tự đi rồi.')}
+/* Hành động với một bạn: đứng xa thì tự đi tới gần rồi làm */
+function socNear(o,k){const me=P[NET.me];if(dist(me.d.g.position,o.d.g.position)<=5)return true;SOC.pend={k,i:o.i,t:performance.now()};SOC.fol=o.i;toast('Đang đi tới '+o.name+'…');socOpen(false);return false}
+function hi5Do(o){const me=P[NET.me];if(!socSend('hi5',0,o.i))return;emote(me,'hi5');SOC.sent[o.i]=performance.now();if(performance.now()-(SOC.got[o.i]||0)<5000){SOC.got[o.i]=0;hi5Win(o);socSend2('hi5ok',0,o.i)}else toast('Chờ '+o.name+' đập tay lại…')}
+function giveDo(o){const me=P[NET.me];if(me.food<30){toast('Bạn cần trên 30 no mới tặng được.');return}if(!socSend('give',0,o.i))return;me.food-=20;const g=o.d.g.position;FX.sparkle(g.x,g.y+2,g.z);toast('Bạn đã tặng '+o.name+' thức ăn. Thật tốt bụng!');me.gave=(me.gave||0)+1}
+function socAct(k){const me=P[NET.me],o=SOC.tgt!=null?P[SOC.tgt]:null;
+  if(k==='wave'||k==='jump'||k==='clap'){const i=EMO.findIndex(x=>x[0]===k);if(!socSend('emo',i))return;emote(me,k);socOpen(false);return}
+  const t=o||nearFriend(me,9);if(!t){toast('Chạm vào một bạn trên đảo để chọn bạn ấy nhé.');return}
+  if(k==='fol'){if(SOC.fol===t.i&&!SOC.pend){folStop(true);socOpen(false);return}SOC.pend=null;SOC.fol=t.i;socSend2('fol',0,t.i);toast('Đang đi theo '+t.name+'. Chạm cần điều khiển để tự đi.');socOpen(false);return}
+  if(k==='give'&&me.food<30){toast('Bạn cần trên 30 no mới tặng được.');return}
+  if(!socNear(t,k))return;socOpen(false);if(k==='hi5')hi5Do(t);else if(k==='give')giveDo(t)}
+function socPendTick(){const pd=SOC.pend;if(!pd)return;const me=P[NET.me],o=P[pd.i];if(!o||o.off||performance.now()-pd.t>15000||SOC.fol!==pd.i){SOC.pend=null;return}
+  if(dist(me.d.g.position,o.d.g.position)<=5){SOC.pend=null;folStop();if(pd.k==='hi5')hi5Do(o);else if(pd.k==='give')giveDo(o)}}
+function folStop(byUser){if(SOC.fol==null)return;SOC.fol=null;SOC.pend=null;if(byUser)toast('Bạn tự đi rồi.')}
 function folStep(p){const o=P[SOC.fol];if(!o||o.off||!o.d.g.visible){folStop();return null}const a=o.d.g.position,b=p.d.g.position,dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz);
-  if(d>40){folStop();toast('Bạn ấy đi xa quá rồi.');return null}return d>3.6?[dx/d,dz/d]:[0,0]}
-function socDraw(){const me=P[NET.me];if(!me)return;const lv=me.lv||LK,ph=$('#socPh');ph.innerHTML='';
-  (PHLV[lv]||PHLV.starters).forEach(i=>{const b=document.createElement('button');b.innerHTML='<span></span><small></small>';b.firstChild.textContent=PH[i][0];b.lastChild.textContent=PH[i][1];b.onclick=()=>socPhrase(i);ph.appendChild(b)});
-  const em=$('#socEm');em.innerHTML='';EMO.forEach((e,i)=>{const b=document.createElement('button');b.innerHTML='<span>'+e[1]+'</span>'+e[2];b.onclick=()=>socEmo(i);em.appendChild(b)});
-  const fr=$('#socFr'),o=nearFriend(me,9);fr.innerHTML='';
-  if(SOC.ask&&SOC.ask.k==='give'){const t=document.createElement('div');t.innerHTML='<b></b><br><small>Tặng 20 no cho bạn?</small>';t.firstChild.textContent='Give some food to '+SOC.ask.o.name+'?';
-    const r=document.createElement('div');r.className='row';r.innerHTML='<button>Yes</button><button class="no">No</button>';r.children[0].onclick=socGiveYes;r.children[1].onclick=()=>{SOC.ask=null;socDraw()};fr.append(t,r);return}
-  const t=document.createElement('div');t.textContent=o?'Bạn ở gần: '+o.name:'Lại gần một bạn để tặng thức ăn hoặc đi theo bạn ấy.';fr.appendChild(t);
-  const r=document.createElement('div');r.className='row';r.innerHTML='<button>Tặng thức ăn</button><button>'+(SOC.fol!=null?'Thôi đi theo':'Đi theo bạn')+'</button>';
-  r.children[0].disabled=!o||dist(me.d.g.position,o.d.g.position)>6;r.children[0].onclick=socGive;r.children[1].disabled=!o&&SOC.fol==null;r.children[1].onclick=()=>{if(SOC.fol!=null){folStop(true);socDraw()}else socFollow()};fr.appendChild(r)}
-function socOpen(on){const el=$('#socP');if(on&&!NET.role)return;if(on){$('#socB').classList.remove('new','ping');try{localStorage.setItem('dinoSocSeen','1')}catch(e){}}el.hidden=!on;$('#socB').classList.toggle('on',!!on);$('#socB').setAttribute('aria-expanded',on?'true':'false');if(on){SOC.ask=null;socDraw();SFX.click()}}
-$('#socB').onclick=()=>{menuOpen&&menuOpen(false);socOpen($('#socP').hidden)};$('#socX').onclick=()=>socOpen(false);
-$('#socMu').checked=SOC.mute;$('#socMu').onchange=e=>{SOC.mute=e.target.checked;try{localStorage.setItem('dinoMute',SOC.mute?'1':'0')}catch(x){}};
-addEventListener('pointerdown',e=>{if(!$('#socP').hidden&&!e.target.closest('#socP')&&!e.target.closest('#socB'))socOpen(false)});
+  if(d>60){folStop();toast('Bạn ấy đi xa quá rồi.');return null}return d>3.6?[dx/d,dz/d]:[0,0]}
+const SACT=[['wave','👋','Vẫy tay'],['jump','⬆️','Nhảy'],['clap','👏','Vỗ tay'],['hi5','✋','Đập tay'],['give','🍖','Tặng ăn'],['fol','👣','Đi theo']];
+function socDraw(){const me=P[NET.me];if(!me)return;let o=SOC.tgt!=null?P[SOC.tgt]:null;if(o&&(o.off||!o.name)){SOC.tgt=null;o=null}
+  const tab=SOC.tab||'menu',B=$('#socBody');$('#socBk').hidden=tab==='menu';$('#socT').textContent=o?o.name:'Cả đảo';B.innerHTML='';B.className='s-'+tab;
+  if(tab==='menu'){[['say','💬','Nói'],['act','✋','Hành động']].forEach(([k,ic,n],j)=>{const b=document.createElement('button');b.className='sBig';b.innerHTML='<span>'+ic+'</span>'+n+'<kbd>'+(j?'G':'T')+'</kbd>';b.onclick=()=>{SOC.tab=k;socDraw();SFX.click()};B.appendChild(b)});return}
+  if(tab==='say'){/* 8 câu ngắn, dễ đọc cho mọi cấp */[0,1,6,7,2,14,5,15].forEach((i,j)=>{const b=document.createElement('button');b.className='sPhr';b.title=PH[i][1];b.innerHTML='<i></i><span></span><small></small>';b.firstChild.textContent=j+1;b.children[1].textContent=PH[i][0];b.lastChild.textContent=PH[i][1];b.onclick=()=>socPhrase(i);B.appendChild(b)});return}
+  SACT.forEach(([k,ic,n],j)=>{const b=document.createElement('button');b.className='sAct';const lb=k==='fol'&&SOC.fol!=null&&(!o||SOC.fol===o.i)&&!SOC.pend?'Thôi theo':n;b.innerHTML='<span>'+ic+'</span>'+lb;b.onclick=()=>socAct(k);B.appendChild(b)})}
+function socOpenFor(i,tab){if(!NET.role)return;SOC.tgt=i==null||i===NET.me?null:i;SOC.tab=tab||'menu';socOpen(true)}
+function socOpen(on){const el=$('#socP');if(on&&!NET.role)return;if(on){const r=$('#socB').getBoundingClientRect();if(r.width){el.style.bottom=(innerHeight-r.top+8)+'px';el.style.right=Math.max(8,innerWidth-r.right)+'px'}}else{SOC.tab='menu'}if(on){$('#socB').classList.remove('new','ping');try{localStorage.setItem('dinoSocSeen','1')}catch(e){}}el.hidden=!on;$('#socB').classList.toggle('on',!!on);$('#socB').setAttribute('aria-expanded',on?'true':'false');if(on){socDraw();SFX.click()}}
+$('#socB').onclick=()=>{menuOpen&&menuOpen(false);if($('#socP').hidden)socOpenFor(null);else socOpen(false)};$('#socX').onclick=()=>socOpen(false);$('#socBk').onclick=()=>{SOC.tab='menu';socDraw();SFX.click()};
+/* Ẩn lời nói của bạn khác: chuyển vào menu ⋯ */
+{const b=document.createElement('button');b.id='muteMi';b.setAttribute('role','menuitem');b.innerHTML='<span class="mi">💬</span><span class="lb"></span>';const lb=()=>b.querySelector('.lb').textContent=SOC.mute?'Hiện lời nói của bạn khác':'Ẩn lời nói của bạn khác';lb();
+ b.onclick=e=>{e.stopPropagation();SOC.mute=!SOC.mute;try{localStorage.setItem('dinoMute',SOC.mute?'1':'0')}catch(x){}lb();toast(SOC.mute?'Đã ẩn lời nói của bạn khác.':'Đã hiện lời nói của bạn khác.')};
+ const mn=$('#menu');mn.insertBefore(b,mn.firstChild);b.hidden=true;setInterval(()=>{b.hidden=!NET.role},1000)}
+addEventListener('pointerdown',e=>{if(!$('#socP').hidden&&!e.target.closest('#socP')&&!e.target.closest('#socB')&&e.target!==R.domElement)socOpen(false)});
 let socRole=null,socFrT=0,socNearT=0;try{if(localStorage.getItem('dinoSocSeen')==='1')$('#socB').classList.remove('new')}catch(e){}
 function socTick(dt){const r=!!NET.role;if(r!==socRole){socRole=r;$('#socB').hidden=!r;if(!r)socOpen(false)}
-  if(r&&!$('#socP').hidden&&(socFrT+=dt)>.8){socFrT=0;if(!SOC.ask)socDraw()}
+  if(r)socPendTick();if(r&&!$('#socP').hidden&&SOC.tab==='act'&&(socFrT+=dt)>.8){socFrT=0;socDraw()}
   if(r&&(socNearT+=dt)>.5){socNearT=0;const me=P&&P[NET.me];$('#socB').classList.toggle('near',!!(me&&$('#socP').hidden&&nearFriend(me,9)))}
   if(!P)return;for(const p of P){if(!p)continue;if(p.bub){p.bub.t-=dt;if(p.bub.t<=0||p.off){p.d.g.remove(p.bub.s);p.bub.s.material.map.dispose();p.bub.s.material.dispose();p.bub=null}}
     const e=p.emo;if(!e)continue;e.t+=dt;const g=p.d.g;
@@ -2578,7 +2614,7 @@ $('#goOnline').onclick=()=>scr('scrOnline');$('#kcSw').onclick=()=>{const b=$('#
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.textContent='Đang tìm…';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.textContent='Lấy lại';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 02:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 02:45';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();

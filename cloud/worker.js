@@ -127,6 +127,26 @@ export default {
     };
     const reply = (body, status) => new Response(body, { status, headers: cors });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    // Giọng đọc tiếng Anh (Workers AI MeloTTS), lưu đệm ở biên: iPhone phát <audio> ổn định hơn speechSynthesis
+    if (new URL(req.url).pathname === '/tts') {
+      const u = new URL(req.url), t = (u.searchParams.get('t') || '').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 220 || !/^[A-Za-z0-9 .,!?'"’:;()\-]+$/.test(t)) return reply('bad text', 400);
+      const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=1');
+      const cache = caches.default;
+      let res = await cache.match(key);
+      if (!res) {
+        if (!env.AI) return reply('no ai', 503);
+        let out;
+        try { out = await env.AI.run('@cf/myshell-ai/melotts', { prompt: t, lang: 'en' }); } catch (e) { return reply('tts failed', 502); }
+        const b64 = out && (out.audio || out.result && out.result.audio);
+        if (!b64) return reply('tts empty', 502);
+        const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        res = new Response(bin, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=31536000, immutable' } });
+        await cache.put(key, res.clone());
+      }
+      const h = new Headers(res.headers); for (const [k, v] of Object.entries(cors)) h.set(k, v); h.set('Access-Control-Allow-Origin', '*');
+      return new Response(res.body, { status: 200, headers: h });
+    }
     const ws = new URL(req.url).pathname.match(/^\/ws\/([\w-]{1,64})$/);
     if (ws) {
       if (req.headers.get('upgrade') !== 'websocket') return reply('expected websocket', 426);
