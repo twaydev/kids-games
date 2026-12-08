@@ -787,6 +787,10 @@ body.misOn #tmap{top:calc(var(--hudH,90px) + 72px)!important}
  body.misOn #misC,body.misOn #misP{width:400px;max-width:calc(100vw - 20px)}
  body.misOn #tmap{left:max(10px,env(safe-area-inset-left))!important;transform:none!important;width:400px!important;max-width:calc(100vw - 20px)}
 }
+
+/* Bảng người chơi cùng chiều rộng với thanh trên */
+body.misOn .taBoard{width:100%!important;margin:6px 0 0!important;box-sizing:border-box;position:relative;z-index:9}
+body.misOn .taBoard .brow{overflow:visible}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2660,7 +2664,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 03:30';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 03:35';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
