@@ -871,6 +871,17 @@ body.twopad:not(.vert) #tools{bottom:calc(14px + env(safe-area-inset-bottom))!im
 .who2 .kinds button.on{border-color:#ffc83d!important;background:#fff6d6!important}
 .who2 .sw{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px!important;flex-basis:100%}.who2 .sw button{width:100%!important;height:auto!important;aspect-ratio:1;max-width:42px;min-height:0!important}
 .players.two .who2 .kinds{grid-template-columns:repeat(5,minmax(0,1fr))}.players.two .who2 .kinds button{font-size:10.5px!important}
+
+/* Điện thoại dọc: đưa cụm điều khiển lên cao và vào trong một chút để ngón cái dễ với */
+@media(orientation:portrait) and (pointer:coarse){
+ body.hudA .stick,body.twopad .stick{bottom:calc(64px + env(safe-area-inset-bottom))!important}
+ body.hudA #st1,body.twopad #st1{left:max(26px,env(safe-area-inset-left))!important}
+ body.twopad #st2{right:max(26px,env(safe-area-inset-right))!important}
+ body.hudA #a1,body.twopad .act{bottom:calc(134px + env(safe-area-inset-bottom))!important}
+ body.hudA #a1,body.twopad #a1{left:calc(max(26px,env(safe-area-inset-left)) + 100px)!important}
+ body.twopad #a2{right:calc(max(26px,env(safe-area-inset-right)) + 100px)!important}
+ body.twopad #tools{bottom:calc(210px + env(safe-area-inset-bottom))!important}
+}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2767,7 +2778,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:30';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:35';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
