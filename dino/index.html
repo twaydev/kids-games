@@ -266,14 +266,14 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <div class="seg" id="seg"><button data-n="1">1 người</button><button data-n="2" class="on">2 người</button></div>
       <div class="chs" id="chPick"></div>
       <div class="players" id="plWrap"><div class="slot0"></div>
-      <div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="10" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button></div><div class="sw"></div></div></div>
+      <div class="who2" id="pl1"><span class="dot" style="background:var(--ember)"></span><input class="nm" maxlength="10" placeholder="Tên người chơi 2" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button><button data-k="anky">Giáp chùy</button></div><div class="sw"></div></div></div>
       <details class="howto"><summary>Cách điều khiển</summary><div class="keys" id="keys2"><div class="kgrid"><div class="kcol"><b class="kh"><i class="kd" style="background:var(--leaf)"></i>Người 1</b><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd></td></tr></tbody></table></div><div class="kcol"><b class="kh"><i class="kd" style="background:var(--ember)"></i>Người 2</b><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>L</kbd></td></tr><tr><th>Trả lời</th><td><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>,</kbd><kbd>.</kbd></td></tr></tbody></table></div></div><p class="kfoot">Điện thoại: xoay ngang, mỗi người giữ một cần điều khiển ở một góc.</p></div>
       <div class="keys" id="keys1" hidden><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="or">/</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd><span class="or">/</span><kbd>Space</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd><span class="or">· kéo chuột</span></td></tr><tr><th>Toàn cảnh</th><td><kbd>V</kbd><span class="or">· lăn chuột để zoom</span></td></tr></tbody></table><p class="kfoot">Điện thoại: xoay ngang, dùng cần điều khiển góc trái.</p></div></details>
       <button class="go big" id="mResume" hidden>Chơi tiếp</button>
       <button class="go big" id="mStart">Bắt đầu</button>
       <p class="note" id="locMsg"></p>
     </div>
-    <div hidden><div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="10" placeholder="Tên của bạn" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button></div><div class="sw"></div></div></div>
+    <div hidden><div class="who2" id="pl0"><span class="dot" style="background:var(--leaf)"></span><input class="nm" maxlength="10" placeholder="Tên của bạn" autocomplete="off"><div class="lv"><button data-l="starters">Starters</button><button data-l="movers">Movers</button><button data-l="flyers">Flyers</button></div><div class="kinds"><button data-k="rex">Bạo chúa</button><button data-k="tri">Ba sừng</button><button data-k="long">Cổ dài</button><button data-k="steg">Phiến lưng</button><button data-k="anky">Giáp chùy</button></div><div class="sw"></div></div></div>
   </div>
 </div>
 <div id="actHint" hidden></div>
@@ -862,6 +862,15 @@ body.twopad #a2{right:calc(max(12px,env(safe-area-inset-right)) + 100px)!importa
 body.twopad #tools{bottom:calc(160px + env(safe-area-inset-bottom))!important}
 
 body.twopad:not(.vert) #tools{bottom:calc(14px + env(safe-area-inset-bottom))!important;right:auto!important;left:50%!important;transform:translateX(-50%)}
+
+/* Chọn loài bằng hình: 5 ô ảnh nhỏ; màu là chấm tròn to hơn */
+.who2 .kinds{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px!important;flex-basis:100%}
+.who2 .kinds button{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px 5px!important;min-height:0!important;border-radius:14px!important;background:#f4f8f0!important;color:var(--deep)!important;border:2.5px solid transparent!important;box-shadow:none!important;font-size:12px!important;line-height:1.15}
+.who2 .kinds button img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}
+.who2 .kinds button span{font-weight:800;font-size:11.5px;white-space:normal;text-align:center;max-width:100%}
+.who2 .kinds button.on{border-color:#ffc83d!important;background:#fff6d6!important}
+.who2 .sw{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px!important;flex-basis:100%}.who2 .sw button{width:100%!important;height:auto!important;aspect-ratio:1;max-width:42px;min-height:0!important}
+.players.two .who2 .kinds{grid-template-columns:repeat(5,minmax(0,1fr))}.players.two .who2 .kinds button{font-size:10.5px!important}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -963,15 +972,17 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
       else if(kind==='tri'){/* rống ngắn như bò tót, hai tiếng */C({f0:150,fm:168,f1:112,dur:.5,noise:.28,am:21,amD:.45,form:[[430,5,1],[980,6,.6],[1900,8,.2]],vol:1.05,att:.05});C({f0:140,f1:100,dur:.38,noise:.3,am:19,amD:.5,form:[[400,5,1],[920,6,.55]],vol:.9,att:.04,dl:dl+.55*k})}
       else if(kind==='long'){/* hú trầm, ngân, có rung như voi/cá voi */C({f0:118,fm:196,f1:92,dur:1.15,noise:.08,am:0,vib:5.2,vibD:7,form:[[330,6,1],[760,7,.6],[1500,9,.18]],vol:1.3,att:.16})}
       else if(kind==='steg'){/* khịt mũi rồi ụt ịt ba tiếng như hà mã */noise('bandpass',1100,.2,.9*k,pan,dl,1.2,500);
-        for(let i=0;i<3;i++)C({f0:108-i*6,f1:84,dur:.17,noise:.35,am:17,amD:.75,form:[[360,4,1],[820,5,.5]],vol:1.5,att:.02,dl:dl+(.24+i*.2)*k})}},
+        for(let i=0;i<3;i++)C({f0:108-i*6,f1:84,dur:.17,noise:.35,am:17,amD:.75,form:[[360,4,1],[820,5,.5]],vol:1.5,att:.02,dl:dl+(.24+i*.2)*k})}
+      else if(kind==='anky'){/* gừ trầm như lợn rừng, hai nhịp */C({f0:78,fm:92,f1:60,dur:.55,noise:.5,am:26,amD:.65,form:[[300,4,1],[680,5,.6],[1300,7,.2]],vol:1.3,att:.04});C({f0:70,f1:55,dur:.35,noise:.55,am:24,amD:.7,form:[[280,4,1],[640,5,.5]],vol:1.1,att:.03,dl:dl+.6*k})}},
     /* bite = tiếng ăn riêng từng loài (phát sau khi trả lời đúng), hunt = kêu + ăn (dùng khi bấm chọn loài) */
     bite(kind,pan,dl=0){dbg('bite',kind,'dl='+dl,'ok='+ok());if(!ok()){later(()=>this.bite(kind,pan,dl));return}
       if(kind==='rex'){tone('sine',90,38,.2,.8,pan,dl);noise('lowpass',900,.16,.9,pan,dl,1,150);for(let i=0;i<3;i++)noise('highpass',2400,.04,.35,pan,dl+.08+i*.06)}
       else if(kind==='tri'){for(let i=0;i<5;i++)noise('highpass',2200+Math.random()*1800,.05,.45,pan,dl+i*.09)}
       else if(kind==='long'){noise('bandpass',3200,.35,.3,pan,dl,2,1400);tone('sine',180,420,.16,.35,pan,dl+.4)}
       else if(kind==='steg'){for(let i=0;i<3;i++)noise('bandpass',650,.08,.6,pan,dl+i*.14,2)}
+      else if(kind==='anky'){tone('sine',110,50,.18,.7,pan,dl);for(let i=0;i<4;i++)noise('bandpass',900+i*120,.07,.55,pan,dl+.1+i*.12,2)}
       else this.chomp(pan)},
-    hunt(kind,pan){dbg('hunt',kind,'ok='+ok());if(!ok()){later(()=>this.hunt(kind,pan));return}this.voice(kind,pan);this.bite(kind,pan,{rex:1,tri:.95,long:1.1,steg:.95}[kind]||.5)},
+    hunt(kind,pan){dbg('hunt',kind,'ok='+ok());if(!ok()){later(()=>this.hunt(kind,pan));return}this.voice(kind,pan);this.bite(kind,pan,{rex:1,tri:.95,long:1.1,steg:.95,anky:1.05}[kind]||.5)},
     crunch(pan){for(let i=0;i<5;i++)noise('highpass',2600+Math.random()*2400,.04,.35,pan,i*.07)},
     gulp(pan){for(let i=0;i<2;i++)tone('sine',240,640,.15,.35,pan,i*.24);noise('bandpass',1300,.4,.2,pan,0,1.4,380)},
     splash(pan,v=1){noise('bandpass',1800,.45,.3*v,pan,0,.8,420)},
@@ -1303,7 +1314,7 @@ let grassIM=null,GRASS_N=0;const uT={value:0};
 
 /* ================= Khủng long ================= */
 function cone(r,len,c,p,seg=10){const g=new THREE.ConeGeometry(r,len,seg);g.rotateX(-Math.PI/2);g.translate(0,0,-len/2);return mesh(g,c,0,0,0,p)}
-const KINDS={rex:'Bạo chúa',tri:'Ba sừng',long:'Cổ dài',steg:'Phiến lưng'};
+const KINDS={rex:'Bạo chúa',tri:'Ba sừng',long:'Cổ dài',steg:'Phiến lưng',anky:'Giáp chùy'};
 function dinoEyes(head,x,y,z,r,MC,dark){r*=1.12;const lids=[];for(const s of[-1,1]){const bl=mesh(S(1,10,8),0xff9db0,s*(x+r*.15),y-r*1.15,z+r*.35,head,{emissive:0xff7f96,emissiveIntensity:.18});bl.scale.set(r*.62,r*.34,r*.5);bl.castShadow=false;mesh(S(r,12,10),0xfffdf2,s*x,y,z,head);mesh(S(r*.62,10,8),0x15110d,s*(x+r*.4),y+r*.08,z+r*.4,head);
   mesh(S(r*.2,6,4),0xffffff,s*(x+r*.65),y+r*.35,z+r*.8,head,{emissive:0xffffff,emissiveIntensity:.6});const lid=mesh(S(r*1.12,12,10),MC,s*x,y+r*.25,z+r*.08,head);lid.scale.y=.01;lids.push(lid);const arc=mesh(new THREE.TorusGeometry(r*.62,r*.12,6,14,Math.PI),0x2a1c12,s*(x+r*.3),y+r*.05,z+r*.95,head);arc.rotation.y=s*.35;arc.visible=false;arc.castShadow=false;(lids.arcs||(lids.arcs=[])).push(arc);
   const br=mesh(S(1,10,8),dark,s*x*.96,y+r*1.28,z+r*.1,head);br.scale.set(r*.85,r*.18,r*.55);br.rotation.z=-s*.18;br.castShadow=false}return lids}
@@ -1373,6 +1384,21 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
     tail=dinoTail(b,2.05,-1.75,.5,6,1.05,MC,ACC);head.scale.setScalar(1.15);
     for(const[x,y,z]of[[-.65,1.75,1.05],[.65,1.75,1.05],[-.65,1.65,-1.05],[.65,1.65,-1.05]]){const L=dinoLeg(b,x,y,z,MC,MB,.33);hips.push(L.h);fts.push(L.ft)}
     neck={y:3.05,z:1.6,rx:.56};back={y:2.95,z:-.35};tagY=5.9}
+  else if(kind==='anky'){ /* Giáp chùy: thân thấp rộng, giáp gai, đuôi có chùy */
+    body=mesh(S(),MC,0,1.15,0,b);body.scale.set(1.05,.62,1.4);mesh(S(),MB,0,.95,.1,b).scale.set(.85,.42,1.15);stripes(0,.95,.1,.85,.42,1.15,5);
+    for(let r=0;r<3;r++)for(let k=0;k<5;k++){const z=.95-k*.45,x=(r-1)*.42,y=1.15+.62*Math.sqrt(Math.max(0,1-Math.pow(z/1.4,2)-Math.pow(x/1.05,2)))-.02;const st=mesh(new THREE.ConeGeometry(.1,.2,6),r===1?ACC:0xf1e6c8,x,y+.05,z,b);st.rotation.z=-x*.9}
+    for(const sd of[-1,1])for(let k=0;k<4;k++){const sp=mesh(new THREE.ConeGeometry(.08,.34,6),0xf6efdc,sd*1.0,1.05,.8-k*.5,b);sp.rotation.z=-sd*1.35}
+    spots(0,1.15,0,1.05,.62,1.4,3,.13);
+    const nk=mesh(new THREE.CylinderGeometry(.28,.36,.5,12),MC,0,1.05,1.35,b);nk.rotation.x=1.2;
+    head=new THREE.Group();head.position.set(0,1.0,1.65);b.add(head);
+    mesh(S(),MC,0,.04,.12,head).scale.set(.38,.27,.42);mesh(S(),MC,0,-.02,.42,head).scale.set(.28,.19,.24);
+    for(const sd of[-1,1]){const h=mesh(new THREE.ConeGeometry(.06,.24,6),0xf6efdc,sd*.32,.12,-.12,head);h.rotation.set(-.6,0,-sd*.9)}
+    lids=dinoEyes(head,.24,.12,.26,.085,MC,dark);
+    jaw=new THREE.Group();jaw.position.set(0,-.1,.12);head.add(jaw);mesh(S(),MB,0,-.03,.26,jaw).scale.set(.22,.07,.28);head.scale.setScalar(1.15);
+    tail=dinoTail(b,1.1,-1.3,.36,4,.8,MC,ACC);
+    {const last=tail[tail.length-1];const club=mesh(jit(new THREE.IcosahedronGeometry(.34,1),.12),SPOT,0,0,-.75,last);club.scale.set(1.25,.8,1);mesh(jit(new THREE.IcosahedronGeometry(.2,1),.1),ACC,0,.18,-.75,last)}
+    for(const[x,y,z]of[[-.62,.85,.8],[.62,.85,.8],[-.62,.9,-.75],[.62,.9,-.75]]){const L=dinoLeg(b,x,y,z,MC,MB,.27);hips.push(L.h);fts.push(L.ft)}
+    neck={y:1.05,z:1.35,rx:1.2};back={y:1.9,z:.2};tagY=3.3}
   else{ /* steg */
     body=mesh(S(),MC,0,1.45,-.05,b);body.scale.set(.85,.82,1.4);mesh(S(),MB,0,1.2,.1,b).scale.set(.7,.55,1.15);stripes(0,1.2,.1,.7,.55,1.15,5);
     const nk=mesh(new THREE.CylinderGeometry(.2,.32,.75,12),MC,0,1.2,1.35,b);nk.rotation.x=1.05;
@@ -2682,7 +2708,16 @@ const PV={R:null,scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1.2,
 {const s=PV.scene;s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05));const l=new THREE.DirectionalLight(0xfff3d6,1.3);l.position.set(3,7,5);s.add(l);
  const gd=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x8fcf63,roughness:1}));gd.rotation.x=-Math.PI/2;s.add(gd);
  for(let k=0;k<26;k++){const a=k*2.4,r=1.6+(k%5)*.35,b=new THREE.Mesh(new THREE.ConeGeometry(.05,.35,3),new THREE.MeshStandardMaterial({color:0x4f9a35,roughness:1}));b.position.set(Math.cos(a)*r,.17,Math.sin(a)*r);s.add(b)}}
-function pvTick(dt){if($('#start').hidden)return;PV.acc+=dt;if(PV.acc<1/30)return;dt=PV.acc;PV.acc=0;
+/* Ảnh nhỏ của từng loài theo màu đang chọn, để bé nhìn hình mà chọn */
+const KT={c:{},S:null,cam:new THREE.PerspectiveCamera(32,4/3,.1,100)};
+function kindThumb(kind,col){const key=kind+':'+col;if(KT.c[key])return KT.c[key];
+  if(!PV.R){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=1.05}catch(e){PV.R=false}}
+  if(!PV.R)return'';if(!KT.S){KT.S=new THREE.Scene();KT.S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.1));const l=new THREE.DirectionalLight(0xfff3d6,1.3);l.position.set(3,7,5);KT.S.add(l)}
+  const d=makeDino(...COLS[col],'kt'+col,kind);d.g.rotation.y=.75;KT.S.add(d.g);const h=d.tagY;KT.cam.position.set(h*.95,h*.62,h*1.5+1.4);KT.cam.lookAt(0,h*.38,0);
+  const sz=PV.R.getSize(new THREE.Vector2());PV.R.setSize(200,150,false);PV.R.render(KT.S,KT.cam);const url=PV.R.domElement.toDataURL('image/png');PV.R.setSize(sz.x,sz.y,false);KT.S.remove(d.g);
+  return KT.c[key]=url}
+function kindTiles(){[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
+function pvTick(dt){if($('#start').hidden)return;if((pvTick.kt=(pvTick.kt||0)+dt)>.5){pvTick.kt=0;try{kindTiles()}catch(e){}}PV.acc+=dt;if(PV.acc<1/30)return;dt=PV.acc;PV.acc=0;
   if(!PV.R){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=1.05}catch(e){PV.R=false}}
   if(!PV.R)return;PV.t+=dt;
   for(const i of[0,1]){const row=$('#pl'+i),cv=row.querySelector('.pv');if(!cv||row.offsetParent===null)continue;
@@ -2732,7 +2767,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:30';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
