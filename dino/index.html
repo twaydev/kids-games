@@ -908,6 +908,10 @@ body.twopad:not(.vert) #tools{bottom:calc(14px + env(safe-area-inset-bottom))!im
 html.pwa,html.pwa body{height:var(--fullH,100vh)}
 html.pwa #view{top:0;left:0;right:auto;bottom:auto;width:var(--fullW,100vw);height:var(--fullH,100vh)}
 html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100vh)}
+
+/* Bạo chúa là nhân vật đặc trưng của game: ô chọn có huy hiệu ngôi sao */
+.who2 .kinds button[data-k="rex"]{position:relative}
+.who2 .kinds button[data-k="rex"]::after{content:"★";position:absolute;top:3px;right:5px;width:18px;height:18px;border-radius:50%;background:#ffc83d;color:#7a4b00;font-size:12px;line-height:18px;text-align:center;box-shadow:0 1px 0 #d99a00}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -1372,6 +1376,9 @@ function dinoLeg(b,x,y,z,MC,MB,th){const len=y-.05,h=new THREE.Group();h.positio
 function dinoTail(b,y,z,r,n,len,MC,dark){const tail=[];let par=b;
   for(let k=0;k<n;k++){const pv=new THREE.Group();pv.position.set(0,k?0:y,k?-len*.82:z);par.add(pv);cone(r*(1-k/(n+.5)),len,MC,pv,14);if(k)mesh(S(r*(1-k/(n+.5))*1.02,14,10),MC,0,0,0,pv);
     if(k<n-1){const f=1-k/n,st=mesh(S(1,10,8),dark,0,r*f*.78,-len*.42,pv);st.scale.set(.05+.07*f,.07+.13*f,.08+.08*f)}tail.push(pv);par=pv}return tail}
+const GOLD=M(0xffc83d,{metalness:.55,roughness:.32,emissive:0xb07800,emissiveIntensity:.35});
+let _starG=null;function starGeo(r){if(!_starG){const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?.45:1;sh[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr)}
+  _starG=new THREE.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:2});_starG.translate(0,0,-.12)}const g=_starG.clone();g.scale(r,r,r);return g}
 function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
   const o=tag?{name:tag}:undefined,MC=M(col,o),MB=M(belly,o);
   /* Kiểu dễ thương: gai lưng tròn màu nổi bật, đốm trên mình, má hồng, móng sẫm */
@@ -1386,18 +1393,23 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
   const hips=[],fts=[],arms=[];let body,head,jaw,lids,tail,neck,back,tagY,torso=null;
   if(kind==='rex'){
     body=mesh(S(),MC,0,1.6,0,b);body.scale.set(.8,.75,1.25);mesh(S(),MB,0,1.4,.2,b).scale.set(.66,.58,1.02);stripes(0,1.4,.2,.66,.58,1.02,5);
-    for(let k=0;k<6;k++){const z=.75-k*.42,s=mesh(S(1,12,10),ACC,0,1.6+.75*Math.sqrt(Math.max(0,1-Math.pow(z/1.25,2)))-.02,z,b);s.scale.set(.1,.2-k*.012,.16)}spots(0,1.6,-.1,.8,.75,1.25,3,.13);
+    /* Dấu hiệu riêng của Bạo chúa (nhân vật chính của game): gai lửa hai màu, ngôi sao vàng trên ngực và chóp đuôi */
+    for(let k=0;k<6;k++){const z=.75-k*.42,y=1.6+.75*Math.sqrt(Math.max(0,1-Math.pow(z/1.25,2)))-.04,h=.6-k*.06;const sp=mesh(new THREE.ConeGeometry(.16-k*.01,h,10),ACC,0,y+h*.4,z,b);sp.scale.z=1.3;sp.rotation.x=-.35;
+      mesh(new THREE.ConeGeometry(.09-k*.006,h*.5,8),GOLD,0,y+h*.72,z-h*.12,b).rotation.x=-.35}spots(0,1.6,-.1,.8,.75,1.25,3,.13);
+    {const st=mesh(starGeo(.24),GOLD,0,1.5,1.26,b);st.rotation.x=-.4;st.castShadow=false}
     const nk=mesh(new THREE.CylinderGeometry(.32,.48,1.25,14),MC,0,2.2,.95,b);nk.rotation.x=.65;
     head=new THREE.Group();head.position.set(0,2.78,1.4);b.add(head);
     mesh(S(),MC,0,.05,.12,head).scale.set(.37,.33,.55);mesh(S(),MC,0,-.02,.55,head).scale.set(.29,.23,.38);
     lids=dinoEyes(head,.25,.17,.3,.12,MC,dark);for(const s of[-1,1])mesh(S(.035,6,4),0x2a1c12,s*.09,.08,.9,head);
     jaw=new THREE.Group();jaw.position.set(0,-.14,.12);head.add(jaw);mesh(S(),MB,0,-.05,.34,jaw).scale.set(.27,.1,.46);mesh(S(1,10,8),0xd8545b,0,.01,.3,jaw).scale.set(.18,.05,.34);
     for(let k=0;k<5;k++)for(const s of[-1,1]){const t=mesh(new THREE.ConeGeometry(.035,.11,5),0xfffbea,s*(.22-k*.02),-.17,.4+k*.1,head);t.rotation.x=Math.PI;t.castShadow=false}
-    tail=dinoTail(b,1.62,-1.1,.46,5,.95,MC,ACC);head.scale.setScalar(1.12);
+    tail=dinoTail(b,1.62,-1.1,.46,5,.95,MC,ACC);head.scale.setScalar(1.2);
+    {const ts=mesh(starGeo(.3),GOLD,0,.12,-.98,tail[tail.length-1]);ts.rotation.y=Math.PI/2;ts.castShadow=false;
+     for(const sd of[-1,1]){const hr=mesh(new THREE.ConeGeometry(.07,.24,8),GOLD,sd*.19,.42,.18,head);hr.rotation.set(-.35,0,-sd*.3)}}
     for(const s of[-1,1]){const L=dinoLeg(b,s*.5,1.38,-.1,MC,MB,.26);hips.push(L.h);fts.push(L.ft);
       const a=new THREE.Group();a.position.set(s*.45,1.8,.85);b.add(a);const ar=mesh(new THREE.CylinderGeometry(.09,.07,.5,8),MC,0,-.2,.1,a);ar.rotation.x=.9;arms.push(a);
       for(const tx of[-.04,.04]){const c=new THREE.ConeGeometry(.03,.12,5);c.rotateX(Math.PI*.7);mesh(c,0x3b2b25,tx,-.38,.32,a)}}
-    neck={y:2.05,z:.85,rx:.65};back={y:2.45,z:-.45};tagY=5.15;
+    neck={y:2.05,z:.85,rx:.65};back={y:2.45,z:-.45};b.scale.setScalar(1.15);tagY=5.15*1.15;
     /* Dáng đứng thẳng: thân, đầu, tay, đuôi xoay quanh hông; chân giữ thẳng đứng */
     const pv=new THREE.Group();pv.position.set(0,1.45,-.1);pv.rotation.x=-.42;const inner=new THREE.Group();inner.position.set(0,-1.45,.1);pv.add(inner);
     [...b.children].forEach(ch=>{if(!hips.includes(ch))inner.add(ch)});b.add(pv);torso=inner;
@@ -2894,7 +2906,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 08:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 08:25';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
