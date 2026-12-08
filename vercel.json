@@ -1,11 +1,4 @@
 {
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/dino/",
-      "permanent": false
-    }
-  ],
   "cleanUrls": true,
   "headers": [
     {

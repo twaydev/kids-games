@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đảo Khủng Long – Game 3D học tiếng Anh Cambridge miễn phí cho bé</title>
+<meta name="description" content="Game 3D miễn phí giúp bé luyện tiếng Anh Cambridge Starters, Movers, Flyers: 10 chương phiêu lưu, chơi một mình hoặc cùng bạn, có trang theo dõi tiến độ. Không quảng cáo, không cần tài khoản.">
+<link rel="canonical" href="https://kids.tway.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kids.tway.dev/">
+<meta property="og:title" content="Đảo Khủng Long – Học tiếng Anh qua phiêu lưu 3D">
+<meta property="og:description" content="Miễn phí cho bé học Cambridge Starters, Movers, Flyers. 10 chương, chơi cùng bạn, theo dõi tiến độ.">
+<meta property="og:image" content="https://kids.tway.dev/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#173a2a">
+<link rel="icon" type="image/png" sizes="32x32" href="/dino/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/dino/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/assets/hero-m.jpg" media="(max-width:900px)">
+<link rel="preload" as="image" href="/assets/hero.jpg" media="(min-width:901px)">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Đảo Khủng Long","url":"https://kids.tway.dev/dino/","inLanguage":["vi","en"],"genre":"Educational","gamePlatform":"Web browser","applicationCategory":"Game","offers":{"@type":"Offer","price":"0","priceCurrency":"VND"},"audience":{"@type":"PeopleAudience","suggestedMinAge":5,"suggestedMaxAge":12},"publisher":{"@type":"Organization","name":"tway.dev","url":"https://tway.dev","email":"contact@tway.dev"}}</script>
+<style>
+:root{--deep:#173a2a;--deep2:#0f2a1e;--leaf:#5fb53f;--leaf2:#4a9a30;--sun:#ffd23f;--sky:#bfe6f6;--cream:#fffdf5;--ink:#1c2a1e;--muted:#4f6352;--line:#e3ead9;--coral:#e8603f}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:600 17px/1.6 "Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--cream)}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-weight:900;line-height:1.15;letter-spacing:-.01em;margin:0;color:var(--deep)}
+h2{font-size:clamp(28px,4.2vw,42px)}
+h3{font-size:20px}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:18px;font-weight:900;font-size:18px;text-decoration:none;border:0;cursor:pointer;transition:transform .15s}
+.btn:active{transform:translateY(2px)}
+.btn.go{background:var(--sun);color:#3a2a00;box-shadow:0 5px 0 #c99a00}
+.btn.go:hover{background:#ffdb5c}
+.btn.ghost{background:rgba(255,255,255,.92);color:var(--deep);box-shadow:0 5px 0 rgba(0,0,0,.12)}
+.btn svg{width:22px;height:22px}
+:focus-visible{outline:3px solid #2f6fd6;outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;padding:8px 12px;border-radius:10px;z-index:99}.skip:focus{left:8px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,253,245,.92);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid rgba(23,58,42,.06)}
+.nav .wrap{display:flex;align-items:center;gap:14px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;color:var(--deep);text-decoration:none}
+.brand img{width:38px;height:38px;border-radius:11px}
+.nav nav{margin-left:auto;display:flex;gap:4px}
+.nav nav a{text-decoration:none;font-weight:800;font-size:15px;color:var(--muted);padding:8px 12px;border-radius:10px}
+.nav nav a:hover{background:#eef3e6;color:var(--deep)}
+.nav .btn{min-height:42px;font-size:15px;padding:0 16px;border-radius:13px;box-shadow:0 3px 0 #c99a00}
+@media(max-width:820px){.nav nav{display:none}.nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{background:linear-gradient(180deg,var(--cream),#eef8e6);padding:34px 0 46px!important}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:40px;align-items:center}
+.hero .pic img{width:100%;height:auto;aspect-ratio:16/10.5;object-fit:cover;object-position:42% 45%;border-radius:28px;border:5px solid #fff;box-shadow:0 22px 50px rgba(23,58,42,.2)}
+.tag{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 8px;background:#fff;border-radius:16px;padding:6px 12px;font-weight:900;font-size:14px;color:var(--leaf2);box-shadow:0 3px 0 rgba(0,0,0,.06)}
+.tag b{background:var(--sun);color:#3a2a00;border-radius:999px;padding:0 9px;white-space:nowrap}
+.hero h1{font-size:clamp(38px,5.2vw,58px);margin:14px 0 14px}
+.hero h1 span{color:var(--leaf2)}
+.hero .lead{font-size:19px;color:var(--muted);margin-bottom:24px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14.5px;color:var(--muted)}
+.hero .meta span{display:inline-flex;align-items:center;gap:6px}
+.hero .meta svg{width:18px;height:18px;color:var(--leaf2)}
+@media(max-width:860px){.hero{padding:16px 0 28px!important}.hero .wrap{grid-template-columns:1fr;gap:20px}.hero .pic{order:-1}.hero .pic img{border-radius:22px}.hero .cta .btn{flex:1 1 200px}}
+
+/* stats */
+.stats{background:var(--deep);color:#fff}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-top:22px;padding-bottom:22px}
+.stats div{text-align:center}
+.stats b{display:block;font-size:clamp(28px,4vw,40px);font-weight:900;color:var(--sun);line-height:1.1}
+.stats span{font-size:14.5px;opacity:.85}
+@media(max-width:620px){.stats .wrap{grid-template-columns:repeat(2,1fr);row-gap:16px}}
+
+section{padding:72px 0}
+.head{max-width:720px;margin-bottom:34px}
+.head p{color:var(--muted);margin-top:12px;font-size:18px}
+.eyebrow{font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--leaf2);margin-bottom:8px}
+
+/* learn */
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:#fff;border:2px solid var(--line);border-radius:22px;padding:20px}
+.card .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin-bottom:12px}
+.card .ic svg{width:26px;height:26px}
+.card p{color:var(--muted);font-size:15.5px;margin-top:6px}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.lv{border-radius:22px;padding:18px 20px;color:var(--deep)}
+.lv b{font-size:22px;font-weight:900;display:block}
+.lv span{font-size:15px;color:#3d4f40}
+.lv.s{background:#e9f7df}.lv.m{background:#fff3c4}.lv.f{background:#e3f1fb}
+@media(max-width:720px){.levels{grid-template-columns:1fr}}
+
+/* chapters */
+.alt{background:#f2f8ec}
+.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.ch{background:#fff;border-radius:20px;overflow:hidden;border:2px solid var(--line);display:flex;flex-direction:column}
+.ch img{aspect-ratio:16/9;object-fit:cover;width:100%;height:auto}
+.ch div{padding:12px 14px 14px}
+.ch small{font-weight:900;color:var(--c,var(--leaf2));font-size:13px}
+.ch b{display:block;font-size:17px;color:var(--deep);line-height:1.25}
+.ch span{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+
+/* split features */
+.split{display:grid;grid-template-columns:1.05fr 1fr;gap:44px;align-items:center}
+.split.rev .media{order:2}
+.media{position:relative}
+.media .shot{border-radius:24px;overflow:hidden;box-shadow:0 18px 40px rgba(23,58,42,.18);border:4px solid #fff;background:#fff}
+.phone{width:min(300px,78%);margin:0 auto;border-radius:36px;border:10px solid #18241b;overflow:hidden;box-shadow:0 22px 44px rgba(23,58,42,.25)}
+.phone img{width:100%}
+.list{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.list li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;color:var(--muted)}
+.list li b{color:var(--deep)}
+.list svg{width:26px;height:26px;color:var(--leaf2);margin-top:1px}
+@media(max-width:860px){.split{grid-template-columns:1fr;gap:28px}.split.rev .media{order:0}}
+
+/* audience */
+.aud{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.aud .card{padding:26px}
+.aud h3{font-size:24px;margin-bottom:6px}
+.aud .who{display:inline-block;font-weight:900;font-size:13px;border-radius:999px;padding:3px 12px;margin-bottom:12px}
+@media(max-width:820px){.aud{grid-template-columns:1fr}}
+
+/* safety */
+.safe{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.safe .card{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
+.safe svg{width:34px;height:34px;color:var(--leaf2)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
+.step{background:#fff;border:2px solid var(--line);border-radius:22px;padding:30px 22px 22px;position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-16px;left:20px;width:36px;height:36px;border-radius:50%;background:var(--sun);color:#3a2a00;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 0 #c99a00}
+.step p{color:var(--muted);font-size:15.5px;margin-top:6px}
+.install{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.install .card{font-size:15.5px;color:var(--muted)}.install b{color:var(--deep)}
+@media(max-width:760px){.steps,.install{grid-template-columns:1fr}.step{margin-top:8px}}
+
+/* faq */
+.faq{max-width:820px}
+details{background:#fff;border:2px solid var(--line);border-radius:18px;padding:0 20px;margin-bottom:10px}
+summary{cursor:pointer;list-style:none;font-weight:900;color:var(--deep);padding:16px 30px 16px 0;position:relative;font-size:17.5px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:0;top:12px;font-size:26px;color:var(--leaf2)}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted);padding:0 0 16px;font-size:16px}
+
+/* contact */
+.contact{background:var(--deep);color:#e9f3e6}
+.contact h2{color:#fff}
+.contact .head p{color:#c9dcc6}
+.cbox{display:grid;grid-template-columns:1fr 1.1fr;gap:28px;align-items:start}
+.mail{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border-radius:16px;padding:12px 16px;font-weight:900;font-size:20px;color:#fff;text-decoration:none}
+.mail svg{width:24px;height:24px;color:var(--sun)}
+.copy{margin-left:8px;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+form{background:#fff;color:var(--ink);border-radius:24px;padding:22px;display:grid;gap:12px}
+label{font-weight:800;font-size:14.5px;color:var(--deep);display:grid;gap:6px}
+input,select,textarea{font:inherit;font-weight:600;font-size:16px;padding:11px 13px;border:2px solid #d5e0cd;border-radius:13px;background:#fbfdf8;color:var(--ink);width:100%}
+textarea{min-height:120px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--leaf);outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:#b3261e;font-size:13.5px;min-height:0}
+.fnote{font-size:13.5px;color:var(--muted)}
+@media(max-width:820px){.cbox{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
+
+/* final cta + footer */
+.final{text-align:center;background:var(--sky);padding:64px 0}
+.final h2{margin-bottom:12px}.final p{color:var(--muted);margin-bottom:22px}
+footer{background:var(--deep2);color:#a9c0a6;font-size:14.5px;padding:26px 0 calc(26px + env(safe-area-inset-bottom))}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+footer a{color:#dfeadc;text-decoration:none}footer a:hover{text-decoration:underline}
+footer .sp{margin-left:auto}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/dino/icons/icon-192.png" alt="" width="38" height="38">Đảo Khủng Long</a>
+    <nav aria-label="Mục lục">
+      <a href="#hoc-gi">Học gì</a><a href="#chuong">10 chương</a><a href="#choi-cung">Chơi cùng bạn</a><a href="#giao-vien">Giáo viên</a><a href="#hoi-dap">Hỏi đáp</a>
+    </nav>
+    <a class="btn go" href="/dino/">Chơi ngay</a>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div class="box">
+      <span class="tag"><b>Miễn phí</b>Không quảng cáo · Không cần tài khoản</span>
+      <h1 id="h1">Học tiếng Anh qua <span>phiêu lưu 3D</span></h1>
+      <p class="lead">Trên Đảo Khủng Long, bé nuôi khủng long, tìm kho báu, xây nhà băng, đấu rồng lửa… Muốn làm gì cũng phải trả lời đúng tiếng Anh theo chuẩn Cambridge Starters, Movers và Flyers.</p>
+      <div class="cta">
+        <a class="btn go" href="/dino/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>Chơi ngay</a>
+        <a class="btn ghost" href="#cach-bat-dau">Xem cách bắt đầu</a>
+      </div>
+      <div class="meta">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Chơi ngay trên trình duyệt</span>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Điện thoại, máy tính bảng, máy tính</span>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Bé 5–12 tuổi</span>
+      </div>
+    </div>
+    <picture class="pic">
+      <source media="(max-width:900px)" srcset="/assets/hero-m.jpg">
+      <img src="/assets/hero.jpg" alt="Những chú khủng long nhiều màu trên đảo, hai chú đang nói Let's go và Good job" width="1600" height="900" fetchpriority="high">
+    </picture>
+  </div>
+</section>
+
+<div class="stats" role="list">
+  <div class="wrap">
+    <div role="listitem"><b>10</b><span>chương phiêu lưu</span></div>
+    <div role="listitem"><b>350+</b><span>từ vựng theo chủ đề</span></div>
+    <div role="listitem"><b>240+</b><span>câu ngữ pháp, đọc, nói</span></div>
+    <div role="listitem"><b>10</b><span>bạn chơi cùng một đảo</span></div>
+  </div>
+</div>
+
+<section id="hoc-gi" aria-labelledby="h-learn">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Học gì</div>
+      <h2 id="h-learn">Mỗi hành động trong game là một câu tiếng Anh</h2>
+      <p>Câu hỏi bám theo chương trình Cambridge Young Learners. Câu nào bé hay sai sẽ quay lại nhiều hơn, câu đã thuộc thì giãn ra, nên bé ôn đúng chỗ còn yếu.</p>
+    </div>
+    <div class="skills">
+      <div class="card"><div class="ic" style="background:#e9f7df;color:#3b7d26"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z M9 20a4 4 0 0 1 0-8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div><h3>Từ vựng</h3><p>Từ theo chủ đề từng chương: biển, rừng, nhà, chợ, thời tiết, nghề nghiệp, vũ trụ…</p></div>
+      <div class="card"><div class="ic" style="background:#e3f1fb;color:#1f6aa8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Nghe</h3><p>Nghe từ và câu đọc bằng giọng Anh rồi chọn đáp án đúng.</p></div>
+      <div class="card"><div class="ic" style="background:#fff3c4;color:#8a6400"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h9M5 17h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div><h3>Ngữ pháp</h3><p>Điền từ vào câu: thì, so sánh, giới từ, some/any, câu điều kiện…</p></div>
+      <div class="card"><div class="ic" style="background:#fbe6df;color:#b0432a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z M20 5h-7a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div><h3>Đọc hiểu</h3><p>Đọc bản đồ kho báu, địa chỉ bưu kiện, lời nhờ của dân làng rồi làm đúng.</p></div>
+      <div class="card"><div class="ic" style="background:#efe7fb;color:#6a3fb5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3z M6 11a6 6 0 0 0 12 0 M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><h3>Nói và viết câu</h3><p>Đọc to câu để ấp trứng, xếp chữ thành câu đúng để xây nhà băng.</p></div>
+    </div>
+    <div class="levels">
+      <div class="lv s"><b>Starters</b><span>Từ và câu ngắn quen thuộc, phù hợp bé mới bắt đầu.</span></div>
+      <div class="lv m"><b>Movers</b><span>Thì quá khứ, so sánh, đoạn đọc ngắn về sinh hoạt.</span></div>
+      <div class="lv f"><b>Flyers</b><span>Câu dài hơn, thì hoàn thành, đoạn đọc nhiều chi tiết.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="chuong" class="alt" aria-labelledby="h-ch">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Bản đồ phiêu lưu</div>
+      <h2 id="h-ch">10 chương, mỗi chương một kỹ năng</h2>
+      <p>Qua mỗi chương bé nhận một huy hiệu và món đồ mới cho khủng long. Hết chương 10 cả đội đấu Rồng lửa và nhận giấy khen có thể in.</p>
+    </div>
+    <div class="chs" id="chs"></div>
+  </div>
+</section>
+
+<section id="choi-cung" aria-labelledby="h-together">
+  <div class="wrap split">
+    <div class="media"><div class="shot"><img src="/assets/online.jpg" alt="Màn chơi online: thanh trên cùng và bảng 3 người chơi trên đảo" width="844" height="390" loading="lazy"></div></div>
+    <div>
+      <div class="eyebrow">Chơi cùng bạn</div>
+      <h2 id="h-together">Cả nhóm cùng một đảo, cùng một mục tiêu</h2>
+      <ul class="list">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c.6-3.4 3-5 5.5-5s4.9 1.6 5.5 5M16 5.2a3 3 0 0 1 0 5.6M17.5 14c1.8.5 2.8 2 3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>Online tối đa 10 bạn.</b> Mỗi bé chơi trên máy của mình, cùng gom tiến độ để qua chương. Bạn đầu tiên làm chúa đảo, dẫn cả đội sang chương mới.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 5v12M8 21h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>Hai bé chung một máy.</b> Màn hình chia đôi, mỗi bé một nửa, mỗi bé một cấp độ riêng.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span><b>Nói với bạn bằng tiếng Anh.</b> Bé chọn câu dựng sẵn như "Help me!", "Let's work together!", có nghĩa tiếng Việt kèm theo. Còn có vẫy tay, đập tay, tặng thức ăn, đi theo bạn.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="alt" aria-labelledby="h-prog">
+  <div class="wrap split rev">
+    <div class="media" style="display:flex;gap:18px;justify-content:center">
+      <div class="phone"><img src="/assets/progress.jpg" alt="Trang tiến độ học trên điện thoại: số câu, tỉ lệ đúng, biểu đồ 14 ngày" width="390" height="760" loading="lazy"></div>
+    </div>
+    <div>
+      <div class="eyebrow">Theo dõi tiến độ</div>
+      <h2 id="h-prog">Biết bé đã học gì, còn yếu chỗ nào</h2>
+      <ul class="list">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1" fill="currentColor"/><rect x="10" y="7" width="4" height="14" rx="1" fill="currentColor"/><rect x="17" y="3" width="4" height="18" rx="1" fill="currentColor"/></svg><span><b>Số câu, tỉ lệ đúng, biểu đồ 14 ngày,</b> chia theo từng kỹ năng và từng chương.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z M16 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Danh sách "Cần ôn thêm"</b> gồm các câu bé hay sai, bấm Nghe để luyện lại.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>Mỗi bé có một mã riêng</b> (ví dụ 7F3A-K9QD), không cần email hay mật khẩu. Nhiều bé chơi chung một máy thì mỗi bé có trang tiến độ riêng.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="giao-vien" aria-labelledby="h-aud">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Dành cho ai</div>
+      <h2 id="h-aud">Cho bé chơi ở nhà, hoặc cả lớp cùng chơi</h2>
+    </div>
+    <div class="aud">
+      <div class="card">
+        <span class="who" style="background:#e9f7df;color:#3b7d26">Phụ huynh</span>
+        <h3>15–20 phút mỗi ngày, bé tự muốn chơi</h3>
+        <ul class="list">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chọn cấp Starters, Movers hoặc Flyers theo trình độ của bé.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Hai anh em chơi chung một máy, hoặc rủ bạn chơi online.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Xem trang tiến độ để biết bé tiến bộ thế nào, không cần ngồi cạnh.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="who" style="background:#e3f1fb;color:#1f6aa8">Giáo viên và trung tâm</span>
+        <h3>Một hoạt động ôn tập cả lớp thích</h3>
+        <ul class="list">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tối đa 10 học sinh cùng một đảo online, mỗi em một máy tính bảng hoặc điện thoại; hoặc hai em chung một máy.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mở thẳng một chương cho đúng bài đang học: giới từ, giờ giấc, so sánh…</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cần đảo riêng cho lớp hoặc bộ câu hỏi riêng? <a href="#lien-he">Nhắn cho chúng tôi</a>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" aria-labelledby="h-safe">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">An toàn cho trẻ</div>
+      <h2 id="h-safe">Làm cho trẻ em, nên giữ mọi thứ thật đơn giản</h2>
+    </div>
+    <div class="safe">
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2"/></svg><div><h3>Không quảng cáo</h3><p class="fnote" style="font-size:15.5px">Không có quảng cáo, không mua bán trong game.</p></div></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 9l6 4M15 9l-6 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><h3>Không chat tự do</h3><p class="fnote" style="font-size:15.5px">Bé chỉ chọn câu tiếng Anh dựng sẵn, không có ô gõ chữ.</p></div></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><h3>Không cần tài khoản</h3><p class="fnote" style="font-size:15.5px">Chỉ cần một tên gọi. Không hỏi email, số điện thoại hay ngày sinh.</p></div></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><div><h3>Ít dữ liệu nhất có thể</h3><p class="fnote" style="font-size:15.5px">Chỉ lưu tên gọi, sao, đồ vật và tiến độ học gắn với mã của bé.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="cach-bat-dau" aria-labelledby="h-start">
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">Bắt đầu</div>
+      <h2 id="h-start">Ba bước là chơi được</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Mở game</h3><p>Vào <a href="/dino/">kids.tway.dev/dino</a> trên trình duyệt. Không cần tải ứng dụng.</p></div>
+      <div class="step"><h3>Chọn cách chơi</h3><p>"Một máy" để chơi một mình hoặc hai bé chia đôi màn hình. "Nhiều máy" để chơi online cùng bạn.</p></div>
+      <div class="step"><h3>Đặt tên và chọn cấp</h3><p>Gõ tên, chọn Starters, Movers hoặc Flyers, chọn loài và màu khủng long. Thế là vào đảo.</p></div>
+    </div>
+    <div class="install">
+      <div class="card"><b>Cài lên màn hình chính (Android):</b> mở game trong Chrome, bấm nút "Cài game lên màn hình chính" ở trang đầu. Lần sau game mở toàn màn hình như một ứng dụng.</div>
+      <div class="card"><b>iPhone, iPad:</b> mở game trong Safari, bấm nút Chia sẻ rồi chọn "Thêm vào MH chính".</div>
+    </div>
+  </div>
+</section>
+
+<section id="hoi-dap" class="alt" aria-labelledby="h-faq">
+  <div class="wrap">
+    <div class="head"><div class="eyebrow">Hỏi đáp</div><h2 id="h-faq">Câu hỏi thường gặp</h2></div>
+    <div class="faq">
+      <details><summary>Game có thật sự miễn phí không?</summary><p>Có. Game miễn phí, không quảng cáo và không có mua bán bên trong.</p></details>
+      <details><summary>Bé mấy tuổi thì chơi được?</summary><p>Khoảng 5 đến 12 tuổi. Bé nhỏ nên chơi cấp Starters và có người lớn ngồi cùng lúc đầu để đọc hướng dẫn tiếng Việt.</p></details>
+      <details><summary>Chơi trên thiết bị nào?</summary><p>Trình duyệt trên điện thoại, máy tính bảng hoặc máy tính đời gần đây (Chrome, Safari, Edge). Máy yếu thì game tự giảm đồ họa cho mượt.</p></details>
+      <details><summary>Mất mạng có chơi được không?</summary><p>Sau lần mở đầu tiên có mạng, chế độ "Một máy" và trang tiến độ vẫn dùng được khi mất mạng. Chơi online cùng bạn thì cần mạng.</p></details>
+      <details><summary>Tiến độ của bé được lưu ở đâu?</summary><p>Lưu ngay trên trình duyệt của máy bé đang chơi, gắn với mã riêng của bé. Xóa dữ liệu trình duyệt sẽ mất tiến độ trên máy đó.</p></details>
+      <details><summary>Chơi online có gặp người lạ không?</summary><p>Có thể. Hiện chế độ online dùng chung một đảo, ai vào cùng lúc sẽ chơi cùng nhau (tối đa 10 bạn). Vì vậy game không có ô chat tự do: bé chỉ chọn được câu tiếng Anh dựng sẵn và biểu cảm, và người khác chỉ thấy tên gọi của bé. Nên đặt tên gọi ngắn, không dùng họ tên đầy đủ.</p></details>
+      <details><summary>Trung tâm muốn dùng bộ câu hỏi riêng thì sao?</summary><p>Hãy nhắn cho chúng tôi ở phần liên hệ bên dưới, ghi rõ lớp, cấp độ và chủ đề bạn cần.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="lien-he" class="contact" aria-labelledby="h-contact">
+  <div class="wrap cbox">
+    <div>
+      <div class="eyebrow" style="color:var(--sun)">Liên hệ</div>
+      <h2 id="h-contact">Góp ý, báo lỗi hay muốn dùng cho lớp học?</h2>
+      <p style="color:#c9dcc6;margin:12px 0 20px;font-size:18px">Gửi thư cho chúng tôi, chúng tôi đọc hết và trả lời sớm.</p>
+      <a class="mail" href="mailto:contact@tway.dev"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>contact@tway.dev</a><button class="copy" type="button" id="cp">Chép địa chỉ</button>
+    </div>
+    <form id="cf" novalidate>
+      <div class="row2">
+        <label>Tên của bạn<input id="fN" autocomplete="name" placeholder="Nguyễn Lan"></label>
+        <label>Bạn là<select id="fR"><option>Phụ huynh</option><option>Giáo viên</option><option>Trung tâm tiếng Anh</option><option>Khác</option></select></label>
+      </div>
+      <label>Nội dung<textarea id="fM" placeholder="Bé nhà mình học Movers, muốn có thêm câu về chủ đề trường học…"></textarea></label>
+      <p class="err" id="fE" role="alert"></p>
+      <button class="btn go" type="submit" style="justify-self:start">Soạn thư gửi đi</button>
+      <p class="fnote">Nút này mở ứng dụng email trên máy bạn với nội dung đã điền sẵn, gửi tới contact@tway.dev.</p>
+    </form>
+  </div>
+</section>
+
+<section class="final" aria-labelledby="h-final">
+  <div class="wrap">
+    <h2 id="h-final">Sẵn sàng lên đảo chưa?</h2>
+    <p>Miễn phí, mở là chơi, không cần đăng ký.</p>
+    <a class="btn go" href="/dino/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>Chơi ngay</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Đảo Khủng Long · làm bởi <a href="https://tway.dev">tway.dev</a></span>
+    <a href="/dino/">Vào game</a><a href="/dino/progress">Tiến độ học</a><a href="mailto:contact@tway.dev">contact@tway.dev</a>
+    <span class="sp">Cambridge, Starters, Movers và Flyers là tên các kỳ thi của Cambridge English; trang này không liên kết với Cambridge.</span>
+  </div>
+</footer>
+
+<script>
+const CH=[["Đồng cỏ Khởi đầu","Từ vựng, ngữ pháp, đọc, nói","#5cb85c"],["Bãi biển San hô","Nghe, màu sắc, động vật biển","#3fa9d9"],["Rừng rậm Kho báu","Đọc chỉ dẫn, giới từ vị trí","#2e8b57"],["Làng Nấm","Giờ giấc, việc hằng ngày","#d9534f"],["Thung lũng Trái cây","Đếm, some/any, giá tiền","#d98a10"],["Núi Tuyết","Viết câu, quần áo, thời tiết","#3b8fc4"],["Thị trấn Khủng long","Nơi chốn, nghề nghiệp, chỉ đường","#8e6ac8"],["Hang Pha lê","So sánh hơn, so sánh nhất","#6a4fb3"],["Đảo Bay trên mây","Kế hoạch, tương lai, phương hướng","#d6488f"],["Núi Lửa","Ôn tập tất cả, đấu Rồng lửa","#e8552f"]];
+const box=document.getElementById('chs');
+CH.forEach(([n,sk,c],i)=>{const a=document.createElement('article');a.className='ch';a.style.setProperty('--c',c);
+  a.innerHTML='<img loading="lazy" width="800" height="450" alt=""><div><small></small><b></b><span></span></div>';
+  a.querySelector('img').src='/dino/img/ch'+(i+1)+'.jpg';a.querySelector('img').alt='Cảnh chương '+(i+1)+': '+n;
+  a.querySelector('small').textContent='Chương '+(i+1);a.querySelector('b').textContent=n;a.querySelector('span').textContent=sk;box.appendChild(a)});
+document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText('contact@tway.dev');e.target.textContent='Đã chép'}catch(x){e.target.textContent='contact@tway.dev'}setTimeout(()=>e.target.textContent='Chép địa chỉ',2000)};
+const f=document.getElementById('cf'),E=document.getElementById('fE');
+['fN','fM'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{E.textContent=''}));
+f.onsubmit=e=>{e.preventDefault();const n=document.getElementById('fN').value.trim(),r=document.getElementById('fR').value,m=document.getElementById('fM').value.trim();
+  if(!m){E.textContent='Hãy viết vài dòng nội dung trước khi gửi.';document.getElementById('fM').focus();return}
+  const sub='[Đảo Khủng Long] '+r+(n?' – '+n:''),body=m+'\n\n—\n'+(n?'Tên: '+n+'\n':'')+'Vai trò: '+r+'\nGửi từ kids.tway.dev';
+  location.href='mailto:contact@tway.dev?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body)};
+</script>
+</body>
+</html>
