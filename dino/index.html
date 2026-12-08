@@ -82,7 +82,7 @@ body.vert .pc.p2{position:fixed;top:calc(50% + 8px);right:10px}
   <div id="mid"><span id="lvl">Flyers</span> · <b id="tot">0</b> sao<br><span id="goalL">Trứng nở</span> <b id="eggs">0/3</b></div>
   <div class="pc p2" style="--c:var(--ember)"><b><span id="n1">Cam</span> <span id="s1" style="margin-left:auto">0 sao</span></b><span class="bar"><i id="f1"></i></span><small id="h1"></small><div class="board" id="board" hidden></div><div class="bag" id="bag1"></div></div>
 </div>
-<div id="tools"><div class="tb"><button id="zin" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zout" title="Thu nhỏ (−)" aria-label="Thu nhỏ">−</button><button id="ovw" title="Xem toàn cảnh (V)" aria-label="Xem toàn cảnh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg></button><button id="socB" title="Nói với bạn (T)" aria-label="Nói với bạn" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="10.5" r="1.2" fill="currentColor"/><circle cx="12.5" cy="10.5" r="1.2" fill="currentColor"/><circle cx="16" cy="10.5" r="1.2" fill="currentColor"/></svg></button><button id="more" title="Thêm" aria-label="Thêm tuỳ chọn" aria-haspopup="menu" aria-expanded="false">⋯</button></div>
+<div id="tools"><button id="socB" class="new" title="Nói với bạn (T)" aria-label="Nói với bạn" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/><circle cx="9" cy="10.5" r="1.3" fill="#2f6fd6"/><circle cx="12.5" cy="10.5" r="1.3" fill="#2f6fd6"/><circle cx="16" cy="10.5" r="1.3" fill="#2f6fd6"/></svg><span>Nói</span><i class="dot"></i></button><div class="tb"><button id="zin" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zout" title="Thu nhỏ (−)" aria-label="Thu nhỏ">−</button><button id="ovw" title="Xem toàn cảnh (V)" aria-label="Xem toàn cảnh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg></button><button id="more" title="Thêm" aria-label="Thêm tuỳ chọn" aria-haspopup="menu" aria-expanded="false">⋯</button></div>
 <div id="menu" role="menu" hidden><button id="rl" role="menuitem"><span class="mi">⟲</span>Xoay trái</button><button id="rr" role="menuitem"><span class="mi">⟳</span>Xoay phải</button><button id="snd" role="menuitem" class="on"><span class="mi">♪</span><span class="lb">Âm thanh: Bật</span></button><button id="qlt" role="menuitem"><span class="mi">◐</span><span class="lb">Đồ họa: Cao</span></button></div></div>
 <div id="socP" role="dialog" aria-label="Nói với bạn" hidden>
   <div class="sHd"><b>Nói với bạn</b><button class="sX" id="socX" aria-label="Đóng">×</button></div>
@@ -503,8 +503,19 @@ details.howto .keys{background:#f4f9f0;border-radius:14px;padding:6px 10px;margi
 #tools .tb button{width:42px;min-height:42px;padding:0;border-radius:13px;background:#eef3ee;color:var(--deep);font-weight:900;font-size:22px;line-height:1;display:grid;place-items:center}
 #tools .tb button svg{width:22px;height:22px}
 #tools .tb button.on{background:var(--deep);color:#fff}
-#socP{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;width:min(360px,calc(100vw - 24px));max-height:calc(100% - 150px);overflow:auto;background:#fff;border-radius:18px;padding:8px 10px 10px;box-shadow:0 6px 0 rgba(0,0,0,.14),0 12px 30px rgba(0,0,0,.2);animation:popIn .2s;transform-origin:bottom right}
-body.twopad #socP{bottom:calc(300px + env(safe-area-inset-bottom))}
+#socB{position:relative;display:flex;align-items:center;gap:6px;min-height:52px;padding:0 18px 0 14px;border:3px solid #fff;border-radius:26px;background:#2f6fd6;color:#fff;font-weight:900;font-size:18px;box-shadow:0 4px 0 #1d4a9a,0 8px 18px rgba(47,111,214,.35);transform-origin:50% 100%}
+#socB[hidden]{display:none}#socB svg{width:26px;height:26px}#socB.on{background:#173a2a;box-shadow:0 4px 0 #0c2418}
+#socB .dot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#ff5a3c;border:3px solid #fff;display:none}#socB.ping .dot{display:block}
+#socB.new:not(.on)::after,#socB.near:not(.on)::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid #2f6fd6;animation:socRing 1.8s ease-out infinite;pointer-events:none}
+#socB.near:not(.on){animation:socWig 4s ease-in-out infinite}
+#socB.ping:not(.on){animation:socHop .7s ease-out 2}
+@keyframes socRing{0%{transform:scale(1);opacity:.75}100%{transform:scale(1.45);opacity:0}}
+@keyframes socWig{0%,82%,100%{transform:rotate(0)}86%{transform:rotate(-9deg) scale(1.06)}90%{transform:rotate(8deg) scale(1.06)}94%{transform:rotate(-5deg)}}
+@keyframes socHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px) scale(1.08)}70%{transform:translateY(0) scale(.97)}}
+@media(prefers-reduced-motion:reduce){#socB,#socB::after{animation:none!important}}
+@media(max-height:520px) and (orientation:landscape){#socB{min-height:44px;font-size:16px;padding:0 14px 0 10px}#socB svg{width:22px;height:22px}}
+#socP{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:6;width:min(360px,calc(100vw - 24px));max-height:calc(100% - 150px);overflow:auto;background:#fff;border-radius:18px;padding:8px 10px 10px;box-shadow:0 6px 0 rgba(0,0,0,.14),0 12px 30px rgba(0,0,0,.2);animation:popIn .2s;transform-origin:bottom right}
+body.twopad #socP{bottom:calc(356px + env(safe-area-inset-bottom))}
 #socP .sHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}#socP .sHd b{color:var(--deep);font-size:16px}
 #socP .sX{width:34px;height:34px;border-radius:10px;background:#eef3ee;color:var(--deep);font-size:22px;line-height:1}
 #socP .sPh{display:flex;flex-wrap:wrap;gap:5px}
@@ -1748,10 +1759,11 @@ function socRoute(m,src){/* chúa đảo chuyển tin: có 'to' thì gửi riên
   if(m.to!=null){if(m.to===NET.me)socApply(m);else deliver(m.to,m);if(m.k==='hi5'||m.k==='phr'||m.k==='emo'){/* ai cũng thấy bong bóng, biểu cảm */bcast({...m,to:null,vis:1},src);if(src!==NET.me&&m.to!==NET.me)socApply({...m,vis:1})}}
   else{bcast(m,src);if(src!==NET.me)socApply(m)}}
 function socNet(m,src){if(NET.role==='host'){m.from=src;socRoute(m,src)}else socApply(m)}
+function socPing(){const b=$('#socB');if(!$('#socP').hidden)return;b.classList.remove('ping');void b.offsetWidth;b.classList.add('ping')}
 function socApply(m){const p=P[m.from];if(!p||m.from===NET.me)return;const me=P[NET.me];
-  if(m.k==='phr'){const ph=PH[m.a|0];if(!ph||SOC.mute)return;bubble(p,ph[0]);if(!me.busy&&dist(me.d.g.position,p.d.g.position)<22)say(ph[0])}
+  if(m.k==='phr'){const ph=PH[m.a|0];if(!ph||SOC.mute)return;bubble(p,ph[0]);socPing();if(!me.busy&&dist(me.d.g.position,p.d.g.position)<22)say(ph[0])}
   else if(m.k==='emo'){const e=EMO[m.a|0];if(e)emote(p,e[0])}
-  else if(m.k==='hi5'){emote(p,'hi5');if(m.vis)return;SOC.got[m.from]=performance.now();toast(p.name+' muốn đập tay! Bấm ✋ Đập tay để đáp lại.')}
+  else if(m.k==='hi5'){emote(p,'hi5');if(m.vis)return;SOC.got[m.from]=performance.now();socPing();toast(p.name+' muốn đập tay! Bấm ✋ Đập tay để đáp lại.')}
   else if(m.k==='hi5ok'){if(m.vis)return;hi5Win(p)}
   else if(m.k==='give'){if(m.vis)return;me.food=Math.min(100,me.food+20);FX.sparkle(me.d.g.position.x,me.d.g.position.y+2,me.d.g.position.z);SFX.good();toast(p.name+' tặng bạn thức ăn! Nói "Thank you!" nhé.');socDraw()}
   else if(m.k==='fol'){if(m.vis)return;toast(p.name+' đang đi theo bạn.')}}
@@ -1778,13 +1790,14 @@ function socDraw(){const me=P[NET.me];if(!me)return;const lv=me.lv||LK,ph=$('#so
   const t=document.createElement('div');t.textContent=o?'Bạn ở gần: '+o.name:'Lại gần một bạn để tặng thức ăn hoặc đi theo bạn ấy.';fr.appendChild(t);
   const r=document.createElement('div');r.className='row';r.innerHTML='<button>Tặng thức ăn</button><button>'+(SOC.fol!=null?'Thôi đi theo':'Đi theo bạn')+'</button>';
   r.children[0].disabled=!o||dist(me.d.g.position,o.d.g.position)>6;r.children[0].onclick=socGive;r.children[1].disabled=!o&&SOC.fol==null;r.children[1].onclick=()=>{if(SOC.fol!=null){folStop(true);socDraw()}else socFollow()};fr.appendChild(r)}
-function socOpen(on){const el=$('#socP');if(on&&!NET.role)return;el.hidden=!on;$('#socB').classList.toggle('on',!!on);$('#socB').setAttribute('aria-expanded',on?'true':'false');if(on){SOC.ask=null;socDraw();SFX.click()}}
+function socOpen(on){const el=$('#socP');if(on&&!NET.role)return;if(on){$('#socB').classList.remove('new','ping');try{localStorage.setItem('dinoSocSeen','1')}catch(e){}}el.hidden=!on;$('#socB').classList.toggle('on',!!on);$('#socB').setAttribute('aria-expanded',on?'true':'false');if(on){SOC.ask=null;socDraw();SFX.click()}}
 $('#socB').onclick=()=>{menuOpen&&menuOpen(false);socOpen($('#socP').hidden)};$('#socX').onclick=()=>socOpen(false);
 $('#socMu').checked=SOC.mute;$('#socMu').onchange=e=>{SOC.mute=e.target.checked;try{localStorage.setItem('dinoMute',SOC.mute?'1':'0')}catch(x){}};
 addEventListener('pointerdown',e=>{if(!$('#socP').hidden&&!e.target.closest('#socP')&&!e.target.closest('#socB'))socOpen(false)});
-let socRole=null,socFrT=0;
+let socRole=null,socFrT=0,socNearT=0;try{if(localStorage.getItem('dinoSocSeen')==='1')$('#socB').classList.remove('new')}catch(e){}
 function socTick(dt){const r=!!NET.role;if(r!==socRole){socRole=r;$('#socB').hidden=!r;if(!r)socOpen(false)}
   if(r&&!$('#socP').hidden&&(socFrT+=dt)>.8){socFrT=0;if(!SOC.ask)socDraw()}
+  if(r&&(socNearT+=dt)>.5){socNearT=0;const me=P&&P[NET.me];$('#socB').classList.toggle('near',!!(me&&$('#socP').hidden&&nearFriend(me,9)))}
   if(!P)return;for(const p of P){if(!p)continue;if(p.bub){p.bub.t-=dt;if(p.bub.t<=0||p.off){p.d.g.remove(p.bub.s);p.bub.s.material.map.dispose();p.bub.s.material.dispose();p.bub=null}}
     const e=p.emo;if(!e)continue;e.t+=dt;const g=p.d.g;
     if(e.k==='jump'){g.position.y+=Math.max(0,Math.sin(Math.min(1,e.t/.9)*Math.PI*2))*1.1}
