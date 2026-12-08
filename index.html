@@ -27,7 +27,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font:600 17px/1.6 "Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--cream)}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 a{color:inherit}
 h1,h2,h3{font-weight:900;line-height:1.15;letter-spacing:-.01em;margin:0;color:var(--deep)}
 h2{font-size:clamp(28px,4.2vw,42px)}
@@ -358,29 +358,19 @@ footer .sp{margin-left:auto}
       <details><summary>Mất mạng có chơi được không?</summary><p>Sau lần mở đầu tiên có mạng, chế độ "Một máy" và trang tiến độ vẫn dùng được khi mất mạng. Chơi online cùng bạn thì cần mạng.</p></details>
       <details><summary>Tiến độ của bé được lưu ở đâu?</summary><p>Lưu ngay trên trình duyệt của máy bé đang chơi, gắn với mã riêng của bé. Xóa dữ liệu trình duyệt sẽ mất tiến độ trên máy đó.</p></details>
       <details><summary>Chơi online có gặp người lạ không?</summary><p>Có thể. Hiện chế độ online dùng chung một đảo, ai vào cùng lúc sẽ chơi cùng nhau (tối đa 10 bạn). Vì vậy game không có ô chat tự do: bé chỉ chọn được câu tiếng Anh dựng sẵn và biểu cảm, và người khác chỉ thấy tên gọi của bé. Nên đặt tên gọi ngắn, không dùng họ tên đầy đủ.</p></details>
-      <details><summary>Trung tâm muốn dùng bộ câu hỏi riêng thì sao?</summary><p>Hãy nhắn cho chúng tôi ở phần liên hệ bên dưới, ghi rõ lớp, cấp độ và chủ đề bạn cần.</p></details>
+      <details><summary>Trung tâm muốn dùng bộ câu hỏi riêng thì sao?</summary><p>Gửi thư tới contact@tway.dev, ghi rõ lớp, cấp độ và chủ đề bạn cần.</p></details>
     </div>
   </div>
 </section>
 
 <section id="lien-he" class="contact" aria-labelledby="h-contact">
-  <div class="wrap cbox">
+  <div class="wrap cbox" style="grid-template-columns:1fr;max-width:760px;text-align:center">
     <div>
       <div class="eyebrow" style="color:var(--sun)">Liên hệ</div>
       <h2 id="h-contact">Góp ý, báo lỗi hay muốn dùng cho lớp học?</h2>
-      <p style="color:#c9dcc6;margin:12px 0 20px;font-size:18px">Gửi thư cho chúng tôi, chúng tôi đọc hết và trả lời sớm.</p>
-      <a class="mail" href="mailto:contact@tway.dev"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>contact@tway.dev</a><button class="copy" type="button" id="cp">Chép địa chỉ</button>
+      <p style="color:#c9dcc6;margin:12px 0 20px;font-size:18px">Gửi thư tới địa chỉ dưới đây, chúng tôi đọc hết và trả lời sớm. Giáo viên, trung tâm cần đảo riêng hoặc bộ câu hỏi riêng cũng nhắn vào đây.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center"><a class="mail" href="mailto:contact@tway.dev"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>contact@tway.dev</a><button class="copy" type="button" id="cp">Chép địa chỉ</button></div>
     </div>
-    <form id="cf" novalidate>
-      <div class="row2">
-        <label>Tên của bạn<input id="fN" autocomplete="name" placeholder="Nguyễn Lan"></label>
-        <label>Bạn là<select id="fR"><option>Phụ huynh</option><option>Giáo viên</option><option>Trung tâm tiếng Anh</option><option>Khác</option></select></label>
-      </div>
-      <label>Nội dung<textarea id="fM" placeholder="Bé nhà mình học Movers, muốn có thêm câu về chủ đề trường học…"></textarea></label>
-      <p class="err" id="fE" role="alert"></p>
-      <button class="btn go" type="submit" style="justify-self:start">Soạn thư gửi đi</button>
-      <p class="fnote">Nút này mở ứng dụng email trên máy bạn với nội dung đã điền sẵn, gửi tới contact@tway.dev.</p>
-    </form>
   </div>
 </section>
 
@@ -409,12 +399,6 @@ CH.forEach(([n,sk,c],i)=>{const a=document.createElement('article');a.className=
   a.querySelector('img').src='/dino/img/ch'+(i+1)+'.jpg';a.querySelector('img').alt='Cảnh chương '+(i+1)+': '+n;
   a.querySelector('small').textContent='Chương '+(i+1);a.querySelector('b').textContent=n;a.querySelector('span').textContent=sk;box.appendChild(a)});
 document.getElementById('cp').onclick=async e=>{try{await navigator.clipboard.writeText('contact@tway.dev');e.target.textContent='Đã chép'}catch(x){e.target.textContent='contact@tway.dev'}setTimeout(()=>e.target.textContent='Chép địa chỉ',2000)};
-const f=document.getElementById('cf'),E=document.getElementById('fE');
-['fN','fM'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{E.textContent=''}));
-f.onsubmit=e=>{e.preventDefault();const n=document.getElementById('fN').value.trim(),r=document.getElementById('fR').value,m=document.getElementById('fM').value.trim();
-  if(!m){E.textContent='Hãy viết vài dòng nội dung trước khi gửi.';document.getElementById('fM').focus();return}
-  const sub='[Đảo Khủng Long] '+r+(n?' – '+n:''),body=m+'\n\n—\n'+(n?'Tên: '+n+'\n':'')+'Vai trò: '+r+'\nGửi từ kids.tway.dev';
-  location.href='mailto:contact@tway.dev?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body)};
 </script>
 </body>
 </html>
