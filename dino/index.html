@@ -256,6 +256,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
   <div class="shBtns"><button class="go" id="shLocal">Chơi một máy</button><button class="go alt" id="shOnline">Chơi nhiều máy</button></div>
   <button class="ghost shX" id="shClose">Đóng</button></div></div>
 <div id="actHint" hidden></div>
+<div id="cfmOv" hidden><div class="cfm" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmM"><h3 id="cfmT"></h3><p id="cfmM"></p><div class="cfmB"><button id="cfmNo">Quay lại</button><button id="cfmOk"></button></div></div></div>
 <div id="tmap" hidden><div class="th"><b id="tmT">Bản đồ kho báu</b><span id="tmClk"></span><span id="tmN"></span></div><div id="tmL"></div></div>
 <div id="certOv" hidden><div id="certBox"></div><div class="row noprint"><button class="go" id="certPrint">In giấy khen</button><button class="ghost" id="certX">Đóng</button></div></div>
 <div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="egg"><i></i></div><b id="busyTxt">Đang tìm đảo của các bạn…</b><small>Chờ một chút nhé, sắp vào rồi!</small><button class="ghost" id="busyX" hidden>Hủy</button></div></div>
@@ -583,7 +584,11 @@ body.twopad #socP{bottom:calc(356px + env(safe-area-inset-bottom))}
 #menu[hidden]{display:none}
 #menu button{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:11px;background:none;color:var(--deep);font-weight:800;font-size:15px;text-align:left}
 #menu button:hover{background:#f0f6ec}
-#menu .mi svg{width:20px;height:20px;display:block}#menu .msep{height:1px;background:#e6ece2;margin:3px 6px}#menu button.sure{background:#fff3c4;color:#7a3a00}
+#menu .mi svg{width:20px;height:20px;display:block}#menu .msep{height:1px;background:#e6ece2;margin:3px 6px}#cfmOv{position:fixed;inset:0;z-index:60;background:rgba(15,35,25,.45);display:grid;place-items:center;padding:16px}#cfmOv[hidden]{display:none}
+.cfm{width:min(340px,100%);background:#fff;border-radius:22px;padding:18px 18px 14px;box-shadow:0 8px 0 rgba(0,0,0,.12),0 20px 40px rgba(0,0,0,.25);animation:popIn .2s;text-align:center}
+.cfm h3{margin:0 0 6px;font-size:20px;color:var(--deep)}.cfm p{margin:0 0 14px;color:#4a5d4c;font-size:15px;line-height:1.4}
+.cfmB{display:flex;gap:8px}.cfmB button{flex:1;min-height:46px;border-radius:14px;font-weight:900;font-size:16px}
+#cfmNo{background:#eef3ee;color:var(--deep);box-shadow:0 3px 0 #cfdccf}#cfmOk{background:var(--deep);color:#fff;box-shadow:0 3px 0 #0c2418}
 #menu .mi{width:22px;text-align:center;font-size:17px}
 #menu #snd:not(.on) .mi{opacity:.35;text-decoration:line-through}
 body.twopad #tools{bottom:calc(240px + env(safe-area-inset-bottom))}
@@ -2317,11 +2322,12 @@ function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k)
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
 $('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');$('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
-{const sure=(b,txt,fn)=>{if(b.classList.contains('sure')){fn();return}const lb=b.querySelector('.lb'),old=lb.textContent;b.classList.add('sure');lb.textContent=txt;
-   setTimeout(()=>{b.classList.remove('sure');lb.textContent=old},3000)};
- const leave=auto=>{try{saveAll(true)}catch(e){}try{if(NET.role==='host'&&others())pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(CH,auto),150)};
- $('#goHome').onclick=e=>{e.stopPropagation();sure($('#goHome'),NET.role?'Chạm lần nữa để rời đảo':'Chạm lần nữa để về',()=>leave({scr:'scrHome'}))};
- $('#reGame').onclick=e=>{e.stopPropagation();sure($('#reGame'),'Chạm lần nữa để tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2}))}}
+{const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
+   $('#cfmOk').disabled=$('#cfmNo').disabled=false;const close=()=>{o.hidden=true;$('#cfmOk').onclick=$('#cfmNo').onclick=o.onclick=null};$('#cfmNo').onclick=()=>{SFX.click();close()};o.onclick=e=>{if(e.target===o)close()};$('#cfmOk').onclick=()=>{$('#cfmOk').disabled=$('#cfmNo').disabled=true;close();fn()}};
+ const leave=auto=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host'&&others())pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(CH,auto),150)};
+ $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
+ $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2}))};
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cfmOv').hidden)$('#cfmNo').click()})}
 /* Nút cài PWA: Android/Chrome có lời mời cài; iPhone/iPad chỉ hiện hướng dẫn */
 {let ev=null;const solo=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(!solo&&ios)$('#pwaIos').hidden=false;
