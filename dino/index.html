@@ -954,38 +954,43 @@ let grassIM=null,GRASS_N=0;const uT={value:0};
 /* ================= Khủng long ================= */
 function cone(r,len,c,p,seg=10){const g=new THREE.ConeGeometry(r,len,seg);g.rotateX(-Math.PI/2);g.translate(0,0,-len/2);return mesh(g,c,0,0,0,p)}
 const KINDS={rex:'Bạo chúa',tri:'Ba sừng',long:'Cổ dài',steg:'Phiến lưng'};
-function dinoEyes(head,x,y,z,r,MC,dark){const lids=[];for(const s of[-1,1]){mesh(S(r,12,10),0xfffdf2,s*x,y,z,head);mesh(S(r*.62,10,8),0x15110d,s*(x+r*.4),y+r*.08,z+r*.4,head);
+function dinoEyes(head,x,y,z,r,MC,dark){r*=1.12;const lids=[];for(const s of[-1,1]){const bl=mesh(S(1,10,8),0xff9db0,s*(x+r*.15),y-r*1.15,z+r*.35,head,{emissive:0xff7f96,emissiveIntensity:.18});bl.scale.set(r*.62,r*.34,r*.5);bl.castShadow=false;mesh(S(r,12,10),0xfffdf2,s*x,y,z,head);mesh(S(r*.62,10,8),0x15110d,s*(x+r*.4),y+r*.08,z+r*.4,head);
   mesh(S(r*.2,6,4),0xffffff,s*(x+r*.65),y+r*.35,z+r*.8,head,{emissive:0xffffff,emissiveIntensity:.6});const lid=mesh(S(r*1.12,12,10),MC,s*x,y+r*.25,z+r*.08,head);lid.scale.y=.01;lids.push(lid);
-  const br=mesh(S(1,10,8),dark,s*x*.96,y+r,z-r*.2,head);br.scale.set(r*1.15,r*.42,r*1.1)}return lids}
+  const br=mesh(S(1,10,8),dark,s*x*.96,y+r*1.28,z+r*.1,head);br.scale.set(r*.85,r*.18,r*.55);br.rotation.z=-s*.18;br.castShadow=false}return lids}
 function dinoLeg(b,x,y,z,MC,MB,th){const len=y-.05,h=new THREE.Group();h.position.set(x,y,z);b.add(h);
   const t=mesh(S(1,14,10),MC,0,-len*.22,0,h);t.scale.set(th*1.25,len*.34,th*1.55);
   mesh(new THREE.CylinderGeometry(th*.62,th*.5,len*.6,10),MC,0,-len*.64,0,h);
   const ft=new THREE.Group();ft.position.set(0,-len,.04);h.add(ft);mesh(S(1,10,8),MB,0,0,.06,ft).scale.set(th*.75,.1,th*1.05);
-  for(const tx of[-th*.4,0,th*.4]){const c=new THREE.ConeGeometry(th*.2,th*.85,6);c.rotateX(Math.PI/2);mesh(c,0xf1e6c8,tx,-.02,th*1.3,ft)}return{h,ft}}
+  for(const tx of[-th*.4,0,th*.4]){const c=new THREE.ConeGeometry(th*.2,th*.7,6);c.rotateX(Math.PI/2);mesh(c,0x3b2b25,tx,-.02,th*1.25,ft)}return{h,ft}}
 function dinoTail(b,y,z,r,n,len,MC,dark){const tail=[];let par=b;
-  for(let k=0;k<n;k++){const pv=new THREE.Group();pv.position.set(0,k?0:y,k?-len*.82:z);par.add(pv);cone(r*(1-k/(n+.5)),len,MC,pv,14);
-    if(k<n-1){const st=mesh(S(1,8,6),dark,0,r*(1-k/n)*.7,-len*.42,pv);st.scale.set(r*.6*(1-k/n),.06,.12)}tail.push(pv);par=pv}return tail}
+  for(let k=0;k<n;k++){const pv=new THREE.Group();pv.position.set(0,k?0:y,k?-len*.82:z);par.add(pv);cone(r*(1-k/(n+.5)),len,MC,pv,14);if(k)mesh(S(r*(1-k/(n+.5))*1.02,14,10),MC,0,0,0,pv);
+    if(k<n-1){const f=1-k/n,st=mesh(S(1,10,8),dark,0,r*f*.78,-len*.42,pv);st.scale.set(.05+.07*f,.07+.13*f,.08+.08*f)}tail.push(pv);par=pv}return tail}
 function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
   const o=tag?{name:tag}:undefined,MC=M(col,o),MB=M(belly,o);
+  /* Kiểu dễ thương: gai lưng tròn màu nổi bật, đốm trên mình, má hồng, móng sẫm */
+  const C0=new THREE.Color(col),hsl={};C0.getHSL(hsl);const ACC=dark===0x6a1010?0xffb347:(hsl.h<.12||hsl.h>.9)&&hsl.s>.4?0xffd23f:hsl.h>.12&&hsl.h<.2?0xe0603f:0xd9573f,
+    SPOT=C0.clone().lerp(new THREE.Color(dark),.62).getHex();
+  const spots=(cx,cy,cz,sx,sy,sz,n,r)=>{for(let i=0;i<n;i++)for(const sd of[-1,1]){const a=(i/(n-1||1)-.5)*1.6+(sd>0?.15:-.1),hgt=.35-((i*37)%5)/10,dx=Math.cos(hgt)*Math.cos(a),dz=Math.sin(a),dy=Math.sin(hgt),L=Math.hypot(dx,dy,dz);
+    const m=mesh(S(1,10,8),SPOT,cx+sd*dx/L*sx*.96,cy+dy/L*sy*.96,cz+dz/L*sz*.96,b);const k=r*(1-.25*((i*53)%3)/2);m.lookAt(m.position.x+sd*dx,m.position.y+dy,m.position.z+dz);m.scale.set(k,k*.85,k*.22);m.castShadow=false}};
   const g=new THREE.Group(),b=new THREE.Group();g.add(b);
   const hips=[],fts=[],arms=[];let body,head,jaw,lids,tail,neck,back,tagY;
   if(kind==='rex'){
     body=mesh(S(),MC,0,1.6,0,b);body.scale.set(.8,.75,1.25);mesh(S(),MB,0,1.4,.2,b).scale.set(.66,.58,1.02);
-    for(let k=0;k<6;k++){const s=mesh(S(1,10,8),dark,0,2.3-k*.05,.75-k*.42,b);s.scale.set(.55-k*.03,.1,.13)}
+    for(let k=0;k<6;k++){const z=.75-k*.42,s=mesh(S(1,12,10),ACC,0,1.6+.75*Math.sqrt(Math.max(0,1-Math.pow(z/1.25,2)))-.02,z,b);s.scale.set(.1,.2-k*.012,.16)}spots(0,1.6,-.1,.8,.75,1.25,3,.13);
     const nk=mesh(new THREE.CylinderGeometry(.32,.48,1.25,14),MC,0,2.2,.95,b);nk.rotation.x=.65;
     head=new THREE.Group();head.position.set(0,2.78,1.4);b.add(head);
     mesh(S(),MC,0,.05,.12,head).scale.set(.37,.33,.55);mesh(S(),MC,0,-.02,.55,head).scale.set(.29,.23,.38);
     lids=dinoEyes(head,.25,.17,.3,.12,MC,dark);for(const s of[-1,1])mesh(S(.035,6,4),0x2a1c12,s*.09,.08,.9,head);
     jaw=new THREE.Group();jaw.position.set(0,-.14,.12);head.add(jaw);mesh(S(),MB,0,-.05,.34,jaw).scale.set(.27,.1,.46);mesh(S(1,10,8),0xd8545b,0,.01,.3,jaw).scale.set(.18,.05,.34);
     for(let k=0;k<5;k++)for(const s of[-1,1]){const t=mesh(new THREE.ConeGeometry(.035,.11,5),0xfffbea,s*(.22-k*.02),-.17,.4+k*.1,head);t.rotation.x=Math.PI;t.castShadow=false}
-    tail=dinoTail(b,1.62,-1.1,.46,5,.95,MC,dark);
+    tail=dinoTail(b,1.62,-1.1,.46,5,.95,MC,ACC);head.scale.setScalar(1.12);
     for(const s of[-1,1]){const L=dinoLeg(b,s*.5,1.38,-.1,MC,MB,.26);hips.push(L.h);fts.push(L.ft);
       const a=new THREE.Group();a.position.set(s*.45,1.8,.85);b.add(a);const ar=mesh(new THREE.CylinderGeometry(.09,.07,.5,8),MC,0,-.2,.1,a);ar.rotation.x=.9;arms.push(a);
-      for(const tx of[-.04,.04]){const c=new THREE.ConeGeometry(.03,.12,5);c.rotateX(Math.PI*.7);mesh(c,0xf1e6c8,tx,-.38,.32,a)}}
+      for(const tx of[-.04,.04]){const c=new THREE.ConeGeometry(.03,.12,5);c.rotateX(Math.PI*.7);mesh(c,0x3b2b25,tx,-.38,.32,a)}}
     neck={y:2.05,z:.85,rx:.65};back={y:2.45,z:-.45};tagY=4.6}
   else if(kind==='tri'){
     body=mesh(S(),MC,0,1.45,0,b);body.scale.set(.95,.8,1.4);mesh(S(),MB,0,1.2,.1,b).scale.set(.8,.55,1.15);
-    for(let k=0;k<5;k++){const s=mesh(S(1,10,8),dark,0,2.2-Math.abs(k-1.5)*.05,.7-k*.45,b);s.scale.set(.6,.08,.14)}
+    for(let k=0;k<5;k++){const z=.7-k*.45,s=mesh(S(1,12,10),ACC,0,1.45+.8*Math.sqrt(Math.max(0,1-Math.pow(z/1.4,2)))-.02,z,b);s.scale.set(.1,.17,.15)}spots(0,1.45,0,.95,.8,1.4,3,.15);
     head=new THREE.Group();head.position.set(0,1.55,1.55);b.add(head);
     mesh(S(),MC,0,.05,.18,head).scale.set(.46,.4,.55);
     const bk=new THREE.ConeGeometry(.2,.45,10);bk.rotateX(Math.PI/2);mesh(bk,MB,0,-.06,.78,head);
@@ -995,19 +1000,19 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
     const nh=mesh(new THREE.ConeGeometry(.06,.28,8),0xf6efdc,0,.15,.62,head);nh.rotation.x=.6;
     lids=dinoEyes(head,.3,.18,.32,.1,MC,dark);
     jaw=new THREE.Group();jaw.position.set(0,-.2,.25);head.add(jaw);mesh(S(),MB,0,0,.25,jaw).scale.set(.28,.1,.35);
-    tail=dinoTail(b,1.45,-1.3,.42,4,.85,MC,dark);
+    tail=dinoTail(b,1.45,-1.3,.42,4,.85,MC,ACC);
     for(const[x,y,z]of[[-.6,1.05,.85],[.6,1.05,.85],[-.6,1.1,-.75],[.6,1.1,-.75]]){const L=dinoLeg(b,x,y,z,MC,MB,.27);hips.push(L.h);fts.push(L.ft)}
     neck={y:1.5,z:1.25,rx:1.25};back={y:2.35,z:-.25};tagY=3.7}
   else if(kind==='long'){
     body=mesh(S(),MC,0,2.05,0,b);body.scale.set(1,.85,1.6);mesh(S(),MB,0,1.8,.1,b).scale.set(.85,.6,1.35);
-    for(let k=0;k<6;k++){const s=mesh(S(1,10,8),dark,0,2.85-Math.abs(k-2)*.06,1-k*.45,b);s.scale.set(.6,.08,.15)}
+    for(let k=0;k<6;k++){const z=1-k*.45,s=mesh(S(1,12,10),ACC,0,2.05+.85*Math.sqrt(Math.max(0,1-Math.pow(z/1.6,2)))-.02,z,b);s.scale.set(.1,.18,.16)}spots(0,2.05,0,1,.85,1.6,3,.17);
     const nk=mesh(new THREE.CylinderGeometry(.24,.5,2.6,14),MC,0,3.3,1.75,b);nk.rotation.x=.56;
-    for(let k=0;k<4;k++){const s=mesh(S(1,8,6),dark,0,2.7+k*.5,1.45+k*.32,b);s.scale.set(.25,.07,.14)}
+    for(let k=0;k<4;k++){const s=mesh(S(1,10,8),ACC,0,2.82+k*.5,1.38+k*.32,b);s.scale.set(.08,.15-k*.015,.13)}
     head=new THREE.Group();head.position.set(0,4.5,2.5);b.add(head);
     mesh(S(),MC,0,.04,.12,head).scale.set(.3,.27,.42);mesh(S(),MC,0,-.02,.42,head).scale.set(.24,.18,.27);
     lids=dinoEyes(head,.21,.12,.22,.085,MC,dark);
     jaw=new THREE.Group();jaw.position.set(0,-.1,.12);head.add(jaw);mesh(S(),MB,0,-.03,.25,jaw).scale.set(.2,.07,.3);
-    tail=dinoTail(b,2.05,-1.75,.5,6,1.05,MC,dark);
+    tail=dinoTail(b,2.05,-1.75,.5,6,1.05,MC,ACC);head.scale.setScalar(1.15);
     for(const[x,y,z]of[[-.65,1.75,1.05],[.65,1.75,1.05],[-.65,1.65,-1.05],[.65,1.65,-1.05]]){const L=dinoLeg(b,x,y,z,MC,MB,.33);hips.push(L.h);fts.push(L.ft)}
     neck={y:3.05,z:1.6,rx:.56};back={y:2.95,z:-.35};tagY=5.9}
   else{ /* steg */
@@ -1018,8 +1023,8 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
     lids=dinoEyes(head,.19,.1,.22,.08,MC,dark);
     jaw=new THREE.Group();jaw.position.set(0,-.1,.12);head.add(jaw);mesh(S(),MB,0,-.03,.24,jaw).scale.set(.18,.07,.28);
     for(let k=0;k<8;k++){const t=k/7,h=.35+Math.sin(t*Math.PI)*.45,z=1.05-k*.36,y=1.45+.8*Math.sqrt(Math.max(0,1-Math.pow((z+.05)/1.4,2)));
-      const pl=mesh(new THREE.OctahedronGeometry(1,0),dark,(k%2?.1:-.1),y+h*.55,z,b);pl.scale.set(.05,h,.26);pl.castShadow=true}
-    tail=dinoTail(b,1.5,-1.3,.38,4,.85,MC,dark);
+      const pl=mesh(new THREE.OctahedronGeometry(1,1),ACC,(k%2?.1:-.1),y+h*.5,z,b);pl.scale.set(.06,h*.9,.26);pl.castShadow=true}spots(0,1.45,-.05,.85,.82,1.4,3,.13);head.scale.setScalar(1.15);
+    tail=dinoTail(b,1.5,-1.3,.38,4,.85,MC,ACC);
     const last=tail[tail.length-1];for(const[x,y,rz]of[[-.12,.1,.9],[.12,.1,-.9],[-.1,.15,.6],[.1,.15,-.6]]){const sp=mesh(new THREE.ConeGeometry(.05,.5,8),0xf6efdc,x,y,-.5,last);sp.rotation.z=rz}
     for(const[x,y,z]of[[-.5,1.0,.85],[.5,1.0,.85],[-.55,1.25,-.75],[.55,1.25,-.75]]){const L=dinoLeg(b,x,y,z,MC,MB,.25);hips.push(L.h);fts.push(L.ft)}
     neck={y:1.2,z:1.4,rx:1.05};back={y:2.5,z:.5};tagY=3.9}
