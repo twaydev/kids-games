@@ -47,7 +47,7 @@ button:not(:disabled):hover{filter:brightness(1.05)}
 <body>
 <style>
 #view{position:fixed;inset:0}#view canvas{display:block;cursor:grab}
-#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 0;pointer-events:none;z-index:2}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;pointer-events:none;z-index:2}
 .pc{background:rgba(255,255,255,.9);border-radius:14px;padding:6px 10px;width:min(230px,38vw);box-shadow:0 3px 0 rgba(0,0,0,.12)}
 .pc b{font-size:15px;display:flex;align-items:center;gap:6px}
 .pc b::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c)}
@@ -353,7 +353,7 @@ body.split #tmap{width:min(480px,46vw)}
 .cert .bdg{justify-content:center;margin-top:8px}.cert .sig{display:flex;justify-content:space-between;margin-top:22px;font-size:14px;color:#8a6420}
 @media print{body>*:not(#certOv){display:none!important}#certOv{position:static;background:#fff;padding:0}.noprint{display:none!important}.cert{box-shadow:none;page-break-after:always;width:100%}}
 @media(max-width:600px) and (orientation:portrait){
- #hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:6px;padding:max(6px,env(safe-area-inset-top)) 8px 0}
+ #hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 0}
  #hud>.pc{width:auto;min-width:0;padding:5px 9px;border-radius:14px}
  #mid{grid-column:1/-1;grid-row:2;justify-self:center;font-size:12px;padding:2px 12px;border-radius:12px;border-width:2px;line-height:1.3;white-space:nowrap}
  #mid br{display:none}#mid #goalL::before{content:' · '}#mid b{font-size:14px}
@@ -372,7 +372,7 @@ body.split #tmap{width:min(480px,46vw)}
 }
 @media(max-height:520px) and (orientation:landscape){
  .passage svg{max-height:84px!important}.qp .card{overflow:auto}
- #hud{align-items:flex-start;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));gap:6px}
+ #hud{align-items:flex-start;padding:calc(env(safe-area-inset-top) + 4px) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));gap:6px}
  #hud>.pc{width:min(210px,25vw);padding:4px 8px;border-radius:12px;border-width:2px}
  .pc b{font-size:12.5px;gap:4px;min-width:0}.pc b::before{width:9px;height:9px}.pc b>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pc b>span[id^="s"]{white-space:nowrap;flex:none}
  .pc small{font-size:11px;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar{height:6px;margin:2px 0}.bag{display:none}
@@ -648,9 +648,9 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 @media (max-width:640px){
  .ov,.qp{padding:0!important;place-items:stretch;background:var(--card)}
  .ov>.card,.qp>.card,#start .card,#start .card.wide,.qp .card{width:100%!important;max-width:none;min-height:100%;max-height:none;margin:0;border-radius:0!important;border-left:0!important;border-right:0!important;border-bottom:0!important;box-shadow:none!important;animation:none;
-   padding-top:calc(14px + env(safe-area-inset-top))!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;padding-left:16px!important;padding-right:16px!important}
+   padding-top:calc(16px + env(safe-area-inset-top))!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;padding-left:16px!important;padding-right:16px!important}
  .qp .card{border-top-width:6px!important;overflow:auto}
- #certOv{padding:calc(10px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom));background:var(--card)}
+ #certOv{padding:calc(16px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom));background:var(--card)}
 }
 
 /* Nút quay lại giống nút "Về đảo": viên trắng có bóng, nằm cùng hàng tiêu đề */
@@ -2439,7 +2439,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 23:50';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 23:58';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
