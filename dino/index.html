@@ -398,8 +398,8 @@ body.split #tmap{width:min(480px,46vw)}
 .mapGo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(100deg,#fff6d6,#ffe9a8);border:3px solid #e2b93a;border-radius:20px;padding:10px 14px;margin:4px 0 8px;box-shadow:0 5px 0 #d1a200;color:var(--deep)}
 .mapGo .mgIc{width:48px;height:48px;flex:none}.mapGo .mgT{flex:1;display:flex;flex-direction:column}.mapGo b{font-size:20px;font-weight:900}.mapGo small{font-size:13px;color:#8a6420;font-weight:700}.mapGo .mgA{font-size:34px;font-weight:900;color:#c99400;line-height:1}
 .curCh{margin:2px 0 8px;font-size:14px;color:#3d5340}
-.mapNote{margin:0 0 8px}.mapWrap{max-height:min(66vh,640px);overflow:auto;border-radius:22px;box-shadow:inset 0 0 0 3px #e3ead9;-webkit-overflow-scrolling:touch}
-#mapSvg{display:block;width:100%;max-width:440px;margin:0 auto;height:auto}
+.mapNote{margin:0 0 8px}.mapWrap{max-height:min(66vh,640px);overflow:auto;border-radius:22px;-webkit-overflow-scrolling:touch;background:#cfe8ff;box-shadow:0 0 0 3px #fff,0 4px 0 3px rgba(23,58,42,.12)}
+#mapSvg{display:block;width:100%;height:auto}
 .mnode{cursor:pointer;outline:none;transition:transform .15s}.mnode:hover,.mnode:focus-visible{transform:translateY(-3px)}.mnode:focus-visible circle:nth-child(2){stroke:#173a2a;stroke-width:4}
 .mnode.cur>circle:nth-child(2){animation:mpulse 1.6s ease-in-out infinite}@keyframes mpulse{50%{opacity:.75}}
 .mdino{animation:bob 1.2s ease-in-out infinite}
@@ -2409,11 +2409,60 @@ const MPX=[86,212,288,186,78,166,284,206,90,190],mpY=n=>1150-(n-1)*118;
 let mapPick=1;
 const chOpen=n=>URLCH||n<=unl(),chHas=n=>badgesOf((PL[0]||{}).code).includes(n);
 function mapSum(){const d=[...Array(MAXCH)].filter((_,i)=>chHas(i+1)).length;$('#mapSum').textContent=d+'/'+MAXCH+' huy hiệu · đang mở tới chương '+(URLCH?MAXCH:unl());$('#curCh').innerHTML='Bấm chơi bên dưới để vào <b>Chương '+CH+': '+CHS[CH].n+'</b>.'}
+/* Nền bản đồ: mỗi chặng một vùng cảnh (đồng cỏ, biển, rừng, làng nấm, vườn quả, núi tuyết, thị trấn, hang pha lê, đảo mây, núi lửa) có chuyển động nhẹ */
+function mapBg(el,sv,df,W,anim){const A=(e,attr,vals,dur,extra)=>{if(!anim)return;const a=el('animate',Object.assign({attributeName:attr,values:vals,dur:dur+'s',repeatCount:'indefinite'},extra||{}),e);return a},
+  T=(e,type,vals,dur,extra)=>{if(!anim)return;el('animateTransform',Object.assign({attributeName:'transform',type,values:vals,dur:dur+'s',repeatCount:'indefinite'},extra||{}),e)},
+  rnd=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)},side=(i,k)=>{/* ưu tiên hai bên mép, tránh đường đi ở giữa */const r=rnd(i,k);return r<.5?r*2*Math.max(70,(W-260)/2):W-r%.5*2*Math.max(70,(W-260)/2)};
+  const g=el('linearGradient',{id:'mbg',x1:0,y1:0,x2:0,y2:1},df);
+  [[0,'#ffb48a'],[.09,'#ffd9b8'],[.16,'#cfe8ff'],[.22,'#e3f2ff'],[.27,'#d9cdf3'],[.31,'#cdbfee'],[.37,'#f3e7d3'],[.45,'#f1f6ff'],[.49,'#e4f1fb'],[.56,'#fbe9c4'],[.64,'#f7dcc0'],[.72,'#bfe5a8'],[.79,'#a9dd95'],[.83,'#bfe9f7'],[.88,'#f6e6b4'],[.92,'#c9ecb0'],[1,'#a8dc8a']].forEach(([o,c])=>el('stop',{offset:o,'stop-color':c},g));
+  el('rect',{x:0,y:0,width:W,height:1250,fill:'url(#mbg)'});
+  el('path',{d:`M0 140 Q${W*.3} 160 ${W*.6} 142 T${W} 150 L${W} 175 Q${W*.5} 190 0 172 Z`,fill:'#c98a6a',opacity:.35});
+  /* Núi lửa (chương 10) */
+  {const vx=W-Math.max(70,W*.2);el('path',{d:`M${vx-120} 150 L${vx-30} 40 L${vx+30} 40 L${vx+120} 150 Z`,fill:'#8a5a4a',opacity:.75});el('path',{d:`M${vx-30} 40 L${vx-12} 70 L${vx+4} 52 L${vx+16} 74 L${vx+30} 40 Z`,fill:'#ff6a2b',opacity:.9});
+   const lv=el('ellipse',{cx:vx,cy:40,rx:30,ry:7,fill:'#ffb13b'});A(lv,'opacity','.6;1;.6',1.6);
+   for(let i=0;i<4;i++){const c=el('circle',{cx:vx+(i-1.5)*8,cy:32,r:9+i*2,fill:'#9a8f8f',opacity:0});A(c,'cy','34;-30',4,{begin:i+'s'});A(c,'opacity','.55;0',4,{begin:i+'s'});A(c,'r',(8+i)+';'+(20+i*3),4,{begin:i+'s'})}
+   const vx2=Math.max(50,W*.12);el('path',{d:`M${vx2-60} 175 L${vx2} 110 L${vx2+60} 175 Z`,fill:'#a46b55',opacity:.45})}
+  /* Đảo mây (chương 9): sao lấp lánh, mây trôi */
+  for(let i=0;i<14;i++){const x=rnd(i,1)*W,y=150+rnd(i,2)*130,st=el('path',{d:`M${x} ${y-5}l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z`,fill:'#fff'});A(st,'opacity','.2;1;.2',2+rnd(i,3)*2,{begin:(rnd(i,4)*2)+'s'})}
+  {const fi=el('g',{opacity:.85});const ix=side(3,5);el('ellipse',{cx:ix,cy:250,rx:46,ry:12,fill:'#8bcf6e'},fi);el('path',{d:`M${ix-44} 252 Q${ix} 300 ${ix+44} 252 Z`,fill:'#a77c5a'},fi);T(fi,'translate','0 0;0 -8;0 0',5)}
+  /* Hang pha lê (chương 8) */
+  for(let i=0;i<9;i++){const x=side(i,6),y=300+rnd(i,7)*90,h=18+rnd(i,8)*26,c=['#b48cff','#7fd3ff','#ff9ad5'][i%3];const cr=el('path',{d:`M${x} ${y} l${h*.3} ${-h} l${h*.3} ${h} z`,fill:c,opacity:.75,stroke:'#fff','stroke-width':1.5});A(cr,'opacity','.45;.95;.45',2.4+rnd(i,9)*2,{begin:(rnd(i,10)*2)+'s'})}
+  /* Thị trấn (chương 7) */
+  for(let i=0;i<6;i++){const x=side(i,11),y=440+rnd(i,12)*60,w=22+rnd(i,13)*12,c=['#f2a66b','#8ec6e8','#e88a8a','#b9d77a'][i%4];el('rect',{x:x-w/2,y:y-w*.8,width:w,height:w*.8,rx:2,fill:c,opacity:.8});el('path',{d:`M${x-w/2-3} ${y-w*.8} L${x} ${y-w*1.25} L${x+w/2+3} ${y-w*.8} Z`,fill:'#a35a4a',opacity:.8});el('rect',{x:x-3,y:y-9,width:6,height:9,fill:'#5a3a2a',opacity:.7})}
+  /* Núi tuyết (chương 6) + tuyết rơi */
+  for(let i=0;i<5;i++){const x=i%2?W-rnd(i,14)*W*.25:rnd(i,14)*W*.25,y=620,h=70+rnd(i,15)*40;el('path',{d:`M${x-h*.8} ${y} L${x} ${y-h} L${x+h*.8} ${y} Z`,fill:'#9fb8cf',opacity:.6});el('path',{d:`M${x-h*.25} ${y-h*.7} L${x} ${y-h} L${x+h*.25} ${y-h*.7} L${x+h*.1} ${y-h*.62} L${x-h*.08} ${y-h*.72} Z`,fill:'#fff',opacity:.9})}
+  el('path',{d:`M0 612 Q${W*.2} 596 ${W*.4} 614 T${W*.8} 608 T${W} 612 L${W} 650 Q${W*.5} 668 0 648 Z`,fill:'#fff',opacity:.85});
+  for(let i=0;i<18;i++){const x=rnd(i,16)*W,f=el('circle',{cx:x,cy:500,r:2+rnd(i,17)*2,fill:'#fff',opacity:.9});A(f,'cy','500;640',5+rnd(i,18)*4,{begin:(-rnd(i,19)*8)+'s'});A(f,'cx',x+';'+(x+12)+';'+x,3+rnd(i,20)*2)}
+  /* Vườn trái cây (chương 5) */
+  for(let i=0;i<7;i++){const x=side(i,21),y=700+rnd(i,22)*50,tr=el('g',{});el('rect',{x:x-3,y:y-4,width:6,height:16,fill:'#8a5a3a',opacity:.8},tr);el('circle',{cx:x,cy:y-12,r:15,fill:'#6fbf4f',opacity:.85},tr);
+    for(let k=0;k<3;k++)el('circle',{cx:x-7+k*7,cy:y-14+(k%2)*6,r:3,fill:['#ff6b4a','#ffcc33','#ff8fb0'][(i+k)%3]},tr);T(tr,'rotate',`-2 ${x} ${y+12};2 ${x} ${y+12};-2 ${x} ${y+12}`,3+rnd(i,23)*2)}
+  /* Làng nấm (chương 4) */
+  for(let i=0;i<6;i++){const x=side(i,24),y=820+rnd(i,25)*40,r=10+rnd(i,26)*8;el('rect',{x:x-r*.35,y:y-r*.2,width:r*.7,height:r*.9,rx:2,fill:'#f6ead2',opacity:.9});el('path',{d:`M${x-r} ${y} Q${x} ${y-r*1.6} ${x+r} ${y} Z`,fill:i%2?'#e8604a':'#8fb7ff',opacity:.9});
+    for(let k=0;k<3;k++)el('circle',{cx:x-r*.5+k*r*.5,cy:y-r*.45-(k%2)*r*.2,r:r*.13,fill:'#fff'})}
+  /* Rừng rậm (chương 3): cây cọ đung đưa */
+  for(let i=0;i<7;i++){const x=side(i,27),y=950+rnd(i,28)*40,pm=el('g',{});el('path',{d:`M${x} ${y} q4 -22 2 -40`,stroke:'#8a5a3a','stroke-width':5,fill:'none','stroke-linecap':'round'},pm);
+    for(let k=0;k<5;k++){const a=-150+k*30;el('path',{d:`M${x+2} ${y-40} q${Math.cos(a*Math.PI/180)*14} ${Math.sin(a*Math.PI/180)*14-6} ${Math.cos(a*Math.PI/180)*26} ${Math.sin(a*Math.PI/180)*26+6}`,stroke:'#3f9d4a','stroke-width':5,fill:'none','stroke-linecap':'round'},pm)}
+    T(pm,'rotate',`-3 ${x} ${y};3 ${x} ${y};-3 ${x} ${y}`,2.6+rnd(i,29)*1.5)}
+  /* Bãi biển (chương 2): sóng vỗ */
+  {const sea=el('g',{});el('rect',{x:-20,y:1040,width:W+40,height:46,fill:'#7fd0f0',opacity:.55},sea);
+   for(let k=0;k<2;k++){let d=`M-40 ${1042+k*14}`;for(let x=-40;x<W+40;x+=30)d+=` q15 -8 30 0`;const wv=el('path',{d,stroke:'#fff','stroke-width':3,fill:'none',opacity:.8},sea);T(wv,'translate',`0 0;${k?-30:30} 0;0 0`,3+k)}
+   el('rect',{x:-20,y:1086,width:W+40,height:12,fill:'#f6e2a8',opacity:.9});
+   for(let i=0;i<6;i++){const x=rnd(i,30)*W;el('path',{d:`M${x-6} 1094 q6 -10 12 0 z`,fill:'#ffb3a7'})}}
+  /* Đồng cỏ (chương 1): đồi, hoa, bướm */
+  el('path',{d:`M0 1170 Q${W*.25} 1120 ${W*.5} 1165 T${W} 1150 L${W} 1250 L0 1250 Z`,fill:'#8fd06c',opacity:.7});el('path',{d:`M0 1210 Q${W*.3} 1180 ${W*.6} 1215 T${W} 1200 L${W} 1250 L0 1250 Z`,fill:'#79c25a',opacity:.8});
+  for(let i=0;i<16;i++){const x=rnd(i,31)*W,y=1180+rnd(i,32)*60;el('circle',{cx:x,cy:y,r:3.2,fill:['#fff','#ffd23f','#ff8fb0'][i%3]})}
+  for(let i=0;i<3;i++){const b=el('g',{});const x=side(i,33),y=1110+i*20;el('path',{d:`M${x} ${y} q-7 -8 -9 0 q2 6 9 0 q7 -8 9 0 q-2 6 -9 0`,fill:['#ff9ad5','#ffd23f','#9ad5ff'][i]},b);T(b,'translate',`0 0;14 -10;-6 -18;0 0`,6+i*2)}
+  /* Mây trôi và chim bay khắp bản đồ */
+  for(let i=0;i<5;i++){const y=60+i*240+rnd(i,34)*60,c=el('g',{opacity:.85});el('ellipse',{cx:0,cy:0,rx:34,ry:12,fill:'#fff'},c);el('circle',{cx:-12,cy:-8,r:12,fill:'#fff'},c);el('circle',{cx:8,cy:-11,r:15,fill:'#fff'},c);
+    const x0=rnd(i,35)*W;c.setAttribute('transform',`translate(${x0} ${y})`);T(c,'translate',`${-60} ${y};${W+60} ${y}`,40+rnd(i,36)*30,{begin:(-rnd(i,37)*60)+'s'})}
+  for(let i=0;i<3;i++){const y=330+i*300,bd=el('g',{});el('path',{d:'M0 0 q6 -6 12 0 q6 -6 12 0',stroke:'#3d5340','stroke-width':2,fill:'none',opacity:.6},bd);T(bd,'translate',`${W+30} ${y};${-40} ${y-40}`,22+i*6,{begin:(-i*7)+'s'})}}
 function mapDraw(){const sv=$('#mapSvg'),NS='http://www.w3.org/2000/svg',el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e};sv.innerHTML='';
-  const df=el('defs',{});const g=el('linearGradient',{id:'mbg',x1:0,y1:1,x2:0,y2:0},df);[[0,'#dff3cf'],[.35,'#d4ecf7'],[.62,'#efe6d6'],[.8,'#e3dcf2'],[1,'#ffd8c4']].forEach(([o,c])=>el('stop',{offset:o,'stop-color':c},g));
+  /* Bản đồ phủ kín khung: chiều ngang theo khung, các chặng nằm giữa */
+  const ww=$('#mapWrap').clientWidth||360,sc=Math.min(1.35,Math.max(.85,ww/360)),W=Math.max(360,Math.round(ww/sc)),dxm=(W-360)/2;sv.setAttribute('viewBox','0 0 '+W+' 1250');
+  const df=el('defs',{});
   const gr=el('filter',{id:'mgray'},df);el('feColorMatrix',{type:'saturate',values:'0.1'},gr);
-  el('rect',{x:0,y:0,width:360,height:1250,rx:24,fill:'url(#mbg)'});
-  for(let i=0;i<26;i++){const x=(i*97)%340+10,y=(i*211)%1200+20;el('circle',{cx:x,cy:y,r:6+(i%4)*3,fill:'#fff',opacity:.35})}
+  mapBg(el,sv,df,W,!matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const top=el('g',{transform:'translate('+dxm+' 0)'});const el0=el;{const el=(t,a,p)=>el0(t,a,p||top);
   let d='M'+MPX[0]+' '+mpY(1);for(let n=2;n<=MAXCH;n++){const x1=MPX[n-2],y1=mpY(n-1),x2=MPX[n-1],y2=mpY(n);d+=' C'+x1+' '+(y1-60)+' '+x2+' '+(y2+60)+' '+x2+' '+y2}
   el('path',{d,fill:'none',stroke:'#c9b089',"stroke-width":16,"stroke-linecap":'round',opacity:.55});el('path',{d,fill:'none',stroke:'#fff',"stroke-width":4,"stroke-dasharray":'2 12',"stroke-linecap":'round'});
   for(let n=1;n<=MAXCH;n++){const x=MPX[n-1],y=mpY(n),I=CHINFO[n],op=chOpen(n),dn=chHas(n),gN=el('g',{class:'mnode'+(op?'':' lock')+(n===CH?' cur':''),tabindex:0,role:'button','aria-label':'Chương '+n+': '+CHS[n].n});
@@ -2426,11 +2475,12 @@ function mapDraw(){const sv=$('#mapSvg'),NS='http://www.w3.org/2000/svg',el=(t,a
     const lw=CHS[n].n.length*7.1+22,lx=Math.min(350-lw,Math.max(10,x-lw/2));el('rect',{x:lx,y:y+46,width:lw,height:24,rx:12,fill:op?'#fff':'#eef1ea',stroke:op?I.c:'#c8cfc4','stroke-width':2},gN);
     const tl=el('text',{x:lx+lw/2,y:y+63,'text-anchor':'middle','font-size':13,'font-weight':800,fill:op?'#173a2a':'#7a857a'},gN);tl.textContent=CHS[n].n;
     if(n===CH){const m=el('g',{class:'mdino'},gN);el('ellipse',{cx:x+44,cy:y+2,rx:13,ry:9,fill:'#5cb85c'},m);el('circle',{cx:x+55,cy:y-8,r:7,fill:'#5cb85c'},m);el('circle',{cx:x+57,cy:y-10,r:1.8,fill:'#173a2a'},m);el('path',{d:'M'+(x+32)+' '+(y+2)+'l-7 4 7 1z',fill:'#5cb85c'},m)}
-    const open=()=>{SFX.click();mapSheet(n)};gN.addEventListener('click',open);gN.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})}
+    const open=()=>{SFX.click();mapSheet(n)};gN.addEventListener('click',open);gN.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})}}
   const w=$('#mapWrap');requestAnimationFrame(()=>{const r=sv.getBoundingClientRect(),k=r.height/1250;w.scrollTop=Math.max(0,mpY(CH)*k-w.clientHeight/2)})}
 function mapSheet(n){mapPick=n;const I=CHINFO[n],op=chOpen(n);$('#shImg').src=chImg(n);$('#shImg').alt='Ảnh chương '+n;$('#shNum').textContent='Chương '+n;$('#shNum').style.background=I.c;$('#shName').textContent=CHS[n].n;
   const ul=$('#shHow');ul.innerHTML='';I.how.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li)});$('#shSkill').textContent=I.sk;$('#shRw').textContent=I.rw;
   $('#shDone').hidden=!chHas(n);$('#shLock').hidden=op;$('#shLock').textContent='Hoàn thành Chương '+(n-1)+' để mở chương này.';$('#shLocal').disabled=$('#shOnline').disabled=!op;$('#shPrev').disabled=n<=1;$('#shNext').disabled=n>=MAXCH;$('#chSheet').hidden=false;$('#scrMap').classList.add('det');try{$('#start').scrollTop=0;$('#scrMap').scrollIntoView({block:'start'})}catch(e){}}
+let mapRz;addEventListener('resize',()=>{clearTimeout(mapRz);mapRz=setTimeout(()=>{if(!$('#scrMap').hidden&&!$('#scrMap').classList.contains('det'))mapDraw()},250)});
 function mapBack(){$('#chSheet').hidden=true;$('#scrMap').classList.remove('det')}
 const mapPlay=mode=>{const n=mapPick;mapBack();if(n===CH)scr(mode);else gotoCh(n,{scr:mode,n:nLocal})};
 $('#shLocal').onclick=()=>mapPlay('scrLocal');$('#shOnline').onclick=()=>mapPlay('scrOnline');$('#shClose').onclick=()=>{SFX.click();mapBack()};$('#shPrev').onclick=()=>{SFX.click();mapSheet(mapPick-1)};$('#shNext').onclick=()=>{SFX.click();mapSheet(mapPick+1)};
