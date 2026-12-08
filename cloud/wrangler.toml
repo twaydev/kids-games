@@ -12,3 +12,11 @@ class_name = "Island"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Island"]
+
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "Relay"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Relay"]

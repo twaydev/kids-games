@@ -7,7 +7,19 @@ Lưu ảnh chụp đảo của game Đảo Khủng Long để chúa đảo mới
 - `PUT /player/:code` — sao lưu hồ sơ một bé (tên, cấp độ, loại/màu khủng long, sao, túi đồ, huy hiệu), tối đa 60 giây/lần và chỉ khi có thay đổi
 - `GET /player/:code` — lấy lại hồ sơ bằng mã khôi phục (dạng `7F3A-K9QD`)
 
+- `GET /ws/:island` (WebSocket) — **kết nối chơi online**. Mỗi đảo là một Durable Object `Relay`; mọi máy nối vào đó và Durable Object chuyển tin giữa các máy (thay cho WebRTC/PeerJS, không cần STUN/TURN, chạy được trên 4G và wifi trường học)
+
 Mỗi `:id` là một Durable Object dùng SQLite (chạy được trên gói Workers Free).
+
+### Giao thức Relay (tin JSON)
+| Tin | Ai gửi | Ý nghĩa |
+| --- | --- | --- |
+| nối `wss://…/ws/<đảo>?id=<mã kết nối>` | máy | máy chủ trả `open`, hoặc `taken` nếu mã đang có người dùng (dùng để chọn chúa đảo: ai giữ được mã bằng tên đảo là chúa đảo), `roomfull` nếu quá 24 kết nối |
+| `{op:'conn',to,cid,meta}` → `ack` | khách → chúa đảo | mở kênh; không có người nhận thì trả `nopeer` |
+| `{op:'d',to,cid,m}` | hai chiều | dữ liệu game |
+| `{op:'x',to,cid}` | hai chiều | đóng kênh |
+| `{op:'gone',id}` | máy chủ | một máy đã rời; các máy đóng kênh với máy đó |
+| `{"op":"ping"}` → `{"op":"pong"}` | máy | giữ kết nối, trả lời tự động không đánh thức Durable Object |
 
 ## Triển khai
 
@@ -20,6 +32,11 @@ npx wrangler deploy
 Worker sẽ chạy ở `https://sync.tway.dev`. Game đọc địa chỉ này trong hằng `SYNC_URL` (file `dino/index.html`).
 Nếu Worker chưa chạy hoặc bị chặn, game vẫn chơi bình thường và vẫn lưu trên máy, chỉ không lưu/khôi phục được qua mạng.
 
+### Thứ tự đưa lên (quan trọng)
+1. `npx wrangler deploy` (Worker mới có thêm Durable Object `Relay`, migration `v2`).
+2. Mở bản xem trước của nhánh `relay` trên Vercel, thử chơi online trên 2–3 máy (có 4G).
+3. Ổn rồi mới gộp nhánh `relay` vào `main`. Nếu gộp trước khi Worker chạy, chế độ online "Internet" sẽ không vào được đảo (chế độ "Cùng wifi" vẫn chạy).
+
 ## Chốt chặn chi phí có sẵn trong code
 
 | Chốt chặn | Ở đâu | Tác dụng |
@@ -31,6 +48,9 @@ Nếu Worker chưa chạy hoặc bị chặn, game vẫn chơi bình thường v
 | Giới hạn kích thước | Worker | Đảo 64 KB, hồ sơ 8 KB (413) |
 | 1 lần ghi / 10 giây cho mỗi đảo, mỗi hồ sơ | Durable Object | Ghi dồn dập bị trả 429; riêng lần đổi chương của đảo luôn được ghi |
 | Bỏ qua dữ liệu giống hệt | Durable Object | Không tốn dòng ghi khi nội dung không đổi |
+| Relay: chỉ nhận WebSocket từ trang game, tên đảo đúng dạng | Worker | Trang khác không mở được kết nối (403/404) |
+| Relay: tối đa 24 kết nối mỗi đảo, tin tối đa 32 KB | Durable Object | Một đảo không phình to |
+| Relay: WebSocket Hibernation, ping trả lời tự động | Durable Object | Đảo im lặng thì không tính thời gian chạy |
 
 ## Việc cần làm trên bảng điều khiển Cloudflare (không làm được bằng code)
 
@@ -46,6 +66,13 @@ Nếu Worker chưa chạy hoặc bị chặn, game vẫn chơi bình thường v
 4. **Theo dõi:** xem số yêu cầu và số dòng ghi trong mục Workers và Durable Objects; mã 429/403 tăng bất thường là dấu hiệu bị spam.
 
 ## Ước tính
+
+**Chơi online qua Relay:** mỗi máy gửi vị trí khoảng 15 tin/giây. Durable Object tính tin nhận vào theo tỉ lệ 20:1, tin gửi đi không tính.
+Một đảo 10 bé chơi 1 giờ ≈ 540.000 tin ≈ 27.000 yêu cầu tính phí, cộng thời gian chạy ≈ 460 GB-s.
+- Gói Free (100.000 yêu cầu và 13.000 GB-s mỗi ngày): khoảng 3–4 giờ đảo đủ 10 bé mỗi ngày (đảo ít người thì được nhiều giờ hơn).
+- Gói Paid ($5/tháng, gồm 1 triệu yêu cầu và 400.000 GB-s): mỗi giờ đảo 10 bé thêm khoảng $0,01.
+
+**Lưu đảo và hồ sơ:**
 
 Lớp 10 bé chơi online 1 giờ: khoảng 120 lần ghi đảo + 600 lần ghi hồ sơ (mức tối đa, thực tế ít hơn vì chỉ ghi khi có thay đổi) ≈ 720 yêu cầu.
 Gói Free (100.000 yêu cầu Durable Object và 100.000 dòng ghi mỗi ngày) đủ cho hơn 100 giờ-lớp mỗi ngày.

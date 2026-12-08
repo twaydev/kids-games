@@ -48,6 +48,73 @@ export class Island {
   }
 }
 
+// ---------- Relay: kết nối chơi online qua WebSocket (thay cho WebRTC/PeerJS) ----------
+// Mỗi đảo là một Durable Object. Trình duyệt nối wss://sync.tway.dev/ws/<tên đảo>?id=<mã kết nối>.
+// Durable Object chỉ làm "tổng đài": nhận tin {op, to, ...} và chuyển cho đúng người theo mã kết nối.
+// Dùng WebSocket Hibernation: khi cả đảo im lặng thì Durable Object ngủ, không tính thời gian chạy.
+const PEER_ID = /^[\w-]{1,80}$/;
+const ROOM_CAP = 24;          // tối đa số kết nối một đảo (10 người chơi + dư cho lúc kết nối lại)
+const STALE_MS = 20_000;      // kết nối im quá 20 giây coi như đã chết, nhường mã cho người khác
+const MSG_MAX = 32_000;       // tin lớn nhất (byte)
+export class Relay {
+  constructor(ctx) {
+    this.ctx = ctx;
+    // Ping giữ kết nối được trả lời tự động, không đánh thức Durable Object.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"op":"ping"}', '{"op":"pong"}'));
+  }
+  seen(ws) {
+    const a = ws.deserializeAttachment() || {};
+    const auto = this.ctx.getWebSocketAutoResponseTimestamp(ws);
+    return Math.max(a.t || 0, auto ? auto.getTime() : 0);
+  }
+  async fetch(req) {
+    const id = new URL(req.url).searchParams.get('id') || '';
+    if (!PEER_ID.test(id)) return new Response('bad id', { status: 400 });
+    const now = Date.now();
+    let taken = false;
+    for (const w of this.live(id)) {
+      if (now - this.seen(w) < STALE_MS) taken = true;
+      else { try { w.close(4000, 'stale'); } catch {} }
+    }
+    const full = !taken && this.live().length >= ROOM_CAP;
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    if (taken || full) {
+      server.accept();
+      server.send(JSON.stringify({ op: taken ? 'taken' : 'roomfull' }));
+      server.close(4001, taken ? 'taken' : 'full');
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    this.ctx.acceptWebSocket(server, [id]);
+    server.serializeAttachment({ id, t: now });
+    server.send(JSON.stringify({ op: 'open', id }));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  webSocketMessage(ws, msg) {
+    if (typeof msg !== 'string' || msg.length > MSG_MAX) return;
+    let o; try { o = JSON.parse(msg); } catch { return; }
+    const a = ws.deserializeAttachment() || {};
+    const now = Date.now();
+    if (now - (a.t || 0) > 5000) { a.t = now; ws.serializeAttachment(a); }
+    if (!o || typeof o.to !== 'string') return;
+    const tgt = this.live(o.to)[0];
+    if (!tgt) { if (o.op === 'conn') ws.send(JSON.stringify({ op: 'nopeer', cid: o.cid, id: o.to })); return; }
+    o.from = a.id; delete o.to;
+    try { tgt.send(JSON.stringify(o)); } catch {}
+  }
+  // Socket đã đóng/lỗi vẫn có thể còn trong danh sách một lúc: luôn lọc theo cờ 'gone'.
+  live(tag) { return this.ctx.getWebSockets(tag).filter(w => !(w.deserializeAttachment() || {}).gone); }
+  webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {} }
+  webSocketError(ws) { this.gone(ws); try { ws.close(1011, 'error'); } catch {} }
+  gone(ws) {
+    const a = ws.deserializeAttachment() || {};
+    if (!a.id || a.gone) return;
+    a.gone = 1; try { ws.serializeAttachment(a); } catch {}
+    const out = JSON.stringify({ op: 'gone', id: a.id });
+    for (const w of this.live()) if (w !== ws) try { w.send(out); } catch {}
+  }
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
@@ -60,6 +127,13 @@ export default {
     };
     const reply = (body, status) => new Response(body, { status, headers: cors });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const ws = new URL(req.url).pathname.match(/^\/ws\/([\w-]{1,64})$/);
+    if (ws) {
+      if (req.headers.get('upgrade') !== 'websocket') return reply('expected websocket', 426);
+      if (!okOrigin) return reply('forbidden', 403);
+      if (!ISLAND_ID.test(ws[1])) return reply('not found', 404);
+      return env.RELAY.get(env.RELAY.idFromName(ws[1])).fetch(req);
+    }
     const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return reply('not found', 404);
     const kind = m[1];
