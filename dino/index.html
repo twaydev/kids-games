@@ -707,16 +707,17 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
     step(v,pan){noise('lowpass',240,.13,.4*v,pan);tone('sine',80,42,.15,.45*v,pan)},
     tiny(v,pan){noise('lowpass',1200,.05,.08*v,pan)},
     chomp(pan){for(let i=0;i<3;i++){noise('bandpass',650+i*160,.08,.6,pan,i*.13,2);tone('square',120,70,.05,.07,pan,i*.13)}},
-    /* Tiếng bắt mồi riêng cho từng loài */
+    /* Tiếng riêng của từng loài: voice = tiếng kêu ngắn, hunt = bắt mồi (kêu + đớp) */
+    voice(kind,pan,dl=0){
+      if(kind==='rex'){/* gầm trầm "Grừừ" */tone('sawtooth',118,62,.55,.42,pan,dl);tone('sawtooth',124,66,.55,.3,pan,dl);noise('bandpass',360,.55,.6,pan,dl,1.5,180)}
+      else if(kind==='tri'){/* "nom nom nom" cao, vui */for(let i=0;i<3;i++)tone('triangle',620-i*40,360,.09,.32,pan,dl+i*.13)}
+      else if(kind==='long'){/* tiếng hú dài như sáo, lên rồi xuống */tone('sine',330,880,.22,.5,pan,dl);tone('sine',880,420,.3,.5,pan,dl+.22)}
+      else if(kind==='steg'){/* khịt mũi + càu nhàu */noise('lowpass',1400,.22,.5,pan,dl,1,160);tone('square',92,70,.35,.12,pan,dl+.18)}},
     hunt(kind,pan){
-      if(kind==='rex'){/* gầm gừ rồi đớp mạnh hai phát */tone('sawtooth',150,78,.34,.11,pan);tone('sawtooth',156,82,.34,.07,pan);
-        for(let i=0;i<2;i++){noise('bandpass',420-i*60,.11,.75,pan,.28+i*.17,2);tone('square',95,48,.07,.09,pan,.28+i*.17)}}
-      else if(kind==='tri'){/* khịt mũi rồi nhai rộp rộp */noise('lowpass',900,.2,.35,pan,0,1,180);
-        for(let i=0;i<3;i++){noise('highpass',2200+i*350,.05,.4,pan,.2+i*.09);noise('bandpass',900,.06,.35,pan,.2+i*.09,2)}}
-      else if(kind==='long'){/* vươn cổ "vút" rồi nuốt "ực" */tone('sine',640,250,.24,.22,pan);tone('triangle',320,170,.2,.12,pan,.05);
-        tone('sine',210,560,.14,.32,pan,.32);noise('bandpass',1100,.25,.14,pan,.32,1.4,400)}
-      else if(kind==='steg'){/* quật đuôi "bịch" rồi nhai hai miếng */tone('sine',96,40,.22,.55,pan);noise('lowpass',320,.15,.4,pan);noise('highpass',3200,.12,.16,pan,.1,1,900);
-        for(let i=0;i<2;i++)noise('bandpass',560,.08,.55,pan,.3+i*.15,2)}
+      if(kind==='rex'){this.voice('rex',pan);/* đớp mạnh một phát rất trầm */noise('lowpass',700,.2,1,pan,.5,1,120);tone('square',78,34,.18,.3,pan,.5)}
+      else if(kind==='tri'){this.voice('tri',pan);/* nhai giòn rộp rộp */for(let i=0;i<4;i++)noise('highpass',2600+i*300,.05,.5,pan,.42+i*.08)}
+      else if(kind==='long'){this.voice('long',pan);/* nuốt "ực ực" có bong bóng */for(let i=0;i<2;i++)tone('sine',200,620,.13,.4,pan,.58+i*.2);noise('bandpass',900,.3,.2,pan,.58,1.6,300)}
+      else if(kind==='steg'){/* quật đuôi "bịch bịch" rồi kêu */for(let i=0;i<2;i++){tone('sine',88,38,.2,.7,pan,i*.16);noise('lowpass',260,.14,.5,pan,i*.16)}this.voice('steg',pan,.36);noise('bandpass',560,.1,.5,pan,.72,2)}
       else this.chomp(pan)},
     crunch(pan){for(let i=0;i<5;i++)noise('highpass',2600+Math.random()*2400,.04,.35,pan,i*.07)},
     gulp(pan){for(let i=0;i<2;i++)tone('sine',240,640,.15,.35,pan,i*.24);noise('bandpass',1300,.4,.2,pan,0,1.4,380)},
@@ -1636,7 +1637,7 @@ function world(k,i,pi){if(NET.role==='guest'){send({t:'claim',k,i,pi});return}co
 function worldApply(k,i,pi,x){const p=P[pi];if(!p)return;const q=P[i]||p;
   if(k==='prey'){const o=prey[i];if(!o||!o.alive)return;const g=o.g.position;p.d.chomp=.8;SFX.hunt(p.kind,panOf(g));FX.crumbs(g.x,g.y,g.z);o.alive=false;o.g.visible=false;o.re=8}
   else if(k==='scare'){const o=prey[i];if(!o)return;const g=o.g.position;o.scare=3;SFX.squeak(panOf(g));FX.dust(g.x,g.y,g.z,6)}
-  else if(k==='berry'){const b=bushes[i];if(!b||!b.has)return;const g=b.g.position;p.d.chomp=.6;SFX.crunch(panOf(g));SFX.pop(panOf(g));FX.berry(g.x,g.y,g.z);b.has=false;b.br.visible=false;b.t=25;if(BEACH||SNOW||LAVA){shells++;castleUpd();if(LAVA&&shells===goalN())dragonWake();if(shells<=goalN())toast(p.name+(LAVA?' mang được khối đá! Tường đá: ':SNOW?' đẽo được khối băng! Nhà băng: ':' nhặt được vỏ sò! Lâu đài cát: ')+Math.min(shells,goalN())+'/'+goalN())}}
+  else if(k==='berry'){const b=bushes[i];if(!b||!b.has)return;const g=b.g.position;p.d.chomp=.6;SFX.crunch(panOf(g));SFX.pop(panOf(g));SFX.voice(p.kind,panOf(g),.25);FX.berry(g.x,g.y,g.z);b.has=false;b.br.visible=false;b.t=25;if(BEACH||SNOW||LAVA){shells++;castleUpd();if(LAVA&&shells===goalN())dragonWake();if(shells<=goalN())toast(p.name+(LAVA?' mang được khối đá! Tường đá: ':SNOW?' đẽo được khối băng! Nhà băng: ':' nhặt được vỏ sò! Lâu đài cát: ')+Math.min(shells,goalN())+'/'+goalN())}}
   else if(k==='chest'){const ch=chests[i];if(!ch||!ch.on)return;const g=ch.g.position;ch.on=false;ch.open=1.2;ch.t=30;SFX.pop(panOf(g));FX.sparkle(g.x,g.y-1,g.z);FX.hatch(g.x,g.y,g.z)}
   else if(k==='egg'){const e=eggs.find(z=>!z.done&&z.n===i)||eggs.find(z=>!z.done);if(e)hatchWorld(e,p)}
   else if(k==='bigwin'){const bp=big.g.position;roarFx(p);if(q!==p)setTimeout(()=>roarFx(q),350);SFX.rumble();p.d.chomp=q.d.chomp=1;FX.crumbs(bp.x,bp.y+1,bp.z);
@@ -1672,7 +1673,7 @@ function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;const 
   else if(c.type==='berry'){const i=bushes.indexOf(c.o);ask(p,SNOW?makeOrderQ(p):LAVA?makeReview(p):makeQ('g',p),ok=>{if(ok&&c.o.has){feed(p,(has(p,'bag')?30:20)+(has(p,'basket')?10:0),10);world('berry',i,p.i)}})}
   else if(c.type==='chest'){const i=chests.indexOf(c.o);ask(p,mkQ2(p),ok=>{if(!ok){toast('Rương vẫn khóa. Thử lại nhé!',p.i);return}if(c.o.on){giveItem(p,c.o.g.position);world('chest',i,p.i)}})}
   else if(c.type==='water'){if(p.cd>0){toast(p.name+' vừa uống xong, chờ '+Math.ceil(p.cd)+' giây nữa',p.i);return}
-    const w=c.pos;ask(p,makeQ('r',p),ok=>{p.cd=15;if(ok){p.d.chomp=.9;SFX.gulp(panOf(w));SFX.splash(panOf(w));FX.splash(w.x,w.y,w.z);ripple(w.x,w.z,1.4);setTimeout(()=>ripple(w.x,w.z,1),300);feed(p,15,15)}})}
+    const w=c.pos;ask(p,makeQ('r',p),ok=>{p.cd=15;if(ok){p.d.chomp=.9;SFX.gulp(panOf(w));SFX.voice(p.kind,panOf(w),.5);SFX.splash(panOf(w));FX.splash(w.x,w.y,w.z);ripple(w.x,w.z,1.4);setTimeout(()=>ripple(w.x,w.z,1),300);feed(p,15,15)}})}
   else if(c.type==='egg'){if(p.food<50){toast('Cần no từ 50 trở lên mới ấp được trứng. Đi kiếm ăn trước nhé!',p.i);return}
     const ni=c.o.n;askSpeak(p,ok=>{if(!ok||!eggs.some(e=>!e.done))return;p.stars+=25;p.food-=15;floatText(p.d.g.position,'+25 sao',p.hex,p.i);world('egg',ni,p.i)})}
   else if(c.type==='fair'){const sl=EVT.slot;ask(p,makeRoutineQ(p),ok=>{if(!ok){toast('Chưa đúng thứ tự. Thử lại nhé!',p.i);return}EVT.done=sl+':'+p.i;p.stars+=20;floatText(p.d.g.position,'+20 sao','#ffd23f',p.i);SFX.good();toast(p.name+' xếp đúng việc trong ngày! +20 sao ở chợ phiên.',p.i)})}
