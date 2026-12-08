@@ -2492,10 +2492,10 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 let PL=[{name:'',lv:LK,kind:'rex',col:0},{name:'',lv:LK,kind:'rex',col:1}];try{const v=JSON.parse(localStorage.getItem('dinoPl')||'null');if(v&&v.length===2)PL=v.map((r,i)=>Object.assign({kind:'rex',col:i},r))}catch(e){}
 const plSave=()=>{try{localStorage.setItem('dinoPl',JSON.stringify(PL))}catch(e){}};
 /* Tên tự động cho bé mới (bé đổi được), tối đa 10 ký tự */
-const NAMEMAX=10,NICK=['Bé Nấm','Bé Bơ','Bé Mít','Bé Xoài','Bé Kem','Bé Sóc','Bé Thỏ','Bé Gấu','Bé Mây','Bé Na','Bé Bông','Bé Cam','Bé Đậu','Bé Sữa','Bé Cún','Bé Mèo','Bé Táo','Bé Nho','Bé Su','Bé Bin'];
+const NAMEMAX=10,NICK=['Nấm','Bơ','Mít','Xoài','Kem','Sóc','Thỏ','Gấu','Mây','Na','Bông','Cam','Đậu','Sữa','Cún','Mèo','Táo','Nho','Su','Bin'],NADJ=['Cute','Xinh','Vui','Ngầu','Nhí','Mini','Pro'],NEMO=['🥳','🦖','🌟','🍀','🌈','🐣','🍓','🎈','🐼','🦕'];
 const nameFix=v=>[...String(v||'').replace(/\s+/g,' ').trimStart()].slice(0,NAMEMAX).join('');
-const autoName=avoid=>{const pool=NICK.filter(n=>n!==avoid);return pool[Math.random()*pool.length|0]};
-PL.forEach((r,i)=>{if(!normCode(r.code))r.code=newCode();r.name=nameFix(r.name).trim();if(!r.name)r.name=autoName(i?PL[0].name:'')});plSave();
+const autoName=avoid=>{const r=a=>a[Math.random()*a.length|0];for(let k=0;k<30;k++){const n=r(NICK)+' '+r(NADJ)+' '+r(NEMO);if([...n].length<=NAMEMAX&&n!==avoid)return n}return 'Nấm Cute 🥳'};
+PL.forEach((r,i)=>{if(!normCode(r.code))r.code=newCode();r.name=nameFix(r.name).trim();if(!r.name||/^Bé (Nấm|Bơ|Mít|Xoài|Kem|Sóc|Thỏ|Gấu|Mây|Na|Bông|Cam|Đậu|Sữa|Cún|Mèo|Táo|Nho|Su|Bin)$/.test(r.name)&&!r.named)r.name=autoName(i?PL[0].name:'')});plSave();
 [0,1].forEach(i=>{const r=$('#pl'+i),ctl=document.createElement('div');ctl.className='ctl';while(r.firstChild)ctl.appendChild(r.firstChild);r.appendChild(ctl);
   const cd=document.createElement('div');cd.className='code';cd.innerHTML='<div class="bdg"></div><span>Mã của bé: <b class="cv"></b></span><button class="lnk sw2">Nhập mã khác</button><span class="cin" hidden><input class="ci" maxlength="9" placeholder="VD: 7F3A-K9QD" autocomplete="off"><button class="lnk get">Lấy lại</button></span><small class="cm"></small>';ctl.appendChild(cd);
   cd.querySelector('.sw2').onclick=()=>{const c=cd.querySelector('.cin');c.hidden=!c.hidden;if(!c.hidden)cd.querySelector('.ci').focus()};
@@ -2561,7 +2561,7 @@ $('#goOnline').onclick=()=>scr('scrOnline');$('#kcSw').onclick=()=>{const b=$('#
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async()=>{if(await claimCode(0,$('#kcInp').value,$('#kcMsg'))){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 01:40';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 01:45';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
