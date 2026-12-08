@@ -219,8 +219,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <p class="note">Bật loa để nghe tiếng bước chân, tiếng nhai và tiếng gầm. Câu hỏi là bộ mẫu Claude soạn theo các cấp Cambridge Starters, Movers và Flyers.</p>
     </div>
     <div id="scrMap" hidden>
-      <button class="back">← Quay lại</button>
-      <h2>Bản đồ phiêu lưu</h2>
+      <div class="scrTop"><button class="back">← Quay lại</button><h2>Bản đồ phiêu lưu</h2></div>
       <p class="note mapNote">Đi từ đồng cỏ lên tới núi lửa. Chạm vào một chặng để xem cách chơi.</p>
       <div class="mapWrap" id="mapWrap"><svg id="mapSvg" viewBox="0 0 360 1250" role="img" aria-label="Bản đồ 10 chương"></svg></div>
       <div id="chSheet" hidden>
@@ -234,8 +233,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       </div>
     </div>
     <div id="scrOnline" hidden>
-      <button class="back">← Quay lại</button>
-      <h2>Chơi nhiều máy</h2>
+      <div class="scrTop"><button class="back">← Quay lại</button><h2>Chơi nhiều máy</h2></div>
       <div class="optSum"><span id="optTxt"></span><button type="button" class="optBtn" id="optBtn" aria-expanded="false" aria-controls="optBox">Tuỳ chọn<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="optBox" id="optBox" hidden>
       <div class="netMode"><span>Kết nối</span><div class="seg" id="netSeg" role="group" aria-label="Cách kết nối"><button type="button" data-n="cf">Internet</button><button type="button" data-n="lan">Cùng wifi</button></div></div>
@@ -261,8 +259,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <p class="note" id="netMsg"></p>
     </div>
     <div id="scrLocal" hidden>
-      <button class="back">← Quay lại</button>
-      <h2>Chơi trên một máy</h2>
+      <div class="scrTop"><button class="back">← Quay lại</button><h2>Chơi trên một máy</h2></div>
       <div class="seg" id="seg"><button data-n="1">1 người</button><button data-n="2" class="on">2 người</button></div>
       <div class="chs" id="chPick"></div>
       <div class="players" id="plWrap"><div class="slot0"></div>
@@ -655,6 +652,12 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
  .qp .card{border-top-width:6px!important;overflow:auto}
  #certOv{padding:calc(10px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom));background:var(--card)}
 }
+
+/* Nút quay lại giống nút "Về đảo": viên trắng có bóng, nằm cùng hàng tiêu đề */
+.scrTop{display:flex;align-items:center;gap:10px;margin:0 0 6px}.scrTop h2{margin:0!important;flex:1;min-width:0;line-height:1.15}
+.back,#start .back{display:inline-flex;align-items:center;flex:none;min-height:42px!important;padding:0 14px!important;border-radius:14px;background:#fff;color:var(--deep);font-weight:800;font-size:15px!important;
+  border:2px solid #e3ead9;box-shadow:0 3px 0 #cfdccf;margin:0}
+.back:active{transform:translateY(2px);box-shadow:0 1px 0 #cfdccf}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -798,7 +801,8 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
     stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}}}
 const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
 function say(text){
-  const fb=()=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=.75;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+  const fb=()=>{try{const S=speechSynthesis,go=()=>{try{const u=new SpeechSynthesisUtterance(text);const vs=S.getVoices(),v=vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=.75;S.resume();S.speak(u)}catch(e){}};
+    if(S.speaking||S.pending){S.cancel();setTimeout(go,150)}else go()}catch(e){}};
   if(tts)tts.speak(text,{language:'en',rate:.75}).catch(e=>{if(e&&e.code==='not_granted')tts=null;if(!e||e.code!=='viewer_stopped')fb()});else fb()}
 
 /* ================= Renderer, trời, ánh sáng ================= */
@@ -2435,7 +2439,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 23:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 23:50';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();

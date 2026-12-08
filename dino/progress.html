@@ -47,12 +47,22 @@ h1{margin:0;font-size:26px;font-weight:900;color:var(--deep);letter-spacing:-.01
 @media(max-height:520px) and (orientation:landscape){.pgKids{margin:0 0 4px}.pgKid{min-height:36px;padding:2px 10px}.pgFind input,.pgFind .go{min-height:36px;padding-top:4px;padding-bottom:4px}.pgKpi b{font-size:18px}}
 
 @media(min-width:760px){#pgBody{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}#pgBody>.pgHead,#pgBody>.pgKpi,#pgBody>.note{grid-column:1/-1}#pgBody>.pgCard{margin:6px 0}}
+
+/* Giao diện gọn */
+.pgKids[hidden]{display:none}
+.top{flex-wrap:nowrap}.top h1{flex:1;font-size:22px}.top a.lk{min-height:38px;padding:0 12px;font-size:14px}
+.pgMore{margin:0 0 6px}.pgMore summary{cursor:pointer;color:#2f6fd6;font-weight:800;font-size:14px;padding:4px 0;list-style:none}.pgMore summary::-webkit-details-marker{display:none}.pgMore summary::before{content:'+ '}.pgMore[open] summary::before{content:'– '}
+.pgKpi{grid-template-columns:repeat(3,1fr)!important}.pgKpi b{font-size:20px}
+.pgCard{background:#fff;border:1.5px solid #e3ead9}
+.pgSay{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:#e3efff;color:#2f6fd6;display:grid;place-items:center}.pgSay svg{width:20px;height:20px}
+.pgWeak{grid-template-columns:1fr auto 40px}
+@media(max-width:700px){.wrap{padding-left:0;padding-right:0}.top{padding:0 14px}.sheet{border-radius:22px 22px 0 0;padding:12px 14px}}
 </style></head><body>
 <div class="wrap">
-  <div class="top"><a href="./">← Về đảo</a><h1>Tiến độ học</h1><a href="words" style="margin-left:auto">Kho từ vựng</a></div>
+  <div class="top"><a href="./">← Về đảo</a><h1>Tiến độ học</h1><a href="words" class="lk">Kho từ</a></div>
   <div class="sheet">
       <div class="pgKids" id="pgKids"></div>
-      <div class="pgFind"><input id="pgCode" maxlength="9" placeholder="Nhập mã, ví dụ 7F3A-K9QD" autocomplete="off" spellcheck="false"><button class="go" id="pgLoad">Xem</button></div>
+      <details class="pgMore" id="pgMore"><summary>Xem bé khác bằng mã</summary><div class="pgFind"><input id="pgCode" maxlength="9" placeholder="Ví dụ 7F3A-K9QD" autocomplete="off" spellcheck="false"><button class="go" id="pgLoad">Xem</button></div></details>
       <p class="note" id="pgMsg"></p>
       <div id="pgBody"></div>
     
@@ -66,7 +76,12 @@ const LV={starters:{name:'Starters'},movers:{name:'Movers'},flyers:{name:'Flyers
 const CHS={"1": {"n": "Đồng cỏ Khởi đầu"}, "2": {"n": "Bãi biển San hô"}, "3": {"n": "Rừng rậm Kho báu"}, "4": {"n": "Làng Nấm"}, "5": {"n": "Thung lũng Trái cây"}, "6": {"n": "Núi Tuyết"}, "7": {"n": "Thị trấn Khủng long"}, "8": {"n": "Hang Pha lê"}, "9": {"n": "Đảo Bay trên mây"}, "10": {"n": "Núi Lửa"}};
 const BADGE=['','Người nuôi khủng long','Đôi tai vàng','Thợ săn kho báu','Bạn của làng','Bàn tay xanh','Kiến trúc sư băng','Người đưa thư nhanh nhất','Ngọn đuốc sáng','Nhà du hành mây','Người hùng Đảo Khủng Long'];
 function badgesOf(code){try{return JSON.parse(localStorage.getItem('dinoBadges:'+code)||'[]')}catch(e){return[]}}
-function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* Đọc tiếng Anh: chọn giọng Anh có sẵn trên máy. Safari iPhone bỏ qua câu nếu gọi cancel() ngay trước speak(), nên chỉ dừng khi đang đọc rồi chờ một nhịp */
+const say=(()=>{const S=window.speechSynthesis;let V=null;const pick=()=>{try{const vs=S.getVoices();V=vs.find(v=>/en[-_]GB/i.test(v.lang)&&/Daniel|Serena|Kate|Arthur|Martha|Google UK/i.test(v.name))||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs.find(v=>/en[-_](US|AU)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){}};
+  if(S){pick();try{S.addEventListener('voiceschanged',pick)}catch(e){S.onvoiceschanged=pick}}
+  return t=>{t=String(t||'').replace(/_{2,}/g,'blank').trim();if(!S||!t)return false;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    const go=()=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=V?V.lang:'en-GB';if(V)u.voice=V;u.rate=.75;S.resume();S.speak(u)}catch(e){}};
+    if(S.speaking||S.pending){try{S.cancel()}catch(e){}setTimeout(go,150)}else go();return true}})();
 const PROF_URL=c=>'https://sync.tway.dev/player/'+encodeURIComponent(c);
 async function fetchProf(code){try{const r=await fetch(PROF_URL(code),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
 /* ================= Thống kê học tập theo từng bé (theo mã) ================= */
@@ -91,7 +106,8 @@ function progOpen(){const known=kidsKnown();[].forEach(x=>{if(x&&x.code&&statOf(
   const box=$('#pgKids');box.innerHTML='';const list=known.filter(k=>k.code);if(!pgSel||!list.some(k=>k.code===pgSel)&&!pgCloud)pgSel=list[0]&&list[0].code;
   list.forEach(k=>{const b=document.createElement('button');b.className='pgKid'+(k.code===pgSel&&!pgCloud?' on':'');b.innerHTML='<b></b><small></small>';b.querySelector('b').textContent=k.name||'Bé';b.querySelector('small').textContent=k.code;
     b.onclick=()=>{SFX.click();pgSel=k.code;pgCloud=null;progOpen()};box.appendChild(b)});
-  if(!list.length)box.innerHTML='<p class="note">Chưa có bé nào chơi trên máy này. Chơi một chương hoặc nhập mã của bé để xem.</p>';
+  box.hidden=list.length<2;$('#pgMore').open=!list.length;
+  if(!list.length){box.hidden=false;box.innerHTML='<p class="note">Chưa có bé nào chơi trên máy này. Chơi một chương hoặc nhập mã của bé để xem.</p>'}
   $('#pgMsg').textContent='';progRender(pgCloud||(pgSel?{local:true,code:pgSel,name:(list.find(k=>k.code===pgSel)||{}).name,lv:(list.find(k=>k.code===pgSel)||{}).lv,st:statOf(pgSel)}:null))}
 $('#pgLoad').onclick=async()=>{const c=$('#pgCode').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)){$('#pgMsg').textContent='Mã có dạng 4 ký tự, gạch ngang, 4 ký tự (ví dụ 7F3A-K9QD).';return}
   if(kidsKnown().some(k=>k.code===c)){pgSel=c;pgCloud=null;progOpen();return}
@@ -101,7 +117,7 @@ function progRender(k){const B=$('#pgBody');B.innerHTML='';if(!k)return;const st
   const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e},txt=(e,s)=>{e.textContent=s;return e};
   const hd=el('div','pgHead');const nm=el('div','pgName');nm.append(txt(el('b'),k.name||'Bé'),txt(el('small'),(LV[k.lv]?LV[k.lv].name:'')+' · mã '+k.code));hd.append(nm);const br=el('div','bdg',badgeRowOf(bd));hd.append(br);B.append(hd);
   if(!st.n){B.append(txt(el('p','note'),'Bé chưa trả lời câu nào. Vào chơi một chương để bắt đầu ghi tiến độ.'));return}
-  const kp=el('div','pgKpi');[[st.n,'câu đã trả lời'],[pct+'%','trả lời đúng'],[ms,'từ và câu đã thuộc'],[bd.length+'/'+MAXCH,'chương đã qua']].forEach(([v,l])=>{const t=el('div');t.append(txt(el('b'),String(v)),txt(el('span'),l));kp.append(t)});B.append(kp);
+  const kp=el('div','pgKpi');[[st.n,'câu đã làm'],[pct+'%','trả lời đúng'],[ms,'câu đã thuộc']].forEach(([v,l])=>{const t=el('div');t.append(txt(el('b'),String(v)),txt(el('span'),l));kp.append(t)});B.append(kp);
   // 14 ngày
   const days=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()-i*864e5),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([key,d.getDate(),(st.d||{})[key]||[0,0]])}
   const mx=Math.max(4,...days.map(x=>x[2][0])),W=340,H=120,bw=W/14;let sv='<svg viewBox="0 0 '+W+' '+(H+20)+'" class="pgChart" role="img" aria-label="Số câu mỗi ngày trong 14 ngày"><line x1="0" y1="'+H+'" x2="'+W+'" y2="'+H+'" stroke="#c9d3c4"/>';
@@ -117,7 +133,7 @@ function progRender(k){const B=$('#pgBody');B.innerHTML='';if(!k)return;const st
   // cần ôn
   const wk=k.local?weakOf(st).slice(0,15):Object.values(st.it||{}).map(v=>({label:v[0],bad:v[2],ok:v[1]}));const c4=el('section','pgCard');c4.append(txt(el('h3'),'Cần ôn thêm'));
   if(!wk.length)c4.append(txt(el('p','note'),'Chưa có câu nào bé hay sai. Giỏi lắm!'));
-  wk.forEach(w=>{const r=el('div','pgWeak'),en=String(w.label).split(/ – | → /)[0];r.append(txt(el('span'),w.label),txt(el('small'),'sai '+w.bad+(w.ok?' · đúng '+w.ok:'')));const b=el('button','pgSay');b.textContent='Nghe';b.onclick=()=>{SFX.init();say(en)};r.append(b);c4.append(r)});B.append(c4)}
+  wk.forEach(w=>{const r=el('div','pgWeak'),pr=String(w.label).split(' → ');let en=pr[0].split(/ – /)[0];if(pr[1]&&/_{2,}/.test(en))en=en.replace(/_{2,}/,pr[1]);r.append(txt(el('span'),w.label),txt(el('small'),'sai '+w.bad+(w.ok?' · đúng '+w.ok:'')));const b=el('button','pgSay');b.setAttribute('aria-label','Nghe');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';b.onclick=()=>{SFX.init();say(en)};r.append(b);c4.append(r)});B.append(c4)}
 function badgeRowOf(b){let h='';for(let n=1;n<=MAXCH;n++)h+='<i class="'+(b.includes(n)?'on':'')+'" title="'+BADGE[n]+'">'+n+'</i>';return h+'<span>'+b.length+'/'+MAXCH+' huy hiệu</span>'}
 
 const qc=new URLSearchParams(location.search).get('code');if(qc){$('#pgCode').value=qc;$('#pgLoad').click()}else progOpen();
