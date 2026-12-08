@@ -78,6 +78,16 @@ body.vert .pc.p2{position:fixed;top:calc(50% + 8px);right:10px}
 </style>
 <div id="view"></div>
 <div id="hud">
+  <div id="topA" hidden>
+    <div class="taRow">
+      <span class="taWho"><span class="taDot" id="taDot"></span><span class="taN" id="taN"></span><span class="taCrown" id="taCw" hidden></span><span class="taLv" id="taLv"></span></span>
+      <button class="taFood" id="taFood" aria-label="Độ no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4c3 0 5 2 5 5 0 4-4 6-7 6l-3 3a2 2 0 1 1-3-1 2 2 0 1 1-1-3l3-3c0-3 2-7 6-7z" fill="#e08a4a" stroke="#8a4a1a" stroke-width="1.4"/></svg><span class="bar"><i id="taF"></i></span></button>
+      <span class="taGoal" id="taGoal"><span id="taCh"></span><span class="taGl" id="taGl"></span><b id="taGv"></b></span>
+      <span class="taStar" id="taS">0</span>
+      <button class="taPpl" id="taP" aria-label="Người chơi trên đảo" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c.6-3.4 3-5 5.5-5s4.9 1.6 5.5 5M16 5.2a3 3 0 0 1 0 5.6M17.5 14c1.8.5 2.8 2 3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="taPn">1/10</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="taBoard" id="taB" hidden></div>
+  </div>
   <div class="pc" style="--c:var(--leaf)"><b><span id="n0">Xanh</span> <span id="s0" style="margin-left:auto">0 sao</span></b><span class="bar"><i id="f0"></i></span><small id="h0"></small><div class="bag" id="bag0"></div></div>
   <div id="mid"><span id="lvl">Flyers</span> · <b id="tot">0</b> sao<br><span id="goalL">Trứng nở</span> <b id="eggs">0/3</b></div>
   <div class="pc p2" style="--c:var(--ember)"><b><span id="n1">Cam</span> <span id="s1" style="margin-left:auto">0 sao</span></b><span class="bar"><i id="f1"></i></span><small id="h1"></small><div class="board" id="board" hidden></div><div class="bag" id="bag1"></div></div>
@@ -245,6 +255,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
   <p class="shLock" id="shLock" hidden></p>
   <div class="shBtns"><button class="go" id="shLocal">Chơi một máy</button><button class="go alt" id="shOnline">Chơi nhiều máy</button></div>
   <button class="ghost shX" id="shClose">Đóng</button></div></div>
+<div id="actHint" hidden></div>
 <div id="tmap" hidden><div class="th"><b id="tmT">Bản đồ kho báu</b><span id="tmClk"></span><span id="tmN"></span></div><div id="tmL"></div></div>
 <div id="certOv" hidden><div id="certBox"></div><div class="row noprint"><button class="go" id="certPrint">In giấy khen</button><button class="ghost" id="certX">Đóng</button></div></div>
 <div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="egg"><i></i></div><b id="busyTxt">Đang tìm đảo của các bạn…</b><small>Chờ một chút nhé, sắp vào rồi!</small><button class="ghost" id="busyX" hidden>Hủy</button></div></div>
@@ -384,6 +395,44 @@ body.split #tmap{width:min(480px,46vw)}
  .shBtns{grid-area:btn;margin:6px 12px 0}.shX{grid-area:x;margin:6px auto 0}.mapWrap{max-height:62vh}}
 .progGo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#eef6ea;color:var(--deep);border:2px solid #cfe3c4;border-radius:16px;min-height:42px;font-weight:800;font-size:16px;margin:0 0 6px;box-shadow:0 3px 0 #cfe3c4}
 .progGo svg{width:20px;height:20px;fill:#5cb85c}#pwaGo svg{fill:none}.pwaIos{font-size:12.5px;margin:0 0 6px}
+/* ===== Thanh trên gọn (một người trên máy hoặc online) ===== */
+body.hudA #hud>.pc,body.hudA #mid{display:none}
+#topA{flex:1;pointer-events:auto;min-width:0}
+#topA .taRow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.93);border:3px solid #fff;border-radius:18px;padding:4px 6px 4px 12px;box-shadow:0 4px 0 rgba(0,0,0,.14);min-height:46px}
+.taWho{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;font-weight:900;font-size:15px;color:var(--deep)}
+.taDot{width:12px;height:12px;border-radius:50%;flex:none}
+.taN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.taCrown{width:18px;height:13px;flex:none}.taCrown svg{width:100%;height:100%}
+.taLv{flex:none;background:#fff3c4;color:#7a5a00;border-radius:8px;padding:1px 7px;font-size:11.5px;font-weight:800}
+.taFood{display:flex;align-items:center;gap:5px;background:none;padding:0;min-height:36px;flex:0 0 auto}
+.taFood svg{width:20px;height:20px;flex:none}.taFood .bar{width:64px;margin:0}
+#topA .bar{display:block;height:9px;border-radius:5px;background:#e3e8e0;overflow:hidden}#topA .bar i{display:block;height:100%;border-radius:5px;background:#7cc95a;transition:width .3s}
+body.hudA #hud{display:flex}
+.taFood.low svg{animation:taShake .5s ease-in-out infinite}.taFood.low .bar i{background:#e8664a}
+@keyframes taShake{50%{transform:rotate(-14deg) scale(1.1)}}
+.taGoal{margin:0 auto;display:flex;align-items:center;gap:5px;background:var(--deep);color:#fff;border-radius:14px;padding:4px 12px;font-size:13.5px;font-weight:800;white-space:nowrap;min-width:0}
+.taGoal #taCh{opacity:.8}.taGl{overflow:hidden;text-overflow:ellipsis;min-width:0}.taGoal b{color:var(--sun);font-size:15px}
+.taStar{display:inline-flex;align-items:center;gap:3px;font-weight:900;font-size:15px;color:#8a5a00;flex:none}
+.taStar::before{content:'';width:17px;height:17px;background:#ffc83d;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.taStar.pop{animation:pop .5s}
+.taPpl{display:flex;align-items:center;gap:4px;flex:none;min-height:36px;padding:0 9px;border-radius:12px;background:#eef3ee;color:var(--deep);font-weight:900;font-size:14px}
+.taPpl svg{width:18px;height:18px}.taPpl .chev{width:14px;height:14px;transition:transform .2s}.taPpl[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.taPpl.bump{animation:taBump .6s ease-out}@keyframes taBump{40%{transform:scale(1.15)}}
+.taBoard{margin:6px 0 0 auto;width:min(320px,92vw);max-height:min(60vh,420px);overflow:auto;background:#fff;border-radius:16px;padding:8px;box-shadow:0 6px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.16)}
+.taBoard .board{margin:0}.taBoard .board::after{display:none}.taBoard .board .brow{display:grid!important}
+#actHint{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;background:rgba(23,58,42,.9);color:#fff;border-radius:14px;padding:6px 14px;font-weight:800;font-size:14px;pointer-events:none}
+#actHint kbd{background:var(--sun);color:#3a2a00;border-radius:6px;padding:0 6px;margin-right:6px;font:inherit}
+@media(max-width:600px) and (orientation:portrait){
+ #topA .taRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"who food star" "goal goal ppl";gap:5px 8px;padding:5px 6px 5px 10px;border-radius:16px}
+ .taWho{grid-area:who;font-size:14px}.taFood{grid-area:food}.taFood .bar{width:48px}.taStar{grid-area:star;font-size:14px}
+ .taGoal{grid-area:goal;margin:0;justify-self:start;font-size:12.5px;padding:3px 10px;max-width:100%}.taGoal b{font-size:14px}
+ .taPpl{grid-area:ppl;min-height:30px;font-size:13px}
+ body.hudA:not(.online) #topA .taRow{grid-template-areas:"who food star" "goal goal goal"}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #topA .taRow{min-height:38px;padding:2px 5px 2px 10px;gap:7px;border-width:2px;border-radius:14px}
+ .taWho{font-size:13px}.taLv{font-size:10.5px}.taFood{min-height:30px}.taFood .bar{width:48px}.taGoal{font-size:12px;padding:2px 10px}.taGoal b{font-size:13px}.taStar{font-size:13px}.taPpl{min-height:30px;font-size:12.5px}
+}
 #busy{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(14,40,28,.55);backdrop-filter:blur(3px)}
 #busy[hidden]{display:none}
 #busy .bx{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:24px;padding:22px 28px;box-shadow:0 8px 0 rgba(0,0,0,.18);text-align:center;max-width:86vw;animation:pop .25s ease-out}
@@ -2100,7 +2149,7 @@ function update(dt){tSec+=dt;
     bushes.forEach(b=>{b.br.visible=b.has&&!covered(b)});
     foam.material.opacity=.3+.2*Math.sin(tSec*1.3);const k=(1+.012*Math.sin(tSec*1.3))*(1-.16*TIDE.lv);foam.scale.set(k,k,1);foam.position.y=sea.position.y+.03}
   if((hudT-=dt)<=0){hudT=.15;hud()}}
-function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role?[P[NET.me]]:solo?[P[0]]:[P[0],P[1]];
+function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role?[P[NET.me]]:solo?[P[0]]:[P[0],P[1]];const A=!!NET.role||solo;document.body.classList.toggle('hudA',A&&started);$('#topA').hidden=!(A&&started);
   cards.forEach((p,ci)=>{$('#n'+ci).closest('.pc').style.setProperty('--c',p.hex);$('#n'+ci).textContent=p.name+(p.lv?' - '+LV[p.lv].name:'');$('#f'+ci).style.width=p.food+'%';$('#f'+ci).parentNode.style.display='';{const se=$('#s'+ci),v=p.stars+' sao';if(se.textContent!==v){if(se.textContent){se.classList.remove('pop');void se.offsetWidth;se.classList.add('pop')}se.textContent=v}}const c=p.cand,h=$('#h'+ci);h.style.whiteSpace='';
     if(p.busy){h.className='';h.textContent='Đang trả lời câu hỏi…'}
     else if(p.food<20){h.className='low';h.textContent='Mệt lả vì đói! Tìm đồ ăn ngay.'}
@@ -2113,8 +2162,21 @@ function hud(){const tch=$('#pad').classList.contains('on');const cards=NET.role
    else{card.style.setProperty('--c','#173a2a');$('#n1').textContent='Trên đảo · '+on.length+'/10';$('#f1').parentNode.style.display='none';$('#bag1').innerHTML='';renderBoard(on)}}
   $('#tot').textContent=on.reduce((t,p)=>t+p.stars,0);const g=babies.length?Math.round(babies.reduce((s,b)=>s+(b.s-.35)/.45,0)/babies.length*100):0;
   $('#eggs').textContent=LAVA&&shells>=goalN()?'vòng '+Math.min(DR.r+1,3)+'/3 · '+DR.h+'/'+drNeed():CHC.goal&&!BEACH?Math.min(shells,goalN())+'/'+goalN()+(SNOW&&TIDE.on?' · Bão tuyết!':''):BEACH?Math.min(shells,goalN())+'/'+goalN()+(TIDE.on&&!TIDE.won?' · Triều '+TIDE.hits+'/3':''):babies.length+'/'+GOAL()+(babies.length?' · lớn '+g+'%':'');
+  if(A&&started)hudA(cards[0],on,tch);
   document.body.classList.toggle('twopad',$('#pad').classList.contains('on')&&!solo&&!NET.role&&started);const one=solo||!!NET.role;$('#a2').style.display=one?'none':'';$('#st2').style.display=one?'none':''}
-let boardSig='',boardRank={};
+let boardSig='',boardRank={},taPn=0;
+function hudA(p,on,tch){if(!p)return;const T=(id,v)=>{const e=$(id);if(e.textContent!==v)e.textContent=v};
+  $('#taDot').style.background=p.hex;T('#taN',p.name||'Bé');T('#taLv',p.lv?LV[p.lv].name:'');$('#taCw').hidden=!(isChief(p)&&others());if(!$('#taCw').innerHTML)$('#taCw').innerHTML=CROWN;
+  $('#taF').style.width=Math.max(0,Math.min(100,p.food))+'%';const torch=CAVE&&p.torch<.25&&!has(p,'lamp'),low=p.food<20||torch;$('#taFood').classList.toggle('low',low);
+  const mk=p.food<20?'food':torch?'torch':'';if(mk!==p._mk){p._mk=mk;if(mk&&!p.busy)toast(mk==='food'?'Mệt lả vì đói! Tìm đồ ăn ngay.':'Đuốc sắp tắt! Trả lời đúng một câu để thắp lại.')}
+  T('#taCh','Ch.'+CH+' ·');T('#taGl',$('#goalL').textContent);T('#taGv',$('#eggs').textContent);
+  {const se=$('#taS'),v=String(p.stars);if(se.textContent!==v){if(se.textContent){se.classList.remove('pop');void se.offsetWidth;se.classList.add('pop')}se.textContent=v}}
+  $('#taP').hidden=!NET.role;if(NET.role){T('#taPn',on.length+'/10');if(taPn&&on.length>taPn){const b=$('#taP');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}taPn=on.length;
+    const bd=$('#board');if(bd.parentNode!==$('#taB'))$('#taB').appendChild(bd);bd.classList.add('open')}
+  const ah=$('#actHint'),c=p.cand;if(!tch&&c&&!p.busy&&!paused){const v='<kbd>F</kbd>'+LBL[c.type];if(ah.innerHTML!==v)ah.innerHTML=v;ah.hidden=false}else ah.hidden=true}
+$('#taP').onclick=()=>{const b=$('#taB'),o=b.hidden;b.hidden=!o;$('#taP').setAttribute('aria-expanded',o?'true':'false');SFX.click()};
+$('#taFood').onclick=()=>{const p=NET.role?P[NET.me]:P[0];if(p)toast(moodTxt(p)+' · no '+Math.round(p.food)+'%')};
+addEventListener('pointerdown',e=>{if(!$('#taB').hidden&&!e.target.closest('#topA'))$('#taB').hidden=true,$('#taP').setAttribute('aria-expanded','false')});
 const CROWN='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14L1 3l6 5 5-7 5 7 6-5-1 11z" fill="#ffc83d" stroke="#8a5a00" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 function renderBoard(on){const list=on.slice().sort((a,b)=>b.stars-a.stars||a.i-b.i),me=list.findIndex(p=>p.i===NET.me);
   let rows=list.slice(0,5).map((p,k)=>[p,k]);if(me>=5)rows.push([list[me],me]);
