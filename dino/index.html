@@ -688,8 +688,14 @@ function makeQ(k,p){const LKp=p&&p.lv||LK,L=LV[LKp],K=LKp+'-'+k;
 
 /* ================= Âm thanh tổng hợp (WebAudio) ================= */
 const SFX=(()=>{let ctx=null,master,nb,on=true;
-  function init(){if(ctx){if(ctx.state==='suspended')ctx.resume();return}
-    try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  /* iPhone/iPad: Web Audio bị tắt tiếng khi gạt nút im lặng và bị 'interrupted' khi chuyển app.
+     Đặt phiên âm thanh là 'playback' (Safari 16.4+), máy cũ hơn thì phát kèm một đoạn audio im lặng lặp lại. */
+  let mute=null;const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function iosUnmute(){try{if(navigator.audioSession){navigator.audioSession.type='playback';return}}catch(e){}
+    if(!IOS||mute)return;try{mute=document.createElement('audio');mute.setAttribute('playsinline','');mute.setAttribute('x-webkit-airplay','deny');mute.loop=true;mute.preload='auto';
+      mute.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';const pr=mute.play();if(pr&&pr.catch)pr.catch(()=>{mute=null})}catch(e){mute=null}}
+  function init(){iosUnmute();if(ctx){if(ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});return}
+    try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}if(ctx.state!=='running')ctx.resume().catch(()=>{})
     master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination);
     nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const n=ctx.createBufferSource();n.buffer=nb;n.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=380;
@@ -737,6 +743,12 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
     pop(pan){tone('sine',480,1300,.09,.2,pan)},
     growl(pan){noise('lowpass',150,.9,.3,pan,0,4,70);tone('sine',70,48,.8,.2,pan)},
     rumble(){noise('lowpass',90,2.5,.25,null,0,1)}}})();
+/* Mở khoá âm thanh ở lần chạm đầu tiên và mỗi khi quay lại app (iOS/Android chặn âm thanh khi chưa chạm) */
+let ttsWarm=false;
+['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>{SFX.init();
+  /* iOS chỉ cho đọc tiếng Anh sau khi đã đọc một lần trong lúc chạm: đọc một câu rỗng để mở khoá */
+  if(!ttsWarm&&ev!=='pointerdown'){ttsWarm=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}},{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>SFX.init(),50)});
 
 /* ================= Giọng đọc & nhận giọng (Claude) ================= */
 function tryUse(n){return new Promise(res=>{let t=0;const iv=setInterval(()=>{if(window.claude&&window.claude.use){clearInterval(iv);window.claude.use(n).then(res,()=>res(null))}else if(++t>40){clearInterval(iv);res(null)}},150)})}
