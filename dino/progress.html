@@ -99,7 +99,10 @@ const unmute=()=>{try{if(navigator.audioSession)navigator.audioSession.type='pla
     try{if(S.speaking||S.pending)S.cancel();S.speak(u)}catch(e){msg('Không đọc được. Thử bấm lại nhé.')}return true}})();
 const say=t=>{if(!t)return false;ttsPlay(t,()=>sayDev(t));return true};
 const PROF_URL=c=>'https://sync.tway.dev/player/'+encodeURIComponent(c);
-async function fetchProf(code){try{const r=await fetch(PROF_URL(code),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
+/* Tự định dạng mã khi gõ: viết hoa, bỏ ký tự lạ, thêm gạch sau 4 ký tự */
+function codeFmt(el,n){if(!el||el.dataset.fmt)return;el.dataset.fmt=1;el.setAttribute('autocapitalize','characters');el.setAttribute('inputmode','text');el.maxLength=n+1;
+  el.addEventListener('input',()=>{const x=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,n),v=x.length>4?x.slice(0,4)+'-'+x.slice(4):x;if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(e){}}})}
+async function fetchProf(code){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(PROF_URL(code),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
 /* ================= Thống kê học tập theo từng bé (theo mã) ================= */
 const SKILL=t=>{t=String(t||'').replace(/^Ôn tập · /,'');return{'Xếp câu':'Viết câu','Đếm':'Đếm & mua bán','Ở chợ':'Đếm & mua bán','Kế hoạch':'Kế hoạch & hướng','Hướng gió':'Kế hoạch & hướng','Chợ phiên':'Giờ giấc'}[t]||t};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -127,7 +130,7 @@ function progOpen(){const known=kidsKnown();[].forEach(x=>{if(x&&x.code&&statOf(
   $('#pgMsg').textContent='';progRender(pgCloud||(pgSel?{local:true,code:pgSel,name:(list.find(k=>k.code===pgSel)||{}).name,lv:(list.find(k=>k.code===pgSel)||{}).lv,st:statOf(pgSel)}:null))}
 $('#pgLoad').onclick=async()=>{const c=$('#pgCode').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)){$('#pgMsg').textContent='Mã có dạng 4 ký tự, gạch ngang, 4 ký tự (ví dụ 7F3A-K9QD).';return}
   if(kidsKnown().some(k=>k.code===c)){pgSel=c;pgCloud=null;progOpen();return}
-  const btn=$('#pgLoad');if(btn.disabled)return;btn.disabled=true;btn.textContent='…';$('#pgMsg').textContent='Đang tìm…';const d=await fetchProf(c);btn.disabled=false;btn.textContent='Xem';if(!d||!d.st){$('#pgMsg').textContent='Chưa tìm thấy tiến độ của mã này trên mạng.';return}
+  const btn=$('#pgLoad');if(btn.disabled)return;btn.disabled=true;btn.style.opacity='.55';$('#pgMsg').textContent='Đang tìm…';const d=await fetchProf(c);btn.disabled=false;btn.style.opacity='';if(!d||!d.st){$('#pgMsg').textContent='Chưa tìm thấy tiến độ của mã này trên mạng.';return}
   pgCloud={local:false,code:c,name:d.name,lv:d.lv,stars:d.stars,bd:d.bd||[],st:statFromSum(d.st)};pgSel=null;progOpen();$('#pgMsg').textContent='Tiến độ lấy từ bản sao lưu trên mạng.'};
 function progRender(k){const B=$('#pgBody');B.innerHTML='';if(!k)return;const st=k.st||{n:0},bd=k.local?badgesOf(k.code):(k.bd||[]),pct=st.n?Math.round(st.ok/st.n*100):0,ms=st.ms0||mastered(st);
   const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e},txt=(e,s)=>{e.textContent=s;return e};
@@ -152,7 +155,7 @@ function progRender(k){const B=$('#pgBody');B.innerHTML='';if(!k)return;const st
   wk.forEach(w=>{const r=el('div','pgWeak'),pr=String(w.label).split(' → ');let en=pr[0].split(/ – /)[0];if(pr[1]&&/_{2,}/.test(en))en=en.replace(/_{2,}/,pr[1]);r.append(txt(el('span'),w.label),txt(el('small'),'sai '+w.bad+(w.ok?' · đúng '+w.ok:'')));const b=el('button','pgSay');b.setAttribute('aria-label','Nghe');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';b.onclick=()=>{SFX.init();say(en)};r.append(b);c4.append(r)});B.append(c4)}
 function badgeRowOf(b){let h='';for(let n=1;n<=MAXCH;n++)h+='<i class="'+(b.includes(n)?'on':'')+'" title="'+BADGE[n]+'">'+n+'</i>';return h+'<span>'+b.length+'/'+MAXCH+' huy hiệu</span>'}
 
-const qc=new URLSearchParams(location.search).get('code');if(qc){$('#pgCode').value=qc;$('#pgLoad').click()}else progOpen();
+codeFmt($('#pgCode'),8);const qc=new URLSearchParams(location.search).get('code');if(qc){$('#pgCode').value=qc;$('#pgLoad').click()}else progOpen();
 </script>
 <script>
 /* PWA: cài lên màn hình chính, lưu sẵn để mở nhanh và chơi được khi mất mạng */
@@ -163,5 +166,5 @@ const qc=new URLSearchParams(location.search).get('code');if(qc){$('#pgCode').va
     b.innerHTML='<span>Có bản mới của đảo.</span><button>Tải lại</button><button class="x" aria-label="Để sau">×</button>';
     b.children[1].onclick=()=>location.reload();b.children[2].onclick=()=>b.remove();document.body.appendChild(b)})})();
 </script>
-<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.6';a.style.pointerEvents='none';a.insertAdjacentHTML('beforeend','<span aria-hidden="true" style="margin-left:6px">…</span>')});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.55';a.style.pointerEvents='none'});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 </body></html>

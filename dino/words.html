@@ -193,5 +193,5 @@ render();
 <script>
 (function(){if(!('serviceWorker' in navigator)||location.protocol==='file:')return;addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}))})();
 </script>
-<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.6';a.style.pointerEvents='none';a.insertAdjacentHTML('beforeend','<span aria-hidden="true" style="margin-left:6px">…</span>')});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.55';a.style.pointerEvents='none'});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 </body></html>

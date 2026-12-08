@@ -190,8 +190,8 @@ section{padding:56px 0}
 
 .nav .wrap{min-height:76px}.nav .wrap>.btn{margin-left:auto!important}
 .brand{gap:12px}.brand img{width:52px;height:52px;border-radius:15px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
-.brand .bt{display:flex;flex-direction:column;line-height:1.05}.brand .bt b{font-size:24px;font-weight:900;letter-spacing:-.01em}.brand .bt small{font-size:13px;font-weight:800;color:#5a6b5c;margin-top:3px}
-@media(max-width:420px){.brand img{width:44px;height:44px;border-radius:13px}.brand .bt b{font-size:20px}.brand .bt small{font-size:11.5px}.nav .btn{padding:0 12px;font-size:14px}}
+.brand{min-width:0}.nav .btn{white-space:nowrap;flex:none}.brand .bt{min-width:0;white-space:nowrap;display:flex;flex-direction:column;line-height:1.05}.brand .bt b{font-size:24px;font-weight:900;letter-spacing:-.01em}.brand .bt small{font-size:13px;font-weight:800;color:#5a6b5c;margin-top:3px}
+@media(max-width:460px){.brand{gap:9px}.brand img{width:42px;height:42px;border-radius:12px}.brand .bt b{font-size:19px}.brand .bt small{font-size:11px}.nav .btn{padding:0 12px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -282,6 +282,6 @@ CH.forEach(([n,sk,c],i)=>{const a=document.createElement('article');a.className=
   a.querySelector('img').src='/dino/img/ch'+(i+1)+'.jpg';a.querySelector('img').alt='Cảnh chương '+(i+1)+': '+n;
   a.querySelector('small').textContent='Chương '+(i+1);a.querySelector('b').textContent=n;a.querySelector('span').textContent=sk;box.appendChild(a)});
 </script>
-<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.6';a.style.pointerEvents='none';a.insertAdjacentHTML('beforeend','<span aria-hidden="true" style="margin-left:6px">…</span>')});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
+<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.55';a.style.pointerEvents='none'});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 </body>
 </html>
