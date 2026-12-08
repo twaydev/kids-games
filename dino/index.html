@@ -3,10 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173a2a">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Đảo Khủng Long">
 <title>Đảo Khủng Long</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
+#updBar{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;background:#173a2a;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;font:800 14px "Nunito",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)}#updBar button{min-height:34px;padding:0 12px;border:0;border-radius:10px;background:#ffd23f;color:#3a2a00;font:900 14px "Nunito",system-ui,sans-serif;cursor:pointer}#updBar button.x{background:rgba(255,255,255,.15);color:#fff;padding:0 10px}
+
 /* VOICE: vui, ấm, dành cho trẻ 9–12 tuổi
    IDEA: hòn đảo tiền sử sống động; câu hỏi hiện như tấm thẻ
    PICTURE: cảnh 3D toàn màn: trời, cỏ lay, hồ, núi lửa, khủng long
@@ -191,6 +201,8 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <p class="lead">Các chú khủng long cùng săn mồi, kiếm ăn và nuôi con. Muốn làm gì cũng phải trả lời đúng tiếng Anh.</p>
       <button class="mapGo" id="goMap"><span class="mgIc" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#fff4d6" stroke="#8a6420" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 33c5-2 6-9 12-10s7-7 12-11" fill="none" stroke="#e8552f" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="36" cy="12" r="3.5" fill="#e8552f"/></svg></span><span class="mgT"><b>Bản đồ phiêu lưu</b><small id="mapSum">10 chương, từ đồng cỏ lên núi lửa</small></span><span class="mgA" aria-hidden="true">›</span></button>
       <button class="progGo" id="goProg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Xem tiến độ học</button>
+      <button class="progGo" id="pwaGo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 17v3h14v-3" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Cài game lên màn hình chính</button>
+      <p class="note pwaIos" id="pwaIos" hidden>Muốn có biểu tượng game trên iPhone/iPad: bấm nút Chia sẻ của Safari rồi chọn "Thêm vào MH chính".</p>
       <p class="curCh" id="curCh"></p>
       <div class="pick"><button id="goOnline"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="10" width="20" height="32" rx="5" fill="#fff"/><rect x="40" y="10" width="20" height="32" rx="5" fill="#fff"/><circle cx="14" cy="26" r="6" fill="#ffd23f"/><circle cx="50" cy="26" r="6" fill="#ff8ec6"/><path d="M26 16q6-6 12 0M29 20q3-3 6 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Nhiều máy</b><span>Chơi online cùng bạn bè, tối đa 10 người chung một đảo</span></button>
         <button id="goLocal"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="6" y="6" width="52" height="36" rx="7" fill="#fff"/><rect x="11" y="11" width="20" height="26" rx="3" fill="#bfe7ff"/><rect x="33" y="11" width="20" height="26" rx="3" fill="#c8f0b4"/><circle cx="21" cy="26" r="5" fill="#5fb53f"/><circle cx="43" cy="26" r="5" fill="#ff8a3d"/></svg><b>Một máy</b><span>1 người, hoặc 2 người chia đôi màn hình</span></button></div>
@@ -371,7 +383,7 @@ body.split #tmap{width:min(480px,46vw)}
  .shImg{grid-area:img;align-self:start;margin:12px 0 0 12px;border-radius:14px;overflow:hidden}.sheet h2{grid-area:name;font-size:20px;margin:10px 12px 0}.shHow{grid-area:how;font-size:13.5px;margin:2px 12px 4px}.shMeta{grid-area:meta;font-size:12.5px;margin:0 12px 4px}.shLock{grid-area:lock;font-size:13px}
  .shBtns{grid-area:btn;margin:6px 12px 0}.shX{grid-area:x;margin:6px auto 0}.mapWrap{max-height:62vh}}
 .progGo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#eef6ea;color:var(--deep);border:2px solid #cfe3c4;border-radius:16px;min-height:42px;font-weight:800;font-size:16px;margin:0 0 6px;box-shadow:0 3px 0 #cfe3c4}
-.progGo svg{width:20px;height:20px;fill:#5cb85c}
+.progGo svg{width:20px;height:20px;fill:#5cb85c}#pwaGo svg{fill:none}.pwaIos{font-size:12.5px;margin:0 0 6px}
 #busy{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(14,40,28,.55);backdrop-filter:blur(3px)}
 #busy[hidden]{display:none}
 #busy .bx{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:24px;padding:22px 28px;box-shadow:0 8px 0 rgba(0,0,0,.18);text-align:center;max-width:86vw;animation:pop .25s ease-out}
@@ -2214,7 +2226,13 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap')mapDraw();segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');$('#goMap').onclick=()=>scr('scrMap');$('#goProg').onclick=()=>{try{saveAll&&saveAll(false)}catch(e){}location.href='progress.html'};
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');$('#goMap').onclick=()=>scr('scrMap');
+/* Nút cài PWA: Android/Chrome có lời mời cài; iPhone/iPad chỉ hiện hướng dẫn */
+{let ev=null;const solo=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!solo&&ios)$('#pwaIos').hidden=false;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!solo)$('#pwaGo').hidden=false});
+  addEventListener('appinstalled',()=>{$('#pwaGo').hidden=true;toast('Đã cài game. Lần sau mở bằng biểu tượng trên màn hình nhé!')});
+  $('#pwaGo').onclick=async()=>{if(!ev)return;SFX.click();ev.prompt();try{await ev.userChoice}catch(e){}ev=null;$('#pwaGo').hidden=true}}$('#goProg').onclick=()=>{try{saveAll&&saveAll(false)}catch(e){}location.href='progress'};
 document.querySelectorAll('#start .back').forEach(b=>b.onclick=()=>scr('scrHome'));
 const segSync=()=>{document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===nLocal));const two=nLocal===2&&!$('#scrLocal').hidden;$('#plWrap').classList.toggle('two',two);$('#start .card').classList.toggle('wide',two);$('#pl1').hidden=nLocal===1;$('#keys1').hidden=nLocal!==1;$('#keys2').hidden=nLocal===1;
   $('#pl0 input').placeholder=nLocal===1||!$('#scrLocal').hidden&&false?'Tên của bạn':'Tên của bạn'};
@@ -2304,6 +2322,15 @@ layout();$('#load').remove();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{P.forEach(p=>{if(p.tag)setTag(p)});});
 requestAnimationFrame(loop);
 }
+</script>
+<script>
+/* PWA: cài lên màn hình chính, lưu sẵn để mở nhanh và chơi được khi mất mạng */
+(function(){if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.t!=='dino-update'||document.getElementById('updBar'))return;
+    const b=document.createElement('div');b.id='updBar';b.setAttribute('role','status');
+    b.innerHTML='<span>Có bản mới của đảo.</span><button>Tải lại</button><button class="x" aria-label="Để sau">×</button>';
+    b.children[1].onclick=()=>location.reload();b.children[2].onclick=()=>b.remove();document.body.appendChild(b)})})();
 </script>
 </body>
 </html>

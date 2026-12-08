@@ -1,9 +1,19 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173a2a">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Đảo Khủng Long">
 <title>Tiến độ học · Đảo Khủng Long</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
+#updBar{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;background:#173a2a;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;font:800 14px "Nunito",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)}#updBar button{min-height:34px;padding:0 12px;border:0;border-radius:10px;background:#ffd23f;color:#3a2a00;font:900 14px "Nunito",system-ui,sans-serif;cursor:pointer}#updBar button.x{background:rgba(255,255,255,.15);color:#fff;padding:0 10px}
+
 :root{--leaf:#5fb53f;--sun:#ffd23f;--ink:#1c2a1e;--deep:#173a2a}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:linear-gradient(#bfe6f6,#e8f6e1 420px,#e8f6e1);font:600 16px/1.5 "Nunito",system-ui,sans-serif;color:var(--ink)}
@@ -111,5 +121,14 @@ function progRender(k){const B=$('#pgBody');B.innerHTML='';if(!k)return;const st
 function badgeRowOf(b){let h='';for(let n=1;n<=MAXCH;n++)h+='<i class="'+(b.includes(n)?'on':'')+'" title="'+BADGE[n]+'">'+n+'</i>';return h+'<span>'+b.length+'/'+MAXCH+' huy hiệu</span>'}
 
 const qc=new URLSearchParams(location.search).get('code');if(qc){$('#pgCode').value=qc;$('#pgLoad').click()}else progOpen();
+</script>
+<script>
+/* PWA: cài lên màn hình chính, lưu sẵn để mở nhanh và chơi được khi mất mạng */
+(function(){if(!('serviceWorker' in navigator)||location.protocol==='file:')return;
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||e.data.t!=='dino-update'||document.getElementById('updBar'))return;
+    const b=document.createElement('div');b.id='updBar';b.setAttribute('role','status');
+    b.innerHTML='<span>Có bản mới của đảo.</span><button>Tải lại</button><button class="x" aria-label="Để sau">×</button>';
+    b.children[1].onclick=()=>location.reload();b.children[2].onclick=()=>b.remove();document.body.appendChild(b)})})();
 </script>
 </body></html>
