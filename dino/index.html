@@ -741,12 +741,14 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
       else if(kind==='long'){/* hú trầm, ngân, có rung như voi/cá voi */C({f0:118,fm:196,f1:92,dur:1.15,noise:.08,am:0,vib:5.2,vibD:7,form:[[330,6,1],[760,7,.6],[1500,9,.18]],vol:1.3,att:.16})}
       else if(kind==='steg'){/* khịt mũi rồi ụt ịt ba tiếng như hà mã */noise('bandpass',1100,.2,.9*k,pan,dl,1.2,500);
         for(let i=0;i<3;i++)C({f0:108-i*6,f1:84,dur:.17,noise:.35,am:17,amD:.75,form:[[360,4,1],[820,5,.5]],vol:1.5,att:.02,dl:dl+(.24+i*.2)*k})}},
-    hunt(kind,pan){if(!ok()){later(()=>this.hunt(kind,pan));return}
-      if(kind==='rex'){this.voice('rex',pan);/* đớp mạnh: tiếng hàm sập + xương giòn */tone('sine',90,38,.2,.8,pan,1.0);noise('lowpass',900,.16,.9,pan,1.0,1,150);for(let i=0;i<3;i++)noise('highpass',2400,.04,.35,pan,1.08+i*.06)}
-      else if(kind==='tri'){this.voice('tri',pan);/* nhai lá cây giòn rộp */for(let i=0;i<5;i++)noise('highpass',2200+Math.random()*1800,.05,.45,pan,.95+i*.09)}
-      else if(kind==='long'){this.voice('long',pan);/* tuốt lá trên cao rồi nuốt */noise('bandpass',3200,.35,.3,pan,1.1,2,1400);tone('sine',180,420,.16,.35,pan,1.5)}
-      else if(kind==='steg'){this.voice('steg',pan);/* nhai rau trầm */for(let i=0;i<3;i++)noise('bandpass',650,.08,.6,pan,.95+i*.14,2)}
+    /* bite = tiếng ăn riêng từng loài (phát sau khi trả lời đúng), hunt = kêu + ăn (dùng khi bấm chọn loài) */
+    bite(kind,pan,dl=0){if(!ok()){later(()=>this.bite(kind,pan,dl));return}
+      if(kind==='rex'){tone('sine',90,38,.2,.8,pan,dl);noise('lowpass',900,.16,.9,pan,dl,1,150);for(let i=0;i<3;i++)noise('highpass',2400,.04,.35,pan,dl+.08+i*.06)}
+      else if(kind==='tri'){for(let i=0;i<5;i++)noise('highpass',2200+Math.random()*1800,.05,.45,pan,dl+i*.09)}
+      else if(kind==='long'){noise('bandpass',3200,.35,.3,pan,dl,2,1400);tone('sine',180,420,.16,.35,pan,dl+.4)}
+      else if(kind==='steg'){for(let i=0;i<3;i++)noise('bandpass',650,.08,.6,pan,dl+i*.14,2)}
       else this.chomp(pan)},
+    hunt(kind,pan){if(!ok()){later(()=>this.hunt(kind,pan));return}this.voice(kind,pan);this.bite(kind,pan,{rex:1,tri:.95,long:1.1,steg:.95}[kind]||.5)},
     crunch(pan){for(let i=0;i<5;i++)noise('highpass',2600+Math.random()*2400,.04,.35,pan,i*.07)},
     gulp(pan){for(let i=0;i<2;i++)tone('sine',240,640,.15,.35,pan,i*.24);noise('bandpass',1300,.4,.2,pan,0,1.4,380)},
     splash(pan,v=1){noise('bandpass',1800,.45,.3*v,pan,0,.8,420)},
@@ -1669,7 +1671,7 @@ function roar(p){p.roarN=(p.roarN||0)+1;roarFx(p)}
 /* Thay đổi thế giới chung: máy chủ phòng quyết định, máy khách xin phép */
 function world(k,i,pi){if(NET.role==='guest'){send({t:'claim',k,i,pi});return}const x=worldApply(k,i,pi);if(NET.role==='host')send({t:'fx',k,i,pi,x,sh:shells})}
 function worldApply(k,i,pi,x){const p=P[pi];if(!p)return;const q=P[i]||p;
-  if(k==='prey'){const o=prey[i];if(!o||!o.alive)return;const g=o.g.position;p.d.chomp=.8;SFX.hunt(p.kind,panOf(g));FX.crumbs(g.x,g.y,g.z);o.alive=false;o.g.visible=false;o.re=8}
+  if(k==='prey'){const o=prey[i];if(!o||!o.alive)return;const g=o.g.position;p.d.chomp=.8;SFX.bite(p.kind,panOf(g),.35);SFX.voice(p.kind,panOf(g),.75,.55);FX.crumbs(g.x,g.y,g.z);o.alive=false;o.g.visible=false;o.re=8}
   else if(k==='scare'){const o=prey[i];if(!o)return;const g=o.g.position;o.scare=3;SFX.squeak(panOf(g));FX.dust(g.x,g.y,g.z,6)}
   else if(k==='berry'){const b=bushes[i];if(!b||!b.has)return;const g=b.g.position;p.d.chomp=.6;SFX.crunch(panOf(g));SFX.pop(panOf(g));SFX.voice(p.kind,panOf(g),.25,.6);FX.berry(g.x,g.y,g.z);b.has=false;b.br.visible=false;b.t=25;if(BEACH||SNOW||LAVA){shells++;castleUpd();if(LAVA&&shells===goalN())dragonWake();if(shells<=goalN())toast(p.name+(LAVA?' mang được khối đá! Tường đá: ':SNOW?' đẽo được khối băng! Nhà băng: ':' nhặt được vỏ sò! Lâu đài cát: ')+Math.min(shells,goalN())+'/'+goalN())}}
   else if(k==='chest'){const ch=chests[i];if(!ch||!ch.on)return;const g=ch.g.position;ch.on=false;ch.open=1.2;ch.t=30;SFX.pop(panOf(g));FX.sparkle(g.x,g.y-1,g.z);FX.hatch(g.x,g.y,g.z)}
@@ -1703,7 +1705,7 @@ let hinted=[0,0];
 const mkQ2=p=>makeQ(Math.random()<.5?'v':'g',p);
 function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;const c=p.cand;
   if(!c){roar(p);if(hinted[p.i]++<1)toast(p.name+': lại gần con mồi, '+(BEACH?'vỏ sò':SNOW?'khối băng':LAVA?'đống đá':'bụi quả')+', hồ nước hoặc tổ trứng để làm nhiệm vụ',p.i);return}
-  if(c.type==='prey'){const i=prey.indexOf(c.o);ask(p,makeQ('v',p),ok=>{if(ok){feed(p,has(p,'claws')?40:30,10);world('prey',i,p.i)}else{world('scare',i,p.i);toast('Con mồi chạy mất rồi!',p.i)}})}
+  if(c.type==='prey'){const i=prey.indexOf(c.o);SFX.voice(p.kind,panOf(c.o.g.position));p.d.roar=.8;ask(p,makeQ('v',p),ok=>{if(ok){feed(p,has(p,'claws')?40:30,10);world('prey',i,p.i)}else{world('scare',i,p.i);toast('Con mồi chạy mất rồi!',p.i)}})}
   else if(c.type==='berry'){const i=bushes.indexOf(c.o);ask(p,SNOW?makeOrderQ(p):LAVA?makeReview(p):makeQ('g',p),ok=>{if(ok&&c.o.has){feed(p,(has(p,'bag')?30:20)+(has(p,'basket')?10:0),10);world('berry',i,p.i)}})}
   else if(c.type==='chest'){const i=chests.indexOf(c.o);ask(p,mkQ2(p),ok=>{if(!ok){toast('Rương vẫn khóa. Thử lại nhé!',p.i);return}if(c.o.on){giveItem(p,c.o.g.position);world('chest',i,p.i)}})}
   else if(c.type==='water'){if(p.cd>0){toast(p.name+' vừa uống xong, chờ '+Math.ceil(p.cd)+' giây nữa',p.i);return}
@@ -2343,7 +2345,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 21:40';$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 21:45';$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
