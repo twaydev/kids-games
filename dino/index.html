@@ -2695,7 +2695,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:15';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2833,8 +2833,8 @@ function misGuide(){const p=P[NET.role?NET.me:0];if(!p)return;const g=p.d.g.posi
   if(!L.length){toast(JUNGLE?'Đọc bản đồ kho báu ở trên rồi đi tìm nhé!':'Làm theo các bước ở trên nhé!');return}
   let best=null,bd=1e9;L.forEach(q=>{const d=Math.hypot(q.x-g.x,q.z-g.z);if(d<bd){bd=d;best=q}});MS.tgt={x:best.x,z:best.z};MS.at=10;
   if(!MS.arrow){/* nón tròn màu vàng nằm ngang, mũi nhọn chỉ về mục tiêu */const a=new THREE.Group();
-    const c=mesh(new THREE.ConeGeometry(.6,1.7,28,1),new THREE.MeshStandardMaterial({color:0xffd21f,roughness:.55,metalness:0,emissive:0x6a4a00,emissiveIntensity:.35,depthTest:false,transparent:true}),0,0,0,a);c.rotation.x=Math.PI/2;c.castShadow=true;c.renderOrder=30;
-    const cap=mesh(new THREE.CircleGeometry(.6,28),new THREE.MeshStandardMaterial({color:0xffe98a,roughness:.6,depthTest:false,transparent:true}),0,0,-.85,a);cap.rotation.y=Math.PI;cap.renderOrder=31;scene.add(a);MS.arrow=a}
+    const c=mesh(new THREE.ConeGeometry(.4,2.3,28,1),new THREE.MeshStandardMaterial({color:0xffd21f,roughness:.55,metalness:0,emissive:0x6a4a00,emissiveIntensity:.35,depthTest:false,transparent:true}),0,0,0,a);c.rotation.x=Math.PI/2;c.castShadow=true;c.renderOrder=30;
+    const cap=mesh(new THREE.CircleGeometry(.4,28),new THREE.MeshStandardMaterial({color:0xffe98a,roughness:.6,depthTest:false,transparent:true}),0,0,-1.15,a);cap.rotation.y=Math.PI;cap.renderOrder=31;scene.add(a);MS.arrow=a}
   misOpen(false);toast('Đi theo hình nón vàng nhé!')}
 function misTick(dt){document.body.classList.toggle('playing',!!started);const on=started&&document.body.classList.contains('hudA');$('#misC').hidden=!on;$('#misBox').hidden=!on;{const tm=$('#tmap');if(!on&&tm.parentNode===$('#misBox'))document.body.appendChild(tm)}document.body.classList.toggle('misOn',on);if(!on){$('#misP').hidden=true;$('#misBub').hidden=true;return}
   const[a]=misProg(),k=a+':'+shells+':'+(LAVA?DR.r:0);if(k!==MS.last){if(MS.last!==-1&&a>0){const c=$('#misC');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');const pl=document.createElement('span');pl.className='misPlus';pl.textContent='+1';$('#misI').appendChild(pl);setTimeout(()=>pl.remove(),1200);try{SFX.good()}catch(e){}}MS.last=k;MS.idle=0;misDraw()}
