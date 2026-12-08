@@ -1972,6 +1972,9 @@ function layout(){const W=innerWidth,H=innerHeight;LAY.split=started&&!solo&&!NE
   PN.forEach((pn,i)=>{const r=rectOf(i);Object.assign(pn.el.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})});
   TOASTS.forEach((t,i)=>{const r=rectOf(i);t.style.left=(r.x+r.w/2)+'px';t.style.top=(r.y+r.h-(coarse?240:130))+'px'})}
 addEventListener('resize',layout);
+/* iPhone (nhất là khi mở từ màn hình chính) xoay màn hình nhưng báo kích thước mới chậm: đo lại vài lần */
+{const re=()=>{layout();[120,350,700,1200].forEach(t=>setTimeout(layout,t))};addEventListener('orientationchange',re);try{screen.orientation&&screen.orientation.addEventListener('change',re)}catch(e){}if(window.visualViewport)visualViewport.addEventListener('resize',re);
+ let lw=0,lh=0;setInterval(()=>{const w=innerWidth,h=innerHeight;if(w!==lw||h!==lh){lw=w;lh=h;layout()}},500)}
 
 /* ================= Camera riêng cho từng người ================= */
 const CS=[0,1].map(i=>({yaw:0,pitch:.88,zoom:1,D:18,T:new THREE.Vector3(i?2.5:-2.5,0,4)}));const tmp=new THREE.Vector3();
@@ -2791,7 +2794,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:40';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:45';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
