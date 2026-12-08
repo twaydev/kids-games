@@ -329,9 +329,14 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 .sw button.on{transform:scale(1.15)}
 .go.big{border-radius:20px;box-shadow:0 6px 0 #0b2018;font-size:21px}
 #mResume{box-shadow:0 6px 0 #1d4f9e}
-.chs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}.chs b{font-size:14px;color:var(--deep);margin-right:2px}
-.chs button{min-height:36px;padding:2px 12px;border-radius:12px;background:#eef3ee;color:var(--deep);font-weight:800;font-size:14px;box-shadow:0 3px 0 #cfdccf}
-.chs button.on{background:var(--sun);box-shadow:0 3px 0 #d1a200}.chs button:disabled{opacity:.5;box-shadow:none}
+.chs{margin:0 0 12px}.chs>b{display:block;font-size:14px;color:var(--deep);margin:0 0 6px}
+.chRow{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}.chRow::-webkit-scrollbar{display:none}
+.chRow button{flex:0 0 108px;scroll-snap-align:start;display:flex;flex-direction:column;padding:0;border-radius:14px;background:#fff;border:3px solid #e3ead9;overflow:hidden;text-align:left;color:var(--deep)}
+.chRow img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#dfe9d6}
+.chRow span{display:block;padding:3px 7px 5px;font-weight:800;font-size:12.5px;line-height:1.2;min-height:34px}.chRow i{font-style:normal;color:#6b7d6c;font-weight:900;margin-right:3px}
+.chRow button.on{border-color:var(--sun);box-shadow:0 3px 0 #d1a200}.chRow button.on span{background:#fff6d6}
+.chRow button:disabled{cursor:default}.chRow button:disabled img{filter:grayscale(1) brightness(1.05);opacity:.55}.chRow button:disabled span{color:#8a968a}
+.chRow .lk{position:relative}.chRow .lk::after{content:'';position:absolute;left:50%;top:28px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:rgba(23,58,42,.75) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='11' width='12' height='9' rx='2' fill='white'/%3E%3Cpath d='M8.5 11V8a3.5 3.5 0 0 1 7 0v3' fill='none' stroke='white' stroke-width='2.4'/%3E%3C/svg%3E") center/14px no-repeat}
 #tmap{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:2;width:min(520px,72vw);background:#fff4d6;border:3px solid #c9a25a;border-radius:16px;padding:6px 12px 8px;box-shadow:0 4px 0 rgba(0,0,0,.15);color:#4a3410;font-size:15px;line-height:1.35}
 #tmap .th{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8a6420;margin-bottom:2px}#tmap .th b{font-weight:900}
 #tmap p{margin:3px 0;display:flex;gap:8px;align-items:flex-start}#tmap p span{flex:1;font-weight:800}#tmap p i{font-style:normal;font-size:12px;color:#8a6420;font-weight:800;white-space:nowrap;padding-top:2px}
@@ -2336,7 +2341,7 @@ function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row]
   if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900)}
 const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=2;
-function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}segSync();if(id==='scrLocal')resumeSync();
+function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
 $('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');$('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
@@ -2398,8 +2403,13 @@ function mapUpd(force){if(VILLAGE)return jobUpd(force);if(TOWN)return postUpd(fo
     const r=document.createElement('p'),w=document.createElement('i'),tx=document.createElement('span'),b=document.createElement('button');w.textContent=LV[lv].name;tx.textContent=t;b.textContent='Nghe';b.onclick=()=>{SFX.init();say(t)};
     if(ps.length>1)r.append(w);r.append(tx,b);L.appendChild(r)})}
 function chIntro(){if(JUNGLE||VILLAGE||TOWN)setTimeout(()=>mapUpd(true),300);if(CH>1)setTimeout(()=>toast('Chương '+CH+': '+CHC.n+'. '+(LAVA?'Lấy đá xây tường chặn dung nham bằng câu ôn tập, rồi cả đội đấu Rồng lửa 3 vòng!':TOWN?'Ra bưu điện lấy bưu kiện, đọc địa chỉ rồi giao đúng nhà!':CAVE?'Hang tối lắm! Trả lời đúng để giữ đuốc sáng, rồi so sánh pha lê để thắp sáng 5 cột.':SKY?'Đi khinh khí cầu tới các đảo nhỏ, lấy 4 mảnh sao cho đài quan sát!':VILLAGE?'Đọc việc dân làng nhờ, nhìn đồng hồ rồi làm đúng giờ!':FRUIT?'Ra chợ mua hạt, gieo vào vườn, tưới cây bằng câu trả lời đúng rồi thu hoạch!':SNOW?'Xếp câu đúng để đẽo khối băng xây nhà băng. Trời lạnh nên đói nhanh, bão tuyết thì đến lửa trại sưởi ấm!':JUNGLE?'Đọc bản đồ kho báu, đi tới đúng chỗ rồi bấm Đào ở đây!':BEACH?'Nhặt '+goalN()+' vỏ sò để xây lâu đài cát! Bắt mồi thì nghe rồi chọn từ. Coi chừng thủy triều!':'')),1600)}
-{const box=$('#chPick'),u=unl();box.innerHTML='<b>Chương</b>';for(let n=1;n<=MAXCH;n++){const b=document.createElement('button');const lk=n>u&&n!==CH&&!URLCH;b.textContent=n+' · '+CHS[n].n+(lk?' (khóa)':'');b.disabled=lk;b.classList.toggle('on',n===CH);
-  b.onclick=()=>{if(n!==CH){SFX.click();gotoCh(n,{scr:'scrLocal',n:nLocal})}};box.appendChild(b)}}
+{const box=$('#chPick'),u=unl();box.innerHTML='<b>Chương</b><div class="chRow" role="list"></div>';const row=box.querySelector('.chRow');
+  for(let n=1;n<=MAXCH;n++){const b=document.createElement('button');const lk=n>u&&n!==CH&&!URLCH;b.setAttribute('role','listitem');b.innerHTML='<img alt="" loading="lazy"><span><i></i></span>';
+    b.querySelector('img').src='img/ch'+n+'.jpg';b.querySelector('i').textContent=n;b.querySelector('span').append(CHS[n].n);b.setAttribute('aria-label','Chương '+n+': '+CHS[n].n+(lk?' (chưa mở)':''));
+    b.disabled=lk;b.classList.toggle('lk',lk);b.classList.toggle('on',n===CH);b.onclick=()=>{if(n!==CH){SFX.click();gotoCh(n,{scr:'scrLocal',n:nLocal})}};row.appendChild(b)}
+}
+/* Đưa chương đang chọn ra giữa dải chương (gọi khi màn hiện ra, lúc đó mới đo được kích thước) */
+function chPickCenter(){const row=document.querySelector('#chPick .chRow'),c=row&&row.querySelector('.on');if(!c||!row.clientWidth)return;row.scrollLeft+=c.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-c.clientWidth)/2}
 if(CHC.gl)$('#goalL').textContent=CHC.gl;
 if(TOWN||CAVE||SKY)$('#tmT').textContent=TOWN?'Bưu kiện của bạn':'';
 $('#busyX').onclick=()=>location.reload();
