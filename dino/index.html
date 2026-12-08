@@ -843,6 +843,13 @@ body:not(.playing) #hud{display:none!important}
 /* Đang mở lại trang để chuyển màn: chỉ hiện màn chờ */
 html.boot #start>.card{visibility:hidden}
 html.boot #busy{display:grid!important}
+
+/* Cần điều khiển + nút hành động gọn lại thành một cụm (chơi 1 người, online) */
+body.hudA .stick{width:104px!important;height:104px!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;border-width:2.5px}
+body.hudA .stick i{width:44px!important;height:44px!important;margin:-22px!important}
+body.hudA #st1{left:max(12px,env(safe-area-inset-left))!important}
+body.hudA #a1{width:62px!important;min-height:62px!important;height:62px;font-size:11.5px!important;padding:3px!important;border-width:3px!important;
+  left:calc(max(12px,env(safe-area-inset-left)) + 100px)!important;bottom:calc(84px + env(safe-area-inset-bottom))!important}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2713,7 +2720,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:00';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:05';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
