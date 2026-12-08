@@ -945,7 +945,46 @@ const clouds=[];for(let k=0;k<(CAVE?0:SKY?22:10);k++){const g=new THREE.Group();
 const solids=[];
 const CANOPY=[[0xf7a8c4,0xf48fb1,0xfbc4d8,0xffd6e6],[0xe8742c,0xd9482f,0xf2b134,0xc8412a],[0xf2c94c,0xe8b23a,0xffd96a,0xd9a326],[0xa784d8,0x9370db,0xb99ae6,0x8a6fcf],[0x8fd16a,0x7cc35a,0xa6dd7c,0x6fb84c]];
 function canopy(g,s,cols,n,h,spread){for(let i=0;i<n;i++){const c=mesh(jit(new THREE.IcosahedronGeometry(1,2),.12),cols[i%cols.length],(rnd()-.5)*spread*s,h*s+rnd()*1.3*s,(rnd()-.5)*spread*s,g);c.scale.setScalar((1+rnd()*.6)*s)}}
-function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1),t=BEACH&&rnd()<.7?.95:LAVA?[.5,.6,.5,.6][(rnd()*4)|0]:CAVE?[.85,.85,.85,.6,.85,.9,.85,.6][(rnd()*8)|0]:TOWN?[.1,.2,.5,.1,.6,.1,.3,.1][(rnd()*8)|0]:JUNGLE?[.1,.1,.2,.95,.6,.78,.1,.3][(rnd()*8)|0]:VILLAGE?[.85,.85,.1,.6,.3,.5,.85,.1][(rnd()*8)|0]:FRUIT?[.78,.78,.3,.1,.78,.5,.3,.78][(rnd()*8)|0]:SNOW?[.6,.6,.6,.5,.6,.5,.6,.5][(rnd()*8)|0]:rnd();
+/* Mỗi vùng một nhóm cây: Việt Nam (rừng rậm), châu Âu (làng nấm), châu Phi (thung lũng), Bắc Mỹ (thị trấn) */
+const FLORA={3:['bamboo','bamboo','banana','areca','banyan','banana','areca','bamboo'],4:['oak','oak','birchE','cypress','oak','birchE','cypress','shroom'],
+  5:['acacia','acacia','baobab','acacia','mango','baobab','acacia','mango'],7:['maple','maple','pine','spruce','maple','redwood','pine','maple']}[CH]||null;
+function flora(g,k,s){const T=(r0,r1,h,c,x=0,z=0)=>mesh(new THREE.CylinderGeometry(r0*s,r1*s,h*s,8),c,x,h*s/2,z,g);
+  const blob=(c,x,y,z,r,sy=1)=>{const m=mesh(jit(new THREE.IcosahedronGeometry(1,2),.12),c,x*s,y*s,z*s,g);m.scale.set(r*s,r*s*sy,r*s);return m};
+  if(k==='bamboo'){const n=5+(rnd()*4|0);for(let i=0;i<n;i++){const a=rnd()*6.3,d=rnd()*.9,h=5+rnd()*3,x=Math.cos(a)*d,z=Math.sin(a)*d,cl=[0x6fae3a,0x86c046,0x5e9a32][i%3];
+      const st=mesh(new THREE.CylinderGeometry(.09*s,.11*s,h*s,6),cl,x*s,h*s/2,z*s,g);st.rotation.z=(rnd()-.5)*.18;
+      for(let j=1;j<h;j+=1.1)mesh(new THREE.CylinderGeometry(.12*s,.12*s,.08*s,6),0x4f7f2a,x*s,j*s,z*s,g).castShadow=false;
+      for(let j=0;j<4;j++){const lf=mesh(new THREE.ConeGeometry(.16*s,1.4*s,4),0x5fa83a,x*s,(h-.4-j*.6)*s,z*s,g);lf.rotation.set(0,j*1.6+i,1.25);lf.scale.z=.25;lf.castShadow=false}}return}
+  if(k==='banana'){T(.16,.24,2.2,0x7f9a4a);for(let i=0;i<7;i++){const lf=new THREE.Group();lf.position.y=2.2*s;lf.rotation.y=i*.9;g.add(lf);
+      const l=mesh(new THREE.BoxGeometry(.7*s,.04*s,2.6*s),[0x5fb043,0x4f9e3a][i%2],0,0,1.2*s,lf);l.rotation.x=-.5-rnd()*.3;l.geometry.translate(0,0,0)}
+    mesh(S(.22*s,8,6),0x7a3a5a,.25*s,1.9*s,.2*s,g);return}
+  if(k==='areca'){const h=7+rnd()*2;T(.11,.14,h,0x9a8f7a);for(let i=0;i<8;i++){const lf=new THREE.Group();lf.position.y=h*s;lf.rotation.y=i*.8;g.add(lf);
+      const l=mesh(new THREE.ConeGeometry(.28*s,2.4*s,4),0x4c9e3f,0,0,0,lf);l.geometry.translate(0,1.2*s,0);l.rotation.z=1.1+rnd()*.3;l.scale.z=.22}
+    for(let i=0;i<4;i++)mesh(S(.12*s,8,6),0xe8a020,Math.cos(i*1.6)*.25*s,(h-.4)*s,Math.sin(i*1.6)*.25*s,g);return}
+  if(k==='banyan'){T(.7,1,3.4,0x7a6248);for(let i=0;i<6;i++){const a=i*1.05,r=1.6+rnd();const rt=mesh(new THREE.CylinderGeometry(.05*s,.08*s,3.6*s,5),0x8a7258,Math.cos(a)*r*s,1.8*s,Math.sin(a)*r*s,g);rt.castShadow=false}
+    for(let i=0;i<7;i++){const a=i*.9;blob([0x2f7d3a,0x3a8f42,0x276b33][i%3],Math.cos(a)*1.9,4.2+rnd()*.8,Math.sin(a)*1.9,1.8,.6)}blob(0x33853e,0,5,0,2.2,.6);return}
+  if(k==='oak'){const tr=T(.45,.7,2.6,0x5a4430);for(const[x,y,z,r]of[[0,4.2,0,2.3],[1.7,3.7,.4,1.6],[-1.6,3.8,-.3,1.7],[.3,3.6,1.6,1.5],[-.2,3.7,-1.6,1.5],[.6,5,-.4,1.5]])blob([0x3f6e2a,0x4a7d32,0x355f24][Math.abs(x*3|0)%3],x,y,z,r,.8);return}
+  if(k==='birchE'){const h=6+rnd()*2;T(.13,.18,h,0xf2efe6);for(let i=0;i<8;i++){const m=mesh(new THREE.BoxGeometry(.2*s,.05*s,.05*s),0x2b2b2b,0,(.6+i*.65)*s,.15*s,g);m.rotation.y=i*1.3;m.castShadow=false}
+    for(let i=0;i<4;i++)blob([0xd9c24a,0xe8b23a,0xa6c94c][i%3],(rnd()-.5)*1.4,h*.65+i*.6,(rnd()-.5)*1.4,.9,1.3);return}
+  if(k==='cypress'){T(.12,.16,1,0x5a4430);const c=mesh(jit(new THREE.SphereGeometry(1,12,10),.06),0x2d5a32,0,4.2*s,0,g);c.scale.set(.75*s,3.6*s,.75*s);return}
+  if(k==='shroom'){T(.3,.42,2,0xf4ecdc);const cap=mesh(new THREE.SphereGeometry(1.5*s,20,12,0,Math.PI*2,0,Math.PI/2),0xd93b3b,0,1.9*s,0,g);cap.scale.y=.7;
+    for(let i=0;i<9;i++){const a=i*.7,r=(.5+(i%3)*.35)*s;mesh(S(.13*s,8,6),0xffffff,Math.cos(a)*r,1.9*s+Math.sqrt(Math.max(0,2.25*s*s-r*r))*.7,Math.sin(a)*r,g)}return}
+  if(k==='acacia'){const h=3.6+rnd();const tr=T(.14,.22,h,0x6b5238);tr.rotation.z=(rnd()-.5)*.25;
+    for(const sx of[-1,1]){const b=mesh(new THREE.CylinderGeometry(.08*s,.12*s,2*s,6),0x6b5238,sx*.6*s,(h-.2)*s,0,g);b.rotation.z=-sx*.7}
+    const top=mesh(jit(new THREE.CylinderGeometry(3.2*s,2.6*s,.7*s,14),.15),0x6f8f2e,0,(h+.6)*s,0,g);top.scale.z=.85;
+    mesh(jit(new THREE.CylinderGeometry(2.2*s,2.6*s,.45*s,12),.15),0x86a83a,.3*s,(h+1.05)*s,.2*s,g);return}
+  if(k==='baobab'){const tr=mesh(jit(new THREE.CylinderGeometry(.9*s,1.25*s,4.6*s,12),.05),0x9c8268,0,2.3*s,0,g);
+    for(let i=0;i<6;i++){const a=i*1.05,b=mesh(new THREE.CylinderGeometry(.08*s,.18*s,1.6*s,6),0x8a7058,Math.cos(a)*.6*s,5*s,Math.sin(a)*.6*s,g);b.rotation.set(Math.sin(a)*.7,0,-Math.cos(a)*.7);
+      blob(0x7f9a3a,Math.cos(a)*1.2,5.8,Math.sin(a)*1.2,.55,.6)}return}
+  if(k==='mango'){T(.28,.4,2.2,0x5c4030);for(const[x,y,z,r]of[[0,3.6,0,1.9],[1.3,3.2,.3,1.3],[-1.2,3.3,-.4,1.3]])blob(0x2f6e2a,x,y,z,r,.85);
+    for(let i=0;i<9;i++){const a=rnd()*6.3,r=(1.2+rnd()*.6);mesh(S(.17*s,8,6),0xf2b233,Math.cos(a)*r*s,(2.8+rnd()*1.2)*s,Math.sin(a)*r*s,g,{roughness:.4}).scale.y=1.3}return}
+  if(k==='maple'){T(.28,.42,2.6,0x5a3a26);const pal=[[0xd9481f,0xe8642a,0xc93a1a],[0xf2a23a,0xe88a1f,0xf7c04a],[0xb8322a,0xd9482f,0xe0642f]][rnd()*3|0];
+    for(const[x,y,z,r]of[[0,4,0,1.9],[1.2,3.6,.3,1.3],[-1.1,3.7,-.3,1.4],[0,4.9,.2,1.3],[.2,3.5,-1.2,1.2]])blob(pal[Math.abs(x*7|0)%3],x,y,z,r);return}
+  if(k==='pine'){T(.16,.26,2,0x5a3b24);for(let i=0;i<4;i++)mesh(jit(new THREE.ConeGeometry((1.7-i*.35)*s,(2.2-i*.3)*s,9,2),.07),[0x1f5a32,0x24663a,0x2b7242,0x317c48][i],0,(2.4+i*1.15)*s,0,g);return}
+  if(k==='spruce'){T(.14,.22,1.2,0x5a3b24);for(let i=0;i<5;i++)mesh(jit(new THREE.ConeGeometry((1.5-i*.26)*s,(1.8-i*.2)*s,9,2),.07),[0x3c6f7a,0x427a84,0x4a858e][i%3],0,(1.6+i*.95)*s,0,g);return}
+  if(k==='redwood'){const h=8+rnd()*2;T(.32,.5,h,0x8a4a2e);for(let i=0;i<5;i++)mesh(jit(new THREE.ConeGeometry((1.2-i*.18)*s,1.6*s,9,2),.07),0x2a5a32,0,(h-3.2+i*1.1)*s,0,g);return}}
+function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1);
+  if(FLORA){flora(g,FLORA[(rnd()*FLORA.length)|0],s);scene.add(g);return s}
+  const t=BEACH&&rnd()<.7?.95:LAVA?[.5,.6,.5,.6][(rnd()*4)|0]:CAVE?[.85,.85,.85,.6,.85,.9,.85,.6][(rnd()*8)|0]:TOWN?[.1,.2,.5,.1,.6,.1,.3,.1][(rnd()*8)|0]:JUNGLE?[.1,.1,.2,.95,.6,.78,.1,.3][(rnd()*8)|0]:VILLAGE?[.85,.85,.1,.6,.3,.5,.85,.1][(rnd()*8)|0]:FRUIT?[.78,.78,.3,.1,.78,.5,.3,.78][(rnd()*8)|0]:SNOW?[.6,.6,.6,.5,.6,.5,.6,.5][(rnd()*8)|0]:rnd();
   if(t<.26){const tr=mesh(new THREE.CylinderGeometry(.22*s,.42*s,3*s,8),0x6e4a2f,0,1.5*s,0,g);tr.rotation.z=(rnd()-.5)*.1;canopy(g,s,[0x3f8f3a,0x4aa043,0x357a33,0x5aa84a],5,3.4,1.8)}
   else if(t<.44){const pal=CANOPY[(rnd()*4)|0];const tr=mesh(new THREE.CylinderGeometry(.2*s,.38*s,2.8*s,8),0x5c3b26,0,1.4*s,0,g);tr.rotation.z=(rnd()-.5)*.12;canopy(g,s,pal,6,3.2,2)}
   else if(t<.54){const tr=mesh(new THREE.CylinderGeometry(.16*s,.22*s,4.2*s,8),0xf2efe6,0,2.1*s,0,g);
@@ -962,7 +1001,7 @@ function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z
     for(let i=0;i<7;i++){const lf=new THREE.Group();lf.position.set(px,py,0);lf.rotation.y=i*.9;g.add(lf);const l=mesh(new THREE.ConeGeometry(.3*s,2.6*s,4),0x4c9e3f,0,0,0,lf);l.geometry.translate(0,1.3*s,0);l.rotation.z=1.25;l.scale.z=.25}
     for(let i=0;i<3;i++)mesh(S(.16*s,8,6),0x7a5a2a,px+(i-1)*.18,py-.15,.15,g)}
   scene.add(g);return s}
-for(let n=0,t=0;n<(BEACH?60:JUNGLE?170:TOWN?65:CAVE?80:LAVA?34:125)&&t<4000;t++){const a=rnd()*6.28,d=8+rnd()*(WR-9),x=Math.cos(a)*d,z=Math.sin(a)*d;
+for(let n=0,t=0;n<(BEACH?60:JUNGLE?170:TOWN?48:CAVE?80:LAVA?34:125)&&t<4000;t++){const a=rnd()*6.28,d=8+rnd()*(WR-9),x=Math.cos(a)*d,z=Math.sin(a)*d;
   if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+2||nearNest(x,z,6)||nearLmk(x,z,6.5)||Math.hypot(x,z)<(BEACH?11:6)||solids.some(s=>Math.hypot(s.x-x,s.z-z)<4))continue;
   const s=tree(x,z);solids.push({x,z,r:.6*s});n++}
 for(let n=0;n<(BEACH||SKY||LAVA?0:110);n++){const a=rnd()*6.28,d=WR+3+rnd()*48;tree(Math.cos(a)*d,Math.sin(a)*d,1)}
@@ -2396,7 +2435,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 23:00';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 23:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
