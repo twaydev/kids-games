@@ -882,6 +882,19 @@ body.twopad:not(.vert) #tools{bottom:calc(14px + env(safe-area-inset-bottom))!im
  body.twopad #a2{right:calc(max(26px,env(safe-area-inset-right)) + 100px)!important}
  body.twopad #tools{bottom:calc(210px + env(safe-area-inset-bottom))!important}
 }
+
+/* Mở từ màn hình chính (PWA): không có thanh trình duyệt nên đưa cụm điều khiển lên cao hơn nữa */
+@media(orientation:portrait) and (pointer:coarse) and (display-mode:standalone){
+ body.hudA .stick,body.twopad .stick{bottom:calc(110px + env(safe-area-inset-bottom))!important}
+ body.hudA #a1,body.twopad .act{bottom:calc(180px + env(safe-area-inset-bottom))!important}
+ body.twopad #tools{bottom:calc(256px + env(safe-area-inset-bottom))!important}
+}
+
+@media(orientation:portrait) and (pointer:coarse){
+ body.pwa.hudA .stick,body.pwa.twopad .stick{bottom:calc(110px + env(safe-area-inset-bottom))!important}
+ body.pwa.hudA #a1,body.pwa.twopad .act{bottom:calc(180px + env(safe-area-inset-bottom))!important}
+ body.pwa.twopad #tools{bottom:calc(256px + env(safe-area-inset-bottom))!important}
+}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2778,7 +2791,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:35';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:40';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2919,7 +2932,7 @@ function misGuide(){const p=P[NET.role?NET.me:0];if(!p)return;const g=p.d.g.posi
     const c=mesh(new THREE.ConeGeometry(.4,2.3,28,1),new THREE.MeshStandardMaterial({color:0xffd21f,roughness:.55,metalness:0,emissive:0x6a4a00,emissiveIntensity:.35}),0,0,0,a);c.rotation.x=Math.PI/2;c.castShadow=true;
     const cap=mesh(new THREE.CircleGeometry(.4,28),new THREE.MeshStandardMaterial({color:0xffe98a,roughness:.6}),0,0,-1.15,a);cap.rotation.y=Math.PI;scene.add(a);MS.arrow=a}
   misOpen(false);toast('Đi theo hình nón vàng nhé!')}
-function misTick(dt){document.body.classList.toggle('playing',!!started);const on=started&&document.body.classList.contains('hudA');$('#misC').hidden=!on;$('#misBox').hidden=!on;{const tm=$('#tmap');if(!on&&tm.parentNode===$('#misBox'))document.body.appendChild(tm)}document.body.classList.toggle('misOn',on);if(!on){$('#misP').hidden=true;$('#misBub').hidden=true;return}
+function misTick(dt){document.body.classList.toggle('playing',!!started);if(navigator.standalone&&!document.body.classList.contains('pwa'))document.body.classList.add('pwa');const on=started&&document.body.classList.contains('hudA');$('#misC').hidden=!on;$('#misBox').hidden=!on;{const tm=$('#tmap');if(!on&&tm.parentNode===$('#misBox'))document.body.appendChild(tm)}document.body.classList.toggle('misOn',on);if(!on){$('#misP').hidden=true;$('#misBub').hidden=true;return}
   const[a]=misProg(),k=a+':'+shells+':'+(LAVA?DR.r:0);if(k!==MS.last){if(MS.last!==-1&&a>0){const c=$('#misC');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');const pl=document.createElement('span');pl.className='misPlus';pl.textContent='+1';$('#misI').appendChild(pl);setTimeout(()=>pl.remove(),1200);try{SFX.good()}catch(e){}}MS.last=k;MS.idle=0;misDraw()}
   if(!paused&&$('#misP').hidden){MS.idle+=dt;if(MS.idle>90){MS.idle=-60;{const r=$('#misBox').getBoundingClientRect();$('#misBub').style.top=(r.bottom+8)+'px'}$('#misBub').hidden=false;const c=$('#misC');c.classList.remove('wig');void c.offsetWidth;c.classList.add('wig');setTimeout(()=>$('#misBub').hidden=true,8000)}}
   {const tm=$('#tmap'),bx=$('#misBox'),mc=$('#misC'),j=!tm.hidden;if(tm.parentNode!==bx)bx.appendChild(tm);mc.classList.toggle('joined',j);document.body.classList.toggle('misJoin',j)}
