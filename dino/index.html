@@ -210,6 +210,8 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <div id="scrHome">
       <div class="homeHd"><img class="homeIc" src="icons/icon-192.png" alt="" width="64" height="64"><div><h1>Đảo Khủng Long</h1><p class="homeSub">Học tiếng Anh cùng khủng long</p></div></div>
       <p class="lead">Các chú khủng long cùng săn mồi, kiếm ăn và nuôi con. Muốn làm gì cũng phải trả lời đúng tiếng Anh.</p>
+      <div class="kidCard" id="kidCard"><span class="kcAv" id="kcAv" aria-hidden="true"></span><div class="kcN"><b id="kcName">Bé</b><small>Mã <code id="kcCode"></code><button type="button" class="kcCp" id="kcCp" aria-label="Chép mã">Chép</button></small></div><button type="button" class="kcSw" id="kcSw" aria-expanded="false">Đổi bé</button>
+        <div class="kcIn" id="kcIn" hidden><p>Bé đã chơi ở máy khác? Nhập mã để lấy lại sao, đồ vật và tiến độ.</p><div class="kcRow"><input id="kcInp" maxlength="9" placeholder="VD: 7F3A-K9QD" autocomplete="off" spellcheck="false"><button type="button" class="go" id="kcGet">Lấy lại</button></div><small id="kcMsg"></small></div></div>
       <div class="homeArt" aria-hidden="true"><img src="img/home.jpg" alt="" decoding="async"><span>10 chương phiêu lưu · chơi cùng bạn bè</span></div>
       <button class="mapGo" id="goMap"><span class="mgIc" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#fff4d6" stroke="#8a6420" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 33c5-2 6-9 12-10s7-7 12-11" fill="none" stroke="#e8552f" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="36" cy="12" r="3.5" fill="#e8552f"/></svg></span><span class="mgT"><b>Bản đồ phiêu lưu</b><small id="mapSum">10 chương, từ đồng cỏ lên núi lửa</small></span><span class="mgA" aria-hidden="true">›</span></button>
       <div class="homeRow"><button class="progGo" id="goProg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Tiến độ học</button><a class="progGo" href="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 9h6M9 13h5" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round"/></svg>Kho từ vựng</a></div>
@@ -706,6 +708,17 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 .who2 .ctl>.lv{flex:none;margin:0!important}
 .players.two .who2 .ctl>input.nm{flex-basis:70px!important}
 @media(max-width:420px){.who2 .lv button{padding:2px 8px!important;font-size:13.5px!important}.who2 .ctl>.dot{display:none}.players.two .who2 .ctl>.dot{display:block}}
+
+/* Thẻ bé ở trang đầu: tên, mã, đổi bé */
+.kidCard{display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center;background:#f4f9f0;border:2px solid #e3ead9;border-radius:18px;padding:8px 10px;margin:0 0 12px}
+.kcAv{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.kcN{min-width:0}.kcN b{display:block;color:var(--deep);font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcN small{display:flex;white-space:nowrap;align-items:center;gap:6px;color:#5a6b5c;font-weight:700;font-size:13px}.kcN code{white-space:nowrap;font:900 14px "Nunito",system-ui;letter-spacing:.06em;color:var(--deep)}
+.kcCp{min-height:26px;padding:0 8px;border-radius:8px;background:#fff;border:1.5px solid #cfdccf;color:#2f6fd6;font-weight:800;font-size:12px}
+.kcSw{min-height:38px;padding:0 12px;border-radius:12px;background:#fff;border:2px solid #e3ead9;box-shadow:0 3px 0 #cfdccf;color:var(--deep);font-weight:800;font-size:14px}
+.kcIn{grid-column:1/-1;border-top:1.5px dashed #d6e2cf;padding-top:8px;margin-top:4px}.kcIn[hidden]{display:none}.kcIn p{margin:0 0 6px;font-size:13.5px;color:#3d5340}
+.kcRow{display:flex;gap:6px}.kcRow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 12px;border:2px solid #cfdccf;border-radius:12px;text-transform:uppercase}.kcRow .go{min-height:40px;padding:0 14px;border-radius:12px}
+#kcMsg{display:block;margin-top:4px;font-size:13px;color:#3d5340;font-weight:700}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2483,12 +2496,14 @@ PL.forEach(r=>{if(!normCode(r.code))r.code=newCode()});plSave();
   const cd=document.createElement('div');cd.className='code';cd.innerHTML='<div class="bdg"></div><span>Mã của bé: <b class="cv"></b></span><button class="lnk sw2">Nhập mã khác</button><span class="cin" hidden><input class="ci" maxlength="9" placeholder="VD: 7F3A-K9QD" autocomplete="off"><button class="lnk get">Lấy lại</button></span><small class="cm"></small>';ctl.appendChild(cd);
   cd.querySelector('.sw2').onclick=()=>{const c=cd.querySelector('.cin');c.hidden=!c.hidden;if(!c.hidden)cd.querySelector('.ci').focus()};
   cd.querySelector('.ci').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')cd.querySelector('.get').click()});
-  cd.querySelector('.get').onclick=async()=>{const code=normCode(cd.querySelector('.ci').value),m=cd.querySelector('.cm');if(!code){m.textContent='Mã gồm 8 chữ/số, ví dụ 7F3A-K9QD.';return}
-    m.textContent='Đang tìm…';const d=(await fetchProf(code))||LS.get('dinoProf:'+code);if(!d){m.textContent='Không tìm thấy mã này. Kiểm tra lại nhé.';return}
-    LS.set('dinoProf:'+code,d);Object.assign(PL[i],{code,name:d.name||PL[i].name,lv:LV[d.lv]?d.lv:PL[i].lv,kind:KINDS[d.kind]?d.kind:PL[i].kind,col:COLS[d.col]?d.col:PL[i].col});plSave();lvSync();
-    cd.querySelector('.cin').hidden=true;m.textContent='Đã lấy lại hồ sơ của '+(d.name||'bé')+(d.stars?' ('+d.stars+' sao)':'')+'.';SFX.init();SFX.good()};
+  cd.querySelector('.get').onclick=async()=>{if(await claimCode(i,cd.querySelector('.ci').value,cd.querySelector('.cm')))cd.querySelector('.cin').hidden=true};if(i===0)cd.hidden=true;
   const cv=document.createElement('canvas');cv.className='pv';cv.width=360;cv.height=300;cv.title='Bấm để nghe khủng long gầm';r.appendChild(cv);
   cv.addEventListener('click',()=>{SFX.init();const d=PV.d[i];if(d){d.roar=1.1;SFX.voice(d.kind,0)}})});
+/* Lấy lại hồ sơ bé bằng mã (dùng ở thẻ bé trang đầu và ô mã của người chơi 2) */
+async function claimCode(i,raw,m){const code=normCode(raw);if(!code){m.textContent='Mã gồm 8 chữ/số, ví dụ 7F3A-K9QD.';return false}
+  m.textContent='Đang tìm…';const d=(await fetchProf(code))||LS.get('dinoProf:'+code);if(!d){m.textContent='Không tìm thấy mã này. Kiểm tra lại nhé.';return false}
+  LS.set('dinoProf:'+code,d);Object.assign(PL[i],{code,name:d.name||PL[i].name,lv:LV[d.lv]?d.lv:PL[i].lv,kind:KINDS[d.kind]?d.kind:PL[i].kind,col:COLS[d.col]?d.col:PL[i].col});plSave();lvSync();
+  m.textContent='Đã lấy lại hồ sơ của '+(d.name||'bé')+(d.stars?' ('+d.stars+' sao)':'')+'.';SFX.init();SFX.good();try{mapSum()}catch(e){}return true}
 const PV={R:null,scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1.2,.1,100),d:[null,null],key:['',''],t:0,acc:0};
 {const s=PV.scene;s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05));const l=new THREE.DirectionalLight(0xfff3d6,1.3);l.position.set(3,7,5);s.add(l);
  const gd=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x8fcf63,roughness:1}));gd.rotation.x=-Math.PI/2;s.add(gd);
@@ -2504,10 +2519,12 @@ function pvTick(dt){if($('#start').hidden)return;PV.acc+=dt;if(PV.acc<1/30)retur
     c.font='900 26px "Nunito", system-ui, sans-serif';const t=KINDS[PL[i].kind],w=c.measureText(t).width+28;c.fillStyle='rgba(23,58,42,.85)';c.fillRect(180-w/2,252,w,38);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,180,272)}}
 [0,1].forEach(i=>{const sw=$('#pl'+i+' .sw');COLS.forEach((c,ci)=>{const b=document.createElement('button');b.dataset.c=ci;b.style.background='#'+new THREE.Color(c[0]).getHexString();b.setAttribute('aria-label','Màu '+(ci+1));sw.appendChild(b)})});
 document.querySelectorAll('#scrHome h1').forEach(h=>{const t=h.textContent;h.textContent='';h.classList.add('fun');[...t].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch===' '?'\u00a0':ch;sp.style.setProperty('--i',i);h.appendChild(sp)})});
-const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').value=PL[i].name||'';r.querySelectorAll('.lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===PL[i].lv));
+const lvSync=()=>{[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').value=PL[i].name||'';r.querySelectorAll('.lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===PL[i].lv));
   r.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===PL[i].kind));r.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',+b.dataset.c===PL[i].col));
-  r.querySelector('.dot').style.background='#'+new THREE.Color(COLS[PL[i].col][0]).getHexString();const cv=r.querySelector('.code .cv');if(cv)cv.textContent=PL[i].code;const bg=r.querySelector('.code .bdg');if(bg)bg.innerHTML=badgeRow(PL[i].code)});lvSync();
-[0,1].forEach(i=>{const r=$('#pl'+i),inp=r.querySelector('input');inp.addEventListener('input',()=>{PL[i].name=inp.value.trim();inp.classList.remove('need');plSave()});
+  r.querySelector('.dot').style.background='#'+new THREE.Color(COLS[PL[i].col][0]).getHexString();const cv=r.querySelector('.code .cv');if(cv)cv.textContent=PL[i].code;const bg=r.querySelector('.code .bdg');if(bg)bg.innerHTML=badgeRow(PL[i].code)});kcSync()};
+function kcSync(){const k=PL[0];$('#kcName').textContent=k.name||'Bé chưa có tên';$('#kcCode').textContent=k.code;$('#kcAv').style.background='#'+new THREE.Color(COLS[k.col][0]).getHexString();$('#kcAv').textContent=(k.name||'?').trim().charAt(0).toUpperCase()}
+lvSync();
+[0,1].forEach(i=>{const r=$('#pl'+i),inp=r.querySelector('input');inp.addEventListener('input',()=>{PL[i].name=inp.value.trim();inp.classList.remove('need');plSave();kcSync()});
   inp.addEventListener('keydown',e=>e.stopPropagation());
   r.querySelectorAll('.lv button').forEach(b=>b.onclick=()=>{PL[i].lv=b.dataset.l;plSave();lvSync();SFX.init();SFX.click()});
   r.querySelectorAll('.kinds button').forEach(b=>b.onclick=()=>{PL[i].kind=b.dataset.k;plSave();lvSync();SFX.init();SFX.hunt(b.dataset.k,0)});
@@ -2535,7 +2552,11 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=1;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 01:15';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#kcSw').onclick=()=>{const b=$('#kcIn');b.hidden=!b.hidden;$('#kcSw').setAttribute('aria-expanded',!b.hidden);$('#kcSw').textContent=b.hidden?'Đổi bé':'Đóng';if(!b.hidden)$('#kcInp').focus()};
+$('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
+$('#kcGet').onclick=async()=>{if(await claimCode(0,$('#kcInp').value,$('#kcMsg'))){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
+$('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 01:30';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
