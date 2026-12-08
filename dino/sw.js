@@ -3,7 +3,7 @@
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v18';
+const V='dino-v19';
 const PAGES=['/dino/','/dino/progress','/dino/words'];
 const CORE=['/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
 const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];

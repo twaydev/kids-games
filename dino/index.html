@@ -230,7 +230,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
           <h2 id="shName"></h2><ul class="shHow" id="shHow"></ul>
           <div class="shMeta"><span><b>Luyện:</b> <i id="shSkill"></i></span><span><b>Phần thưởng:</b> <i id="shRw"></i></span></div>
           <p class="shLock" id="shLock" hidden></p>
-          <div class="shBtns"><button class="go" id="shLocal">Chơi một máy</button><button class="go alt" id="shOnline">Chơi nhiều máy</button></div>
+          <div class="shBtns"><button class="go" id="shLocal">Một máy</button><button class="go alt" id="shOnline">Nhiều máy</button></div>
           </div>
       </div>
     </div>
@@ -719,6 +719,20 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 .kcIn{grid-column:1/-1;border-top:1.5px dashed #d6e2cf;padding-top:8px;margin-top:4px}.kcIn[hidden]{display:none}.kcIn p{margin:0 0 6px;font-size:13.5px;color:#3d5340}
 .kcRow{display:flex;gap:6px}.kcRow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 12px;border:2px solid #cfdccf;border-radius:12px;text-transform:uppercase}.kcRow .go{min-height:40px;padding:0 14px;border-radius:12px}
 #kcMsg{display:block;margin-top:4px;font-size:13px;color:#3d5340;font-weight:700}
+
+/* Chi tiết chương: ẩn hàng "Quay lại + tiêu đề", chỉ còn "← Bản đồ" và ‹ › ; hai nút chơi cao bằng nhau */
+#scrMap.det>.scrTop{display:none}
+.shBtns button{min-height:54px!important;height:54px;display:flex;align-items:center;justify-content:center;border-radius:16px;font-size:17px;padding:0 10px;box-shadow:0 5px 0 #0c2117!important;margin:0}
+.shBtns .alt{box-shadow:0 5px 0 #1d4f9e!important}
+
+@media(max-width:640px){
+ #scrMap.det:not([hidden]){display:flex;flex-direction:column;height:calc(100svh - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #scrMap.det #chSheet{flex:1;display:flex;flex-direction:column;min-height:0}
+ #scrMap.det #chSheet>.sheet{flex:1;display:flex!important;flex-direction:column;min-height:0;padding-bottom:14px}
+ #scrMap.det .shImg{flex:1 1 0;min-height:150px;margin:0!important;border-radius:0!important}
+ #scrMap.det .shImg img{height:100%;aspect-ratio:auto}
+ #scrMap.det .shBtns{margin-top:auto!important;padding-top:10px}
+}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2561,7 +2575,7 @@ $('#goOnline').onclick=()=>scr('scrOnline');$('#kcSw').onclick=()=>{const b=$('#
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async()=>{if(await claimCode(0,$('#kcInp').value,$('#kcMsg'))){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 01:45';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 01:55';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
