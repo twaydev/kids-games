@@ -757,7 +757,7 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 #misC .mIc{width:40px;height:40px;border-radius:50%;background:#fff3c4;display:grid;place-items:center;font-size:22px;flex:none}
 #misC .mTx{display:flex;flex-direction:column;min-width:0}#misC b{font-size:14.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #misC .mBar{display:flex;align-items:center;gap:3px;margin-top:4px}#misC .mBar i{width:16px;height:7px;border-radius:4px;background:#e6ece2}#misC .mBar i.on{background:#f0a020}#misC .mBar small{margin-left:5px;font-weight:900;font-size:12px;color:#8a6420}
-#misC .mHint{flex:none;font-size:12px;font-weight:900;color:#2f6fd6;background:#eaf2ff;border-radius:9px;padding:3px 8px}
+#misC .mHint{margin-left:auto;flex:none;font-size:12px;font-weight:900;color:#2f6fd6;background:#eaf2ff;border-radius:9px;padding:3px 8px}
 #misC.bump{animation:misBump .6s}#misC.wig{animation:misWig .9s}
 @keyframes misBump{0%{transform:scale(1)}30%{transform:scale(1.12)}60%{transform:scale(.97)}100%{transform:scale(1)}}
 @keyframes misWig{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
@@ -779,6 +779,13 @@ body.misOn #tmap{top:calc(var(--hudH,90px) + 72px)!important}
  body.misOn #topA .taRow{grid-template-columns:minmax(0,1fr) auto auto auto!important;grid-template-areas:"who food star ppl"!important;align-items:center;row-gap:0}
  body.misOn:not(.online) #topA .taRow{grid-template-columns:minmax(0,1fr) auto auto!important;grid-template-areas:"who food star"!important}
  body.misOn .taFood .bar{width:44px!important}body.misOn .taPpl{min-height:32px;padding:0 7px}
+}
+
+/* Máy tính: thanh trên, thẻ nhiệm vụ và thẻ gợi ý cùng một cột bên trái, cùng chiều rộng */
+@media(min-width:761px){
+ body.misOn #topA{flex:0 0 auto;width:400px;max-width:calc(100vw - 20px)}
+ body.misOn #misC,body.misOn #misP{width:400px;max-width:calc(100vw - 20px)}
+ body.misOn #tmap{left:max(10px,env(safe-area-inset-left))!important;transform:none!important;width:400px!important;max-width:calc(100vw - 20px)}
 }
 </style>
 <div id="load">Đang tải đảo…</div>
@@ -2653,7 +2660,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 03:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 03:30';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
