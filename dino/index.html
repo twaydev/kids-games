@@ -790,8 +790,8 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
     stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}}}
 const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
 function say(text){
-  const fb=()=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
-  if(tts)tts.speak(text,{language:'en',rate:.9}).catch(e=>{if(e&&e.code==='not_granted')tts=null;if(!e||e.code!=='viewer_stopped')fb()});else fb()}
+  const fb=()=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=.75;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+  if(tts)tts.speak(text,{language:'en',rate:.75}).catch(e=>{if(e&&e.code==='not_granted')tts=null;if(!e||e.code!=='viewer_stopped')fb()});else fb()}
 
 /* ================= Renderer, trời, ánh sáng ================= */
 const view=$('#view');
@@ -1706,7 +1706,11 @@ function giveItem(p,pos){const left=ITEMS.filter(it=>!it.rw&&!has(p,it.id));p.st
   else{p.stars+=20;floatText(pos,'+30 sao','#ffd23f',p.i);toast('Túi đã đủ đồ. Thưởng thêm 20 sao!',p.i)}}
 let hinted=[0,0];
 const mkQ2=p=>makeQ(Math.random()<.5?'v':'g',p);
-function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;const c=p.cand;
+/* Con mồi chạy khi khủng long tới gần 4,5 đơn vị nhưng chỉ bắt được trong 2,5: nhấn F khi con mồi ở gần (dưới 6) thì khủng long vồ tới luôn */
+function lunge(p){const q=p.d.g.position,k=has(p,'glasses')?1.45:1;let best=null,bd=6*k;for(const r of prey){if(!r.alive)continue;const d=dist(q,r.g.position);if(d<bd){bd=d;best=r}}
+  if(!best)return null;const g=best.g.position,dx=g.x-q.x,dz=g.z-q.z,m=Math.max(0,bd-1.6)/bd;FX.dust(q.x,q.y,q.z,6);q.x+=dx*m;q.z+=dz*m;q.y=hAt(q.x,q.z);p.d.g.rotation.y=Math.atan2(dx,dz);
+  return{type:'prey',pos:g,o:best}}
+function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;let c=p.cand;if(!c)c=lunge(p);
   if(!c){roar(p);if(hinted[p.i]++<1)toast(p.name+': lại gần con mồi, '+(BEACH?'vỏ sò':SNOW?'khối băng':LAVA?'đống đá':'bụi quả')+', hồ nước hoặc tổ trứng để làm nhiệm vụ',p.i);return}
   if(c.type==='prey'){const i=prey.indexOf(c.o);console.log('[âm thanh] vồ mồi: loài =',p.kind,'d.kind =',p.d.kind);SFX.voice(p.kind,panOf(c.o.g.position));p.d.roar=.8;ask(p,makeQ('v',p),ok=>{if(ok){feed(p,has(p,'claws')?40:30,10);world('prey',i,p.i)}else{world('scare',i,p.i);toast('Con mồi chạy mất rồi!',p.i)}})}
   else if(c.type==='berry'){const i=bushes.indexOf(c.o);ask(p,SNOW?makeOrderQ(p):LAVA?makeReview(p):makeQ('g',p),ok=>{if(ok&&c.o.has){feed(p,(has(p,'bag')?30:20)+(has(p,'basket')?10:0),10);world('berry',i,p.i)}})}
@@ -1905,9 +1909,11 @@ function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.code|
     bush:bushes.map(b=>b.has?1:0),chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z)],
     players:[...NET.store.values()].slice(-60)}}
 /* Chỉ gửi ảnh chụp đảo khi tiến độ thật sự thay đổi (bỏ qua vị trí con mồi, bụi cây, rương) để tiết kiệm lượt ghi */
-let snapSig='';
+let snapSig='',snapLast=0,snapW=0,snapCh=0;
 async function pushSnap(final){if(NET.role!=='host')return;const s=snapshot(),sig=JSON.stringify([s.ch,s.sh,s.dr,s.pl,s.fl,s.eggs,s.babies,s.chief,s.players.map(p=>[p.code,p.name,p.lv,p.kind,p.col,p.stars,p.items])]);
-  if(sig===snapSig)return;snapSig=sig;try{await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(s),keepalive:!!final})}catch(e){}}
+  if(sig===snapSig)return;/* máy chủ chỉ nhận 1 lần ghi mỗi 10 giây: chờ đủ rồi gửi bản mới nhất */
+  const w=10500-(Date.now()-snapLast);if(w>0&&!final&&s.ch===snapCh){if(!snapW)snapW=setTimeout(()=>{snapW=0;pushSnap()},w);return}
+  snapSig=sig;snapLast=Date.now();snapCh=s.ch;try{const r=await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(s),keepalive:!!final});if(r.status===429)snapSig=''}catch(e){}}
 async function pullSnap(){try{const r=await fetch(SYNC_URL,{cache:'no-store'});if(!r.ok)return null;const s=await r.json();return s&&s.v===1?s:null}catch(e){return null}}
 function applySnap(s,full){if(!s)return;if((s.ch||1)!==CH)full=false;if(full&&s.sh>shells){shells=s.sh;castleUpd()}if(full){plotsSet(s.pl);flagsSet(s.fl);drSet(s.dr)}(s.players||[]).forEach(x=>{const k=x&&(x.code||x.name);if(k&&!NET.store.has(k))NET.store.set(k,x)});if(!full)return;
   (s.bush||[]).forEach((h,i)=>{const b=bushes[i];if(b){b.has=!!h;b.br.visible=!!h;if(!h)b.t=10}});
@@ -2348,7 +2354,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 21:55';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 22:00';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
