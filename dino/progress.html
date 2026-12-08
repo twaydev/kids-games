@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tiến độ học · Đảo Khủng Long</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--leaf:#5fb53f;--sun:#ffd23f;--ink:#1c2a1e;--deep:#173a2a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:linear-gradient(#bfe6f6,#e8f6e1 420px,#e8f6e1);font:600 16px/1.5 "Nunito",system-ui,sans-serif;color:var(--ink)}
+button{font:inherit;border:0;cursor:pointer}
+.wrap{max-width:880px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 28px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.top a{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:14px;background:#fff;color:var(--deep);font-weight:800;text-decoration:none;box-shadow:0 3px 0 #cfdccf}
+h1{margin:0;font-size:26px;font-weight:900;color:var(--deep);letter-spacing:-.01em}
+.sheet{background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 6px 0 rgba(23,58,42,.12)}
+.note{color:#5a6b5c;font-size:14px;margin:4px 0}
+.go{background:var(--deep);color:#fff;border-radius:14px;font-weight:900}
+.bdg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.bdg i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#e6ece2;color:#8a9a8c;font-size:11px;font-weight:900;display:grid;place-items:center}
+.bdg i.on{background:var(--sun);color:#5a3a00;box-shadow:0 2px 0 #d1a200}.bdg span{font-size:12.5px;font-weight:800;margin-left:4px;color:#3d5340}
+.pgKid{cursor:pointer}
+.pgKids{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.pgKid{display:flex;flex-direction:column;align-items:flex-start;padding:4px 12px;border-radius:14px;background:#eef3ee;color:var(--deep);min-height:44px;box-shadow:0 3px 0 #cfdccf}
+.pgKid b{font-size:15px}.pgKid small{font-size:11px;color:#6b7d6c}.pgKid.on{background:var(--sun);box-shadow:0 3px 0 #d1a200}
+.pgFind{display:flex;gap:6px;margin-bottom:4px}.pgFind input{flex:1;min-width:0;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid #cfdccf;text-transform:uppercase}.pgFind .go{min-height:42px;padding:0 18px}
+
+.pgHead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.pgName{display:flex;flex-direction:column;flex:1;min-width:160px}.pgName b{font-size:22px;color:var(--deep)}.pgName small{color:#6b7d6c}
+.pgHead .bdg{flex-basis:auto}
+.pgKpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.pgKpi div{background:#fff6d6;border-radius:14px;padding:6px 8px;text-align:center}.pgKpi b{display:block;font-size:22px;color:#8a3a1a}.pgKpi span{font-size:11.5px;color:#5a4a20;font-weight:700}
+.pgCard{background:#f7faf4;border:2px solid #e3ead9;border-radius:16px;padding:8px 12px;margin:8px 0}.pgCard h3{margin:0 0 6px;font-size:16px;color:var(--deep)}
+.pgChart{width:100%;height:auto;max-height:190px;display:block}.pgLeg{margin:2px 0 0;font-size:12px;color:#5a6b5c}.pgLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px}
+.pgBar{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:8px;align-items:center;margin:4px 0;font-size:13.5px}.pgBar span{font-weight:800;color:#3d5340}.pgBar b{font-size:12.5px;color:#3d5340;white-space:nowrap}
+.pgTrack{height:12px;background:#e6ece2;border-radius:6px;overflow:hidden}.pgTrack i{display:block;height:100%;border-radius:6px}
+.pgChs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.pgChs div{background:#fff;border:2px solid #e3ead9;border-radius:12px;padding:5px 8px;display:flex;flex-direction:column}.pgChs div.done{border-color:#ffc83d}
+.pgChs b{font-size:13px;color:var(--deep)}.pgChs span{font-size:12px;color:#5a6b5c}.pgChs small{font-size:11.5px;color:#8a6420;font-weight:700}
+.pgWeak{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #e3ead9;font-size:14px}.pgWeak:first-of-type{border-top:0}.pgWeak small{color:#a6461a;font-weight:800;font-size:12px;white-space:nowrap}
+.pgSay{min-height:32px;padding:0 10px;border-radius:10px;background:#2f6fd6;color:#fff;font-weight:800;font-size:13px}
+@media(max-width:520px){.pgKpi{grid-template-columns:repeat(2,1fr)}}
+@media(max-height:520px) and (orientation:landscape){.pgKids{margin:0 0 4px}.pgKid{min-height:36px;padding:2px 10px}.pgFind input,.pgFind .go{min-height:36px;padding-top:4px;padding-bottom:4px}.pgKpi b{font-size:18px}}
+
+@media(min-width:760px){#pgBody{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}#pgBody>.pgHead,#pgBody>.pgKpi,#pgBody>.note{grid-column:1/-1}#pgBody>.pgCard{margin:6px 0}}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><a href="./">← Về đảo</a><h1>Tiến độ học</h1></div>
+  <div class="sheet">
+      <div class="pgKids" id="pgKids"></div>
+      <div class="pgFind"><input id="pgCode" maxlength="9" placeholder="Nhập mã, ví dụ 7F3A-K9QD" autocomplete="off" spellcheck="false"><button class="go" id="pgLoad">Xem</button></div>
+      <p class="note" id="pgMsg"></p>
+      <div id="pgBody"></div>
+    
+  </div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const SFX={click(){},init(){}};
+const MAXCH=10,LK='starters';
+const LV={starters:{name:'Starters'},movers:{name:'Movers'},flyers:{name:'Flyers'}};
+const CHS={"1": {"n": "Đồng cỏ Khởi đầu"}, "2": {"n": "Bãi biển San hô"}, "3": {"n": "Rừng rậm Kho báu"}, "4": {"n": "Làng Nấm"}, "5": {"n": "Thung lũng Trái cây"}, "6": {"n": "Núi Tuyết"}, "7": {"n": "Thị trấn Khủng long"}, "8": {"n": "Hang Pha lê"}, "9": {"n": "Đảo Bay trên mây"}, "10": {"n": "Núi Lửa"}};
+const BADGE=['','Người nuôi khủng long','Đôi tai vàng','Thợ săn kho báu','Bạn của làng','Bàn tay xanh','Kiến trúc sư băng','Người đưa thư nhanh nhất','Ngọn đuốc sáng','Nhà du hành mây','Người hùng Đảo Khủng Long'];
+function badgesOf(code){try{return JSON.parse(localStorage.getItem('dinoBadges:'+code)||'[]')}catch(e){return[]}}
+function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const PROF_URL=c=>'https://sync.tway.dev/player/'+encodeURIComponent(c);
+async function fetchProf(code){try{const r=await fetch(PROF_URL(code),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
+/* ================= Thống kê học tập theo từng bé (theo mã) ================= */
+const SKILL=t=>{t=String(t||'').replace(/^Ôn tập · /,'');return{'Xếp câu':'Viết câu','Đếm':'Đếm & mua bán','Ở chợ':'Đếm & mua bán','Kế hoạch':'Kế hoạch & hướng','Hướng gió':'Kế hoạch & hướng','Chợ phiên':'Giờ giấc'}[t]||t};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function statOf(code){try{return JSON.parse(localStorage.getItem('dinoStat:'+code)||'null')||{n:0,ok:0,sk:{},d:{},ch:{},it:{}}}catch(e){return{n:0,ok:0,sk:{},d:{},ch:{},it:{}}}}
+function statSave(code,st){try{localStorage.setItem('dinoStat:'+code,JSON.stringify(st))}catch(e){}}
+function kidsKnown(){try{return JSON.parse(localStorage.getItem('dinoKids')||'[]')}catch(e){return[]}}
+function kidNote(p){const k=kidsKnown().filter(x=>x.code!==p.code);k.unshift({code:p.code,name:p.name,lv:p.lv||LK});try{localStorage.setItem('dinoKids',JSON.stringify(k.slice(0,12)))}catch(e){}}
+function _trackUnused(p,tag,id,label,ok){if(!p||!p.code||!id)return;if(NET.role&&p.i!==NET.me)return;const st=statOf(p.code),sk=SKILL(tag),d=today(),add=(o,k)=>{const a=o[k]||(o[k]=[0,0]);a[0]++;if(ok)a[1]++};
+  st.n++;if(ok)st.ok++;add(st.sk,sk);add(st.d,d);add(st.ch,CH);const it=st.it[id]||(st.it[id]=[String(label||'').slice(0,140),0,0,0,0]);it[0]=String(label||it[0]).slice(0,140);if(ok)it[1]++;else it[2]++;it[3]=ok?1:0;it[4]=Date.now();
+  const days=Object.keys(st.d).sort();while(days.length>60)delete st.d[days.shift()];
+  const ids=Object.keys(st.it);if(ids.length>600){ids.sort((a,b)=>st.it[a][4]-st.it[b][4]).slice(0,ids.length-600).forEach(k=>delete st.it[k])}
+  statSave(p.code,st);if(!p.kidNoted){p.kidNoted=1;kidNote(p)}}
+const mastered=st=>Object.values(st.it||{}).filter(v=>v[3]&&v[1]>=2&&v[1]>v[2]).length;
+const weakOf=st=>Object.entries(st.it||{}).filter(([k,v])=>v[2]>0&&(!v[3]||v[2]>=v[1])).sort((a,b)=>(b[1][2]-b[1][1])-(a[1][2]-a[1][1])||b[1][4]-a[1][4]).map(([k,v])=>({id:k,label:v[0],bad:v[2],ok:v[1]}));
+function statSum(st){const d={};Object.keys(st.d||{}).sort().slice(-14).forEach(k=>d[k]=st.d[k]);return{n:st.n||0,ok:st.ok||0,sk:st.sk||{},ch:st.ch||{},d,ms:mastered(st),wk:weakOf(st).slice(0,20).map(w=>[w.label.slice(0,90),w.bad,w.ok])}}
+function statFromSum(sm){const it={};(sm.wk||[]).forEach((w,i)=>it['cloud-'+i]=[w[0],w[2]||0,w[1]||1,0,0]);return{n:sm.n||0,ok:sm.ok||0,sk:sm.sk||{},d:sm.d||{},ch:sm.ch||{},it,ms0:sm.ms||0}}
+/* ================= Trang tiến độ ================= */
+let pgSel=null,pgCloud=null;
+function progOpen(){const known=kidsKnown();[].forEach(x=>{if(x&&x.code&&statOf(x.code).n&&!known.some(k=>k.code===x.code))known.push({code:x.code,name:x.name||'Bé',lv:x.lv||LK})});
+  const box=$('#pgKids');box.innerHTML='';const list=known.filter(k=>k.code);if(!pgSel||!list.some(k=>k.code===pgSel)&&!pgCloud)pgSel=list[0]&&list[0].code;
+  list.forEach(k=>{const b=document.createElement('button');b.className='pgKid'+(k.code===pgSel&&!pgCloud?' on':'');b.innerHTML='<b></b><small></small>';b.querySelector('b').textContent=k.name||'Bé';b.querySelector('small').textContent=k.code;
+    b.onclick=()=>{SFX.click();pgSel=k.code;pgCloud=null;progOpen()};box.appendChild(b)});
+  if(!list.length)box.innerHTML='<p class="note">Chưa có bé nào chơi trên máy này. Chơi một chương hoặc nhập mã của bé để xem.</p>';
+  $('#pgMsg').textContent='';progRender(pgCloud||(pgSel?{local:true,code:pgSel,name:(list.find(k=>k.code===pgSel)||{}).name,lv:(list.find(k=>k.code===pgSel)||{}).lv,st:statOf(pgSel)}:null))}
+$('#pgLoad').onclick=async()=>{const c=$('#pgCode').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)){$('#pgMsg').textContent='Mã có dạng 4 ký tự, gạch ngang, 4 ký tự (ví dụ 7F3A-K9QD).';return}
+  if(kidsKnown().some(k=>k.code===c)){pgSel=c;pgCloud=null;progOpen();return}
+  $('#pgMsg').textContent='Đang tìm…';const d=await fetchProf(c);if(!d||!d.st){$('#pgMsg').textContent='Chưa tìm thấy tiến độ của mã này trên mạng.';return}
+  pgCloud={local:false,code:c,name:d.name,lv:d.lv,stars:d.stars,bd:d.bd||[],st:statFromSum(d.st)};pgSel=null;progOpen();$('#pgMsg').textContent='Tiến độ lấy từ bản sao lưu trên mạng.'};
+function progRender(k){const B=$('#pgBody');B.innerHTML='';if(!k)return;const st=k.st||{n:0},bd=k.local?badgesOf(k.code):(k.bd||[]),pct=st.n?Math.round(st.ok/st.n*100):0,ms=st.ms0||mastered(st);
+  const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e},txt=(e,s)=>{e.textContent=s;return e};
+  const hd=el('div','pgHead');const nm=el('div','pgName');nm.append(txt(el('b'),k.name||'Bé'),txt(el('small'),(LV[k.lv]?LV[k.lv].name:'')+' · mã '+k.code));hd.append(nm);const br=el('div','bdg',badgeRowOf(bd));hd.append(br);B.append(hd);
+  if(!st.n){B.append(txt(el('p','note'),'Bé chưa trả lời câu nào. Vào chơi một chương để bắt đầu ghi tiến độ.'));return}
+  const kp=el('div','pgKpi');[[st.n,'câu đã trả lời'],[pct+'%','trả lời đúng'],[ms,'từ và câu đã thuộc'],[bd.length+'/'+MAXCH,'chương đã qua']].forEach(([v,l])=>{const t=el('div');t.append(txt(el('b'),String(v)),txt(el('span'),l));kp.append(t)});B.append(kp);
+  // 14 ngày
+  const days=[];for(let i=13;i>=0;i--){const d=new Date(Date.now()-i*864e5),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');days.push([key,d.getDate(),(st.d||{})[key]||[0,0]])}
+  const mx=Math.max(4,...days.map(x=>x[2][0])),W=340,H=120,bw=W/14;let sv='<svg viewBox="0 0 '+W+' '+(H+20)+'" class="pgChart" role="img" aria-label="Số câu mỗi ngày trong 14 ngày"><line x1="0" y1="'+H+'" x2="'+W+'" y2="'+H+'" stroke="#c9d3c4"/>';
+  days.forEach(([key,dd,[n,o]],i)=>{const x=i*bw+4,h=n/mx*(H-16),ho=o/mx*(H-16);if(n){sv+='<rect x="'+x+'" y="'+(H-h)+'" width="'+(bw-8)+'" height="'+h+'" rx="3" fill="#f6c9b8"/><rect x="'+x+'" y="'+(H-ho)+'" width="'+(bw-8)+'" height="'+ho+'" rx="3" fill="#5cb85c"/><text x="'+(x+(bw-8)/2)+'" y="'+(H-h-3)+'" text-anchor="middle" font-size="9" fill="#3d5340">'+n+'</text>'}
+    sv+='<text x="'+(x+(bw-8)/2)+'" y="'+(H+13)+'" text-anchor="middle" font-size="9" fill="#6b7d6c">'+dd+'</text>'});sv+='</svg>';
+  const c1=el('section','pgCard');c1.append(txt(el('h3'),'14 ngày gần đây'),el('div',null,sv),el('p','pgLeg','<i style="background:#5cb85c"></i>Đúng <i style="background:#f6c9b8"></i>Sai'));B.append(c1);
+  // kỹ năng
+  const c2=el('section','pgCard');c2.append(txt(el('h3'),'Theo kỹ năng'));const sks=Object.entries(st.sk||{}).sort((a,b)=>b[1][0]-a[1][0]);
+  sks.forEach(([n,[a,o]])=>{const r=el('div','pgBar'),p2=Math.round(o/a*100);r.append(txt(el('span'),n));const t=el('div','pgTrack');const f=el('i');f.style.width=p2+'%';f.style.background=p2>=80?'#5cb85c':p2>=60?'#f0b030':'#e8664a';t.append(f);r.append(t,txt(el('b'),p2+'% · '+a));c2.append(r)});B.append(c2);
+  // theo chương
+  const chs=Object.entries(st.ch||{}).sort((a,b)=>a[0]-b[0]);if(chs.length){const c3=el('section','pgCard');c3.append(txt(el('h3'),'Theo chương'));const g=el('div','pgChs');
+    chs.forEach(([c,[a,o]])=>{const t=el('div');t.append(txt(el('b'),'Chương '+c),txt(el('span'),(CHS[c]||{}).n||''),txt(el('small'),a+' câu · '+Math.round(o/a*100)+'% đúng'));if(bd.includes(+c))t.classList.add('done');g.append(t)});c3.append(g);B.append(c3)}
+  // cần ôn
+  const wk=k.local?weakOf(st).slice(0,15):Object.values(st.it||{}).map(v=>({label:v[0],bad:v[2],ok:v[1]}));const c4=el('section','pgCard');c4.append(txt(el('h3'),'Cần ôn thêm'));
+  if(!wk.length)c4.append(txt(el('p','note'),'Chưa có câu nào bé hay sai. Giỏi lắm!'));
+  wk.forEach(w=>{const r=el('div','pgWeak'),en=String(w.label).split(/ – | → /)[0];r.append(txt(el('span'),w.label),txt(el('small'),'sai '+w.bad+(w.ok?' · đúng '+w.ok:'')));const b=el('button','pgSay');b.textContent='Nghe';b.onclick=()=>{SFX.init();say(en)};r.append(b);c4.append(r)});B.append(c4)}
+function badgeRowOf(b){let h='';for(let n=1;n<=MAXCH;n++)h+='<i class="'+(b.includes(n)?'on':'')+'" title="'+BADGE[n]+'">'+n+'</i>';return h+'<span>'+b.length+'/'+MAXCH+' huy hiệu</span>'}
+
+const qc=new URLSearchParams(location.search).get('code');if(qc){$('#pgCode').value=qc;$('#pgLoad').click()}else progOpen();
+</script>
+</body></html>
