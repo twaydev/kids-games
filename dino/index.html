@@ -912,7 +912,7 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
     /* tiếng mưa: tiếng ồn lọc, chạy liên tục, âm lượng theo độ mưa */
     rain(v){if(!ctx||!nb)return;if(!this._rg){const n=ctx.createBufferSource();n.buffer=nb;n.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.5;
       const h=ctx.createBiquadFilter();h.type='highshelf';h.frequency.value=4000;h.gain.value=-6;const g=ctx.createGain();g.gain.value=0;n.connect(f);f.connect(h);h.connect(g);g.connect(master);n.start();this._rg=g}
-      try{this._rg.gain.setTargetAtTime(on?Math.max(0,v)*.16:0,ctx.currentTime,.6)}catch(e){}},
+      try{this._rg.gain.setTargetAtTime(on?Math.max(0,v)*.08:0,ctx.currentTime,.6)}catch(e){}},
     step(v,pan){noise('lowpass',240,.13,.4*v,pan);tone('sine',80,42,.15,.45*v,pan)},
     tiny(v,pan){noise('lowpass',1200,.05,.08*v,pan)},
     chomp(pan){dbg('chomp (tiếng cũ)');for(let i=0;i<3;i++){noise('bandpass',650+i*160,.08,.6,pan,i*.13,2);tone('square',120,70,.05,.07,pan,i*.13)}},
@@ -2695,7 +2695,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:25';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2844,7 +2844,7 @@ function misTick(dt){document.body.classList.toggle('playing',!!started);const o
     if(!g||!t||MS.at<=0){A.visible=false;MS.tgt=null}else{const d=Math.hypot(t.x-g.x,t.z-g.z);if(d<4){A.visible=false;MS.tgt=null;MS.at=0;toast('Tới nơi rồi!');return}
       A.visible=true;const ux=(t.x-g.x)/d,uz=(t.z-g.z)/d,f=2.8+.35*Math.sin(tSec*6),ax=g.x+ux*f,az=g.z+uz*f;A.position.set(ax,hAt(ax,az)+.75,az);A.rotation.y=Math.atan2(ux,uz);A.scale.setScalar(1)}}}
 {const bx=document.createElement('div');bx.id='misBox';bx.hidden=true;document.body.appendChild(bx);bx.appendChild($('#misC'));['#misP','#misBub'].forEach(q=>document.body.appendChild($(q)));
- try{if(localStorage.getItem('dinoMisMini')==='1')bx.classList.add('mini')}catch(e){}
+ /* điện thoại: mặc định thu gọn; máy tính: mặc định mở. Bé đã tự chọn thì nhớ lựa chọn đó */try{const v=localStorage.getItem('dinoMisMini');if(v==='1'||(v==null&&matchMedia('(max-width:760px), (pointer:coarse)').matches))bx.classList.add('mini')}catch(e){}
  /* chạm biểu tượng: thu gọn / mở rộng thẻ nhiệm vụ */
  $('#misI').addEventListener('click',e=>{e.stopPropagation();const m=bx.classList.toggle('mini');try{localStorage.setItem('dinoMisMini',m?'1':'0')}catch(x){}misOpen(false);SFX.click()})}
 $('#misC').onclick=()=>misOpen($('#misP').hidden);$('#misX').onclick=()=>misOpen(false);$('#misGo').onclick=misGuide;$('#misBub').onclick=()=>misOpen(true);
