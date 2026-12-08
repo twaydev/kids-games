@@ -9,7 +9,7 @@
 //  - Mỗi đảo / hồ sơ chỉ được ghi 1 lần mỗi 10 giây (quá thì 429), riêng lần đổi chương của đảo luôn được ghi.
 //  - Dữ liệu không đổi so với bản đã lưu thì bỏ qua, không tốn dòng ghi.
 const ALLOW = /^https:\/\/(kids\.tway\.dev|[\w-]+\.vercel\.app)$|^http:\/\/localhost(:\d+)?$/;
-const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}$/;
+const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-p-[A-HJ-NP-Z2-9]{6})?$/; // đảo chung hoặc đảo riêng (mã 6 ký tự)
 const PLAYER_ID = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const LIMIT = { island: 64_000, player: 8_000 };
 const MIN_GAP_MS = 10_000;
