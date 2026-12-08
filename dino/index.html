@@ -693,13 +693,15 @@ function makeQ(k,p){const LKp=p&&p.lv||LK,L=LV[LKp],K=LKp+'-'+k;
 
 /* ================= Âm thanh tổng hợp (WebAudio) ================= */
 const SFX=(()=>{let ctx=null,master,nb,on=true;
+  /* GỠ LỖI ÂM THANH (tạm): in ra console với tiền tố [âm thanh] */
+  const dbg=(...a)=>{try{console.log('%c[âm thanh]','color:#2f6fd6;font-weight:bold',...a,'| ctx='+(ctx?ctx.state:'chưa tạo'),'on='+on)}catch(e){}};
   /* iPhone/iPad: Web Audio bị tắt tiếng khi gạt nút im lặng và bị 'interrupted' khi chuyển app.
      Đặt phiên âm thanh là 'playback' (Safari 16.4+), máy cũ hơn thì phát kèm một đoạn audio im lặng lặp lại. */
   let mute=null;const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function iosUnmute(){try{if(navigator.audioSession){navigator.audioSession.type='playback';return}}catch(e){}
     if(!IOS||mute)return;try{mute=document.createElement('audio');mute.setAttribute('playsinline','');mute.setAttribute('x-webkit-airplay','deny');mute.loop=true;mute.preload='auto';
       mute.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';const pr=mute.play();if(pr&&pr.catch)pr.catch(()=>{mute=null})}catch(e){mute=null}}
-  function init(){iosUnmute();if(ctx){if(ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});return}
+  function init(){iosUnmute();if(!ctx)dbg('init: tạo AudioContext');if(ctx){if(ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});return}
     try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}if(ctx.state!=='running')ctx.resume().catch(()=>{})
     master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination);
     nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -716,7 +718,8 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
     const g=ctx.createGain();env(g,t,.005,vol,dur);s.connect(f);f.connect(g);g.connect(out(pan));s.start(t,Math.random()*1.5);s.stop(t+dur+.05)}
   /* Âm thanh chưa chạy (vừa mở khoá, iOS vừa quay lại app): chờ resume xong rồi phát, tối đa 0,8 giây */
   function later(fn){if(!ctx||!on)return;const t0=Date.now();const go=()=>{if(ok())fn();else if(Date.now()-t0<800)setTimeout(go,40)};try{ctx.resume().catch(()=>{})}catch(e){}setTimeout(go,30)}
-  function creature(o){if(!ok())return;const t=ctx.currentTime+(o.dl||0),d=o.dur,end=t+d+.05;
+  function creature(o){if(!ok()){dbg('creature bỏ qua vì chưa sẵn sàng');return}try{creature0(o)}catch(e){dbg('creature LỖI',e&&e.message,e)}}
+  function creature0(o){const t=ctx.currentTime+(o.dl||0),d=o.dur,end=t+d+.05;
     const src=ctx.createOscillator();src.type='sawtooth';src.frequency.setValueAtTime(o.f0,t);if(o.fm)src.frequency.linearRampToValueAtTime(o.fm,t+d*.35);src.frequency.exponentialRampToValueAtTime(o.f1,t+d);
     if(o.vib){const v=ctx.createOscillator(),vg=ctx.createGain();v.frequency.value=o.vib;vg.gain.value=o.vibD||6;v.connect(vg);vg.connect(src.frequency);v.start(t);v.stop(end)}
     const mix=ctx.createGain();src.connect(mix);
@@ -732,23 +735,23 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
   return{init,toggle(){on=!on;if(master)master.gain.value=on?.8:0;return on},
     step(v,pan){noise('lowpass',240,.13,.4*v,pan);tone('sine',80,42,.15,.45*v,pan)},
     tiny(v,pan){noise('lowpass',1200,.05,.08*v,pan)},
-    chomp(pan){for(let i=0;i<3;i++){noise('bandpass',650+i*160,.08,.6,pan,i*.13,2);tone('square',120,70,.05,.07,pan,i*.13)}},
+    chomp(pan){dbg('chomp (tiếng cũ)');for(let i=0;i<3;i++){noise('bandpass',650+i*160,.08,.6,pan,i*.13,2);tone('square',120,70,.05,.07,pan,i*.13)}},
     /* Tiếng riêng của từng loài, tổng hợp như tiếng động vật thật: nguồn rung (dây thanh) + hơi thở,
        độ rè (điều biên 15–40 Hz) và các dải cộng hưởng của khoang miệng (formant). */
-    voice(kind,pan,dl=0,k=1){if(!ok()){later(()=>this.voice(kind,pan,dl,k));return}const C=(o)=>creature(Object.assign({pan,dl},o,{dur:o.dur*k,vol:o.vol*(k<1?.75:1)}));
+    voice(kind,pan,dl=0,k=1){dbg('voice',kind,'dl='+dl,'k='+k,'ok='+ok());if(!ok()){later(()=>this.voice(kind,pan,dl,k));return}const C=(o)=>creature(Object.assign({pan,dl},o,{dur:o.dur*k,vol:o.vol*(k<1?.75:1)}));
       if(kind==='rex'){/* gầm trầm, rè, dài */C({f0:92,fm:118,f1:52,dur:1.05,noise:.55,am:33,amD:.6,form:[[270,4,1],[620,5,.85],[1150,6,.5],[2300,8,.22]],vol:.8,att:.09,sub:1})}
       else if(kind==='tri'){/* rống ngắn như bò tót, hai tiếng */C({f0:150,fm:168,f1:112,dur:.5,noise:.28,am:21,amD:.45,form:[[430,5,1],[980,6,.6],[1900,8,.2]],vol:1.05,att:.05});C({f0:140,f1:100,dur:.38,noise:.3,am:19,amD:.5,form:[[400,5,1],[920,6,.55]],vol:.9,att:.04,dl:dl+.55*k})}
       else if(kind==='long'){/* hú trầm, ngân, có rung như voi/cá voi */C({f0:118,fm:196,f1:92,dur:1.15,noise:.08,am:0,vib:5.2,vibD:7,form:[[330,6,1],[760,7,.6],[1500,9,.18]],vol:1.3,att:.16})}
       else if(kind==='steg'){/* khịt mũi rồi ụt ịt ba tiếng như hà mã */noise('bandpass',1100,.2,.9*k,pan,dl,1.2,500);
         for(let i=0;i<3;i++)C({f0:108-i*6,f1:84,dur:.17,noise:.35,am:17,amD:.75,form:[[360,4,1],[820,5,.5]],vol:1.5,att:.02,dl:dl+(.24+i*.2)*k})}},
     /* bite = tiếng ăn riêng từng loài (phát sau khi trả lời đúng), hunt = kêu + ăn (dùng khi bấm chọn loài) */
-    bite(kind,pan,dl=0){if(!ok()){later(()=>this.bite(kind,pan,dl));return}
+    bite(kind,pan,dl=0){dbg('bite',kind,'dl='+dl,'ok='+ok());if(!ok()){later(()=>this.bite(kind,pan,dl));return}
       if(kind==='rex'){tone('sine',90,38,.2,.8,pan,dl);noise('lowpass',900,.16,.9,pan,dl,1,150);for(let i=0;i<3;i++)noise('highpass',2400,.04,.35,pan,dl+.08+i*.06)}
       else if(kind==='tri'){for(let i=0;i<5;i++)noise('highpass',2200+Math.random()*1800,.05,.45,pan,dl+i*.09)}
       else if(kind==='long'){noise('bandpass',3200,.35,.3,pan,dl,2,1400);tone('sine',180,420,.16,.35,pan,dl+.4)}
       else if(kind==='steg'){for(let i=0;i<3;i++)noise('bandpass',650,.08,.6,pan,dl+i*.14,2)}
       else this.chomp(pan)},
-    hunt(kind,pan){if(!ok()){later(()=>this.hunt(kind,pan));return}this.voice(kind,pan);this.bite(kind,pan,{rex:1,tri:.95,long:1.1,steg:.95}[kind]||.5)},
+    hunt(kind,pan){dbg('hunt',kind,'ok='+ok());if(!ok()){later(()=>this.hunt(kind,pan));return}this.voice(kind,pan);this.bite(kind,pan,{rex:1,tri:.95,long:1.1,steg:.95}[kind]||.5)},
     crunch(pan){for(let i=0;i<5;i++)noise('highpass',2600+Math.random()*2400,.04,.35,pan,i*.07)},
     gulp(pan){for(let i=0;i<2;i++)tone('sine',240,640,.15,.35,pan,i*.24);noise('bandpass',1300,.4,.2,pan,0,1.4,380)},
     splash(pan,v=1){noise('bandpass',1800,.45,.3*v,pan,0,.8,420)},
@@ -1705,7 +1708,7 @@ let hinted=[0,0];
 const mkQ2=p=>makeQ(Math.random()<.5?'v':'g',p);
 function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;const c=p.cand;
   if(!c){roar(p);if(hinted[p.i]++<1)toast(p.name+': lại gần con mồi, '+(BEACH?'vỏ sò':SNOW?'khối băng':LAVA?'đống đá':'bụi quả')+', hồ nước hoặc tổ trứng để làm nhiệm vụ',p.i);return}
-  if(c.type==='prey'){const i=prey.indexOf(c.o);SFX.voice(p.kind,panOf(c.o.g.position));p.d.roar=.8;ask(p,makeQ('v',p),ok=>{if(ok){feed(p,has(p,'claws')?40:30,10);world('prey',i,p.i)}else{world('scare',i,p.i);toast('Con mồi chạy mất rồi!',p.i)}})}
+  if(c.type==='prey'){const i=prey.indexOf(c.o);console.log('[âm thanh] vồ mồi: loài =',p.kind,'d.kind =',p.d.kind);SFX.voice(p.kind,panOf(c.o.g.position));p.d.roar=.8;ask(p,makeQ('v',p),ok=>{if(ok){feed(p,has(p,'claws')?40:30,10);world('prey',i,p.i)}else{world('scare',i,p.i);toast('Con mồi chạy mất rồi!',p.i)}})}
   else if(c.type==='berry'){const i=bushes.indexOf(c.o);ask(p,SNOW?makeOrderQ(p):LAVA?makeReview(p):makeQ('g',p),ok=>{if(ok&&c.o.has){feed(p,(has(p,'bag')?30:20)+(has(p,'basket')?10:0),10);world('berry',i,p.i)}})}
   else if(c.type==='chest'){const i=chests.indexOf(c.o);ask(p,mkQ2(p),ok=>{if(!ok){toast('Rương vẫn khóa. Thử lại nhé!',p.i);return}if(c.o.on){giveItem(p,c.o.g.position);world('chest',i,p.i)}})}
   else if(c.type==='water'){if(p.cd>0){toast(p.name+' vừa uống xong, chờ '+Math.ceil(p.cd)+' giây nữa',p.i);return}
@@ -2345,7 +2348,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 21:45';$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 21:50';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
