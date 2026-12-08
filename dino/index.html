@@ -1656,7 +1656,10 @@ function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.code|
   return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),chief:(P[NET.hostSlot]||{}).name||'',eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({pn:b.pname||b.par.name,kind:b.par.kind,col:b.par.col,s:r2(b.s)})),
     bush:bushes.map(b=>b.has?1:0),chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z)],
     players:[...NET.store.values()].slice(-60)}}
-async function pushSnap(final){if(NET.role!=='host')return;try{await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(snapshot()),keepalive:!!final})}catch(e){}}
+/* Chỉ gửi ảnh chụp đảo khi tiến độ thật sự thay đổi (bỏ qua vị trí con mồi, bụi cây, rương) để tiết kiệm lượt ghi */
+let snapSig='';
+async function pushSnap(final){if(NET.role!=='host')return;const s=snapshot(),sig=JSON.stringify([s.ch,s.sh,s.dr,s.pl,s.fl,s.eggs,s.babies,s.chief,s.players.map(p=>[p.code,p.name,p.lv,p.kind,p.col,p.stars,p.items])]);
+  if(sig===snapSig)return;snapSig=sig;try{await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(s),keepalive:!!final})}catch(e){}}
 async function pullSnap(){try{const r=await fetch(SYNC_URL,{cache:'no-store'});if(!r.ok)return null;const s=await r.json();return s&&s.v===1?s:null}catch(e){return null}}
 function applySnap(s,full){if(!s)return;if((s.ch||1)!==CH)full=false;if(full&&s.sh>shells){shells=s.sh;castleUpd()}if(full){plotsSet(s.pl);flagsSet(s.fl);drSet(s.dr)}(s.players||[]).forEach(x=>{const k=x&&(x.code||x.name);if(k&&!NET.store.has(k))NET.store.set(k,x)});if(!full)return;
   (s.bush||[]).forEach((h,i)=>{const b=bushes[i];if(b){b.has=!!h;b.br.visible=!!h;if(!h)b.t=10}});
@@ -1691,7 +1694,7 @@ function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
   else if(m.t==='restore')applyRestore(m)}
 let netT=0,worldT=0,snapT=8;
 function netTick(dt){if(!NET.role)return;
-  if(NET.role==='host'&&(snapT-=dt)<=0){snapT=15;pushSnap()}
+  if(NET.role==='host'&&(snapT-=dt)<=0){snapT=30;pushSnap()}
   if(!others())return;
   if((netT-=dt)<=0){netT=.066;send(meMsg())}
   if(NET.role==='host'&&(worldT-=dt)<=0){worldT=.1;
@@ -1997,7 +2000,7 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e)
 const PROF_URL=c=>'https://sync.tway.dev/player/'+encodeURIComponent(c);
 function profOf(p){return{v:1,t:Date.now(),bd:badgesOf(p.code),code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,food:Math.round(p.food),items:p.items.slice()}}
 function saveProf(p,cloud){if(!p||!p.code)return;const d=profOf(p);LS.set('dinoProf:'+p.code,d);
-  if(cloud&&JSON.stringify(d.items)+d.stars+d.name+d.kind+d.col+d.lv!==p.cloudSig){p.cloudSig=JSON.stringify(d.items)+d.stars+d.name+d.kind+d.col+d.lv;
+  const cs=JSON.stringify([d.items,d.stars,d.name,d.kind,d.col,d.lv,d.bd]);if(cloud&&cs!==p.cloudSig){p.cloudSig=cs;
     fetch(PROF_URL(p.code),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:true}).catch(()=>{})}}
 async function fetchProf(code){try{const r=await fetch(PROF_URL(code),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
 function restoreStats(p,d){if(!d)return false;if(d.bd&&d.bd.length){const b=badgesOf(p.code);d.bd.forEach(x=>{if(!b.includes(x))b.push(x)});b.sort((x,y)=>x-y);LS.set('dinoBadges:'+p.code,b)}p.stars=Math.max(p.stars,d.stars||0);if(d.food)p.food=d.food;
@@ -2016,8 +2019,8 @@ function restoreLocal(s){if(!s)return;won=!!s.won;shells=s.sh||0;castleUpd();plo
     const par=P[b.pi]||P[0],d=makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind),g=par.d.g.position;d.g.position.set(g.x-1.5,hAt(g.x-1.5,g.z-1.5),g.z-1.5);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
     babies.push({d,par,pname:par.name,s:b.s||.35,egg:e})})}
 function saveAll(cloud){if(!started)return;if(NET.role){saveProf(P[NET.me],cloud)}else{saveProf(P[0],cloud);if(!solo)saveProf(P[1],cloud);LS.set(saveKey(solo),localWorld())}}
-let saveT=3,cloudN=2;
-function saveTick(dt){if(!started||paused)return;if((saveT-=dt)>0)return;saveT=10;cloudN=(cloudN+1)%3;saveAll(cloudN===0)}
+let saveT=3,cloudN=5;
+function saveTick(dt){if(!started||paused)return;if((saveT-=dt)>0)return;saveT=10;cloudN=(cloudN+1)%6;saveAll(cloudN===0)}
 addEventListener('pagehide',()=>saveAll(true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveAll(true)});
 
