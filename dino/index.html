@@ -1397,19 +1397,27 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
     for(let k=0;k<6;k++){const z=.75-k*.42,y=1.6+.75*Math.sqrt(Math.max(0,1-Math.pow(z/1.25,2)))-.04,h=.6-k*.06;const sp=mesh(new THREE.ConeGeometry(.16-k*.01,h,10),ACC,0,y+h*.4,z,b);sp.scale.z=1.3;sp.rotation.x=-.35;
       mesh(new THREE.ConeGeometry(.09-k*.006,h*.5,8),GOLD,0,y+h*.72,z-h*.12,b).rotation.x=-.35}spots(0,1.6,-.1,.8,.75,1.25,3,.13);
     {const st=mesh(starGeo(.24),GOLD,0,1.5,1.26,b);st.rotation.x=-.4;st.castShadow=false}
-    const nk=mesh(new THREE.CylinderGeometry(.32,.48,1.25,14),MC,0,2.2,.95,b);nk.rotation.x=.65;
+    const nk=mesh(new THREE.CylinderGeometry(.44,.55,1.2,14),MC,0,2.2,.95,b);nk.rotation.x=.65;
     head=new THREE.Group();head.position.set(0,2.78,1.4);b.add(head);
-    mesh(S(),MC,0,.05,.12,head).scale.set(.37,.33,.55);mesh(S(),MC,0,-.02,.55,head).scale.set(.29,.23,.38);
-    lids=dinoEyes(head,.25,.17,.3,.12,MC,dark);for(const s of[-1,1])mesh(S(.035,6,4),0x2a1c12,s*.09,.08,.9,head);
-    jaw=new THREE.Group();jaw.position.set(0,-.14,.12);head.add(jaw);mesh(S(),MB,0,-.05,.34,jaw).scale.set(.27,.1,.46);mesh(S(1,10,8),0xd8545b,0,.01,.3,jaw).scale.set(.18,.05,.34);
-    for(let k=0;k<5;k++)for(const s of[-1,1]){const t=mesh(new THREE.ConeGeometry(.035,.11,5),0xfffbea,s*(.22-k*.02),-.17,.4+k*.1,head);t.rotation.x=Math.PI;t.castShadow=false}
-    tail=dinoTail(b,1.62,-1.1,.46,5,.95,MC,ACC);head.scale.setScalar(1.2);
-    {const ts=mesh(starGeo(.3),GOLD,0,.12,-.98,tail[tail.length-1]);ts.rotation.y=Math.PI/2;ts.castShadow=false;
-     for(const sd of[-1,1]){const hr=mesh(new THREE.ConeGeometry(.07,.24,8),GOLD,sd*.19,.42,.18,head);hr.rotation.set(-.35,0,-sd*.3)}}
+    /* Đầu Bạo chúa kiểu hoạt hình: sọ tròn to, mắt to trên cao, miệng rộng cười hở hai hàm răng nhọn, lưỡi đỏ */
+    mesh(S(),MC,0,.14,.05,head).scale.set(.4,.36,.42);mesh(S(),MC,0,.06,.42,head).scale.set(.34,.22,.4);
+    mesh(S(1,14,10),0xa82c38,0,-.1,.4,head).scale.set(.28,.08,.34);
+    lids=dinoEyes(head,.23,.27,.27,.13,MC,C0.clone().lerp(new THREE.Color(dark),.25).getHex());
+    for(const s of[-1,1]){const n=mesh(S(.045,8,6),0x2a1c12,s*.11,.2,.74,head);n.scale.set(1,.55,1)}
+    for(const[x,y,z]of[[0,.5,.02],[-.14,.47,-.06],[.14,.47,-.06],[-.07,.45,.18],[.07,.45,.18],[0,.4,.3]]){const k=mesh(S(.06,8,6),SPOT,x,y,z,head);k.castShadow=false}
+    for(const sd of[-1,1]){const hr=mesh(new THREE.ConeGeometry(.07,.22,8),GOLD,sd*.24,.46,.02,head);hr.rotation.set(-.35,0,-sd*.35)}
+    jaw=new THREE.Group();jaw.position.set(0,-.15,.08);head.add(jaw);mesh(S(),MB,0,-.05,.32,jaw).scale.set(.31,.11,.42);
+    mesh(S(1,14,10),0xc23b47,0,.02,.3,jaw).scale.set(.25,.05,.35);mesh(S(1,12,10),0xef6f7b,0,.06,.24,jaw).scale.set(.15,.05,.22);
+    for(let k=0;k<10;k++){const z=.16+k*.064,zz=(z-.42)/.4,q=Math.sqrt(Math.max(0,1-zz*zz)),x=.34*.86*q,y=.06-.22*.51*q,L=k===3?.17:.13;
+      for(const sd of[-1,1]){const t=mesh(new THREE.ConeGeometry(.036,L,6),0xfffdf2,sd*x,y-L*.45,z,head);t.rotation.x=Math.PI;t.castShadow=false}}
+    for(let k=0;k<9;k++){const z=.06+k*.068,zz=(z-.32)/.42,q=Math.sqrt(Math.max(0,1-zz*zz)),x=.31*.86*q,y=-.05+.11*.51*q,L=.11;
+      for(const sd of[-1,1]){const t=mesh(new THREE.ConeGeometry(.032,L,6),0xfffdf2,sd*x,y+L*.45,z,jaw);t.castShadow=false}}
+    tail=dinoTail(b,1.62,-1.1,.46,5,.95,MC,ACC);head.scale.setScalar(2.15);
+    {const ts=mesh(starGeo(.3),GOLD,0,.12,-.98,tail[tail.length-1]);ts.rotation.y=Math.PI/2;ts.castShadow=false}
     for(const s of[-1,1]){const L=dinoLeg(b,s*.5,1.38,-.1,MC,MB,.26);hips.push(L.h);fts.push(L.ft);
       const a=new THREE.Group();a.position.set(s*.45,1.8,.85);b.add(a);const ar=mesh(new THREE.CylinderGeometry(.09,.07,.5,8),MC,0,-.2,.1,a);ar.rotation.x=.9;arms.push(a);
       for(const tx of[-.04,.04]){const c=new THREE.ConeGeometry(.03,.12,5);c.rotateX(Math.PI*.7);mesh(c,0x3b2b25,tx,-.38,.32,a)}}
-    neck={y:2.05,z:.85,rx:.65};back={y:2.45,z:-.45};b.scale.setScalar(1.15);tagY=5.15*1.15;
+    neck={y:2.05,z:.85,rx:.65};back={y:2.45,z:-.45};b.scale.setScalar(1.15);tagY=6.4;
     /* Dáng đứng thẳng: thân, đầu, tay, đuôi xoay quanh hông; chân giữ thẳng đứng */
     const pv=new THREE.Group();pv.position.set(0,1.45,-.1);pv.rotation.x=-.42;const inner=new THREE.Group();inner.position.set(0,-1.45,.1);pv.add(inner);
     [...b.children].forEach(ch=>{if(!hips.includes(ch))inner.add(ch)});b.add(pv);torso=inner;
@@ -1550,7 +1558,7 @@ function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3
   d.body.scale.y=d.body.userData.sy||(d.body.userData.sy=d.body.scale.y);d.body.scale.y=d.body.userData.sy*(1+Math.sin(t*(2.3+d.tired*2)+d.seed)*(.024+d.tired*.02));
   d.tail.forEach((p,i)=>{p.rotation.y=Math.sin(d.ph*.6+t*(1-k)*(1+d.happy)-i*.7)*(.1+.1*k+.12*d.happy);p.rotation.x=(i?.06:.12)+d.tired*.1});
   d.look+=((k<.2?Math.sin(t*.6+d.seed)*.45:0)-d.look)*Math.min(1,dt*3);d.head.rotation.y=d.look;
-  let j=.04+Math.max(0,Math.sin(t*.9+d.seed))*.05,hx=Math.sin(d.ph*2)*.05*k+d.tired*.4-d.happy*.08;
+  let j=(d.kind==='rex'?.3:.04)+Math.max(0,Math.sin(t*.9+d.seed))*.05,hx=Math.sin(d.ph*2)*.05*k+d.tired*.4-d.happy*.08;
   if(d.chomp>0){d.chomp-=dt;j=Math.abs(Math.sin(d.chomp*16))*.55;hx=.25}
   else if(d.roar>0){d.roar-=dt;j=.75;hx=-.45}
   d.jaw.rotation.x+=(j-d.jaw.rotation.x)*Math.min(1,dt*22);d.head.rotation.x+=(hx-d.head.rotation.x)*Math.min(1,dt*10);
@@ -2906,7 +2914,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 08:25';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 09:00';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
