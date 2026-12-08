@@ -697,6 +697,14 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
  #scrMap:not(.det) .mapWrap{flex:1 1 0;min-height:240px;max-height:none!important}
  #scrMap .mapNote{margin:0 0 10px}
 }
+
+/* Tên + cấp độ trên cùng một dòng (mọi màn hình) */
+.who2 .ctl{flex-wrap:wrap}
+.who2 .ctl>.dot{flex:none}
+.who2 .ctl>input.nm{flex:1 1 90px!important;width:auto!important;min-width:0}
+.who2 .ctl>.lv{flex:none;margin:0!important}
+.players.two .who2 .ctl>input.nm{flex-basis:70px!important}
+@media(max-width:420px){.who2 .lv button{padding:2px 8px!important;font-size:13.5px!important}.who2 .ctl>.dot{display:none}.players.two .who2 .ctl>.dot{display:block}}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2523,10 +2531,10 @@ function setLook(p,kind,col){kind=KINDS[kind]?kind:'rex';col=COLS[col]?col:p.i%C
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;p.code=PL[row].code;setLook(p,PL[row].kind,PL[row].col);setTag(p);
   if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900)}
 const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
-let nLocal=2;
+let nLocal=1;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='09/12 01:05';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 01:15';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
