@@ -7,7 +7,7 @@ routes = [{ pattern = "sync.tway.dev", custom_domain = true }]
 
 [[durable_objects.bindings]]
 name = "ISLAND"
-class_name = "Island"
+class_name = "IslandStore"
 
 [[migrations]]
 tag = "v1"
@@ -15,8 +15,15 @@ new_sqlite_classes = ["Island"]
 
 [[durable_objects.bindings]]
 name = "RELAY"
-class_name = "Relay"
+class_name = "IslandRelay"
 
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Relay"]
+
+# v3: xoá sạch dữ liệu cũ. Xoá hai lớp cũ (mất toàn bộ đảo đã lưu, hồ sơ sao lưu và kết nối đang mở)
+# rồi tạo hai lớp mới trống. Muốn xoá sạch lần nữa: thêm migration v4 tương tự với tên lớp mới khác.
+[[migrations]]
+tag = "v3"
+deleted_classes = ["Island", "Relay"]
+new_sqlite_classes = ["IslandStore", "IslandRelay"]

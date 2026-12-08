@@ -1,4 +1,4 @@
-import W,{Island} from './worker.js';
+import W,{IslandStore as Island} from './worker.js';
 const objs=new Map();let writes=0;
 const env={ISLAND:{idFromName:n=>n,get:n=>{if(!objs.has(n)){const store=new Map();objs.set(n,new Island({storage:{get:async k=>store.get(k),put:async(k,v)=>{writes++;store.set(k,v)}}}))}return objs.get(n)}}};
 const O='https://kids.tway.dev';

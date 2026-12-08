@@ -14,7 +14,7 @@ const PLAYER_ID = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const LIMIT = { island: 64_000, player: 8_000 };
 const MIN_GAP_MS = 10_000;
 
-export class Island {
+export class IslandStore {
   constructor(ctx) { this.ctx = ctx; this.last = 0; this.cache = undefined; }
   async load() {
     if (this.cache === undefined) this.cache = (await this.ctx.storage.get('snap')) || null;
@@ -56,7 +56,7 @@ const PEER_ID = /^[\w-]{1,80}$/;
 const ROOM_CAP = 24;          // tối đa số kết nối một đảo (10 người chơi + dư cho lúc kết nối lại)
 const STALE_MS = 20_000;      // kết nối im quá 20 giây coi như đã chết, nhường mã cho người khác
 const MSG_MAX = 32_000;       // tin lớn nhất (byte)
-export class Relay {
+export class IslandRelay {
   constructor(ctx) {
     this.ctx = ctx;
     // Ping giữ kết nối được trả lời tự động, không đánh thức Durable Object.
