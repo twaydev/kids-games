@@ -24,7 +24,7 @@ VOC: [
 ["ice cream","It's cold and sweet. You eat it on hot days."],["juice","It's a drink made from fruit."],
 ["lemon","It's a yellow fruit. It isn't sweet."],["tomato","It's red and round. People put it in salads."],
 ["watermelon","It's a big green fruit. It's red inside."],["rice","It's small and white. Lots of people eat it every day."],
-["chocolate","It's brown and sweet. Lots of children love it."],["bath","You wash in this in the bathroom."],
+["chocolate","It's brown and sweet. Lots of children love it."],["bath","It is full of water. You wash in it."],
 ["lamp","You turn this on to see when it's dark."],["mirror","You look in this to see your face."],
 ["phone","You talk to your friends with this."],["sofa","It's a long, soft seat in the living room."],
 ["ruler","You draw straight lines with this."],["eraser","You use this when you make a mistake with your pencil."],

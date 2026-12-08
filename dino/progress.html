@@ -19,7 +19,7 @@
 html,body{margin:0;min-height:100%;background:linear-gradient(#bfe6f6,#e8f6e1 420px,#e8f6e1);font:600 16px/1.5 "Nunito",system-ui,sans-serif;color:var(--ink)}
 button{font:inherit;border:0;cursor:pointer}
 .wrap{max-width:880px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 28px}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
 .top a{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:14px;background:#fff;color:var(--deep);font-weight:800;text-decoration:none;box-shadow:0 3px 0 #cfdccf}
 h1{margin:0;font-size:26px;font-weight:900;color:var(--deep);letter-spacing:-.01em}
 .sheet{background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 6px 0 rgba(23,58,42,.12)}
@@ -49,7 +49,7 @@ h1{margin:0;font-size:26px;font-weight:900;color:var(--deep);letter-spacing:-.01
 @media(min-width:760px){#pgBody{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}#pgBody>.pgHead,#pgBody>.pgKpi,#pgBody>.note{grid-column:1/-1}#pgBody>.pgCard{margin:6px 0}}
 </style></head><body>
 <div class="wrap">
-  <div class="top"><a href="./">← Về đảo</a><h1>Tiến độ học</h1></div>
+  <div class="top"><a href="./">← Về đảo</a><h1>Tiến độ học</h1><a href="words" style="margin-left:auto">Kho từ vựng</a></div>
   <div class="sheet">
       <div class="pgKids" id="pgKids"></div>
       <div class="pgFind"><input id="pgCode" maxlength="9" placeholder="Nhập mã, ví dụ 7F3A-K9QD" autocomplete="off" spellcheck="false"><button class="go" id="pgLoad">Xem</button></div>
