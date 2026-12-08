@@ -227,6 +227,8 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <div id="scrOnline" hidden>
       <button class="back">← Quay lại</button>
       <h2>Chơi nhiều máy</h2>
+      <div class="netMode"><span>Kết nối</span><div class="seg" id="netSeg" role="group" aria-label="Cách kết nối"><button type="button" data-n="cf">Internet</button><button type="button" data-n="lan">Cùng wifi</button></div></div>
+      <p class="note netNote" id="netNote"></p>
       <div class="seg daoSeg" id="daoSeg" role="group" aria-label="Loại đảo"><button type="button" data-k="pub">Đảo chung</button><button type="button" data-k="pri">Đảo riêng</button></div>
       <p class="lead sm" id="daoPubTxt">Ai vào trước giữ đảo, người sau tự vào chung. Tối đa 10 người, có thể gặp bạn lạ.</p>
       <div class="daoBox" id="daoPri" hidden>
@@ -455,6 +457,8 @@ body.hudA #hud{display:flex}
 #busy .egg i{position:absolute;left:12px;top:16px;width:10px;height:10px;border-radius:50%;background:#b8935a;box-shadow:18px 10px 0 -1px #b8935a,6px 26px 0 -2px #b8935a}
 @keyframes wob{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
 .daoSeg{margin:2px 0 8px}
+.netMode{display:flex;align-items:center;gap:8px;margin:2px 0 2px}.netMode>span{font-weight:900;font-size:14px;color:#3d5340}.netMode .seg{flex:1}.netMode .seg button{flex:1}
+.netNote{margin:2px 0 8px!important;font-size:12.5px!important}
 .daoBox{background:#f2f8ef;border-radius:16px;padding:10px 12px;margin:0 0 10px}
 .daoRow{display:flex;gap:8px;flex-wrap:wrap}.daoRow input{flex:1 1 160px;min-width:0;font-size:18px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;border:2px solid #cfdccf;border-radius:12px}
 .daoRow input::placeholder{letter-spacing:0;font-weight:700;font-size:15px;text-transform:none}
@@ -1696,7 +1700,43 @@ function hatchWorld(e,p,quiet){e.done=true;e.m.visible=false;const q=e.m.positio
 /* ================= Chơi online: 1 phòng chung, tối đa 10 người (WebRTC qua PeerJS) ================= */
 /* Chúa đảo = máy đang giữ phòng. Chúa đảo thoát -> người có số ghế nhỏ nhất còn lại lên thay.
    Ảnh chụp đảo được gửi lên Cloudflare (Worker + Durable Object) để chúa đảo mới tải về khi cần. */
-const MAXP=10,ROOM='kidstway-dinoisland-v2'+(DAO?'-p-'+DAO.code:''),SYNC_URL='https://sync.tway.dev/island/'+ROOM;
+/* Hai cách kết nối: 'cf' = qua Internet, mọi máy nối WebSocket tới Durable Object của đảo trên Cloudflare (mặc định, chạy được cả 4G, wifi trường);
+   'lan' = cùng một mạng wifi, các máy nói chuyện thẳng với nhau bằng WebRTC (PeerJS chỉ dùng để bắt tay lúc đầu). */
+let NETMODE='cf';try{if(localStorage.getItem('dinoNet')==='lan')NETMODE='lan'}catch(e){}
+const SIG=(()=>{try{return sessionStorage.getItem('dinoSig')||'wss://sync.tway.dev'}catch(e){return'wss://sync.tway.dev'}})();
+const MAXP=10,ROOM_BASE='kidstway-dinoisland-v2'+(DAO?'-p-'+DAO.code:''),ROOM=ROOM_BASE+(NETMODE==='lan'?'-lan':''),SYNC_URL='https://sync.tway.dev/island/'+ROOM_BASE;
+/* CFPeer: giả lập đúng phần API PeerJS game đang dùng (open/connection/error, connect, send, close, destroy) nhưng đi qua WebSocket tới Durable Object. */
+class CFPeer{
+  constructor(id){this.id=id||('g'+Math.random().toString(36).slice(2,10));this.h={};this.conns=new Map();this.dead=false;this.opened=false;
+    let ws;try{ws=new WebSocket(SIG+'/ws/'+ROOM+'?id='+encodeURIComponent(this.id))}catch(e){setTimeout(()=>this.emit('error',{type:'network',message:e.message}));return}this.ws=ws;
+    ws.onmessage=e=>{let o;try{o=JSON.parse(e.data)}catch(x){return}this.rx(o)};
+    ws.onclose=()=>{clearInterval(this.hb);const was=this.opened;this.conns.forEach(c=>c._close());this.conns.clear();if(this.dead)return;this.dead=true;
+      if(!was)this.emit('error',{type:this.taken?'unavailable-id':this.full?'server-error':'network'});else this.emit('disconnected')};
+    ws.onerror=()=>{}}
+  on(ev,fn){(this.h[ev]||(this.h[ev]=[])).push(fn);return this}
+  emit(ev,a){(this.h[ev]||[]).forEach(f=>{try{f(a)}catch(e){console.error(e)}})}
+  tx(o){try{this.ws&&this.ws.readyState===1&&this.ws.send(JSON.stringify(o))}catch(e){}}
+  rx(o){if(o.op==='open'){this.opened=true;this.hb=setInterval(()=>{try{this.ws.readyState===1&&this.ws.send('{"op":"ping"}')}catch(e){}},6000);this.emit('open',this.id)}
+    else if(o.op==='taken')this.taken=true;else if(o.op==='roomfull')this.full=true;
+    else if(o.op==='conn'){const c=new CFConn(this,o.from,o.cid,o.meta);this.conns.set(o.cid,c);this.emit('connection',c);this.tx({op:'ack',to:o.from,cid:o.cid});setTimeout(()=>c._open())}
+    else if(o.op==='ack'){const c=this.conns.get(o.cid);if(c)c._open()}
+    else if(o.op==='nopeer'){const c=this.conns.get(o.cid);if(c){this.conns.delete(o.cid);c.open=false}this.emit('error',{type:'peer-unavailable'})}
+    else if(o.op==='d'){const c=this.conns.get(o.cid);if(c&&c.open)c.emit('data',o.m)}
+    else if(o.op==='x'){const c=this.conns.get(o.cid);if(c){this.conns.delete(o.cid);c._close()}}
+    else if(o.op==='gone'){this.conns.forEach((c,k)=>{if(c.peer===o.id){this.conns.delete(k);c._close()}})}}
+  connect(to,opt){const cid=Math.random().toString(36).slice(2,10),c=new CFConn(this,to,cid,opt&&opt.metadata);this.conns.set(cid,c);this.tx({op:'conn',to,cid,meta:c.metadata});return c}
+  destroy(){if(this.dead)return;this.dead=true;clearInterval(this.hb);this.conns.forEach(c=>c._close());this.conns.clear();try{this.ws&&this.ws.close()}catch(e){}}}
+class CFConn{
+  constructor(pr,peer,cid,meta){this.pr=pr;this.peer=peer;this.cid=cid;this.metadata=meta;this.open=false;this.h={}}
+  on(ev,fn){(this.h[ev]||(this.h[ev]=[])).push(fn);return this}
+  emit(ev,a){(this.h[ev]||[]).forEach(f=>{try{f(a)}catch(e){console.error(e)}})}
+  _open(){if(this.open||this.closed)return;this.open=true;this.emit('open')}
+  _close(){if(this.closed)return;this.closed=true;this.open=false;this.emit('close')}
+  send(m){if(this.open)this.pr.tx({op:'d',to:this.peer,cid:this.cid,m})}
+  close(){if(this.closed)return;this.pr.tx({op:'x',to:this.peer,cid:this.cid});this.pr.conns.delete(this.cid);this._close()}}
+/* Rời trang (chuyển chương, đóng tab): đóng kết nối ngay để máy chủ nhường tên đảo */
+addEventListener('pagehide',()=>{try{NET.peer&&NET.peer.destroy()}catch(e){}});
+const mkPeer=id=>NETMODE==='lan'?(id?new Peer(id,{debug:0,config:{iceServers:[]}}):new Peer({debug:0,config:{iceServers:[]}})):new CFPeer(id);
 const others=()=>NET.role==='host'?NET.conns.size>0:!!(NET.conn&&NET.conn.open);
 function bcast(m,except){NET.conns.forEach((c,s)=>{if(s!==except)try{c.open&&c.send(m)}catch(e){}})}
 const send=m=>{if(NET.role==='guest'){try{NET.conn&&NET.conn.open&&NET.conn.send(m)}catch(e){}}else if(NET.role==='host')bcast(m)};
@@ -1866,7 +1906,7 @@ const netFail=t=>{netBusy(false);$('#netMsg').textContent=t};
 function chMismatch(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;NET.role=null;
   netFail('Đảo chung đang chơi Chương '+n+': '+CHS[n].n+', còn bạn đang mở Chương '+CH+'. ');
   const b=document.createElement('button');b.className='lnk';b.textContent='Vào Chương '+n+' cùng các bạn';b.onclick=()=>{hop();gotoCh(n,{m:'on'})};$('#netMsg').appendChild(b)}
-async function onlineStart(){if(DAO&&DAO.lv&&PL[0].lv!==DAO.lv){PL[0].lv=DAO.lv;lvSync()}netBusy(true,DAO?'Đang tìm đảo riêng '+daoFmt(DAO.code)+'…':'Đang tìm đảo của các bạn…');try{await loadPeer()}catch(e){netFail(e.message);return}tryHost()}
+async function onlineStart(){if(DAO&&DAO.lv&&PL[0].lv!==DAO.lv){PL[0].lv=DAO.lv;lvSync()}netBusy(true,DAO?'Đang tìm đảo riêng '+daoFmt(DAO.code)+'…':'Đang tìm đảo của các bạn…');if(NETMODE==='lan')try{await loadPeer()}catch(e){netFail(e.message);return}tryHost()}
 
 /* ---------- Giữ phòng (chúa đảo) ---------- */
 function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metadata.slot,slot=0;
@@ -1878,13 +1918,15 @@ function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metad
     const players=[meMsg(),...P.filter(p=>!p.off&&p.i!==NET.me&&p.i!==slot&&p.net).map(p=>p.net)];
     conn.send({t:'hello',ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),you:slot,hs:NET.me,players,babies:babies.map(b=>[b.par.i,r2(b.s)])});
     if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
-function tryHost(){const peer=new Peer(ROOM,{debug:0});NET.peer=peer;NET.conns=new Map();
+function tryHost(){const peer=mkPeer(ROOM);NET.peer=peer;NET.conns=new Map();
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
     pullSnap().then(s=>{if(!s)return;if(!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
-  peer.on('connection',acceptConn);
+  peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
+/* Chúa đảo mất kết nối tới máy chủ (đổi mạng, máy ngủ): thử giữ lại đảo, nếu người khác đã giữ thì vào làm khách */
+function hostLost(peer){if(NET.peer!==peer||NET.role!=='host'||NETMODE==='lan')return;toast('Mạng chập chờn, đang nối lại…');NET.conns.forEach((c,s)=>dropPlayer(s,true));NET.conns=new Map();setTimeout(()=>becomeHost(0),800)}
 function guestWire(conn){NET.conn=conn;conn.on('data',m=>onNet(m));conn.on('error',()=>{});conn.on('close',()=>{if(NET.conn!==conn)return;NET.conn=null;if(NET.role==='guest')migrate()})}
-function tryJoin(){const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
+function tryJoin(){const peer=mkPeer();NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json'});
     conn.on('open',()=>{ok=true;guestWire(conn)});
     setTimeout(()=>{if(!ok){peer.destroy();netMsg('Mạng hơi chậm, đang thử lại…');setTimeout(tryHost,1500)}},7000)});
@@ -1896,13 +1938,13 @@ function migrate(){if(NET.migrating)return;NET.migrating=true;const old=NET.host
   if(next===NET.me){toast(oldName+' đã rời đảo. Bạn là chúa đảo mới!');becomeHost(0)}
   else{toast(oldName+' đã rời đảo. '+((P[next]||{}).name||'Bạn khác')+' là chúa đảo mới, đang kết nối lại…');setChief(next);setTimeout(()=>rejoin(0),2500)}}
 function becomeHost(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;
-  const peer=new Peer(ROOM,{debug:0});
+  const peer=mkPeer(ROOM);
   peer.on('open',()=>{NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
     bushes.forEach(b=>{if(!b.has)b.t=10});chests.forEach(c=>{if(!c.on)c.t=15});
     const stale=!NET.wsAt||performance.now()-NET.wsAt>5000;pullSnap().then(s=>applySnap(s,stale));SFX.good()});
-  peer.on('connection',acceptConn);
+  peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}})}
-function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=new Peer({debug:0});NET.peer=peer;let ok=false;
+function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=mkPeer();NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json',metadata:{slot:NET.me,back:1}});
     conn.on('open',()=>{ok=true;guestWire(conn)});
     setTimeout(()=>{if(ok)return;peer.destroy();if(n<6)rejoin(n+1);else{toast('Chúa đảo mới chưa vào được, bạn sẽ giữ đảo.');becomeHost(0)}},4000)});
@@ -2283,6 +2325,11 @@ $('#daoMk').onclick=()=>{const code=daoMake(daoLvSel||null,+$('#daoCh').value,+$
 const daoLink=()=>{const d=daoParse($('#daoIn').value);return d?location.origin+location.pathname+'?dao='+d.code:''};
 $('#daoCp').onclick=async e=>{const u=daoLink();try{await navigator.clipboard.writeText(u);e.target.textContent='Đã chép'}catch(x){prompt('Chép đường dẫn này:',u)}setTimeout(()=>e.target.textContent='Chép đường dẫn',2000)};
 $('#daoSh').onclick=()=>{const d=daoParse($('#daoIn').value);if(d)navigator.share({title:'Đảo Khủng Long',text:'Vào đảo riêng '+daoFmt(d.code)+' ('+daoDesc(d)+')',url:daoLink()}).catch(()=>{})};
+function netUi(){document.querySelectorAll('#netSeg button').forEach(b=>b.classList.toggle('on',b.dataset.n===NETMODE));
+  $('#netNote').textContent=NETMODE==='lan'?'Các máy phải dùng chung một mạng wifi. Nhanh nhất và không tốn dữ liệu Internet, nhưng wifi trường học hay chặn kết nối giữa các máy.':'Chạy được với mọi mạng: wifi, 4G, wifi trường học. Bạn ở xa nhau cũng chơi chung được.'}
+$('#netSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.n===NETMODE)return;SFX.click();try{localStorage.setItem('dinoNet',b.dataset.n)}catch(x){}
+  /* đổi cách kết nối: tải lại trang để đổi tên đảo và thư viện */let a={scr:'scrOnline'};gotoCh(CH,a)};
+netUi();
 daoUi();
 $('#mo').onclick=()=>{if(!needNames(1))return;SFX.init();
   const want=daoKind==='pri'?daoParse($('#daoIn').value):null;
