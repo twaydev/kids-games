@@ -209,14 +209,13 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <div id="scrHome">
       <div class="homeHd"><img class="homeIc" src="icons/icon-192.png" alt="" width="64" height="64"><div><h1>Đảo Khủng Long</h1><p class="homeSub">Học tiếng Anh cùng khủng long</p></div></div>
       <p class="lead">Các chú khủng long cùng săn mồi, kiếm ăn và nuôi con. Muốn làm gì cũng phải trả lời đúng tiếng Anh.</p>
+      <div class="homeArt" aria-hidden="true"><img src="img/home.jpg" alt="" decoding="async"><span>10 chương phiêu lưu · chơi cùng bạn bè</span></div>
       <button class="mapGo" id="goMap"><span class="mgIc" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#fff4d6" stroke="#8a6420" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 33c5-2 6-9 12-10s7-7 12-11" fill="none" stroke="#e8552f" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="36" cy="12" r="3.5" fill="#e8552f"/></svg></span><span class="mgT"><b>Bản đồ phiêu lưu</b><small id="mapSum">10 chương, từ đồng cỏ lên núi lửa</small></span><span class="mgA" aria-hidden="true">›</span></button>
       <div class="homeRow"><button class="progGo" id="goProg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Tiến độ học</button><a class="progGo" href="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 9h6M9 13h5" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round"/></svg>Kho từ vựng</a></div>
-      <button class="progGo" id="pwaGo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 17v3h14v-3" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Cài game lên màn hình chính</button>
-      <p class="note pwaIos" id="pwaIos" hidden>Muốn có biểu tượng game trên iPhone/iPad: bấm nút Chia sẻ của Safari rồi chọn "Thêm vào MH chính".</p>
       <p class="curCh" id="curCh"></p>
       <div class="pick"><button id="goOnline"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="10" width="20" height="32" rx="5" fill="#fff"/><rect x="40" y="10" width="20" height="32" rx="5" fill="#fff"/><circle cx="14" cy="26" r="6" fill="#ffd23f"/><circle cx="50" cy="26" r="6" fill="#ff8ec6"/><path d="M26 16q6-6 12 0M29 20q3-3 6 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Nhiều máy</b><span>Online cùng bạn bè, tối đa 10 người</span></button>
         <button id="goLocal"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="6" y="6" width="52" height="36" rx="7" fill="#fff"/><rect x="11" y="11" width="20" height="26" rx="3" fill="#bfe7ff"/><rect x="33" y="11" width="20" height="26" rx="3" fill="#c8f0b4"/><circle cx="21" cy="26" r="5" fill="#5fb53f"/><circle cx="43" cy="26" r="5" fill="#ff8a3d"/></svg><b>Một máy</b><span>1 người, hoặc 2 người chia đôi</span></button></div>
-      <p class="note homeFt">🔊 Bật loa để nghe khủng long. Câu hỏi theo chuẩn Cambridge Starters, Movers, Flyers.</p>
+      <div class="pwaTip" id="pwaTipH" hidden></div><p class="note homeFt">🔊 Bật loa để nghe khủng long. Câu hỏi theo chuẩn Cambridge Starters, Movers, Flyers.</p>
     </div>
     <div id="scrMap" hidden>
       <div class="scrTop"><button class="back">← Quay lại</button><h2>Bản đồ phiêu lưu</h2></div>
@@ -285,7 +284,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <p id="endTxt" style="font-size:18px"></p>
     <div id="endBadge"></div><div id="endMiss"></div>
     <button class="go big" id="cert" hidden>Xem giấy khen</button><button class="go big" id="nextCh" hidden></button><p class="note" id="nextMsg" hidden></p>
-    <div class="row"><button class="go" id="again">Chơi lại</button><button class="ghost" id="keep">Chơi tiếp</button></div>
+    <div class="pwaTip" id="pwaTipE" hidden></div><div class="row"><button class="go" id="again">Chơi lại</button><button class="ghost" id="keep">Chơi tiếp</button></div>
   </div>
 </div>
 <style>
@@ -676,11 +675,21 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
  #scrHome[hidden]{display:none}
  .homeHd h1{font-size:31px!important}
  #scrHome .homeFt{margin-top:auto;padding-top:14px}
- #scrHome .pick{flex:0 1 auto;height:min(250px,34svh);min-height:170px;align-items:stretch}
- #scrHome .mapGo,#scrHome .curCh{margin-top:auto!important}#scrHome>.lead{margin-bottom:6px!important}
+ #scrHome .pick{flex:0 1 auto;height:min(250px,32svh);min-height:150px;align-items:stretch}
+ #scrHome>.lead{margin-bottom:10px!important}
+ .homeArt{display:block!important;flex:1 1 0;min-height:96px;max-height:300px}
  #scrHome .pick button{justify-content:center;gap:10px}
  #scrHome .pick button .ic{width:84px;height:63px}#scrHome .pick b{font-size:23px}
 }
+
+.pwaTip{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#f1f7ff;border:2px solid #cfe1fb;border-radius:16px;padding:10px 12px;margin:10px 0}
+.pwaTip[hidden]{display:none}.pwaTip img{border-radius:10px;flex:none}.pwaTip .tx{flex:1;min-width:0}.pwaTip b{display:block;color:var(--deep);font-size:15px}.pwaTip span{display:block;font-size:13.5px;color:#3d5340;line-height:1.4}
+.pwaTip .bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pwaTip .bt button{min-height:34px;padding:0 12px;font-size:13.5px;border-radius:10px}
+
+/* Ảnh minh hoạ trên trang đầu (chỉ điện thoại): co giãn để lấp chỗ trống, máy cao thì ảnh cao hơn */
+.homeArt{display:none;position:relative;border-radius:20px;overflow:hidden;margin:0 0 12px;box-shadow:0 5px 0 rgba(0,0,0,.12);background:#cfe8c0}
+.homeArt img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
+.homeArt span{position:absolute;left:10px;bottom:10px;background:rgba(23,58,42,.78);color:#fff;font-weight:800;font-size:13px;border-radius:10px;padding:3px 10px}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2342,7 +2351,7 @@ function renderBoard(on){const list=on.slice().sort((a,b)=>b.stars-a.stars||a.i-
     const st=document.createElement('span');st.className='bs';st.textContent=p.stars;
     r.append(rk,dot,nm,st);box.appendChild(r)});
   if(list.length<2){const w=document.createElement('div');w.className='bwait';w.textContent='Chờ bạn ở máy khác vào…';box.appendChild(w)}box.classList.toggle('many',list.length>2)}
-function showEnd(){if(!NET.role)paused=true;$('#endH').textContent=CHC.end;
+function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);
    const bx=$('#endBadge');bx.innerHTML='';const b=document.createElement('div');b.className='badge big';b.innerHTML='<i>'+CH+'</i><span><b>Huy hiệu: '+BADGE[CH]+'</b><small>'+(nb.length?'Mới cho '+nb.join(', '):'Đã có từ trước')+'</small></span>';bx.appendChild(b);
    $('#cert').hidden=CH!==MAXCH}
@@ -2462,7 +2471,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='09/12 00:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='09/12 00:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2473,10 +2482,19 @@ $('#goMap').onclick=()=>scr('scrMap');
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cfmOv').hidden)$('#cfmNo').click()})}
 /* Nút cài PWA: Android/Chrome có lời mời cài; iPhone/iPad chỉ hiện hướng dẫn */
 {let ev=null;const solo=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  if(!solo&&ios)$('#pwaIos').hidden=false;
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!solo)$('#pwaGo').hidden=false});
-  addEventListener('appinstalled',()=>{$('#pwaGo').hidden=true;toast('Đã cài game. Lần sau mở bằng biểu tượng trên màn hình nhé!')});
-  $('#pwaGo').onclick=async()=>{if(!ev)return;SFX.click();ev.prompt();try{await ev.userChoice}catch(e){}ev=null;$('#pwaGo').hidden=true}}$('#goProg').onclick=()=>{try{saveAll&&saveAll(false)}catch(e){}location.href='progress'};
+  /* Không nhắc ngay khi mở game. Nhắc nhẹ sau khi qua một chương, hoặc từ lần mở thứ 3; có nút Để sau (14 ngày) và Không nhắc nữa */
+  let vis=0;try{vis=+localStorage.getItem('dinoVisits')||0;localStorage.setItem('dinoVisits',vis+1)}catch(e){}
+  const SH='<svg viewBox="0 0 24 24" aria-label="Chia sẻ" style="width:18px;height:18px;vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4M6 11v9h12v-9" fill="none" stroke="#2f6fd6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  window.pwaTip=el=>{if(solo||!el||(!ios&&!ev))return;let st=null;try{st=localStorage.getItem('dinoPwaTip')}catch(e){}if(st==='never'||(st&&Date.now()-st<14*864e5))return;
+    el.innerHTML='<img src="icons/icon-192.png" alt="" width="40" height="40"><div class="tx"><b>'+(ios?'Thêm game ra màn hình chính':'Cài game lên máy')+'</b><span>'+(ios?'Bấm '+SH+' trên thanh Safari, rồi chọn "Thêm vào MH chính".':'Mở nhanh như ứng dụng, có cả khi mạng yếu.')+'</span>'+
+      '<div class="bt">'+(ios?'':'<button class="go yes">Cài</button>')+'<button class="ghost later">Để sau</button><button class="ghost never">Không nhắc nữa</button></div></div>';
+    const set=v=>{try{localStorage.setItem('dinoPwaTip',v)}catch(e){}document.querySelectorAll('.pwaTip').forEach(x=>x.hidden=true)};
+    el.querySelector('.later').onclick=()=>set(String(Date.now()));el.querySelector('.never').onclick=()=>set('never');
+    const y=el.querySelector('.yes');if(y)y.onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;set('never')};el.hidden=false};
+  if(vis>=2)setTimeout(()=>pwaTip($('#pwaTipH')),1200);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(vis>=2)pwaTip($('#pwaTipH'))});
+  addEventListener('appinstalled',()=>{document.querySelectorAll('.pwaTip').forEach(x=>x.hidden=true);toast('Đã cài game. Lần sau mở bằng biểu tượng trên màn hình nhé!')});
+}$('#goProg').onclick=()=>{try{saveAll&&saveAll(false)}catch(e){}location.href='progress'};
 document.querySelectorAll('#start .back').forEach(b=>b.onclick=()=>scr('scrHome'));
 const segSync=()=>{document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===nLocal));const two=nLocal===2&&!$('#scrLocal').hidden;$('#plWrap').classList.toggle('two',two);$('#start .card').classList.toggle('wide',two);$('#pl1').hidden=nLocal===1;$('#keys1').hidden=nLocal!==1;$('#keys2').hidden=nLocal===1;
   $('#pl0 input').placeholder=nLocal===1||!$('#scrLocal').hidden&&false?'Tên của bạn':'Tên của bạn'};
