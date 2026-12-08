@@ -707,6 +707,17 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
     step(v,pan){noise('lowpass',240,.13,.4*v,pan);tone('sine',80,42,.15,.45*v,pan)},
     tiny(v,pan){noise('lowpass',1200,.05,.08*v,pan)},
     chomp(pan){for(let i=0;i<3;i++){noise('bandpass',650+i*160,.08,.6,pan,i*.13,2);tone('square',120,70,.05,.07,pan,i*.13)}},
+    /* Tiếng bắt mồi riêng cho từng loài */
+    hunt(kind,pan){
+      if(kind==='rex'){/* gầm gừ rồi đớp mạnh hai phát */tone('sawtooth',150,78,.34,.11,pan);tone('sawtooth',156,82,.34,.07,pan);
+        for(let i=0;i<2;i++){noise('bandpass',420-i*60,.11,.75,pan,.28+i*.17,2);tone('square',95,48,.07,.09,pan,.28+i*.17)}}
+      else if(kind==='tri'){/* khịt mũi rồi nhai rộp rộp */noise('lowpass',900,.2,.35,pan,0,1,180);
+        for(let i=0;i<3;i++){noise('highpass',2200+i*350,.05,.4,pan,.2+i*.09);noise('bandpass',900,.06,.35,pan,.2+i*.09,2)}}
+      else if(kind==='long'){/* vươn cổ "vút" rồi nuốt "ực" */tone('sine',640,250,.24,.22,pan);tone('triangle',320,170,.2,.12,pan,.05);
+        tone('sine',210,560,.14,.32,pan,.32);noise('bandpass',1100,.25,.14,pan,.32,1.4,400)}
+      else if(kind==='steg'){/* quật đuôi "bịch" rồi nhai hai miếng */tone('sine',96,40,.22,.55,pan);noise('lowpass',320,.15,.4,pan);noise('highpass',3200,.12,.16,pan,.1,1,900);
+        for(let i=0;i<2;i++)noise('bandpass',560,.08,.55,pan,.3+i*.15,2)}
+      else this.chomp(pan)},
     crunch(pan){for(let i=0;i<5;i++)noise('highpass',2600+Math.random()*2400,.04,.35,pan,i*.07)},
     gulp(pan){for(let i=0;i<2;i++)tone('sine',240,640,.15,.35,pan,i*.24);noise('bandpass',1300,.4,.2,pan,0,1.4,380)},
     splash(pan,v=1){noise('bandpass',1800,.45,.3*v,pan,0,.8,420)},
@@ -1623,7 +1634,7 @@ function roar(p){p.roarN=(p.roarN||0)+1;roarFx(p)}
 /* Thay đổi thế giới chung: máy chủ phòng quyết định, máy khách xin phép */
 function world(k,i,pi){if(NET.role==='guest'){send({t:'claim',k,i,pi});return}const x=worldApply(k,i,pi);if(NET.role==='host')send({t:'fx',k,i,pi,x,sh:shells})}
 function worldApply(k,i,pi,x){const p=P[pi];if(!p)return;const q=P[i]||p;
-  if(k==='prey'){const o=prey[i];if(!o||!o.alive)return;const g=o.g.position;p.d.chomp=.8;SFX.chomp(panOf(g));FX.crumbs(g.x,g.y,g.z);o.alive=false;o.g.visible=false;o.re=8}
+  if(k==='prey'){const o=prey[i];if(!o||!o.alive)return;const g=o.g.position;p.d.chomp=.8;SFX.hunt(p.kind,panOf(g));FX.crumbs(g.x,g.y,g.z);o.alive=false;o.g.visible=false;o.re=8}
   else if(k==='scare'){const o=prey[i];if(!o)return;const g=o.g.position;o.scare=3;SFX.squeak(panOf(g));FX.dust(g.x,g.y,g.z,6)}
   else if(k==='berry'){const b=bushes[i];if(!b||!b.has)return;const g=b.g.position;p.d.chomp=.6;SFX.crunch(panOf(g));SFX.pop(panOf(g));FX.berry(g.x,g.y,g.z);b.has=false;b.br.visible=false;b.t=25;if(BEACH||SNOW||LAVA){shells++;castleUpd();if(LAVA&&shells===goalN())dragonWake();if(shells<=goalN())toast(p.name+(LAVA?' mang được khối đá! Tường đá: ':SNOW?' đẽo được khối băng! Nhà băng: ':' nhặt được vỏ sò! Lâu đài cát: ')+Math.min(shells,goalN())+'/'+goalN())}}
   else if(k==='chest'){const ch=chests[i];if(!ch||!ch.on)return;const g=ch.g.position;ch.on=false;ch.open=1.2;ch.t=30;SFX.pop(panOf(g));FX.sparkle(g.x,g.y-1,g.z);FX.hatch(g.x,g.y,g.z)}
@@ -2272,7 +2283,7 @@ const lvSync=()=>[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').v
 [0,1].forEach(i=>{const r=$('#pl'+i),inp=r.querySelector('input');inp.addEventListener('input',()=>{PL[i].name=inp.value.trim();inp.classList.remove('need');plSave()});
   inp.addEventListener('keydown',e=>e.stopPropagation());
   r.querySelectorAll('.lv button').forEach(b=>b.onclick=()=>{PL[i].lv=b.dataset.l;plSave();lvSync();SFX.init();SFX.click()});
-  r.querySelectorAll('.kinds button').forEach(b=>b.onclick=()=>{PL[i].kind=b.dataset.k;plSave();lvSync();SFX.init();SFX.click()});
+  r.querySelectorAll('.kinds button').forEach(b=>b.onclick=()=>{PL[i].kind=b.dataset.k;plSave();lvSync();SFX.init();SFX.hunt(b.dataset.k,0)});
   r.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{PL[i].col=+b.dataset.c;plSave();lvSync();SFX.init();SFX.click()})});
 function needNames(n){let ok=true;for(let i=0;i<n;i++){const inp=$('#pl'+i+' input');if(!PL[i].name){inp.classList.add('need');if(ok)inp.focus();ok=false}}
   if(!ok){$('#netMsg').textContent=$('#locMsg').textContent='Nhập tên trước khi vào chơi nhé.'}return ok}
