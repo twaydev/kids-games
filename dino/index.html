@@ -2159,7 +2159,7 @@ const PH=[['Hello!','Xin chào'],['Help me!','Giúp mình với'],['Follow me!',
 const PHLV={starters:[0,1,2,3,4,5,6,7,8,9,10,11],movers:[0,12,2,3,15,5,6,13,14,16,10,11],flyers:[0,12,18,17,19,13,20,21,5,15,10,11]};
 const EMO=[['wave','👋','Vẫy tay'],['jump','⬆️','Nhảy'],['clap','👏','Vỗ tay'],['hi5','✋','Đập tay']];
 const SOC={last:0,fol:null,sent:{},got:{},star:{},mute:false,ask:null,hostT:{}};
-try{SOC.mute=localStorage.getItem('dinoMute')==='1'}catch(e){}
+
 const nearFriend=(p,r)=>{let best=null,bd=r||7;P.forEach(o=>{if(o===p||o.off||!o.name||!o.d.g.visible)return;const d=dist(p.d.g.position,o.d.g.position);if(d<bd){bd=d;best=o}});return best};
 function bubble(p,txt){if(!p||p.off)return;if(p.bub){p.d.g.remove(p.bub.s);p.bub.s.material.map.dispose();p.bub.s.material.dispose()}
   const c=document.createElement('canvas');c.width=512;c.height=150;const g=c.getContext('2d');let fs=54;do{g.font='900 '+fs+'px "Nunito", system-ui, sans-serif';fs-=2}while(g.measureText(txt).width>450&&fs>26);
@@ -2210,10 +2210,6 @@ function socDraw(){const me=P[NET.me];if(!me)return;let o=SOC.tgt!=null?P[SOC.tg
 function socOpenFor(i,tab){if(!NET.role)return;SOC.tgt=i==null||i===NET.me?null:i;SOC.tab=tab||'menu';socOpen(true)}
 function socOpen(on){const el=$('#socP');if(on&&!NET.role)return;if(on){const r=$('#socB').getBoundingClientRect();if(r.width){el.style.bottom=(innerHeight-r.top+8)+'px';el.style.right=Math.max(8,innerWidth-r.right)+'px'}}else{SOC.tab='menu'}if(on){$('#socB').classList.remove('new','ping');try{localStorage.setItem('dinoSocSeen','1')}catch(e){}}el.hidden=!on;$('#socB').classList.toggle('on',!!on);$('#socB').setAttribute('aria-expanded',on?'true':'false');if(on){socDraw();SFX.click()}}
 $('#socB').onclick=()=>{menuOpen&&menuOpen(false);if($('#socP').hidden)socOpenFor(null);else socOpen(false)};$('#socX').onclick=()=>socOpen(false);$('#socBk').onclick=()=>{SOC.tab='menu';socDraw();SFX.click()};
-/* Ẩn lời nói của bạn khác: chuyển vào menu ⋯ */
-{const b=document.createElement('button');b.id='muteMi';b.setAttribute('role','menuitem');b.innerHTML='<span class="mi">💬</span><span class="lb"></span>';const lb=()=>b.querySelector('.lb').textContent=SOC.mute?'Hiện lời nói của bạn khác':'Ẩn lời nói của bạn khác';lb();
- b.onclick=e=>{e.stopPropagation();SOC.mute=!SOC.mute;try{localStorage.setItem('dinoMute',SOC.mute?'1':'0')}catch(x){}lb();toast(SOC.mute?'Đã ẩn lời nói của bạn khác.':'Đã hiện lời nói của bạn khác.')};
- const mn=$('#menu');mn.insertBefore(b,mn.firstChild);b.hidden=true;setInterval(()=>{b.hidden=!NET.role},1000)}
 addEventListener('pointerdown',e=>{if(!$('#socP').hidden&&!e.target.closest('#socP')&&!e.target.closest('#socB')&&e.target!==R.domElement)socOpen(false)});
 let socRole=null,socFrT=0,socNearT=0;try{if(localStorage.getItem('dinoSocSeen')==='1')$('#socB').classList.remove('new')}catch(e){}
 function socTick(dt){const r=!!NET.role;if(r!==socRole){socRole=r;$('#socB').hidden=!r;if(!r)socOpen(false)}
@@ -2695,7 +2691,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:25';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:40';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2833,8 +2829,8 @@ function misGuide(){const p=P[NET.role?NET.me:0];if(!p)return;const g=p.d.g.posi
   if(!L.length){toast(JUNGLE?'Đọc bản đồ kho báu ở trên rồi đi tìm nhé!':'Làm theo các bước ở trên nhé!');return}
   let best=null,bd=1e9;L.forEach(q=>{const d=Math.hypot(q.x-g.x,q.z-g.z);if(d<bd){bd=d;best=q}});MS.tgt={x:best.x,z:best.z};MS.at=10;
   if(!MS.arrow){/* nón tròn màu vàng nằm ngang, mũi nhọn chỉ về mục tiêu */const a=new THREE.Group();
-    const c=mesh(new THREE.ConeGeometry(.4,2.3,28,1),new THREE.MeshStandardMaterial({color:0xffd21f,roughness:.55,metalness:0,emissive:0x6a4a00,emissiveIntensity:.35,depthTest:false,transparent:true}),0,0,0,a);c.rotation.x=Math.PI/2;c.castShadow=true;c.renderOrder=30;
-    const cap=mesh(new THREE.CircleGeometry(.4,28),new THREE.MeshStandardMaterial({color:0xffe98a,roughness:.6,depthTest:false,transparent:true}),0,0,-1.15,a);cap.rotation.y=Math.PI;cap.renderOrder=31;scene.add(a);MS.arrow=a}
+    const c=mesh(new THREE.ConeGeometry(.4,2.3,28,1),new THREE.MeshStandardMaterial({color:0xffd21f,roughness:.55,metalness:0,emissive:0x6a4a00,emissiveIntensity:.35}),0,0,0,a);c.rotation.x=Math.PI/2;c.castShadow=true;
+    const cap=mesh(new THREE.CircleGeometry(.4,28),new THREE.MeshStandardMaterial({color:0xffe98a,roughness:.6}),0,0,-1.15,a);cap.rotation.y=Math.PI;scene.add(a);MS.arrow=a}
   misOpen(false);toast('Đi theo hình nón vàng nhé!')}
 function misTick(dt){document.body.classList.toggle('playing',!!started);const on=started&&document.body.classList.contains('hudA');$('#misC').hidden=!on;$('#misBox').hidden=!on;{const tm=$('#tmap');if(!on&&tm.parentNode===$('#misBox'))document.body.appendChild(tm)}document.body.classList.toggle('misOn',on);if(!on){$('#misP').hidden=true;$('#misBub').hidden=true;return}
   const[a]=misProg(),k=a+':'+shells+':'+(LAVA?DR.r:0);if(k!==MS.last){if(MS.last!==-1&&a>0){const c=$('#misC');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');const pl=document.createElement('span');pl.className='misPlus';pl.textContent='+1';$('#misI').appendChild(pl);setTimeout(()=>pl.remove(),1200);try{SFX.good()}catch(e){}}MS.last=k;MS.idle=0;misDraw()}
@@ -2842,7 +2838,7 @@ function misTick(dt){document.body.classList.toggle('playing',!!started);const o
   {const tm=$('#tmap'),bx=$('#misBox'),mc=$('#misC'),j=!tm.hidden;if(tm.parentNode!==bx)bx.appendChild(tm);mc.classList.toggle('joined',j);document.body.classList.toggle('misJoin',j)}
   const A=MS.arrow;if(A){const p=P[NET.role?NET.me:0];MS.at-=dt;const g=p&&p.d.g.position,t=MS.tgt;
     if(!g||!t||MS.at<=0){A.visible=false;MS.tgt=null}else{const d=Math.hypot(t.x-g.x,t.z-g.z);if(d<4){A.visible=false;MS.tgt=null;MS.at=0;toast('Tới nơi rồi!');return}
-      A.visible=true;const ux=(t.x-g.x)/d,uz=(t.z-g.z)/d,f=2.8+.35*Math.sin(tSec*6),ax=g.x+ux*f,az=g.z+uz*f;A.position.set(ax,hAt(ax,az)+.75,az);A.rotation.y=Math.atan2(ux,uz);A.scale.setScalar(1)}}}
+      A.visible=true;const ux=(t.x-g.x)/d,uz=(t.z-g.z)/d,f=Math.min(4.3,(p.d.tagY||4.6)*.5+1.7)+.3*Math.sin(tSec*6);const yw=CS[0].yaw,cx=Math.sin(yw),cz=Math.cos(yw),away=Math.max(0,-(ux*cx+uz*cz)),bx=g.x+ux*f*(1-away)+cx*away*3.2,bz=g.z+uz*f*(1-away)+cz*away*3.2;A.position.set(bx,hAt(bx,bz)+.9,bz);A.rotation.y=Math.atan2(ux,uz);A.scale.setScalar(1)}}}
 {const bx=document.createElement('div');bx.id='misBox';bx.hidden=true;document.body.appendChild(bx);bx.appendChild($('#misC'));['#misP','#misBub'].forEach(q=>document.body.appendChild($(q)));
  /* điện thoại: mặc định thu gọn; máy tính: mặc định mở. Bé đã tự chọn thì nhớ lựa chọn đó */try{const v=localStorage.getItem('dinoMisMini');if(v==='1'||(v==null&&matchMedia('(max-width:760px), (pointer:coarse)').matches))bx.classList.add('mini')}catch(e){}
  /* chạm biểu tượng: thu gọn / mở rộng thẻ nhiệm vụ */
