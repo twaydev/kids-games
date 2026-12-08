@@ -15,6 +15,7 @@
 <title>Đảo Khủng Long</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script>/* Mở lại trang để chuyển chương/chế độ: che màn hình đầu ngay từ đầu, tránh nháy qua lại */try{const a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');if(a&&(a.m||(a.scr&&a.scr!=='scrHome'))||/[?&]dao=/.test(location.search))document.documentElement.classList.add('boot')}catch(e){}</script>
 <style>
 #updBar{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;background:#173a2a;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;font:800 14px "Nunito",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25)}#updBar button{min-height:34px;padding:0 12px;border:0;border-radius:10px;background:#ffd23f;color:#3a2a00;font:900 14px "Nunito",system-ui,sans-serif;cursor:pointer}#updBar button.x{background:rgba(255,255,255,.15);color:#fff;padding:0 10px}
 
@@ -279,7 +280,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 <div id="cfmOv" hidden><div class="cfm" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmM"><h3 id="cfmT"></h3><p id="cfmM"></p><div class="cfmB"><button id="cfmNo">Quay lại</button><button id="cfmOk"></button></div></div></div>
 <div id="tmap" hidden><div class="th"><b id="tmT">Bản đồ kho báu</b><span id="tmClk"></span><span id="tmN"></span></div><div id="tmL"></div></div>
 <div id="certOv" hidden><div id="certBox"></div><div class="row noprint"><button class="go" id="certPrint">In giấy khen</button><button class="ghost" id="certX">Đóng</button></div></div>
-<div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="egg"><i></i></div><b id="busyTxt">Đang tìm đảo của các bạn…</b><small>Chờ một chút nhé, sắp vào rồi!</small><button class="ghost" id="busyX" hidden>Hủy</button></div></div>
+<div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="egg"><i></i></div><b id="busyTxt">Đang tải…</b><small>Chờ một chút nhé, sắp vào rồi!</small><button class="ghost" id="busyX" hidden>Hủy</button></div></div>
 <div class="ov" id="end" hidden>
   <div class="card">
     <svg class="trophy" viewBox="0 0 80 80" aria-hidden="true"><path d="M22 10h36v14c0 12-8 22-18 22S22 36 22 24z" fill="#ffc83d" stroke="#b07800" stroke-width="3"/><path d="M22 16H12c0 10 5 16 12 17M58 16h10c0 10-5 16-12 17" fill="none" stroke="#b07800" stroke-width="4"/><rect x="34" y="46" width="12" height="12" fill="#ffc83d" stroke="#b07800" stroke-width="3"/><rect x="24" y="58" width="32" height="10" rx="3" fill="#8b5a2b"/><path d="M40 18l3 6 6 .8-4.5 4.2 1.2 6.2L40 32l-5.7 3.2 1.2-6.2L31 24.8l6-.8z" fill="#fff"/></svg>
@@ -822,6 +823,26 @@ body.misJoin #misBox #tmap{position:relative!important;top:auto!important;left:a
 
 /* Chưa vào chơi (màn hình bắt đầu): ẩn thanh người chơi kiểu cũ ở nền */
 body:not(.playing) #hud{display:none!important}
+
+/* Bảng Nói (thống nhất): hàng hành động tròn + lưới câu 2 cột */
+#socP{width:min(380px,calc(100vw - 16px))!important;padding:10px!important;border-radius:20px!important}
+#socP .sHd{margin-bottom:8px}#socP .sHd b{font-size:15px}
+#socBody.s-one{display:flex;flex-direction:column;gap:10px}
+#socP .sActs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#socP .sA{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;padding:0;color:var(--deep);min-width:0}
+#socP .sA span{width:46px;height:46px;border-radius:50%;background:#fff6d6;display:grid;place-items:center;font-size:23px;box-shadow:0 3px 0 #ecdca0}
+#socP .sA:active span{transform:translateY(2px);box-shadow:0 1px 0 #ecdca0}
+#socP .sA small{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#socP .sPhs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#socP .sP{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:46px;padding:5px 10px;border-radius:13px;background:#eaf2ff;color:#1f4f9a;box-shadow:0 2px 0 #c7d8f3;min-width:0}
+#socP .sP b{font-size:14.5px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#socP .sP small{font-size:11px;font-weight:700;color:#6a80a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#socP .sP:active{transform:translateY(2px);box-shadow:none}
+@media(max-width:520px){#socP{left:8px!important;right:8px!important;width:auto!important}#socP .sA span{width:42px;height:42px;font-size:21px}}
+
+/* Đang mở lại trang để chuyển màn: chỉ hiện màn chờ */
+html.boot #start>.card{visibility:hidden}
+html.boot #busy{display:grid!important}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -1917,8 +1938,8 @@ const P2KEYS={Digit7:0,Digit8:1,Digit9:2,Digit0:3,Numpad1:0,Numpad2:1,Numpad3:2,
 addEventListener('keydown',e=>{keys[e.code]=true;if(/Arrow|Space/.test(e.code))e.preventDefault();if(e.repeat||paused)return;
   const A=PN[0],B=PN[1];
   if(e.code==='KeyQ'&&!isOpen(A)&&!$('#misC').hidden){misOpen($('#misP').hidden);return}
-  if(NET.role&&!isOpen(A)&&(e.code==='KeyT'||e.code==='KeyG')){const o=nearFriend(P[NET.me],12);if(!$('#socP').hidden&&SOC.tab===(e.code==='KeyT'?'say':'act')){socOpen(false);return}socOpenFor(o?o.i:null,e.code==='KeyT'?'say':'act');return}
-  if(NET.role&&!$('#socP').hidden&&/^Digit[1-8]$/.test(e.code)){const bs=$('#socBody').querySelectorAll('button');const b=bs[+e.code[5]-1];if(b)b.click();return}
+  if(NET.role&&!isOpen(A)&&(e.code==='KeyT'||e.code==='KeyG')){const o=nearFriend(P[NET.me],12);if(!$('#socP').hidden){socOpen(false);return}socOpenFor(o?o.i:null,e.code==='KeyT'?'say':'act');return}
+  if(NET.role&&!$('#socP').hidden&&/^Digit[1-8]$/.test(e.code)){const bs=$('#socBody').querySelectorAll('.sP');const b=bs[+e.code[5]-1];if(b)b.click();return}
   if(NET.role&&!$('#socP').hidden&&e.code==='Escape'){socOpen(false);return}
   if(NET.role){const ACT=['KeyF','Space','Enter','KeyL'].includes(e.code);if(isOpen(A)){if(/^Digit[1-4]$/.test(e.code))choose(A,+e.code[5]-1);if(ACT)nextOf(A)}else if(ACT)act(P[NET.me]);if(e.code==='KeyV')ovw();return}
   if(isOpen(A)){if(/^Digit[1-4]$/.test(e.code))choose(A,+e.code[5]-1);if(e.code==='KeyF'||e.code==='Space'||(!LAY.split&&e.code==='Enter'))nextOf(A)}
@@ -2203,17 +2224,18 @@ function folStep(p){const o=P[SOC.fol];if(!o||o.off||!o.d.g.visible){folStop();r
   if(d>60){folStop();toast('Bạn ấy đi xa quá rồi.');return null}return d>3.6?[dx/d,dz/d]:[0,0]}
 const SACT=[['wave','👋','Vẫy tay'],['jump','⬆️','Nhảy'],['clap','👏','Vỗ tay'],['hi5','✋','Đập tay'],['give','🍖','Tặng ăn'],['fol','👣','Đi theo']];
 function socDraw(){const me=P[NET.me];if(!me)return;let o=SOC.tgt!=null?P[SOC.tgt]:null;if(o&&(o.off||!o.name)){SOC.tgt=null;o=null}
-  const tab=SOC.tab||'menu',B=$('#socBody');$('#socBk').hidden=tab==='menu';$('#socT').textContent=o?o.name:'Cả đảo';B.innerHTML='';B.className='s-'+tab;
-  if(tab==='menu'){[['say','💬','Nói'],['act','✋','Hành động']].forEach(([k,ic,n],j)=>{const b=document.createElement('button');b.className='sBig';b.innerHTML='<span>'+ic+'</span>'+n+'<kbd>'+(j?'G':'T')+'</kbd>';b.onclick=()=>{SOC.tab=k;socDraw();SFX.click()};B.appendChild(b)});return}
-  if(tab==='say'){/* 8 câu ngắn, dễ đọc cho mọi cấp */[0,1,6,7,2,14,5,15].forEach((i,j)=>{const b=document.createElement('button');b.className='sPhr';b.title=PH[i][1];b.innerHTML='<i></i><span></span><small></small>';b.firstChild.textContent=j+1;b.children[1].textContent=PH[i][0];b.lastChild.textContent=PH[i][1];b.onclick=()=>socPhrase(i);B.appendChild(b)});return}
-  SACT.forEach(([k,ic,n],j)=>{const b=document.createElement('button');b.className='sAct';const lb=k==='fol'&&SOC.fol!=null&&(!o||SOC.fol===o.i)&&!SOC.pend?'Thôi theo':n;b.innerHTML='<span>'+ic+'</span>'+lb;b.onclick=()=>socAct(k);B.appendChild(b)})}
+  /* Một bảng duy nhất: hàng hành động (biểu tượng tròn) + lưới câu nói 2 cột */
+  $('#socBk').hidden=true;$('#socT').textContent=o?'Với '+o.name:'Với cả đảo';const B=$('#socBody');B.innerHTML='';B.className='s-one';
+  const ac=document.createElement('div');ac.className='sActs';SACT.forEach(([k,ic,n])=>{const b=document.createElement('button');b.className='sA';const lb=k==='fol'&&SOC.fol!=null&&!SOC.pend?'Thôi theo':n;b.innerHTML='<span>'+ic+'</span><small></small>';b.lastChild.textContent=lb;b.setAttribute('aria-label',lb);b.onclick=()=>socAct(k);ac.appendChild(b)});
+  const ph=document.createElement('div');ph.className='sPhs';[0,1,6,7,2,14,5,15].forEach((i,j)=>{const b=document.createElement('button');b.className='sP';b.innerHTML='<b></b><small></small>';b.firstChild.textContent=PH[i][0];b.lastChild.textContent=PH[i][1];b.onclick=()=>socPhrase(i);ph.appendChild(b)});
+  B.append(ac,ph)}
 function socOpenFor(i,tab){if(!NET.role)return;SOC.tgt=i==null||i===NET.me?null:i;SOC.tab=tab||'menu';socOpen(true)}
 function socOpen(on){const el=$('#socP');if(on&&!NET.role)return;if(on){const r=$('#socB').getBoundingClientRect();if(r.width){el.style.bottom=(innerHeight-r.top+8)+'px';el.style.right=Math.max(8,innerWidth-r.right)+'px'}}else{SOC.tab='menu'}if(on){$('#socB').classList.remove('new','ping');try{localStorage.setItem('dinoSocSeen','1')}catch(e){}}el.hidden=!on;$('#socB').classList.toggle('on',!!on);$('#socB').setAttribute('aria-expanded',on?'true':'false');if(on){socDraw();SFX.click()}}
 $('#socB').onclick=()=>{menuOpen&&menuOpen(false);if($('#socP').hidden)socOpenFor(null);else socOpen(false)};$('#socX').onclick=()=>socOpen(false);$('#socBk').onclick=()=>{SOC.tab='menu';socDraw();SFX.click()};
 addEventListener('pointerdown',e=>{if(!$('#socP').hidden&&!e.target.closest('#socP')&&!e.target.closest('#socB')&&e.target!==R.domElement)socOpen(false)});
 let socRole=null,socFrT=0,socNearT=0;try{if(localStorage.getItem('dinoSocSeen')==='1')$('#socB').classList.remove('new')}catch(e){}
 function socTick(dt){const r=!!NET.role;if(r!==socRole){socRole=r;$('#socB').hidden=!r;if(!r)socOpen(false)}
-  if(r)socPendTick();if(r&&!$('#socP').hidden&&SOC.tab==='act'&&(socFrT+=dt)>.8){socFrT=0;socDraw()}
+  if(r)socPendTick();
   if(r&&(socNearT+=dt)>.5){socNearT=0;const me=P&&P[NET.me];$('#socB').classList.toggle('near',!!(me&&$('#socP').hidden&&nearFriend(me,9)))}
   if(!P)return;for(const p of P){if(!p)continue;if(p.bub){p.bub.t-=dt;if(p.bub.t<=0||p.off){p.d.g.remove(p.bub.s);p.bub.s.material.map.dispose();p.bub.s.material.dispose();p.bub=null}}
     const e=p.emo;if(!e)continue;e.t+=dt;const g=p.d.g;
@@ -2691,7 +2713,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 04:40';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='09/12 05:00';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2931,10 +2953,12 @@ mapSum();
 layout();$('#load').remove();
 {let a=null;try{a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');sessionStorage.removeItem('dinoAuto')}catch(e){}
  if(a&&a.n){nLocal=a.n;segSync();resumeSync()}
- if(a&&a.m==='local')setTimeout(()=>{scr('scrLocal');go(nLocal===1)},200);
- else if(a&&a.m==='on')setTimeout(()=>{scr('scrOnline');$('#mo').click()},300);
- else if(a&&a.scr)scr(a.scr);
- else if(DAO)setTimeout(()=>scr('scrOnline'),100)}
+ const unboot=()=>document.documentElement.classList.remove('boot');setTimeout(unboot,9000);
+ if(a&&a.m==='local')setTimeout(()=>{scr('scrLocal');go(nLocal===1);unboot()},200);
+ else if(a&&a.m==='on')setTimeout(()=>{scr('scrOnline');$('#mo').click();unboot()},300);
+ else if(a&&a.scr){scr(a.scr);unboot()}
+ else if(DAO)setTimeout(()=>{scr('scrOnline');unboot()},100);
+ else unboot()}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{P.forEach(p=>{if(p.tag)setTag(p)});});
 requestAnimationFrame(loop);
 }
