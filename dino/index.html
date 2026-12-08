@@ -207,16 +207,16 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 <div class="ov" id="start">
   <div class="card">
     <div id="scrHome">
-      <h1>Đảo Khủng Long</h1>
+      <div class="homeHd"><img class="homeIc" src="icons/icon-192.png" alt="" width="64" height="64"><div><h1>Đảo Khủng Long</h1><p class="homeSub">Học tiếng Anh cùng khủng long</p></div></div>
       <p class="lead">Các chú khủng long cùng săn mồi, kiếm ăn và nuôi con. Muốn làm gì cũng phải trả lời đúng tiếng Anh.</p>
       <button class="mapGo" id="goMap"><span class="mgIc" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#fff4d6" stroke="#8a6420" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 33c5-2 6-9 12-10s7-7 12-11" fill="none" stroke="#e8552f" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="36" cy="12" r="3.5" fill="#e8552f"/></svg></span><span class="mgT"><b>Bản đồ phiêu lưu</b><small id="mapSum">10 chương, từ đồng cỏ lên núi lửa</small></span><span class="mgA" aria-hidden="true">›</span></button>
-      <button class="progGo" id="goProg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Xem tiến độ học</button>
+      <div class="homeRow"><button class="progGo" id="goProg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Tiến độ học</button><a class="progGo" href="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 9h6M9 13h5" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round"/></svg>Kho từ vựng</a></div>
       <button class="progGo" id="pwaGo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 17v3h14v-3" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Cài game lên màn hình chính</button>
       <p class="note pwaIos" id="pwaIos" hidden>Muốn có biểu tượng game trên iPhone/iPad: bấm nút Chia sẻ của Safari rồi chọn "Thêm vào MH chính".</p>
       <p class="curCh" id="curCh"></p>
-      <div class="pick"><button id="goOnline"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="10" width="20" height="32" rx="5" fill="#fff"/><rect x="40" y="10" width="20" height="32" rx="5" fill="#fff"/><circle cx="14" cy="26" r="6" fill="#ffd23f"/><circle cx="50" cy="26" r="6" fill="#ff8ec6"/><path d="M26 16q6-6 12 0M29 20q3-3 6 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Nhiều máy</b><span>Chơi online cùng bạn bè, tối đa 10 người chung một đảo</span></button>
-        <button id="goLocal"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="6" y="6" width="52" height="36" rx="7" fill="#fff"/><rect x="11" y="11" width="20" height="26" rx="3" fill="#bfe7ff"/><rect x="33" y="11" width="20" height="26" rx="3" fill="#c8f0b4"/><circle cx="21" cy="26" r="5" fill="#5fb53f"/><circle cx="43" cy="26" r="5" fill="#ff8a3d"/></svg><b>Một máy</b><span>1 người, hoặc 2 người chia đôi màn hình</span></button></div>
-      <p class="note">Bật loa để nghe tiếng bước chân, tiếng nhai và tiếng gầm. Câu hỏi là bộ mẫu Claude soạn theo các cấp Cambridge Starters, Movers và Flyers.</p>
+      <div class="pick"><button id="goOnline"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="10" width="20" height="32" rx="5" fill="#fff"/><rect x="40" y="10" width="20" height="32" rx="5" fill="#fff"/><circle cx="14" cy="26" r="6" fill="#ffd23f"/><circle cx="50" cy="26" r="6" fill="#ff8ec6"/><path d="M26 16q6-6 12 0M29 20q3-3 6 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b>Nhiều máy</b><span>Online cùng bạn bè, tối đa 10 người</span></button>
+        <button id="goLocal"><svg class="ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="6" y="6" width="52" height="36" rx="7" fill="#fff"/><rect x="11" y="11" width="20" height="26" rx="3" fill="#bfe7ff"/><rect x="33" y="11" width="20" height="26" rx="3" fill="#c8f0b4"/><circle cx="21" cy="26" r="5" fill="#5fb53f"/><circle cx="43" cy="26" r="5" fill="#ff8a3d"/></svg><b>Một máy</b><span>1 người, hoặc 2 người chia đôi</span></button></div>
+      <p class="note homeFt">🔊 Bật loa để nghe khủng long. Câu hỏi theo chuẩn Cambridge Starters, Movers, Flyers.</p>
     </div>
     <div id="scrMap" hidden>
       <div class="scrTop"><button class="back">← Quay lại</button><h2>Bản đồ phiêu lưu</h2></div>
@@ -658,6 +658,29 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 .back,#start .back{display:inline-flex;align-items:center;flex:none;min-height:42px!important;padding:0 14px!important;border-radius:14px;background:#fff;color:var(--deep);font-weight:800;font-size:15px!important;
   border:2px solid #e3ead9;box-shadow:0 3px 0 #cfdccf;margin:0}
 .back:active{transform:translateY(2px);box-shadow:0 1px 0 #cfdccf}
+
+/* ===== Trang đầu cân đối: đầu trang có biểu tượng, 2 cách chơi cạnh nhau, 2 nút phụ cùng hàng ===== */
+.homeHd{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.homeIc{width:64px;height:64px;border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.12);flex:none}
+.homeHd h1{margin:0!important;line-height:1.05}.homeSub{margin:2px 0 0;font-weight:800;color:#5a6b5c;font-size:15px}
+#scrHome>.lead{font-size:15.5px!important;margin:4px 0 12px!important;color:#3d5340}
+.homeRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}.homeRow .progGo{margin:0;text-decoration:none;font-size:15px}
+.homeRow .progGo svg{width:20px;height:20px;flex:none}
+#scrHome .curCh{text-align:center;margin:12px 0 8px}
+#scrHome .pick{grid-template-columns:1fr 1fr!important;gap:10px;margin:0 0 12px}
+#scrHome .pick button{align-items:center;text-align:center;padding:16px 10px 14px;gap:6px}
+#scrHome .pick button .ic{width:64px;height:48px}#scrHome .pick b{font-size:21px}#scrHome .pick span{font-size:13px}
+.homeFt{text-align:center;font-size:13px!important;margin:10px 0 0}
+@media(max-width:640px){
+ #scrHome{display:flex;flex-direction:column;min-height:calc(100svh - 34px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #scrHome[hidden]{display:none}
+ .homeHd h1{font-size:31px!important}
+ #scrHome .homeFt{margin-top:auto;padding-top:14px}
+ #scrHome .pick{flex:0 1 auto;height:min(250px,34svh);min-height:170px;align-items:stretch}
+ #scrHome .mapGo,#scrHome .curCh{margin-top:auto!important}#scrHome>.lead{margin-bottom:6px!important}
+ #scrHome .pick button{justify-content:center;gap:10px}
+ #scrHome .pick button .ic{width:84px;height:63px}#scrHome .pick b{font-size:23px}
+}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -2439,7 +2462,7 @@ const go=(s,resume)=>{if(!needNames(s?1:2))return;document.body.classList.toggle
 let nLocal=2;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
-$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='08/12 23:58';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goOnline').onclick=()=>scr('scrOnline');$('#goLocal').onclick=()=>scr('scrLocal');const BUILD='09/12 00:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -2545,7 +2568,7 @@ const chImg=n=>MAPBASE+'img/ch'+n+'.jpg';
 const MPX=[86,212,288,186,78,166,284,206,90,190],mpY=n=>1150-(n-1)*118;
 let mapPick=1;
 const chOpen=n=>URLCH||n<=unl(),chHas=n=>badgesOf((PL[0]||{}).code).includes(n);
-function mapSum(){const d=[...Array(MAXCH)].filter((_,i)=>chHas(i+1)).length;$('#mapSum').textContent=d+'/'+MAXCH+' huy hiệu · đang mở tới chương '+(URLCH?MAXCH:unl());$('#curCh').innerHTML='Bấm chơi bên dưới để vào <b>Chương '+CH+': '+CHS[CH].n+'</b>.'}
+function mapSum(){const d=[...Array(MAXCH)].filter((_,i)=>chHas(i+1)).length;$('#mapSum').textContent=d+'/'+MAXCH+' huy hiệu · đang mở tới chương '+(URLCH?MAXCH:unl());$('#curCh').innerHTML='Chơi ngay <b>Chương '+CH+' · '+CHS[CH].n+'</b>'}
 /* Nền bản đồ: mỗi chặng một vùng cảnh (đồng cỏ, biển, rừng, làng nấm, vườn quả, núi tuyết, thị trấn, hang pha lê, đảo mây, núi lửa) có chuyển động nhẹ */
 function mapBg(el,sv,df,W,anim){const A=(e,attr,vals,dur,extra)=>{if(!anim)return;const a=el('animate',Object.assign({attributeName:attr,values:vals,dur:dur+'s',repeatCount:'indefinite'},extra||{}),e);return a},
   T=(e,type,vals,dur,extra)=>{if(!anim)return;el('animateTransform',Object.assign({attributeName:'transform',type,values:vals,dur:dur+'s',repeatCount:'indefinite'},extra||{}),e)},
