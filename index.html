@@ -277,5 +277,6 @@ CH.forEach(([n,sk,c],i)=>{const a=document.createElement('article');a.className=
   a.querySelector('img').src='/dino/img/ch'+(i+1)+'.jpg';a.querySelector('img').alt='Cảnh chương '+(i+1)+': '+n;
   a.querySelector('small').textContent='Chương '+(i+1);a.querySelector('b').textContent=n;a.querySelector('span').textContent=sk;box.appendChild(a)});
 </script>
+<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.6';a.style.pointerEvents='none';a.insertAdjacentHTML('beforeend','<span aria-hidden="true" style="margin-left:6px">…</span>')});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 </body>
 </html>

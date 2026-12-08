@@ -118,7 +118,7 @@ function progOpen(){const known=kidsKnown();[].forEach(x=>{if(x&&x.code&&statOf(
   $('#pgMsg').textContent='';progRender(pgCloud||(pgSel?{local:true,code:pgSel,name:(list.find(k=>k.code===pgSel)||{}).name,lv:(list.find(k=>k.code===pgSel)||{}).lv,st:statOf(pgSel)}:null))}
 $('#pgLoad').onclick=async()=>{const c=$('#pgCode').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)){$('#pgMsg').textContent='Mã có dạng 4 ký tự, gạch ngang, 4 ký tự (ví dụ 7F3A-K9QD).';return}
   if(kidsKnown().some(k=>k.code===c)){pgSel=c;pgCloud=null;progOpen();return}
-  $('#pgMsg').textContent='Đang tìm…';const d=await fetchProf(c);if(!d||!d.st){$('#pgMsg').textContent='Chưa tìm thấy tiến độ của mã này trên mạng.';return}
+  const btn=$('#pgLoad');if(btn.disabled)return;btn.disabled=true;btn.textContent='…';$('#pgMsg').textContent='Đang tìm…';const d=await fetchProf(c);btn.disabled=false;btn.textContent='Xem';if(!d||!d.st){$('#pgMsg').textContent='Chưa tìm thấy tiến độ của mã này trên mạng.';return}
   pgCloud={local:false,code:c,name:d.name,lv:d.lv,stars:d.stars,bd:d.bd||[],st:statFromSum(d.st)};pgSel=null;progOpen();$('#pgMsg').textContent='Tiến độ lấy từ bản sao lưu trên mạng.'};
 function progRender(k){const B=$('#pgBody');B.innerHTML='';if(!k)return;const st=k.st||{n:0},bd=k.local?badgesOf(k.code):(k.bd||[]),pct=st.n?Math.round(st.ok/st.n*100):0,ms=st.ms0||mastered(st);
   const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e},txt=(e,s)=>{e.textContent=s;return e};
@@ -154,4 +154,5 @@ const qc=new URLSearchParams(location.search).get('code');if(qc){$('#pgCode').va
     b.innerHTML='<span>Có bản mới của đảo.</span><button>Tải lại</button><button class="x" aria-label="Để sau">×</button>';
     b.children[1].onclick=()=>location.reload();b.children[2].onclick=()=>b.remove();document.body.appendChild(b)})})();
 </script>
+<script>/* Bấm chuyển trang: làm mờ nút và chặn bấm lại */document.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.target||a.href.startsWith('mailto:')||a.getAttribute('href').startsWith('#'))return;if(a.dataset.busy){e.preventDefault();return}a.dataset.busy=1;a.style.opacity='.6';a.style.pointerEvents='none';a.insertAdjacentHTML('beforeend','<span aria-hidden="true" style="margin-left:6px">…</span>')});addEventListener('pageshow',e=>{if(e.persisted)location.reload()});</script>
 </body></html>
