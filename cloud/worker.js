@@ -115,6 +115,17 @@ export class IslandRelay {
   }
 }
 
+// Kết quả AI có thể là base64 ({audio}), ReadableStream, ArrayBuffer hoặc Uint8Array
+async function toBytes(o) {
+  if (!o) return null;
+  if (o instanceof Uint8Array) return o;
+  if (o instanceof ArrayBuffer) return new Uint8Array(o);
+  if (o instanceof ReadableStream) return new Uint8Array(await new Response(o).arrayBuffer());
+  const b64 = o.audio || (o.result && o.result.audio);
+  if (typeof b64 === 'string') return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return null;
+}
+
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('origin') || '';
@@ -131,20 +142,42 @@ export default {
     if (new URL(req.url).pathname === '/tts') {
       const u = new URL(req.url), t = (u.searchParams.get('t') || '').replace(/\s+/g, ' ').trim();
       if (!t || t.length > 220 || !/^[A-Za-z0-9 .,!?'"’:;()\-]+$/.test(t)) return reply('bad text', 400);
-      const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=1');
+      // Giọng đọc: Kokoro (DeepInfra, nếu đã đặt khoá DEEPINFRA_KEY) -> Deepgram Aura 2 -> Aura 1 -> MeloTTS. Câu nào tạo rồi thì lưu đệm vĩnh viễn.
+      const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=3');
       const cache = caches.default;
       let res = await cache.match(key);
       if (!res) {
-        if (!env.AI) return reply('no ai', 503);
-        let out;
-        try { out = await env.AI.run('@cf/myshell-ai/melotts', { prompt: t, lang: 'en' }); } catch (e) { return reply('tts failed', 502); }
-        const b64 = out && (out.audio || out.result && out.result.audio);
-        if (!b64) return reply('tts empty', 502);
-        const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-        res = new Response(bin, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=31536000, immutable' } });
+        const errs = [];
+        const tries = [];
+        if (env.DEEPINFRA_KEY) tries.push(['kokoro', async () => {
+          const r = await fetch('https://api.deepinfra.com/v1/openai/audio/speech', { method: 'POST',
+            headers: { 'authorization': 'Bearer ' + env.DEEPINFRA_KEY, 'content-type': 'application/json' },
+            body: JSON.stringify({ model: 'hexgrad/Kokoro-82M', input: t, voice: env.TTS_VOICE || 'bf_emma', response_format: 'mp3', speed: 0.9 }) });
+          if (!r.ok) throw new Error('deepinfra ' + r.status + ' ' + (await r.text()).slice(0, 120));
+          return new Uint8Array(await r.arrayBuffer());
+        }]);
+        if (env.AI) {
+          tries.push(['aura2', async () => {
+            const r = await env.AI.run('@cf/deepgram/aura-2-en', { text: t, speaker: env.AURA_VOICE || 'thalia', encoding: 'mp3' }, { returnRawResponse: true });
+            if (r instanceof Response) { if (!r.ok) throw new Error('aura2 ' + r.status + ' ' + (await r.text()).slice(0, 120)); return new Uint8Array(await r.arrayBuffer()) }
+            return toBytes(r);
+          }]);
+          tries.push(['aura1', async () => {
+            const r = await env.AI.run('@cf/deepgram/aura-1', { text: t, speaker: 'asteria', encoding: 'mp3' }, { returnRawResponse: true });
+            if (r instanceof Response) { if (!r.ok) throw new Error('aura1 ' + r.status + ' ' + (await r.text()).slice(0, 120)); return new Uint8Array(await r.arrayBuffer()) }
+            return toBytes(r);
+          }]);
+          tries.push(['melo', async () => toBytes(await env.AI.run('@cf/myshell-ai/melotts', { prompt: t, lang: 'en' }))]);
+        }
+        let bin = null, eng = '';
+        for (const [name, fn] of tries) {
+          try { const b = await fn(); if (b && b.length > 500) { bin = b; eng = name; break } errs.push(name + ': empty') } catch (e) { errs.push(name + ': ' + (e && e.message || e)) }
+        }
+        if (!bin) return reply('tts failed | ' + (tries.length ? errs.join(' | ') : 'no AI binding'), 502);
+        res = new Response(bin, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': eng, 'cache-control': 'public, max-age=31536000, immutable' } });
         await cache.put(key, res.clone());
       }
-      const h = new Headers(res.headers); for (const [k, v] of Object.entries(cors)) h.set(k, v); h.set('Access-Control-Allow-Origin', '*');
+      const h = new Headers(res.headers); for (const [k, v] of Object.entries(cors)) h.set(k, v); h.set('Access-Control-Allow-Origin', '*'); h.set('Access-Control-Expose-Headers', 'x-tts-engine');
       return new Response(res.body, { status: 200, headers: h });
     }
     const ws = new URL(req.url).pathname.match(/^\/ws\/([\w-]{1,64})$/);
