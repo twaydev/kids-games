@@ -143,13 +143,16 @@ export default {
       const u = new URL(req.url), t = (u.searchParams.get('t') || '').replace(/\s+/g, ' ').trim();
       if (!t || t.length > 220 || !/^[A-Za-z0-9 .,!?'"’:;()\-]+$/.test(t)) return reply('bad text', 400);
       // Giọng đọc: Kokoro (DeepInfra, nếu đã đặt khoá DEEPINFRA_KEY) -> Deepgram Aura 2 -> Aura 1 -> MeloTTS. Câu nào tạo rồi thì lưu đệm vĩnh viễn.
-      const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=3');
+      // ?s=<giọng Aura 2> để nghe thử từng giọng (trang /dino/tts-test.html)
+      const AV = ['thalia','luna','asteria','athena','helena','aurora','iris','hera','apollo','arcas','hermes','orion'];
+      const sp = AV.includes(u.searchParams.get('s')) ? u.searchParams.get('s') : '';
+      const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=3' + (sp ? '&s=' + sp : ''));
       const cache = caches.default;
       let res = await cache.match(key);
       if (!res) {
         const errs = [];
         const tries = [];
-        if (env.DEEPINFRA_KEY) tries.push(['kokoro', async () => {
+        if (env.DEEPINFRA_KEY && !sp) tries.push(['kokoro', async () => {
           const r = await fetch('https://api.deepinfra.com/v1/openai/audio/speech', { method: 'POST',
             headers: { 'authorization': 'Bearer ' + env.DEEPINFRA_KEY, 'content-type': 'application/json' },
             body: JSON.stringify({ model: 'hexgrad/Kokoro-82M', input: t, voice: env.TTS_VOICE || 'bf_emma', response_format: 'mp3', speed: 0.9 }) });
@@ -158,7 +161,7 @@ export default {
         }]);
         if (env.AI) {
           tries.push(['aura2', async () => {
-            const r = await env.AI.run('@cf/deepgram/aura-2-en', { text: t, speaker: env.AURA_VOICE || 'thalia', encoding: 'mp3' }, { returnRawResponse: true });
+            const r = await env.AI.run('@cf/deepgram/aura-2-en', { text: t, speaker: sp || env.AURA_VOICE || 'thalia', encoding: 'mp3' }, { returnRawResponse: true });
             if (r instanceof Response) { if (!r.ok) throw new Error('aura2 ' + r.status + ' ' + (await r.text()).slice(0, 120)); return new Uint8Array(await r.arrayBuffer()) }
             return toBytes(r);
           }]);
