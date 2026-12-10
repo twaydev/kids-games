@@ -5,8 +5,8 @@ import { req, island, O } from './helpers.mjs';
 const snap = (o = {}) => ({ v: 1, t: Date.now(), ch: 1, ...o });
 
 describe('CORS / Origin allow-list', () => {
-  const ok = ['https://kids.tway.dev', 'https://my-branch-x.vercel.app', 'http://localhost', 'http://localhost:5173'];
-  const bad = ['https://evil.com', 'http://kids.tway.dev', 'https://kids.tway.dev.evil.com', 'https://a.b.vercel.app', 'http://localhost.evil.com', 'null'];
+  const ok = ['https://kids.tway.dev', 'https://kids-games-twaydev.vercel.app', 'https://kids-games-git-my-branch-twaydev.vercel.app', 'http://localhost', 'http://localhost:5173'];
+  const bad = ['https://evil.com', 'http://kids.tway.dev', 'https://kids.tway.dev.evil.com', 'https://a.b.vercel.app', 'https://my-branch-x.vercel.app', 'https://kids-games-evil.vercel.app', 'http://localhost.evil.com', 'null'];
 
   it.each(ok)('allows %s (echoed, PUT accepted)', async origin => {
     const r = await req('PUT', `/island/${island()}`, { body: snap(), origin });

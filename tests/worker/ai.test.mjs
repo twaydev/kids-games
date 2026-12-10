@@ -11,7 +11,9 @@ function fakeAI(handlers = {}) {
 }
 const aura = (n = 1000) => ({ '@cf/deepgram/aura-2-en': () => new Response(mp3(n)) });
 // Calls the real worker with test env + overrides (the AI binding cannot run locally).
-const call = (url, init = {}, over = {}) => worker.fetch(new Request(BASE + url, init), { ...env, ...over });
+// Mặc định gửi từ trang game (Origin hợp lệ) và mỗi lần một IP khác để không chạm giới hạn theo IP.
+let ipN = 0;
+const call = (url, init = {}, over = {}) => worker.fetch(new Request(BASE + url, { ...init, headers: { origin: O, 'cf-connecting-ip': '10.0.0.' + (ipN++ % 250), ...(init.headers || {}) } }), { ...env, ...over });
 let uniq = 0;
 const text = () => `Hello dino number ${Date.now() % 1e6} ${uniq++}`;
 const cacheKey = t => new Request(`${BASE}/tts?t=${encodeURIComponent(t.toLowerCase())}&v=4`);
@@ -111,19 +113,19 @@ describe('/tts', () => {
     expect(new Uint8Array(await r.arrayBuffer())).toEqual(mp3(600, 65));
   });
 
-  it('502 with reasons when every engine fails; nothing is cached', async () => {
+  it('502 without error details when every engine fails; nothing is cached', async () => {
     const t = text();
     const ai = fakeAI({ '@cf/deepgram/aura-2-en': () => new Response('down', { status: 500 }), '@cf/deepgram/aura-1': () => { throw new Error('boom'); } });
     const r = await call('/tts?t=' + encodeURIComponent(t), {}, { AI: ai });
     expect(r.status).toBe(502);
-    expect(await r.text()).toBe('tts failed | aura2: aura2 500 down | aura1: boom');
+    expect(await r.text()).toBe('tts failed');
     expect((await storeGet(t)).status).toBe(404);
   });
 
   it('502 "no AI binding" when neither AI nor DeepInfra is configured', async () => {
     const r = await call('/tts?t=' + encodeURIComponent(text()), {}, { AI: undefined });
     expect(r.status).toBe(502);
-    expect(await r.text()).toBe('tts failed | no AI binding');
+    expect(await r.text()).toBe('tts failed');
   });
 
   it('TtsStore rejects missing/oversize keys', async () => {
@@ -162,13 +164,13 @@ describe('/stt', () => {
 
   it.each([
     ['GET', () => call('/stt', { headers: { origin: O } }, { AI: fakeAI() }), 405],
-    ['no origin', () => post(mp3(2000), { origin: '' }, { AI: fakeAI() }), 403],
+    ['no origin', () => call('/stt', { method: 'POST', body: mp3(2000), headers: { 'content-type': 'audio/webm', origin: '' } }, { AI: fakeAI() }), 403],
     ['foreign origin', () => post(mp3(2000), { origin: 'https://evil.com' }, { AI: fakeAI() }), 403],
     ['no AI binding', () => post(mp3(2000), {}, { AI: undefined }), 503],
     ['text/plain', () => post(mp3(2000), { type: 'text/plain' }, { AI: fakeAI() }), 415],
     ['video/webm', () => post(mp3(2000), { type: 'video/webm' }, { AI: fakeAI() }), 415],
     ['too short (<800 B)', () => post(mp3(799), {}, { AI: fakeAI() }), 400],
-    ['too long (>900 KB)', () => post(mp3(900_001), {}, { AI: fakeAI() }), 413],
+    ['too long (>320 KB)', () => post(mp3(320_001), {}, { AI: fakeAI() }), 413],
   ])('rejects %s', async (_, go, status) => {
     expect((await go()).status).toBe(status);
   });
@@ -176,6 +178,73 @@ describe('/stt', () => {
   it('502 when the model throws', async () => {
     const r = await post(mp3(2000), {}, { AI: fakeAI({ '@cf/deepgram/nova-3': () => { throw new Error('busy'); } }) });
     expect(r.status).toBe(502);
-    expect(await r.text()).toBe('stt failed | busy');
+    expect(await r.text()).toBe('stt failed');
+  });
+});
+
+describe('/tts chống lạm dụng', () => {
+  it('chỉ trang game được tạo tiếng mới; câu đã có sẵn thì ai cũng nghe được', async () => {
+    const t = text(), ai = fakeAI(aura());
+    for (const origin of ['https://evil.com', '']) {
+      const r = await call('/tts?t=' + encodeURIComponent(t), { headers: { origin } }, { AI: ai });
+      expect(r.status).toBe(403);
+    }
+    expect(ai.calls).toHaveLength(0);
+    expect((await call('/tts?t=' + encodeURIComponent(t), {}, { AI: ai })).status).toBe(200);
+    const r = await call('/tts?t=' + encodeURIComponent(t), { headers: { origin: 'https://evil.com' } }, { AI: ai });
+    expect(r.status).toBe(200);
+    expect(ai.calls).toHaveLength(1);
+  });
+
+  it('giới hạn theo IP: quá 30 lần/phút thì 429, IP khác vẫn được', async () => {
+    const ai = fakeAI(aura()), ip = '10.9.9.9';
+    const st = [];
+    for (let i = 0; i < 31; i++) st.push((await call('/tts?t=' + encodeURIComponent(text()), { headers: { 'cf-connecting-ip': ip } }, { AI: ai })).status);
+    expect(st.slice(0, 30).every(x => x === 200)).toBe(true);
+    expect(st[30]).toBe(429);
+    expect((await call('/tts?t=' + encodeURIComponent(text()), {}, { AI: ai })).status).toBe(200);
+  });
+
+  it('trần chi phí trong ngày: vượt thì 429 và không gọi AI', async () => {
+    const s = env.TTS.get(env.TTS.idFromName('tts-v1'));
+    // dùng gần hết trần (150 000 ký tự) rồi thử một câu mới
+    const { used, cap } = await (await s.fetch('https://tts/budget?kind=tts&n=0')).json();
+    expect(cap).toBe(150_000);
+    expect((await s.fetch('https://tts/budget?kind=tts&n=' + (cap - used - 10))).status).toBe(200);
+    const ai = fakeAI(aura());
+    const r = await call('/tts?t=' + encodeURIComponent('This sentence is longer than ten characters'), {}, { AI: ai });
+    expect(r.status).toBe(429);
+    expect(ai.calls).toHaveLength(0);
+    expect((await s.fetch('https://tts/budget?kind=nope&n=1')).status).toBe(400);
+  });
+});
+
+describe('/log', () => {
+  const day = new Date().toISOString().slice(0, 10);
+  const log = (body, headers = {}) => call('/log', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers }, {});
+  const dump = (key, d = day) => call('/log/dump?day=' + d, { headers: key ? { 'x-log-key': key } : {} }, { LOG_KEY: 'secret-key' });
+
+  it('gom lỗi và thời gian tải theo ngày; chỉ ai có LOG_KEY mới đọc được', async () => {
+    expect((await log({ type: 'err', msg: 'x is not defined', src: 'index.html', line: 12, ua: 'iPhone', build: 'b1' })).status).toBe(200);
+    expect((await log({ type: 'err', msg: 'x is not defined', src: 'index.html', line: 12, ua: 'iPhone', build: 'b1' })).status).toBe(200);
+    expect((await log({ type: 'perf', mob: 1, load: 1234, home: 999999 })).status).toBe(200);
+    expect((await dump('')).status).toBe(403);
+    expect((await dump('secret-kez')).status).toBe(403);
+    const r = await dump('secret-key');
+    expect(r.status).toBe(200);
+    const L = await r.json();
+    const e = Object.values(L.errs)[0];
+    expect(e.n).toBe(2);
+    expect(e.ua.iPhone).toBe(2);
+    expect(L.perf['mobile:load']).toEqual([1234]);
+    expect(L.perf['mobile:home']).toBeUndefined(); // ngoài khoảng hợp lệ
+    expect((await dump('secret-key', 'bad')).status).toBe(400);
+  });
+
+  it('từ chối nguồn lạ, dữ liệu sai, quá lớn', async () => {
+    expect((await log({ type: 'err' }, { origin: 'https://evil.com' })).status).toBe(403);
+    expect((await log('not json')).status).toBe(400);
+    expect((await log({ type: 'other' })).status).toBe(400);
+    expect((await log('x'.repeat(4001))).status).toBe(413);
   });
 });
