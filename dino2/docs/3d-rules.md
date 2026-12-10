@@ -1,0 +1,79 @@
+# Quy tắc làm 3D cho Đảo Khủng Long v2
+
+Rút ra từ lần review skill [3dviz-pro-max](https://github.com/viettranx/3dviz-pro-max) và bản thử ngày
+10/12/2026 (ghi chép bản thử: [lab-notes.md](lab-notes.md)). Ai sửa hình 3D trong `dino2/`, người hay Claude,
+đều làm theo file này. Muốn đổi một quy tắc thì sửa file này trong cùng PR và ghi lý do.
+
+## 1. Skill dùng để làm gì
+
+| Dùng skill cho | Không dùng skill cho |
+| --- | --- |
+| Quy trình 10 bước: ý đồ → phân tích vật thể → cách dựng → dựng → chụp → sửa → báo cáo | Thư viện chạy trong game (không import từ thư mục skill) |
+| Số liệu phong cách (`knowledge.style-cartoon`), rig ánh sáng, camera | Logic game, câu hỏi, mạng, âm thanh |
+| Kit có sẵn: dáng đi (`kit-walk`), cây, đá; cách dựng sinh vật trong demo | Ngân sách hiệu năng (skill không có, mình tự đặt ở mục 4) |
+| Checklist xem hình (`visual-anti-slop`, `inspection-per-frame`) | Post-processing ở mức Nhẹ |
+
+Tra cứu trong skill: `python3 scripts/search.py "<chủ đề>"` rồi `python3 scripts/resolve.py <id>`. Số
+liệu lấy về là gợi ý, không phải lệnh: đổi thì đổi cả khối và ghi vào `src/render/look.js`.
+
+## 2. Stack và cách lấy code từ skill
+
+- three.js **0.180** trong `vendor/` (three.module.min.js + three.core.min.js, addons cần dùng). Nạp bằng
+  import map trong `index.html`. Không dùng CDN, vì PWA cần chạy offline và CI/sandbox chặn CDN.
+- Chưa có bước build. Chỉ thêm Vite khi số đo cho thấy cần (kích thước tải, cache), và quyết định đó
+  phải có PR riêng.
+- Code chép từ skill nằm trong `lib/skill/`, kèm `LICENSE-3dviz-pro-max` (MIT). Đầu file nào đã sửa thì
+  ghi rõ đã sửa gì. Không sửa logic kit nếu chưa cần; thay đổi riêng của game để trong `src/`.
+
+## 3. Phong cách và cách dựng
+
+- Một phong cách duy nhất: `knowledge.style-cartoon`. Gồm ACES với exposure 1.1, key:fill ~2.5:1, một rim
+  trắng, sương FogExp2 0.008, bầu trời gradient #8fd3f4 → #fdf6e3, kim loại 0, độ nhám 0.7-0.85 (mắt 0.5).
+  IBL lấy từ bầu trời, cường độ 0.4.
+- Tránh những thứ skill ghi là "never" cho phong cách này: tông màu nhạt kiểu tả thực, ánh sáng nền trắng
+  không pha màu, nền đen phẳng, chỗ nào cũng bóng loáng, camera đặt giữa ngang tầm mắt.
+- **Sinh vật** (theo demo Moonwood Stag):
+  - Chi là khối elip nối hai khớp, có khối cơ ở vai/hông che chỗ nối với thân. Không dùng ống trụ trơn.
+  - Đầu to 1.4-1.8 lần; mắt tối đa 3 mảng màu (trắng, con ngươi, chấm sáng) cộng mí mắt để thể hiện cảm xúc.
+  - Chi tiết theo tầng: dáng tổng thể → các phần (móng, răng, gai, hàng vảy hạt) → bề mặt (da vảy vẽ bằng
+    canvas, bump map). Làm đúng tầng trên trước rồi mới thêm tầng dưới.
+  - Dáng đi: `footCycle` + `twoBoneIk` + `routeStep`. Pha bước tính theo quãng đường để chân không trượt.
+  - Chuyển động phụ (đuôi, cổ) trễ sau chuyển động chính; có nhún lấy đà trước khi nhảy.
+- **Cảnh:** cây, đá lấy từ kit; lá, cỏ, hoa tự dựng trong `src/world/detail.js`. Bề mặt vẽ bằng canvas, chưa
+  dùng file ảnh. GLB chỉ cho "nhân vật chính" ở mức Đẹp, nén meshopt, tải lười.
+
+## 4. Ngân sách hiệu năng (bắt buộc)
+
+| Mức | Draw call | Tam giác | Bóng | DPR | Post |
+| --- | ---: | ---: | --- | ---: | --- |
+| Nhẹ (`low`, mặc định trên cảm ứng) | ≤ 150 | ≤ 150k | bóng tròn giả | 1 | không |
+| Đẹp (`high`) | ≤ 220 | ≤ 300k | PCFSoft 2048 | ≤ 2 | chỉ khi đo thấy đáng |
+
+- Con số nằm trong `src/render/look.js` (`BUDGET`). Test `tests/e2e/dino2.spec.mjs` kiểm tra mức Nhẹ.
+  Không nới giới hạn để test xanh; vượt thì phải gộp hoặc bớt.
+- Kit của skill tốn 15-25 mesh mỗi vật, nên **luôn** gộp: cảnh tĩnh qua `bakeStatic`, sinh vật qua
+  `compactRig`. Vật nhỏ số lượng lớn dùng một InstancedMesh, chuyển động bằng shader (xem cỏ).
+- Vật đã gộp thì không động được. Vật cần động (khủng long, khói, nước) để riêng và tính vào ngân sách.
+- Hai người chơi chia đôi màn hình thì vẽ 2 lần: tổng của cả hai góc nhìn vẫn phải nằm trong ngân sách.
+- Máy tự hạ xuống mức Nhẹ nếu dưới 40 FPS sau 3 giây đầu.
+
+## 5. Kiểm tra hình (bước "run and inspect" của skill)
+
+- Sau mỗi thay đổi về hình, chạy `node dino2/tools/capture.mjs` (cần `PW_CHROMIUM` nếu Playwright không
+  tự tìm thấy Chromium). Lệnh này chụp toàn cảnh, cận cảnh từng con, câu hỏi, trả lời đúng/sai, ở cả hai
+  mức, kèm số draw call và tam giác trong `report.json`.
+- Mở từng ảnh ra xem, đối chiếu checklist `visual-anti-slop` của skill: dáng có đọc ra không, chỗ nối, mật
+  độ chi tiết ở đúng khoảng cách nhìn, ánh sáng, bố cục. Không mô tả khung hình mình chưa xem.
+- FPS đo trên SwiftShader (headless) không có giá trị. Hiệu năng thật phải đo trên điện thoại.
+
+## 6. Báo cáo
+
+Mỗi PR về hình ghi rõ: đã dựng gì; đã quan sát gì (kèm ảnh); số đo draw call/tam giác của hai mức; dùng
+bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có nghĩa là hình đẹp.
+
+## 7. Giữ test
+
+- Giữ các hook `window.__v2.*` mà test và `tools/capture.mjs` dùng: `stats`, `game`, `openQuiz`, `answer`,
+  `look`, `home`, `pause`, `screen`, `dinos`.
+- v2 không được sửa `dino/` (v1). Dữ liệu câu hỏi `dino/questions.js` chỉ được đọc; thêm câu thì thêm ở v1
+  theo quy tắc của v1 (thêm vào cuối mảng).

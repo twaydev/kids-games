@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       e2e: ${{ steps.f.outputs.e2e }}
+      v2: ${{ steps.f.outputs.v2 }}
       social: ${{ steps.f.outputs.social }}
     defaults:
       run:
@@ -35,13 +36,15 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "$EVENT" = workflow_dispatch ] || [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "e2e=true" >> "$GITHUB_OUTPUT"; echo "social=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "e2e=true" >> "$GITHUB_OUTPUT"; echo "v2=true" >> "$GITHUB_OUTPUT"; echo "social=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$BASE" HEAD)
           echo "$files"
           has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
-          # chỉ game (/dino), Worker mà game gọi (chơi online, lưu đảo) và chính bộ test e2e; trang chủ và bài học không chạy e2e
-          echo "e2e=$(has '^(dino/|cloud/|tests/(e2e/|playwright\.config\.mjs$|package(-lock)?\.json$)|\.github/workflows/test\.yml$)')" >> "$GITHUB_OUTPUT"
+          # chỉ game (/dino, /dino2), Worker mà game gọi (chơi online, lưu đảo) và chính bộ test e2e; trang chủ và bài học không chạy e2e
+          echo "e2e=$(has '^(dino/|dino2/|cloud/|tests/(e2e/|playwright\.config\.mjs$|package(-lock)?\.json$)|\.github/workflows/test\.yml$)')" >> "$GITHUB_OUTPUT"
+          # v2 dùng lại logic v1 (dino2/play): đổi v2, đổi v1 hay đổi test thì chạy lại toàn bộ test v1 trên v2
+          echo "v2=$(has '^(dino/|dino2/|tests/(e2e/|playwright\.config\.mjs$|package(-lock)?\.json$)|\.github/workflows/test\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "social=$(has '^(tools/social/|articles/|dino/|tests/social/|\.github/workflows/(test|social-[a-z]+)\.yml$)')" >> "$GITHUB_OUTPUT"
   fast:
     name: Dữ liệu + Worker
@@ -87,6 +90,33 @@ jobs:
         if: failure()
         with:
           name: playwright-report-${{ matrix.shard }}
+          path: |
+            tests/playwright-report
+            tests/test-results
+          retention-days: 7
+  e2e-v2:
+    # Đối chiếu v1 → v2: chạy lại toàn bộ test E2E của v1 với E2E_GAME=v2 (fixtures.mjs trả dino2/play/ thay cho /dino/)
+    name: E2E v2 đối chiếu v1 (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.v2 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --shard=${{ matrix.shard }}/4
+        env: { CI: '1', E2E_GAME: v2 }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: playwright-report-v2-${{ matrix.shard }}
           path: |
             tests/playwright-report
             tests/test-results
