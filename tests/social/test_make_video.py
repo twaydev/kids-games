@@ -40,7 +40,7 @@ class Ffmpeg(unittest.TestCase):
 
         async def film(post, frames_dir, three):
             filmed.append((post['word'], three))
-            return 157, 3.0 + MV.S1
+            return 157, {'q': 6.1, 'tap': 7.3}  # thời điểm câu hỏi hiện và lúc chạm, do film() đo
 
         def tts(text, path):
             return has_desc if text == self.post['desc'] else has_word
@@ -75,7 +75,8 @@ class Ffmpeg(unittest.TestCase):
     def test_all_audio(self):
         cmd, filmed = self.run_mv(True, True)
         fc = self.check_graph(cmd, 4)  # desc + ting + word twice
-        self.assertIn('adelay=8000:all=1', fc)  # ting at the tap time (S1 + 3 s)
+        self.assertIn('volume=0.25,afade=t=out:st=0.05:d=0.45,adelay=7300:all=1', fc)  # ting at the measured tap time
+        self.assertIn('[2:a]adelay=6500:all=1', fc)  # question read 0.4 s after it shows
         self.assertEqual(filmed, [('shampoo', None)])
         post = json.load(open(os.path.join(self.d, 'post.json')))
         self.assertEqual(post['files']['video'], 'video.mp4')
@@ -96,7 +97,7 @@ class Ffmpeg(unittest.TestCase):
 
         async def film(post, frames_dir, three):
             seen.append(three)
-            return 1, 8.0
+            return 1, {}
         with mock.patch.object(MV, 'film', film), mock.patch.object(MV, 'tts', lambda *a: False), \
                 mock.patch.object(MV.subprocess, 'run', lambda cmd, check: None), mock.patch.object(sys, 'argv', sys_argv), \
                 contextlib.redirect_stdout(io.StringIO()):
