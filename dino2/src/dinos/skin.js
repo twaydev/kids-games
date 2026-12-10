@@ -3,7 +3,7 @@
 // Theo object-craft của 3dviz-pro-max: chi tiết bề mặt phải theo tỉ lệ thật của vật (vảy nhỏ
 // hơn đốm nhiều lần) và không được che mất hình khối.
 import * as THREE from 'three';
-import { seeded } from '../kits/kit-core.js';
+import { seeded } from '../../lib/skill/kit-core.js';
 
 const cache = new Map();
 

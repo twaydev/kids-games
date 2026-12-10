@@ -2,7 +2,7 @@
 // bụi cây có quả, hoa có cuống và cánh, khói núi lửa. Mỗi loại là một geometry dùng chung
 // (hoặc một InstancedMesh) nên thêm chi tiết mà không thêm nhiều draw call.
 import * as THREE from 'three';
-import { materialFor, part, seeded } from '../kits/kit-core.js';
+import { materialFor, part, seeded } from '../../lib/skill/kit-core.js';
 
 /** Một tàu lá dừa: sống lá cong rủ xuống, hai hàng lá chét ngắn dần về phía ngọn. */
 export function frondGeometry(length = 1.7, pairs = 14) {

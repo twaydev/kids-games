@@ -1,11 +1,11 @@
 // island.js - đảo nhiệt đới cho bản thử: địa hình, nước, bầu trời, mây, núi lửa, cây cối.
 // Cây tròn, cây thông, cụm đá lấy từ kit của 3dviz-pro-max; cây dừa và hoa là đồ tự dựng.
 // Mọi thứ tĩnh được gộp bằng bakeStatic() để cả đảo chỉ tốn vài draw call.
-import { THREE, materialFor, seeded, scatterInstances, part } from '../kits/kit-core.js';
-import { create as treeRound } from '../kits/nature/tree-round.js';
-import { create as treeConifer } from '../kits/nature/tree-conifer.js';
-import { create as rocks } from '../kits/nature/rock-cluster.js';
-import { bakeStatic } from './bake.js';
+import { THREE, materialFor, seeded, scatterInstances, part } from '../../lib/skill/kit-core.js';
+import { create as treeRound } from '../../lib/skill/nature/tree-round.js';
+import { create as treeConifer } from '../../lib/skill/nature/tree-conifer.js';
+import { create as rocks } from '../../lib/skill/nature/rock-cluster.js';
+import { bakeStatic } from '../render/bake.js';
 import { frondGeometry, grassField, bush, flower, smoke } from './detail.js';
 
 export const R = 15;                      // bán kính đảo (m)

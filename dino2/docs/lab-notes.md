@@ -1,5 +1,7 @@
 # dino/v2-lab: bản thử 3D cho Đảo Khủng Long v2
 
+> Ghi chép của bản thử đầu tiên (lúc đó nằm ở `dino/v2-lab/`, nay đã chuyển thành `dino2/`). Đường dẫn trong file này là đường dẫn cũ.
+
 Đây là trang thử riêng, không đụng tới game chính `dino/index.html`. Mục đích là xem skill
 [3dviz-pro-max](https://github.com/viettranx/3dviz-pro-max) giúp được gì khi làm 3D cho v2.
 

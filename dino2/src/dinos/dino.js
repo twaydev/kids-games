@@ -3,8 +3,8 @@
 // kim loại 0, độ nhám 0.7-0.85, riêng mắt bóng 0.5. Dáng đi dùng kit-walk của skill:
 // footCycle (chân đặt xuống không trượt), twoBoneIk (đùi + cẳng), routeStep (đi theo tuyến,
 // pha bước tính theo quãng đường chứ không theo đồng hồ).
-import { THREE, materialFor, footCycle, twoBoneIk, routeStep } from '../kits/kit-core.js';
-import { compactRig } from './bake.js';
+import { THREE, materialFor, footCycle, twoBoneIk, routeStep } from '../../lib/skill/kit-core.js';
+import { compactRig } from '../render/bake.js';
 import { dinoSkin } from './skin.js';
 
 let SEG = 1;                                   // mức Thấp: khối cầu ít mặt hơn
