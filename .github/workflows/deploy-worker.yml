@@ -64,6 +64,15 @@ jobs:
             echo "== $t: $(head -1 /tmp/h.txt | tr -d '\r') engine=$(grep -i '^x-tts-engine' /tmp/h.txt | tr -d '\r') bytes=$(stat -c%s /tmp/a.mp3)"
             grep -qi 'audio/mpeg' /tmp/h.txt || cat /tmp/a.mp3
           done
+      - name: Đưa các bé đã chơi trước đây lên bảng xếp hạng
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        env:
+          LOG_KEY: ${{ secrets.LOG_KEY }}
+        run: |
+          [ -z "$LOG_KEY" ] && { echo "Chưa có LOG_KEY"; exit 0; }
+          sleep 5
+          curl -s -X POST -H "x-log-key: $LOG_KEY" https://sync.tway.dev/board/seed; echo
       - name: Tạo sẵn tiếng đọc cho mọi câu (dino/tts-list.txt)
         # chạy lúc 3 giờ sáng, khi bấm tay, hoặc khi commit có chữ [warm] (khi đó tạo hết danh sách)
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[warm]')

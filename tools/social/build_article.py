@@ -448,7 +448,12 @@ function draw(){{if(!D)return;const rows=(D[T]||[]).filter(x=>!L||x.lv===L);
   const r=D.me&&D.me[T];me.hidden=!ME;if(ME)me.textContent=r?`${{ME}}: hạng ${{r}} tuần này`:`${{ME}} chưa có trong bảng, chơi thêm để lên hạng nhé!`}}
 document.querySelectorAll('.rk-tabs button').forEach(b=>b.onclick=()=>{{T=b.dataset.t;document.querySelectorAll('.rk-tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
 document.getElementById('rklv').onchange=e=>{{L=e.target.value;draw()}};
-(async()=>{{let q='';try{{const k=JSON.parse(localStorage.getItem('dinoKids')||'[]')[0];if(k&&k.code&&crypto.subtle){{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+String(k.code).toUpperCase()));
+(async()=>{{let q='';
+  // Bé đã chơi trên máy này: gửi hồ sơ (đã lưu sẵn trong máy) để lên bảng ngay, không cần chơi lại
+  try{{const K=JSON.parse(localStorage.getItem('dinoKids')||'[]');let sent=0;for(const k of K.slice(0,4)){{const d=localStorage.getItem('dinoProf:'+k.code);if(d){{const U='https://sync.tway.dev/player/'+encodeURIComponent(k.code);
+    /* chỉ gửi khi bản trong máy mới hơn bản trên máy chủ (không ghi đè dữ liệu chơi ở máy khác) */
+    try{{const sv=await (await fetch(U,{{cache:'no-store'}})).json();if(sv&&sv.t>=JSON.parse(d).t)continue}}catch(e){{}}sent++;fetch(U,{{method:'PUT',headers:{{'content-type':'application/json'}},body:d}}).catch(()=>{{}})}}}}if(sent)await new Promise(r=>setTimeout(r,1500))}}catch(e){{}}
+  try{{const k=JSON.parse(localStorage.getItem('dinoKids')||'[]')[0];if(k&&k.code&&crypto.subtle){{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+String(k.code).toUpperCase()));
   q='?me='+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);ME=k.name||'bé'}}}}catch(e){{}}
   try{{const r=await fetch('https://sync.tway.dev/board'+q);D=await r.json();draw()}}catch(e){{el.innerHTML='<li class="rk-empty" style="display:block;border:0;background:none">Chưa tải được bảng xếp hạng, thử lại sau nhé.</li>'}}}})()}})();
 </script>

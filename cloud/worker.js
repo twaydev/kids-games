@@ -525,6 +525,28 @@ const app = {
       if (await limited(env.RL_DATA, 'ws:' + ip)) return reply('slow down', 429);
       return env.LINK.get(env.LINK.idFromName(ws[1])).fetch(req);
     }
+    if (new URL(req.url).pathname === '/board/seed' && req.method === 'POST') {
+      // Đưa các bé đã chơi trước khi có bảng xếp hạng lên bảng: lấy danh sách từ đảo chung rồi đọc hồ sơ từng bé.
+      // Chỉ chạy với khoá LOG_KEY (GitHub gọi sau mỗi lần triển khai).
+      const key = req.headers.get('x-log-key') || '';
+      if (!env.LOG_KEY || key.length !== env.LOG_KEY.length || !(await sha(key) === await sha(env.LOG_KEY))) return reply('forbidden', 403);
+      const st = store(); if (!st) return reply('no store', 503);
+      const codes = new Set();
+      for (const isl of ['kidstway-dinoisland-v2']) {
+        try { const r = await env.STORE.get(env.STORE.idFromName(isl)).fetch(new Request('https://s/', { headers: { 'x-kind': 'island' } })); if (r.ok) (JSON.parse(await r.text()).players || []).forEach(x => x && x.code && codes.add(String(x.code).toUpperCase())); } catch (e) { }
+      }
+      let n = 0;
+      for (const c of codes) {
+        if (!PLAYER_ID.test(c)) continue;
+        try {
+          const r = await env.STORE.get(env.STORE.idFromName('player:' + c)).fetch(new Request('https://s/', { headers: { 'x-kind': 'player' } }));
+          if (!r.ok) continue; const body = await r.text(); if (!body || body === 'null') continue;
+          const e = await boardEntry(body); if (!e.ws && !e.sk && !e.ms) continue;
+          await st.fetch('https://tts/board-put', { method: 'POST', body: JSON.stringify(e) }); n++;
+        } catch (e) { }
+      }
+      return reply(JSON.stringify({ found: codes.size, added: n }), 200);
+    }
     if (new URL(req.url).pathname === '/board' && req.method === 'GET') {
       if (await limited(env.RL_DATA, 'board:' + ip)) return reply('slow down', 429);
       const st = store(); if (!st) return reply('no store', 503);
