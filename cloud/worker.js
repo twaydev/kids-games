@@ -45,7 +45,7 @@ export class TtsStore {
       }
       const me = u.searchParams.get('me') || '', out = { week: wk, updated: this.board.t, total: 0 };
       for (const [name, L] of Object.entries(this.board.lists)) {
-        out[name] = L.slice(0, 50).map(x => ({ a: x.a, k: x.k, lv: x.lv, v: name === 'stars' ? x.ws : name === 'streak' ? x.sk : x.ms }));
+        out[name] = L.slice(0, 50).map(x => ({ a: x.a, k: x.k, c: x.c || 0, lv: x.lv, v: name === 'stars' ? x.ws : name === 'streak' ? x.sk : x.ms }));
         const i = me ? L.findIndex(x => x.h === me) : -1;
         if (i >= 0) (out.me || (out.me = {}))[name] = i + 1;
         out.total = Math.max(out.total, L.length);
