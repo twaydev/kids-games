@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { env } from 'cloudflare:test';
-import worker, { parseStack, sentryEvent } from '../../cloud/worker.js';
+import worker, { parseStack, sentryEvent, perfTransaction, logItem, scrub } from '../../cloud/worker.js';
 import { BASE, O } from './helpers.mjs';
 
 const DSN = 'https://abc123@o1.ingest.de.sentry.io/4500';
@@ -71,10 +71,10 @@ describe('/log → Sentry', () => {
     expect(e.n).toBe(4);
   });
 
-  it('sends nothing to Sentry without SENTRY_DSN, or for load-time reports', async () => {
+  it('sends nothing to Sentry without SENTRY_DSN', async () => {
     const sent = spySentry();
     expect((await post(err())).status).toBe(200);
-    expect((await post({ type: 'perf', load: 900, mob: 1 }, { SENTRY_DSN: DSN })).status).toBe(200);
+    expect((await post({ type: 'perf', load: 900, mob: 1 })).status).toBe(200);
     expect(sent).toHaveLength(0);
   });
 
@@ -94,5 +94,82 @@ describe('Worker crash → Sentry', () => {
     expect(sent).toHaveLength(1);
     const ev = envelope(sent[0].body)[2];
     expect(ev).toMatchObject({ logger: 'worker', tags: { side: 'worker', path: '/island/kidstway-dinoisland-v1' }, exception: { values: [{ type: 'TypeError' }] } });
+  });
+});
+
+describe('scrub', () => {
+  it('hides private island codes and player codes', () => {
+    expect(scrub('room kidstway-dinoisland-v2-p-ABCDEF and /player/AB12-CD34 ok')).toBe('room kidstway-dinoisland-v2-p-****** and /player/****-**** ok');
+    expect(sentryEvent({ msg: 'Error: bad AB12-CD34' }).exception.values[0].value).toBe('bad ****-****');
+    expect(logItem('info', 'x -p-ABCDEF', { room: 'r-p-ABCDEF' }).attributes.room.value).toBe('r-p-******');
+  });
+});
+
+describe('perfTransaction', () => {
+  it('builds a pageload transaction with web vitals and game timings', () => {
+    const tr = perfTransaction({ type: 'perf', mob: true, ttfb: 120, fcp: 800, lcp: 1500, cls: 0.05, inp: 90, dcl: 900, load: 2000, home: 2500, frame: 2600, ua: 'iPad Safari17', build: 'b42' }, { environment: 'preview' });
+    expect(tr).toMatchObject({ type: 'transaction', transaction: '/dino/', environment: 'preview', release: 'dino@b42', contexts: { trace: { op: 'pageload' } }, tags: { side: 'game', device: 'mobile' } });
+    expect(tr.measurements).toEqual({ ttfb: { value: 120, unit: 'millisecond' }, fcp: { value: 800, unit: 'millisecond' }, lcp: { value: 1500, unit: 'millisecond' }, inp: { value: 90, unit: 'millisecond' },
+      'dino.dcl': { value: 900, unit: 'millisecond' }, 'dino.load': { value: 2000, unit: 'millisecond' }, 'dino.home': { value: 2500, unit: 'millisecond' }, 'dino.first_frame': { value: 2600, unit: 'millisecond' }, cls: { value: 0.05, unit: 'none' } });
+    expect(tr.timestamp - tr.start_timestamp).toBeCloseTo(2.5, 2);
+    expect(tr.contexts.trace.trace_id).toMatch(/^[0-9a-f]{32}$/);
+    expect(perfTransaction({ ttfb: -1, lcp: 999999 }).measurements).toEqual({});
+  });
+});
+
+describe('logItem', () => {
+  it('follows the Sentry log format and keeps only simple attribute values', () => {
+    const l = logItem('warn', 'tts: fallback', { n: 3, x: 1.5, ok: true, s: 'a', bad: { o: 1 }, 'bad key!': 'z' }, { environment: 'production', release: 'dino@b1' });
+    expect(l).toMatchObject({ level: 'warn', body: 'tts: fallback' });
+    expect(l.attributes).toEqual({ 'sentry.environment': { value: 'production', type: 'string' }, 'sentry.release': { value: 'dino@b1', type: 'string' },
+      n: { value: 3, type: 'integer' }, x: { value: 1.5, type: 'double' }, ok: { value: true, type: 'boolean' }, s: { value: 'a', type: 'string' } });
+    expect(logItem('loud', 'x').level).toBe('info');
+  });
+});
+
+describe('/log perf and log → Sentry', () => {
+  it('sends a page load as a transaction', async () => {
+    const sent = spySentry();
+    expect((await post({ type: 'perf', mob: 0, ttfb: 100, lcp: 1200, home: 2000, ua: 'Windows Chrome120', build: 'b9' }, { SENTRY_DSN: DSN })).status).toBe(200);
+    expect(sent).toHaveLength(1);
+    const [, item, tr] = envelope(sent[0].body);
+    expect(item).toEqual({ type: 'transaction' });
+    expect(tr).toMatchObject({ type: 'transaction', measurements: { lcp: { value: 1200 } }, tags: { device: 'desktop' } });
+  });
+
+  it('sends a game log line with its attributes', async () => {
+    const sent = spySentry();
+    expect((await post({ type: 'log', lv: 'warn', msg: 'online: mất kết nối tới đảo', a: { why: 'network', secs: 40 }, ua: 'iPad Safari17', build: 'b9' }, { SENTRY_DSN: DSN })).status).toBe(200);
+    expect(sent).toHaveLength(1);
+    const [head, item, payload] = envelope(sent[0].body);
+    expect(head.event_id).toBeUndefined();
+    expect(item).toEqual({ type: 'log', item_count: 1, content_type: 'application/vnd.sentry.items.log+json' });
+    expect(payload.items[0]).toMatchObject({ level: 'warn', body: 'online: mất kết nối tới đảo', attributes: { why: { value: 'network' }, secs: { value: 40, type: 'integer' }, side: { value: 'game' }, 'sentry.release': { value: 'dino@b9' } } });
+  });
+
+  it('accepts game logs without SENTRY_DSN but sends nothing', async () => {
+    const sent = spySentry();
+    expect((await post({ type: 'log', lv: 'info', msg: 'x' })).status).toBe(200);
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe('Worker logs → Sentry', () => {
+  it('sends the TTS error log of a request in one envelope', async () => {
+    const sent = spySentry();
+    const ai = { run: async () => { throw new Error('model down'); } };
+    const r = await call('/tts?t=' + encodeURIComponent('Sentry log test ' + Date.now()), {}, { AI: ai, SENTRY_DSN: DSN });
+    expect(r.status).toBe(502);
+    const logs = sent.flatMap(x => { const e = envelope(x.body); return e[1].type === 'log' ? e[2].items : []; });
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ level: 'error', attributes: { side: { value: 'worker' } } });
+    expect(logs[0].body).toMatch(/^tts error: aura2: model down/);
+  });
+
+  it('logs nothing to Sentry without SENTRY_DSN', async () => {
+    const sent = spySentry();
+    const ai = { run: async () => { throw new Error('model down'); } };
+    expect((await call('/tts?t=' + encodeURIComponent('Sentry log test2 ' + Date.now()), {}, { AI: ai })).status).toBe(502);
+    expect(sent).toHaveLength(0);
   });
 });

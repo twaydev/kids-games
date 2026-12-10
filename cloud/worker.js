@@ -46,6 +46,11 @@ export class TtsStore {
           const a = (L.perf[dev + ':' + k] = L.perf[dev + ':' + k] || []); if (a.length < 600) a.push(Math.round(v));
         }
         L.perf.n = (L.perf.n || 0) + 1;
+        if (u.searchParams.get('s') === '1' && (L.sperf || 0) < SENTRY_PERF_DAY) { L.sperf = (L.sperf || 0) + 1; fwd = true; }
+      } else if (o.type === 'log') {
+        // Log của game: chỉ đếm, nội dung gửi thẳng sang Sentry (nếu có) trong trần mỗi ngày
+        L.logs = (L.logs || 0) + 1;
+        if (u.searchParams.get('s') === '1' && (L.slog || 0) < SENTRY_LOG_DAY) { L.slog = (L.slog || 0) + 1; fwd = true; }
       } else return new Response('bad', { status: 400 });
       await this.ctx.storage.put(key, L);
       return new Response(fwd ? 'fwd' : 'ok');
@@ -190,6 +195,12 @@ async function toBytes(o) {
 // Chỉ gửi thông điệp lỗi, stack, loại máy/trình duyệt và bản build. Không có tên, mã của bé hay IP
 // của máy bé (Sentry chỉ thấy IP của Cloudflare).
 const SENTRY_PER_ERR = 3, SENTRY_DAY = 150; // 150/ngày x 31 = 4.650 < 5.000 lỗi/tháng
+// Hiệu năng (span, 5 triệu/tháng) và log (5 GB/tháng) còn rộng: trần theo ngày chỉ để chặn lúc bị spam
+const SENTRY_PERF_DAY = 5000, SENTRY_LOG_DAY = 5000;
+const WORKER_SAMPLE = 0.1; // 10% request /tts, /stt, /island, /player được ghi thành transaction
+// Che mã đảo riêng (-p-XXXXXX) và mã bé (XXXX-XXXX) trước khi gửi bất cứ thứ gì sang Sentry
+export const scrub = x => String(x == null ? '' : x).replace(/-p-[A-HJ-NP-Z2-9]{6}\b/g, '-p-******').replace(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, '****-****');
+const hex = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); };
 const envName = origin => /\.vercel\.app$/.test(origin) ? 'preview' : /^http:\/\/localhost/.test(origin) ? 'local' : 'production';
 
 // Tách stack (Chrome: "at f (url:1:2)", Firefox/Safari: "f@url:1:2") thành frame cho Sentry, cũ nhất trước
@@ -207,8 +218,8 @@ export function parseStack(stack) {
 
 export function sentryEvent(o, { side = 'game', environment = 'production', path } = {}) {
   const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
-  const msg = cut(o.msg, 500), m = msg.match(/^(?:Uncaught )?(?:Unhandled: )?([A-Z][\w$]*(?:Error|Exception)): ([\s\S]*)$/);
-  const frames = parseStack(o.stack);
+  const msg = scrub(cut(o.msg, 500)), m = msg.match(/^(?:Uncaught )?(?:Unhandled: )?((?:[A-Z][\w$]*)?(?:Error|Exception)): ([\s\S]*)$/);
+  const frames = parseStack(scrub(o.stack));
   if (!frames.length && o.src) frames.push({ function: '?', filename: cut(o.src, 200), lineno: +o.line || 0, colno: +o.col || 0, in_app: true });
   const ev = {
     event_id: crypto.randomUUID().replace(/-/g, ''),
@@ -221,15 +232,70 @@ export function sentryEvent(o, { side = 'game', environment = 'production', path
     tags: { side, ua: cut(o.ua, 40) || '?' },
   };
   if (o.build) ev.release = 'dino@' + cut(o.build, 20);
-  if (path) ev.tags.path = cut(path, 60);
+  if (path) ev.tags.path = scrub(cut(path, 60));
   return ev;
 }
 
-// DSN dạng https://<khoá>@<máy>/<số dự án>. Trả true nếu Sentry nhận.
-export async function toSentry(env, ev) {
+// Một lần tải trang của game -> "pageload transaction" kèm số đo, để trang Web Vitals của Sentry chấm điểm
+export function perfTransaction(o, { environment = 'production' } = {}) {
+  const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
+  const ms = k => { const v = +o[k]; return v > 0 && v < 120000 ? Math.round(v) : null; };
+  const M = {};
+  for (const [k, name] of [['ttfb', 'ttfb'], ['fcp', 'fcp'], ['lcp', 'lcp'], ['inp', 'inp'], ['dcl', 'dino.dcl'], ['load', 'dino.load'], ['home', 'dino.home'], ['frame', 'dino.first_frame']]) {
+    const v = ms(k); if (v != null) M[name] = { value: v, unit: 'millisecond' };
+  }
+  const cls = +o.cls; if (cls >= 0 && cls < 100 && o.cls != null) M.cls = { value: cls, unit: 'none' };
+  const end = Date.now() / 1000, dur = (ms('home') || ms('load') || ms('dcl') || 1000) / 1000;
+  const ev = {
+    type: 'transaction', event_id: hex(16), platform: 'javascript', environment,
+    transaction: '/dino/', transaction_info: { source: 'url' },
+    start_timestamp: end - dur, timestamp: end,
+    contexts: { trace: { trace_id: hex(16), span_id: hex(8), op: 'pageload', status: 'ok' } },
+    measurements: M, spans: [],
+    tags: { side: 'game', device: o.mob ? 'mobile' : 'desktop', ua: cut(o.ua, 40) || '?' },
+  };
+  if (o.build) ev.release = 'dino@' + cut(o.build, 20);
+  return ev;
+}
+
+// Một request của Worker -> transaction (đã lấy mẫu). Tên theo đường dẫn chung, không có mã đảo/mã bé.
+export function requestTransaction({ method, path, status, start, end, tags = {} }) {
+  const route = '/' + (String(path).split('/')[1] || '');
+  const st = status < 400 ? 'ok' : status === 429 ? 'resource_exhausted' : status === 403 ? 'permission_denied' : status === 404 ? 'not_found' : status < 500 ? 'invalid_argument' : 'internal_error';
+  return {
+    type: 'transaction', event_id: hex(16), platform: 'javascript', environment: 'production',
+    transaction: method + ' ' + route, transaction_info: { source: 'route' },
+    start_timestamp: start / 1000, timestamp: Math.max(end, start + 1) / 1000,
+    contexts: { trace: { trace_id: hex(16), span_id: hex(8), op: 'http.server', status: st, data: { 'http.response.status_code': status } } },
+    spans: [], tags: { side: 'worker', ...tags },
+  };
+}
+
+// Một dòng log theo định dạng log của Sentry (giá trị thuộc tính chỉ là chuỗi, số, true/false)
+export function logItem(level, body, attrs = {}, { environment = 'production', release } = {}) {
+  const A = { 'sentry.environment': { value: environment, type: 'string' } };
+  if (release) A['sentry.release'] = { value: release, type: 'string' };
+  for (const [k, v] of Object.entries(attrs).slice(0, 12)) {
+    if (!/^[\w.]{1,40}$/.test(k)) continue;
+    if (typeof v === 'boolean') A[k] = { value: v, type: 'boolean' };
+    else if (typeof v === 'number' && Number.isFinite(v)) A[k] = Number.isInteger(v) ? { value: v, type: 'integer' } : { value: v, type: 'double' };
+    else if (typeof v === 'string') A[k] = { value: scrub(v.slice(0, 200)), type: 'string' };
+  }
+  const lv = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'].includes(level) ? level : 'info';
+  return { timestamp: Date.now() / 1000, trace_id: hex(16), level: lv, body: scrub(String(body || '').slice(0, 500)), attributes: A };
+}
+
+// Gửi một lỗi hoặc một transaction
+export const toSentry = (env, ev) => sendEnvelope(env, [[{ type: ev.type === 'transaction' ? 'transaction' : 'event' }, ev]], ev.event_id);
+// Gửi một gói log
+export const logsToSentry = (env, logs) => logs.length ? sendEnvelope(env, [[{ type: 'log', item_count: logs.length, content_type: 'application/vnd.sentry.items.log+json' }, { items: logs }]]) : Promise.resolve(false);
+
+// DSN dạng https://<khoá>@<máy>/<số dự án>. items: [[header, payload], ...]. Trả true nếu Sentry nhận.
+export async function sendEnvelope(env, items, eventId) {
   const dsn = String(env.SENTRY_DSN || ''), m = dsn.match(/^https:\/\/(\w+)(?::\w+)?@([\w.-]+)\/(?:[\w.-]+\/)*(\d+)$/);
-  if (!m) return false;
-  const body = JSON.stringify({ event_id: ev.event_id, sent_at: new Date().toISOString(), dsn }) + '\n' + JSON.stringify({ type: 'event' }) + '\n' + JSON.stringify(ev) + '\n';
+  if (!m || !items.length) return false;
+  const head = { sent_at: new Date().toISOString(), dsn }; if (eventId) head.event_id = eventId;
+  const body = [JSON.stringify(head), ...items.flatMap(([h, p]) => [JSON.stringify(h), JSON.stringify(p)])].join('\n') + '\n';
   try {
     const r = await fetch(`https://${m[2]}/api/${m[3]}/envelope/?sentry_version=7&sentry_key=${m[1]}&sentry_client=kids-sync%2F1.0`, { method: 'POST', body, headers: { 'content-type': 'application/x-sentry-envelope' } });
     return r.ok;
@@ -239,8 +305,22 @@ export async function toSentry(env, ev) {
 export default {
   // Lỗi bất ngờ của Worker: báo sang Sentry (nếu có SENTRY_DSN) rồi trả 500 như trước
   async fetch(req, env, ctx) {
-    try { return await app.fetch(req, env, ctx); }
+    // tel: log trong request này, gửi một lần ở cuối (cùng transaction nếu request được lấy mẫu)
+    const tel = { logs: [], tags: {} }, start = Date.now(), path = new URL(req.url).pathname;
+    const flush = status => {
+      if (!env.SENTRY_DSN || !ctx?.waitUntil) return;
+      const items = [];
+      const logs = tel.logs.filter(() => workerBudget()); // trần log trong mỗi isolate
+      if (logs.length) items.push([{ type: 'log', item_count: logs.length, content_type: 'application/vnd.sentry.items.log+json' }, { items: logs }]);
+      if (/^\/(tts|stt|island|player)(\/|$)/.test(path) && req.method !== 'OPTIONS' && Math.random() < WORKER_SAMPLE) {
+        const tr = requestTransaction({ method: req.method, path, status, start, end: Date.now(), tags: tel.tags });
+        items.push([{ type: 'transaction' }, tr]);
+      }
+      if (items.length) ctx.waitUntil(sendEnvelope(env, items));
+    };
+    try { const res = await app.fetch(req, env, ctx, tel); flush(res.status); return res; }
     catch (e) {
+      flush(500);
       const msg = (e && e.name || 'Error') + ': ' + (e && e.message || e);
       const n = (workerErrs.get(msg) || 0) + 1;
       if (workerErrs.has(msg) || workerErrs.size < 50) workerErrs.set(msg, n);
@@ -251,10 +331,15 @@ export default {
 };
 // Đếm lỗi Worker trong từng isolate để một lỗi lặp lại không tiêu hết hạn mức Sentry
 const workerErrs = new Map();
+// Mỗi isolate gửi tối đa 120 dòng log mỗi phút
+let wMin = 0, wN = 0;
+const workerBudget = () => { const m = Math.floor(Date.now() / 60000); if (m !== wMin) { wMin = m; wN = 0; } return ++wN <= 120; };
 
 // Xử lý chính (giữ nguyên như trước khi có Sentry)
 const app = {
-  async fetch(req, env, ctx) {
+  async fetch(req, env, ctx, tel) {
+    // Ghi log: vẫn in ra console của Cloudflare như trước, đồng thời gửi sang Sentry ở cuối request
+    const log = (level, msg, attrs = {}) => { console.log(msg, JSON.stringify(attrs)); if (tel) tel.logs.push(logItem(level, msg, { side: 'worker', ...attrs })); };
     const origin = req.headers.get('origin') || '';
     const okOrigin = ALLOW.test(origin);
     const cors = {
@@ -285,11 +370,11 @@ const app = {
       if (buf.byteLength < 800) return reply('too short', 400);
       if (buf.byteLength > STT_MAX) return reply('too long', 413);
       // Ước tính thời lượng từ dung lượng (~24 kB/giây là mức cao của ghi âm trên điện thoại)
-      if (!(await budget('stt', Math.max(3, buf.byteLength / 24000)))) return reply('daily limit', 429);
+      if (!(await budget('stt', Math.max(3, buf.byteLength / 24000)))) { log('warn', 'stt: chạm trần chi phí trong ngày'); return reply('daily limit', 429); }
       let out;
       try {
         out = await env.AI.run('@cf/deepgram/nova-3', { audio: { body: new Response(buf).body, contentType: ct }, language: 'en', punctuate: false, smart_format: false, numerals: false });
-      } catch (e) { console.log('stt error', e && e.message || e); return reply('stt failed', 502); }
+      } catch (e) { log('error', 'stt error: ' + (e && e.message || e)); return reply('stt failed', 502); }
       const r = out && (out.results || (out.result && out.result.results)) || {};
       const alt = (((r.channels || [])[0] || {}).alternatives || [])[0] || {};
       const words = (alt.words || []).map(w => ({ w: String(w.word || ''), c: Math.round((+w.confidence || 0) * 100) / 100 }));
@@ -314,7 +399,7 @@ const app = {
         // Câu chưa có sẵn: chỉ tạo mới cho trang của game, có giới hạn theo IP và trần trong ngày
         if (!okOrigin) return reply('forbidden', 403);
         if (await limited(env.RL_TTS, 'tts:' + ip)) return reply('slow down', 429);
-        if (!(await budget('tts', t.length))) return reply('daily limit', 429);
+        if (!(await budget('tts', t.length))) { log('warn', 'tts: chạm trần chi phí trong ngày'); return reply('daily limit', 429); }
         const errs = [];
         const tries = [];
         if (env.DEEPINFRA_KEY && !sp) tries.push(['kokoro', async () => {
@@ -337,10 +422,13 @@ const app = {
           }]);
         }
         let bin = null, eng = '';
+        const t0 = Date.now();
         for (const [name, fn] of tries) {
           try { const b = await fn(); if (b && b.length > 500) { bin = b; eng = name; break } errs.push(name + ': empty') } catch (e) { errs.push(name + ': ' + (e && e.message || e)) }
         }
-        if (!bin) { console.log('tts error', errs.join(' | ')); return reply('tts failed', 502); }
+        if (!bin) { log('error', 'tts error: ' + errs.join(' | '), { chars: t.length }); return reply('tts failed', 502); }
+        log(errs.length ? 'warn' : 'info', 'tts: tạo giọng mới bằng ' + eng, { engine: eng, chars: t.length, ms: Date.now() - t0, ...(errs.length ? { fallback: errs.join(' | ') } : {}) });
+        if (tel) tel.tags.engine = eng;
         if (tstore) { try { await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk), { method: 'PUT', body: bin }) } catch (e) { } }
         res = new Response(bin, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': eng, 'cache-control': 'public, max-age=31536000, immutable' } });
         await cache.put(key, res.clone());
@@ -357,7 +445,13 @@ const app = {
       const r = await st.fetch('https://tts/log' + (env.SENTRY_DSN ? '?s=1' : ''), { method: 'POST', body });
       if (r.ok && (await r.text()) === 'fwd') {
         let o = null; try { o = JSON.parse(body); } catch {}
-        if (o) ctx?.waitUntil?.(toSentry(env, sentryEvent(o, { side: 'game', environment: envName(origin) })));
+        const environment = envName(origin);
+        if (o && o.type === 'err') ctx?.waitUntil?.(toSentry(env, sentryEvent(o, { side: 'game', environment })));
+        else if (o && o.type === 'perf') ctx?.waitUntil?.(toSentry(env, perfTransaction(o, { environment })));
+        else if (o && o.type === 'log') {
+          const a = o.a && typeof o.a === 'object' ? o.a : {};
+          ctx?.waitUntil?.(logsToSentry(env, [logItem(o.lv, o.msg, { ...a, side: 'game', ua: String(o.ua || '').slice(0, 40) }, { environment, release: o.build ? 'dino@' + String(o.build).slice(0, 20) : undefined })]));
+        }
       }
       return reply(r.ok ? 'ok' : 'bad', r.ok ? 200 : 400);
     }

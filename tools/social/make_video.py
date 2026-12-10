@@ -68,7 +68,7 @@ async def film(post, frames_dir, three):
           const tb=document.getElementById('zin');if(tb&&tb.parentElement&&tb.parentElement.parentElement&&!tb.parentElement.parentElement.contains(document.getElementById('hud')))tb.parentElement.parentElement.style.visibility='hidden'}""", hook)
         # Cho khủng long chạy vòng nhẹ trên đảo
         # Máy quay thấp và gần hơn, vòng dần ra phía trước để thấy mặt khủng long
-        await E("CS[0].D=10;CS[0].pitch=.5;joy[0].x=0;joy[0].y=-1;1")
+        await E("CS[0].D=10;CS[0].pitch=.5;joy[0].x=0;joy[0].y=-0.45;1")
         await pg.clock.run_for(1200)
         await E("roar(P[0]);1")
         n = 0
@@ -80,13 +80,13 @@ async def film(post, frames_dir, three):
             n += 1
 
         for i in range(int(S1 * FPS)):
-            await E(f"CS[0].yaw+={0.045};joy[0].x={0.35 if (i // 25) % 2 else -0.35};joy[0].y={-1 if i < 30 else 0.8};1")
+            # Đi chậm (khoảng nửa tốc độ) cho bé dễ nhìn
+            await E(f"CS[0].yaw+={0.03};joy[0].x={0.18 if (i // 25) % 2 else -0.18};joy[0].y={-0.45 if i < 30 else 0.42};1")
             await pg.clock.run_for(dt)
             await shot()
         await E("joy[0].x=0;joy[0].y=0;document.getElementById('vidHook').remove();1")
         # Câu hỏi nghe-chọn-hình với đúng từ của bài
-        others = [x for x in await E("Object.values(PICE)") if x != post['pic']]
-        rnd.shuffle(others)
+        others = post.get('quizPics') or [x for x in await E("Object.values(PICE)") if x != post['pic']][:3]
         opts = others[:3] + [post['pic']]
         rnd.shuffle(opts)
         q = {'id': 'vid', 'label': post['word'] + ' – ' + post['desc'], 'tag': 'Nghe hình', 'listen': post['desc'], 'q': 'Nghe rồi chọn hình đúng.',
@@ -135,7 +135,7 @@ def main():
         cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', os.path.join(fr, 'f%04d.jpg'),
                '-loop', '1', '-t', str(S3), '-i', os.path.join(d, post['files']['story'])] + ins + [
                '-filter_complex', vf, '-map', '[v]', '-map', '[aud]', '-t', str(total),
-               '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]
+               '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out]
         subprocess.run(cmd, check=True)
     post['files']['video'] = 'video.mp4'
     json.dump(post, open(os.path.join(d, 'post.json'), 'w'), ensure_ascii=False, indent=1)
