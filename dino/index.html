@@ -2691,7 +2691,8 @@ function micBtn(pn){const b=pn.q('micB');if(!b||!pn.spk)return;b.className='mic 
 function showHeard(pn){const h=pn.q('heard');if(!h||!pn.spk)return;if(pn.spk.marks)return markHeard(pn);h.textContent=(pn.spk.final+' '+pn.spk.partial).trim()||'…'}
 /* ===== Chấm phát âm: ghi âm trên máy, máy chủ (Deepgram Nova-3) nghe từng từ, so với câu mẫu ===== */
 const STTU='https://sync.tway.dev/stt';
-function micErrMsg(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
+function micErrMsg(e){return micErrMsg0(e)+' ['+((e&&e.name)||'?')+(e&&e.message?': '+String(e.message).slice(0,80):'')+']'}
+function micErrMsg0(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
   if(n==='NotFoundError')return 'Không tìm thấy micro trên máy này.';if(n==='NotReadableError')return 'Micro đang bị ứng dụng khác dùng (ví dụ đang gọi điện). Tắt ứng dụng đó rồi thử lại.';return 'Không bật được micro ('+(n||'lỗi')+'). Thử lại nhé.'}
 async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await navigator.mediaDevices.getUserMedia({audio:true});throw e}}
 

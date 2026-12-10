@@ -124,7 +124,8 @@ function gradeWords(text,heard){const T=text.split(/\s+/).filter(Boolean),tw=T.m
   const marks=T.map(w=>({w,k:'bad'}));let i=0,k=0;
   while(i<n&&k<m){const e=eq(tw[i],H[k].w);if(e&&L[i][k]===L[i+1][k+1]+e){marks[i].k=(e===2&&H[k].c>=.6)?'ok':'warn';i++;k++}else if(L[i+1][k]>=L[i][k+1])i++;else k++}
   let sc=0;marks.forEach((o,x)=>{if(!tw[x])o.k='ok';sc+=o.k==='ok'?1:o.k==='warn'?.6:0});return{marks,score:n?sc/n:0}}
-function micErrMsg(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
+function micErrMsg(e){return micErrMsg0(e)+' ['+((e&&e.name)||'?')+(e&&e.message?': '+String(e.message).slice(0,80):'')+']'}
+function micErrMsg0(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
   if(n==='NotFoundError')return 'Không tìm thấy micro trên máy này.';if(n==='NotReadableError')return 'Micro đang bị ứng dụng khác dùng (ví dụ đang gọi điện). Tắt ứng dụng đó rồi thử lại.';return 'Không bật được micro ('+(n||'lỗi')+'). Thử lại nhé.'}
 async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await navigator.mediaDevices.getUserMedia({audio:true});throw e}}
 let REC=null;
