@@ -1,4 +1,5 @@
 # Ngày cần tạo bù bài học (mỗi dòng một ngày YYYY-MM-DD). Sửa file này và đẩy lên là quy trình Social backfill chạy.
+# Lần chạy: 2
 2026-11-30
 2026-12-01
 2026-12-02

@@ -35,5 +35,11 @@
       "destination": "/articles/shampoo-la-gi",
       "permanent": true
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/media/:path*",
+      "destination": "https://dino-media.tway.dev/:path*"
+    }
   ]
 }

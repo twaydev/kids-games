@@ -106,9 +106,10 @@ async def main():
         post = {'date': a.date, 'type': a.type, 'event': data['event'], 'level': lv, 'word': w, 'pic': e, 'desc': d, 'vi': vi,
                 'say': say, 'tag': tag, 'quizPics': quiz, 'caption': caption, 'link': URL, 'files': {}}
         mascot = '../../dino/img/' + ('mascot-' + data['event'] + '.svg' if data['event'] else 'mascot.svg')
-        for fmt, hh, name in (('square', 1080, 'image.png'), ('story', 1920, 'story.png')):
-            pg = await b.new_page(viewport={'width': 1080, 'height': hh})
-            await pg.add_init_script('window.POST=' + json.dumps({'w': w, 'e': e, 'd': d, 'lv': lv, 'say': say, 'fmt': fmt, 'tag': tag, 'mascot': mascot, 'event': data['event'], 'ev': data['evName']}))
+        # Ảnh vuông (bài đăng), ảnh dọc (story), ảnh ngang 1200x630 (xem trước khi chia sẻ link)
+        for fmt, ww, hh, name in (('square', 1080, 1080, 'image.png'), ('story', 1080, 1920, 'story.png'), ('og', 1200, 630, 'og.png')):
+            pg = await b.new_page(viewport={'width': ww, 'height': hh})
+            await pg.add_init_script('window.POST=' + json.dumps({'w': w, 'e': e, 'd': d, 'vi': vi, 'lv': lv, 'say': say, 'fmt': fmt, 'tag': tag, 'mascot': mascot, 'event': data['event'], 'ev': data['evName']}))
             await pg.goto(base + '/tools/social/card.html')
             await pg.wait_for_function('window.__ready===1', timeout=30000)
             await pg.wait_for_timeout(300)

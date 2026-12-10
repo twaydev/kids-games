@@ -53,7 +53,7 @@ def path(x):
 
 def fname(x, kind):
     """Tên file media theo slug (tốt cho tìm kiếm hình ảnh, video)."""
-    return {'image': x['slug'] + '.jpg', 'story': x['slug'] + '-doc.jpg', 'audio': x['slug'] + '.mp3', 'video': x['slug'] + '.mp4'}[kind]
+    return {'image': x['slug'] + '.jpg', 'story': x['slug'] + '-doc.jpg', 'og': x['slug'] + '-og.jpg', 'audio': x['slug'] + '.mp3', 'video': x['slug'] + '.mp4'}[kind]
 
 
 MEDIA = os.environ.get('MEDIA_BASE', 'https://dino-media.tway.dev')  # ảnh, tiếng, video nằm trên R2 (bucket dino-social)
@@ -105,7 +105,7 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .pn{display:flex;justify-content:space-between;gap:12px;margin-top:26px;font-weight:900}.pn a{color:var(--leaf2);text-decoration:none}
 .share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}.share>span{font-weight:900;font-size:14.5px;color:var(--muted);margin-right:4px}
 .share a,.share button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:12px;border:0;font:inherit;font-weight:900;font-size:14.5px;text-decoration:none;cursor:pointer;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
-.share svg{width:18px;height:18px}.share .fb{background:#1877f2}.share .ms{background:#0084ff}.share .zl{background:#0068ff}.share .cp{background:#fff;color:var(--deep);border:2px solid var(--line);box-shadow:0 3px 0 #dfe8d5}.share .nt{background:var(--deep)}
+.share svg{width:18px;height:18px}.share .tt{background:#111}.share .fb{background:#1877f2}.share .ms{background:#0084ff}.share .zl{background:#0068ff}.share .cp{background:#fff;color:var(--deep);border:2px solid var(--line);box-shadow:0 3px 0 #dfe8d5}.share .nt{background:var(--deep)}
 .share .ms,.share .nt{display:none}.can-share .share .nt{display:inline-flex}.is-mobile .share .ms{display:inline-flex}
 .share i{font-style:normal}.share .z{font-size:15px;font-weight:900}
 .share.mini{gap:8px;margin-top:16px}.share.mini>span{font-size:14px;margin-right:2px}
@@ -204,27 +204,37 @@ LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 
 SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3" stroke="currentColor" stroke-width="2"/></svg>'
 
 
-def share_bar(url, text, label='Chia sẻ cho bạn bè:', mini=False):
-    """Nút chia sẻ: Facebook, Messenger (điện thoại), Zalo, chép link, và nút chia sẻ của máy (điện thoại)."""
+TT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.2a3.3 3.3 0 1 1-3.3-3.3c.3 0 .6 0 .9.1V7.6a6.7 6.7 0 1 0 5.8 6.6V8.6a7.5 7.5 0 0 0 3.6 1V6.2A4.2 4.2 0 0 1 17.6 3z" fill="currentColor"/></svg>'
+
+
+def share_bar(url, text, label='Chia sẻ cho bạn bè:', mini=False, video=None):
+    """Nút chia sẻ: TikTok (gửi video bài học), Facebook, Zalo, chép link."""
     from urllib.parse import quote
     u = quote(url, safe='')
-    return (f'<div class="share{" mini" if mini else ""}" data-url="{E(url)}" data-text="{E(text)}"><span>{E(label)}</span>'
+    tt = (f'<button class="tt" type="button" data-tiktok="{E(video)}" aria-label="Chia sẻ video lên TikTok" title="TikTok">{TT_SVG}<i>TikTok</i></button>') if video else ''
+    return (f'<div class="share{" mini" if mini else ""}" data-url="{E(url)}" data-text="{E(text)}"><span>{E(label)}</span>' + tt +
             f'<a class="fb" href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener" aria-label="Chia sẻ lên Facebook" title="Facebook">{FB_SVG}<i>Facebook</i></a>'
-            f'<a class="ms" href="fb-messenger://share/?link={u}" aria-label="Gửi qua Messenger" title="Messenger">{MS_SVG}<i>Messenger</i></a>'
             f'<button class="zl" type="button" data-zalo aria-label="Gửi qua Zalo" title="Zalo"><b class="z">Z</b><i>Zalo</i></button>'
-            f'<button class="cp" type="button" data-copy aria-label="Chép đường dẫn" title="Chép link">{LINK_SVG}<i>Chép link</i></button>'
-            f'<button class="nt" type="button" data-native aria-label="Chia sẻ" title="Chia sẻ khác">{SHARE_SVG}<i>Khác…</i></button></div>'
+            f'<button class="cp" type="button" data-copy aria-label="Chép đường dẫn" title="Chép link">{LINK_SVG}<i>Chép link</i></button></div>'
             '<div class="shareNote" aria-live="polite"></div>')
 
 
 SHARE_JS = """<script>
-(()=>{const R=document.documentElement;if(navigator.share)R.classList.add('can-share');if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))R.classList.add('is-mobile');
-const note=(b,t)=>{const n=b.closest('.share').nextElementSibling;if(n){n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.textContent='',3500)}};
-const copy=async(b,u,msg)=>{try{await navigator.clipboard.writeText(u)}catch(e){const i=document.createElement('textarea');i.value=u;document.body.appendChild(i);i.select();try{document.execCommand('copy')}catch(_){}i.remove()}note(b,msg)};
+(()=>{
+const note=(b,t)=>{const n=b.closest('.share').nextElementSibling;if(n){n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.textContent='',5000)}};
+const copy=async(b,u,msg)=>{try{await navigator.clipboard.writeText(u)}catch(e){const i=document.createElement('textarea');i.value=u;document.body.appendChild(i);i.select();try{document.execCommand('copy')}catch(_){}i.remove()}if(msg)note(b,msg)};
 document.addEventListener('click',async e=>{const b=e.target.closest('.share button');if(!b)return;const S=b.closest('.share'),u=S.dataset.url,t=S.dataset.text;
   if(b.hasAttribute('data-copy'))return copy(b,u,'Đã chép link bài học ✓');
-  if(b.hasAttribute('data-native')||b.hasAttribute('data-zalo')){if(navigator.share){try{await navigator.share({title:document.title,text:t,url:u})}catch(_){}return}
-    if(b.hasAttribute('data-zalo')){await copy(b,u,'Đã chép link, mở Zalo và dán vào cuộc trò chuyện nhé');window.open('https://chat.zalo.me/','_blank','noopener')}}});
+  if(b.hasAttribute('data-zalo')){if(navigator.share){try{await navigator.share({title:document.title,text:t,url:u})}catch(_){}return}
+    await copy(b,u,'Đã chép link, mở Zalo và dán vào cuộc trò chuyện nhé');window.open('https://chat.zalo.me/','_blank','noopener');return}
+  if(b.hasAttribute('data-tiktok')){
+    // TikTok không nhận link: gửi file video bài học (điện thoại), hoặc tải video về để đăng
+    const src=b.dataset.tiktok,name=src.split('/').pop();b.disabled=true;note(b,'Đang chuẩn bị video…');
+    try{const blob=await (await fetch(src)).blob(),f=new File([blob],name,{type:'video/mp4'});await copy(b,u);
+      if(navigator.canShare&&navigator.canShare({files:[f]})){note(b,'Chọn TikTok để đăng. Link bài học đã được chép, dán vào phần mô tả nhé!');await navigator.share({files:[f],text:t+' '+u})}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+        note(b,'Đã tải video về máy và chép link. Mở TikTok, đăng video rồi dán link vào mô tả nhé!')}}
+    catch(_){note(b,'Chưa tải được video, bé thử lại sau nhé')}b.disabled=false}});
 })();
 </script>"""
 
@@ -247,6 +257,7 @@ def page(a, items):
         ev = {'xmas': 'Từ Giáng sinh hôm nay của Mầm. ', 'tet': 'Từ Tết hôm nay của Mầm. '}.get(a.get('event') or '', '')
         lead = E(f'“{W}” nghĩa là {V}. {ev}Xem video 16 giây, nghe Mầm đọc rồi cùng bé giải câu đố bên dưới.')
     img, story = murl(a, 'image'), murl(a, 'story')
+    ogi = murl(a, 'og') if a.get('og') else img
     say = (f'<audio id="au" src="{murl(a, "audio")}" preload="none"></audio>'
            f'<button class="btn ghost" type="button" data-say>{SPK_SVG}Nghe Mầm đọc</button>') if a.get('audio') else ''
     vid = (f'<div class="vid"><div class="vphone"><video controls playsinline preload="metadata" poster="{murl(a, "story")}" src="{murl(a, "video")}" '
@@ -258,7 +269,7 @@ def page(a, items):
 <div class="agrid">{card_list(others)}</div></div></section>""") if others else ''
     pn = (f'<a href="{path(prev)}" rel="prev">← {E(prev["word"])}</a>' if prev else '<span></span>') + (f'<a href="{path(nxt)}" rel="next">{E(nxt["word"])} →</a>' if nxt else '<span></span>')
     org = {'@type': 'Organization', 'name': 'Đảo Khủng Long', 'url': SITE + '/', 'logo': SITE + '/dino/icons/icon-512.png'}
-    data = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': f'{cap(W)} là gì?', 'description': desc, 'image': [img],
+    data = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': f'{cap(W)} là gì?', 'description': desc, 'image': [ogi, img],
              'datePublished': iso(a['date']), 'dateModified': iso(a['date']), 'inLanguage': 'vi', 'author': org, 'publisher': org,
              'mainEntityOfPage': url, 'about': {'@type': 'DefinedTerm', 'name': W, 'description': (V + ' – ' if V else '') + a['desc'], 'inDefinedTermSet': 'Cambridge ' + LVN},
              'educationalLevel': LVN, 'learningResourceType': 'Bài học từ vựng'},
@@ -269,12 +280,13 @@ def page(a, items):
     if a.get('video'):
         data.append({'@context': 'https://schema.org', '@type': 'VideoObject', 'name': f'{cap(W)} là gì? Học từ tiếng Anh “{W}” cùng Mầm', 'description': desc,
                      'thumbnailUrl': [story, img], 'uploadDate': iso(a['date']), 'duration': DUR, 'contentUrl': murl(a, 'video'), 'inLanguage': 'vi'})
-    extra = (f'\n<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">'
-             f'<meta property="og:image:alt" content="Thẻ từ tiếng Anh {E(W)} cho bé">'
+    ow, oh = ('1200', '630') if a.get('og') else ('1080', '1080')
+    extra = (f'\n<meta property="og:image:width" content="{ow}"><meta property="og:image:height" content="{oh}">'
+             f'<meta property="og:image:alt" content="{E(cap(W))} là gì? {E(V)}">'
              f'<meta property="article:published_time" content="{iso(a["date"])}">'
              + (f'<meta property="og:video" content="{murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
              + ''.join(ld(x) for x in data))
-    share = share_bar(url, f'{cap(W)} là gì? Bé nhà mình học từ “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!', 'Chia sẻ:', mini=True)
+    share = share_bar(url, f'{cap(W)} là gì? Bé nhà mình học từ “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!', 'Chia sẻ:', mini=True, video=('/media/' + mkey(a, 'video')) if a.get('video') else None)
     share_q = share_bar(url, f'Đố bé: “{W}” là hình nào? Vào làm câu đố cùng Mầm nhé!', 'Gửi câu đố cho bạn của bé:')
     body = f"""{header}
 
@@ -316,7 +328,7 @@ const sb=document.querySelector('[data-say]');if(sb)sb.addEventListener('click',
 {SHARE_JS}
 </body>
 </html>"""
-    return head(title, desc, url, img, 'article', css, extra) + body
+    return head(title, desc, url, ogi, 'article', css, extra) + body
 
 
 def listing(items):
@@ -447,6 +459,9 @@ def main():
     os.makedirs(d, exist_ok=True)
     Image.open(os.path.join(src, post['files']['square'])).convert('RGB').save(os.path.join(d, fname(a, 'image')), quality=86)
     Image.open(os.path.join(src, post['files']['story'])).convert('RGB').resize((720, 1280)).save(os.path.join(d, fname(a, 'story')), quality=82)
+    if post['files'].get('og'):
+        Image.open(os.path.join(src, post['files']['og'])).convert('RGB').save(os.path.join(d, fname(a, 'og')), quality=86)
+        a['og'] = True
     for k in ('audio', 'video'):
         if post['files'].get(k):
             shutil.copy(os.path.join(src, post['files'][k]), os.path.join(d, fname(a, k)))
