@@ -21,8 +21,8 @@ jobs:
         continue-on-error: true
         run: |
           sleep 5
-          for t in "hello" "Where+is+the+yellow+dinosaur%3F"; do
+          for t in "hello" "Good+morning+$GITHUB_RUN_ID" "Where+is+the+yellow+dinosaur%3F"; do
             curl -s -o /tmp/a.mp3 -D /tmp/h.txt "https://sync.tway.dev/tts?t=$t"
-            echo "== $t: $(head -1 /tmp/h.txt | tr -d '\r') engine=$(grep -i x-tts-engine /tmp/h.txt | tr -d '\r') bytes=$(stat -c%s /tmp/a.mp3)"
+            echo "== $t: $(head -1 /tmp/h.txt | tr -d '\r') engine=$(grep -i '^x-tts-engine' /tmp/h.txt | tr -d '\r') bytes=$(stat -c%s /tmp/a.mp3)"
             grep -qi 'audio/mpeg' /tmp/h.txt || cat /tmp/a.mp3
           done
