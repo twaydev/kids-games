@@ -1,0 +1,46 @@
+# Tự tạo bài đăng mạng xã hội mỗi ngày (ảnh, ảnh dọc, tiếng Mầm đọc, video) từ dữ liệu trong game.
+# Giai đoạn thử: chạy khi bấm tay hoặc khi sửa mã tạo bài, kết quả để ở mục Artifacts của lượt chạy.
+# Khi có bucket R2 (dino-social) sẽ thêm bước đẩy lên R2 và bật lịch chạy hằng ngày.
+name: Social post
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Ngày của bài (YYYY-MM-DD), để trống là hôm nay'
+        required: false
+  push:
+    branches: [main]
+    paths: ['tools/social/**', '.github/workflows/social-post.yml']
+permissions:
+  contents: read
+concurrency:
+  group: social-post
+  cancel-in-progress: true
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Cài công cụ (trình duyệt, font emoji, ffmpeg)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-color-emoji ffmpeg
+          python3 -m venv .venv
+          .venv/bin/pip install -q playwright
+          .venv/bin/playwright install --with-deps chromium
+      - name: Tạo bài và video
+        env:
+          IN_DATE: ${{ github.event.inputs.date }}
+        run: |
+          D="${IN_DATE:-$(TZ=Asia/Ho_Chi_Minh date +%F)}"
+          case "$D" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "Ngày không hợp lệ"; exit 1;; esac
+          .venv/bin/python tools/social/make_post.py --date "$D" --out out --state out/used.json
+          .venv/bin/python tools/social/make_video.py "out/$D/word"
+          ls -la "out/$D/word"
+          python3 -c "import json;print(json.load(open('out/$D/word/post.json'))['caption'])"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: social-post
+          path: out/
+          retention-days: 14
