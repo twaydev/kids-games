@@ -127,7 +127,14 @@ function gradeWords(text,heard){const T=text.split(/\s+/).filter(Boolean),tw=T.m
 function micErrMsg(e){return micErrMsg0(e)+' ['+((e&&e.name)||'?')+(e&&e.message?': '+String(e.message).slice(0,80):'')+']'}
 function micErrMsg0(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
   if(n==='NotFoundError')return 'Không tìm thấy micro trên máy này.';if(n==='NotReadableError')return 'Micro đang bị ứng dụng khác dùng (ví dụ đang gọi điện). Tắt ứng dụng đó rồi thử lại.';return 'Không bật được micro ('+(n||'lỗi')+'). Thử lại nhé.'}
-async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await navigator.mediaDevices.getUserMedia({audio:true});throw e}}
+/* iPhone: sau khi trang phát tiếng, phiên âm thanh ở chế độ chỉ phát nên không ghi âm được (InvalidStateError).
+   Chuyển sang chế độ phát và ghi trước khi mở micro, xong thì trả về tự động. */
+function aSess(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+async function getMic(){aSess('play-and-record');const go=c=>navigator.mediaDevices.getUserMedia({audio:c});
+  try{return await go({echoCancellation:true,noiseSuppression:true})}catch(e){
+    if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await go(true);
+    if(e&&e.name==='InvalidStateError'){aSess('auto');await new Promise(r=>setTimeout(r,250));aSess('play-and-record');try{return await go(true)}catch(e2){aSess('auto');throw e2}}
+    aSess('auto');throw e}}
 let REC=null;
 function resBox(btn){const it=btn.closest('.item');let r=it.querySelector('.recres');if(!r){r=document.createElement('div');r.className='recres';it.appendChild(r)}return r}
 async function recTry(btn){
@@ -138,7 +145,7 @@ async function recTry(btn){
   const ty=recType(),ch=[];let rec;try{rec=ty?new MediaRecorder(st,{mimeType:ty}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(t=>t.stop());box.className='recres err';box.textContent='Máy này chưa ghi âm được.';return}
   REC={rec,btn};btn.classList.add('live');box.className='recres';box.innerHTML='<span class="hint">Đang nghe… đọc to rồi bấm lại nút micro để dừng</span>';const t0=Date.now();
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-  rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(REC&&REC.to);REC=null;btn.classList.remove('live');
+  rec.onstop=async()=>{st.getTracks().forEach(t=>t.stop());aSess('auto');clearTimeout(REC&&REC.to);REC=null;btn.classList.remove('live');
     if(Date.now()-t0<600){box.innerHTML='<span class="hint">Bấm micro rồi đọc to nhé!</span>';return}
     btn.classList.add('busy');box.innerHTML='<span class="hint">Đang chấm…</span>';let j=null;
     try{const b=new Blob(ch,{type:rec.mimeType||ty||'audio/mp4'});const r=await fetch(STTU,{method:'POST',headers:{'content-type':(b.type||'audio/mp4').split(';')[0]},body:b});if(r.ok)j=await r.json()}catch(e){}

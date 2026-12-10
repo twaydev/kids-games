@@ -2676,7 +2676,7 @@ function askSpeak(p,cb){const lv=p.lv||LK,pn=panelFor(p),K=lv+'-s',i=pick(K,LV[l
 function renderSpk(pn){const s=pn.spk,bx=pn.q('spk'),qt=pn.q('qtext');bx.innerHTML='';pn.q('next').hidden=true;
   if(s.mode==='mic'){qt.textContent=s.text;
     bx.innerHTML='<div class="row"><button class="mic micB"></button><button class="ghost swap">Không dùng micro</button></div><div class="heard"></div><p class="note">Bấm nút, đọc to câu trên, rồi bấm lại để dừng.</p>';
-    pn.q('micB').onclick=()=>(canRec()?recMic(pn):mic(pn));pn.q('swap').onclick=()=>{if(s.rec){try{s.rec.onstop=null;s.rec.stop();s.rec.stream.getTracks().forEach(t=>t.stop())}catch(e){}s.rec=null;s.live=false;micPn=null}else if(s.live&&micPn===pn)dict.stop().catch(()=>{});s.mode='read';renderSpk(pn)};micBtn(pn);showHeard(pn)}
+    pn.q('micB').onclick=()=>(canRec()?recMic(pn):mic(pn));pn.q('swap').onclick=()=>{if(s.rec){try{s.rec.onstop=null;s.rec.stop();s.rec.stream.getTracks().forEach(t=>t.stop())}catch(e){}aSess('auto');s.rec=null;s.live=false;micPn=null}else if(s.live&&micPn===pn)dict.stop().catch(()=>{});s.mode='read';renderSpk(pn)};micBtn(pn);showHeard(pn)}
   else if(s.mode==='read'){qt.textContent=s.text;
     bx.innerHTML='<p class="note">Nghe mẫu, đọc to câu này 2 lần cho nhớ. Sau đó câu sẽ ẩn đi và bạn xếp lại từ trí nhớ.</p><div class="row"><button class="go rd">Mình đọc xong rồi</button></div>';
     pn.q('rd').onclick=()=>{SFX.click();s.mode='build';s.built=[];s.pool=shuffle(s.text.split(' ').map((w,i)=>({w,i})));renderSpk(pn)}}
@@ -2694,7 +2694,14 @@ const STTU='https://sync.tway.dev/stt';
 function micErrMsg(e){return micErrMsg0(e)+' ['+((e&&e.name)||'?')+(e&&e.message?': '+String(e.message).slice(0,80):'')+']'}
 function micErrMsg0(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
   if(n==='NotFoundError')return 'Không tìm thấy micro trên máy này.';if(n==='NotReadableError')return 'Micro đang bị ứng dụng khác dùng (ví dụ đang gọi điện). Tắt ứng dụng đó rồi thử lại.';return 'Không bật được micro ('+(n||'lỗi')+'). Thử lại nhé.'}
-async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await navigator.mediaDevices.getUserMedia({audio:true});throw e}}
+/* iPhone: sau khi trang phát tiếng, phiên âm thanh ở chế độ chỉ phát nên không ghi âm được (InvalidStateError).
+   Chuyển sang chế độ phát và ghi trước khi mở micro, xong thì trả về tự động. */
+function aSess(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
+async function getMic(){aSess('play-and-record');const go=c=>navigator.mediaDevices.getUserMedia({audio:c});
+  try{return await go({echoCancellation:true,noiseSuppression:true})}catch(e){
+    if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await go(true);
+    if(e&&e.name==='InvalidStateError'){aSess('auto');await new Promise(r=>setTimeout(r,250));aSess('play-and-record');try{return await go(true)}catch(e2){aSess('auto');throw e2}}
+    aSess('auto');throw e}}
 
 function canRec(){try{return !!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}catch(e){return false}}
 function recType(){const c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];for(const t of c)try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return ''}
@@ -2709,7 +2716,7 @@ async function recMic(pn){const s=pn.spk,fb=pn.q('fb');
   const ty=recType(),ch=[];let rec;try{rec=ty?new MediaRecorder(st,{mimeType:ty}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(t=>t.stop());micPn=null;return mic(pn)}
   s.rec=rec;s.live=true;s.final='';s.partial='';micBtn(pn);pn.q('heard').classList.remove('marks');pn.q('heard').textContent='Đang nghe…';const t0=Date.now();
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());clearTimeout(s.to);s.rec=null;s.live=false;micPn=null;micBtn(pn);if(pn.spk!==s)return;
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());aSess('auto');clearTimeout(s.to);s.rec=null;s.live=false;micPn=null;micBtn(pn);if(pn.spk!==s)return;
     if(Date.now()-t0<700){fb.className='fb no';fb.textContent='Bấm nút rồi đọc to cả câu nhé!';pn.q('heard').textContent='…';return}
     sttCheck(pn,new Blob(ch,{type:(rec.mimeType||ty||'audio/mp4')}))};
   rec.start();clearTimeout(s.to);s.to=setTimeout(()=>{if(rec.state==='recording')rec.stop()},12000)}
@@ -3039,7 +3046,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 11:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 11:30';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
