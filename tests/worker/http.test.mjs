@@ -185,3 +185,18 @@ describe('island write rate limit', () => {
     for (let i = 0; i < 8; i++) expect((await req('PUT', `/island/${id}`, { body: snap({ ch: 1 + (i % 2), sh: i }) })).status).toBe(200);
   });
 });
+
+describe('board', () => {
+  it('keeps the chosen dino kind and colour from PUT /player on the leaderboard', async () => {
+    const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const body = { v: 1, t: Date.now(), code: 'CL0R-4321', name: 'Màu Test', lv: 'movers', kind: 'tri', col: 4, st: { d: { [today]: [5, 3] }, ms: 0 } };
+    expect((await req('PUT', '/player/CL0R-4321', { body })).status).toBe(200);
+    let row;
+    for (let i = 0; i < 40 && !row; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const b = await (await req('GET', '/board?me=' + 'f'.repeat(24))).json();
+      row = (b.stars || []).find(x => x.a === 'Màu Test');
+    }
+    expect(row).toMatchObject({ k: 'tri', c: 4, lv: 'movers', v: 30 });
+  });
+});
