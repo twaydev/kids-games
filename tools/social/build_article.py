@@ -155,7 +155,7 @@ def head(title, desc, url, img, ogt, css, extra=''):
 <meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="{ogt}"><meta property="og:url" content="{url}"><meta property="og:title" content="{E(title)}">
-<meta property="og:description" content="{E(desc)}"><meta property="og:image" content="{img}"><meta property="og:locale" content="vi_VN">
+<meta property="og:description" content="{E(desc)}"><meta property="og:image" content="{img}"><meta property="og:locale" content="vi_VN"><meta property="og:site_name" content="Đảo Khủng Long">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#173a2a">
 <link rel="icon" type="image/png" sizes="32x32" href="/dino/icons/favicon-32.png"><link rel="apple-touch-icon" href="/dino/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -239,6 +239,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest('.share but
 </script>"""
 
 
+def faq_items(a, V, LVN):
+    """Hỏi đáp ngắn, trả lời thẳng: dễ cho Google và các trợ lý AI trích dẫn."""
+    W = a['word']
+    lvl = {'xmas': 'Đây là từ chủ đề Giáng sinh, hợp với bé từ 5 tuổi.', 'tet': 'Đây là từ chủ đề Tết, hợp với bé từ 5 tuổi.'}.get(
+        a.get('event') or '', f'Đây là từ vựng cấp {LVN} trong bộ thi Cambridge cho trẻ em (Starters, Movers, Flyers).')
+    return [
+        (f'{cap(W)} là gì?', (f'{cap(W)} là từ tiếng Anh, nghĩa là “{V}”. ' if V else f'{cap(W)} là một từ tiếng Anh. ') + f'Câu gợi ý tiếng Anh: “{a["desc"]}”'),
+        (f'Từ “{W}” thuộc trình độ nào?', lvl),
+        (f'Bé học từ “{W}” thế nào cho nhớ lâu?', f'Cho bé xem video 16 giây, nghe Mầm đọc “{W}” rồi nhắc lại 3 lần, làm câu đố chọn hình, sau đó chơi Đảo Khủng Long (miễn phí, không quảng cáo) để gặp lại từ này trong game.'),
+    ]
+
+
 def page(a, items):
     css, header, footer = shell()
     i = [y['n'] for y in items].index(a['n'])
@@ -247,7 +259,7 @@ def page(a, items):
     url = SITE + path(a)
     W, Ei, LVN = a['word'], a['pic'], a['levelName']
     V = vi(a)
-    title = f'{cap(W)} là gì? Nghĩa tiếng Việt, phát âm và video cho bé | Đảo Khủng Long'
+    title = f'{cap(W)} là gì? Nghĩa tiếng Việt và cách đọc cho bé'  # ≤ 60 ký tự; tên trang nằm ở og:site_name
     desc = (f'{cap(W)} là gì? {cap(W)} nghĩa là {V}. ' if V else f'{cap(W)} là gì? ') + f'Bé học từ tiếng Anh “{W}” cùng Mầm: video 16 giây, phát âm chuẩn và câu đố hình.'
     if len(desc) > 158:
         desc = desc[:155].rsplit(' ', 1)[0] + '…'
@@ -277,6 +289,9 @@ def page(a, items):
                 {'@type': 'ListItem', 'position': 1, 'name': 'Trang chủ', 'item': SITE + '/'},
                 {'@type': 'ListItem', 'position': 2, 'name': 'Bài học mỗi ngày', 'item': SITE + '/articles'},
                 {'@type': 'ListItem', 'position': 3, 'name': f'{cap(W)} là gì?', 'item': url}]}]
+    faq = faq_items(a, V, LVN)
+    data.append({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': ans}} for q, ans in faq]})
     if a.get('video'):
         data.append({'@context': 'https://schema.org', '@type': 'VideoObject', 'name': f'{cap(W)} là gì? Học từ tiếng Anh “{W}” cùng Mầm', 'description': desc,
                      'thumbnailUrl': [story, img], 'uploadDate': iso(a['date']), 'duration': DUR, 'contentUrl': murl(a, 'video'), 'inLanguage': 'vi'})
@@ -313,6 +328,12 @@ def page(a, items):
       <div class="foot">{share}<nav class="pn" aria-label="Chuyển bài">{pn}</nav></div>
     </div>
     {vid}
+  </div>
+</section>
+<section class="faq-s" aria-labelledby="h-faq">
+  <div class="wrap">
+    <div class="head"><h2 id="h-faq">Hỏi nhanh về từ “{E(W)}”</h2></div>
+    <div class="faq">{''.join(f'<details{" open" if k == 0 else ""}><summary>{E(q)}</summary><p>{E(ans)}</p></details>' for k, (q, ans) in enumerate(faq))}</div>
   </div>
 </section>
 {more}
@@ -373,9 +394,28 @@ def sitemap(items):
     rows = [f'<url><loc>{SITE}{u}</loc>' + (f'<lastmod>{last}</lastmod>' if u == '/articles' and last else '') + f'<changefreq>{f}</changefreq><priority>{p}</priority></url>' for u, f, p in STATIC]
     rows += [f'<url><loc>{SITE}{path(x)}</loc><lastmod>{x["date"]}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>' for x in items]
     open(os.path.join(REPO, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(rows) + '\n</urlset>\n')
-    rb = os.path.join(REPO, 'robots.txt')
-    if not os.path.exists(rb):
-        open(rb, 'w').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
+    # Cho phép công cụ tìm kiếm và trợ lý AI đọc trang (nội dung công khai cho phụ huynh)
+    bots = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended', 'Bingbot']
+    open(os.path.join(REPO, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\n\n' + ''.join(f'User-agent: {b}\nAllow: /\n\n' for b in bots)
+                                                     + f'Sitemap: {SITE}/sitemap.xml\n')
+    llms(items)
+
+
+def llms(items):
+    """/llms.txt: tóm tắt trang cho trợ lý AI (ChatGPT, Claude, Perplexity...), theo đề xuất llmstxt.org."""
+    lines = ['# Đảo Khủng Long', '',
+             '> Game 3D miễn phí giúp trẻ 5–12 tuổi học tiếng Anh theo chuẩn Cambridge Starters, Movers, Flyers. Không quảng cáo, không cần tài khoản. '
+             'Kèm bài học mỗi ngày: mỗi bài giải thích một từ tiếng Anh (nghĩa tiếng Việt, câu gợi ý, video, phát âm, câu đố).', '',
+             '## Trang chính', '',
+             f'- [Trang chủ]({SITE}/): giới thiệu game cho phụ huynh và giáo viên',
+             f'- [Vào game]({SITE}/dino/): chơi ngay trên trình duyệt, điện thoại hoặc máy tính',
+             f'- [Kho từ vựng]({SITE}/dino/words): toàn bộ từ vựng theo cấp, có tiếng đọc',
+             f'- [Bài học mỗi ngày]({SITE}/articles): danh sách bài “… là gì?”', '',
+             '## Bài học mỗi ngày (mới nhất trước)', '']
+    for x in reversed(items):
+        V = vi(x)
+        lines.append(f'- [{cap(x["word"])} là gì?]({SITE}{path(x)}): “{x["word"]}” nghĩa là {V}' if V else f'- [{cap(x["word"])} là gì?]({SITE}{path(x)})')
+    open(os.path.join(REPO, 'llms.txt'), 'w').write('\n'.join(lines) + '\n')
 
 
 def redirects(items):

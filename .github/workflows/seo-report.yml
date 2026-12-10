@@ -1,0 +1,33 @@
+# Bảng điểm SEO hằng ngày (Google PageSpeed + tự kiểm từng bài học + SEO cho AI), bình luận vào issue "Điểm SEO hằng ngày".
+name: SEO report
+on:
+  schedule:
+    - cron: '29 23 * * *'   # 06:29 giờ VN, sau khi bài học mới đã lên trang
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/seo_report.py', '.github/workflows/seo-report.yml']
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: seo-report
+  cancel-in-progress: true
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Chấm điểm
+        env:
+          PSI_KEY: ${{ secrets.PSI_KEY }}
+        run: python3 tools/seo_report.py
+      - name: Đăng vào issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="Điểm SEO hằng ngày"
+          N=$(gh issue list --state open --search "\"$T\" in:title" --json number -q '.[0].number')
+          if [ -z "$N" ]; then N=$(gh issue create --title "$T" --body "Mỗi ngày một bình luận: điểm Google PageSpeed, điểm tự kiểm từng bài học và SEO cho AI." | grep -o '[0-9]*$'); fi
+          gh issue comment "$N" --body-file seo.md
