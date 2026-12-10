@@ -156,7 +156,7 @@ class Page(unittest.TestCase):
         h = self.render(a)
         t = parse(h)
         url = SITE + '/articles/shampoo-la-gi'
-        self.assertIn('<title>Shampoo là gì? Nghĩa tiếng Việt, phát âm và video cho bé | Đảo Khủng Long</title>', h)
+        self.assertIn('<title>Shampoo là gì? Nghĩa tiếng Việt và cách đọc cho bé</title>', h)
         self.assertEqual(t.links['canonical'], url)
         self.assertEqual(t.metas['og:url'], url)
         self.assertEqual(t.metas['og:type'], 'article')
@@ -191,8 +191,11 @@ class Page(unittest.TestCase):
     def test_json_ld_valid(self):
         a = article()
         blocks = ld_blocks(self.render(a))
-        self.assertEqual([b['@type'] for b in blocks], ['Article', 'BreadcrumbList', 'VideoObject'])
-        art, bc, vid = blocks
+        self.assertEqual([b['@type'] for b in blocks], ['Article', 'BreadcrumbList', 'FAQPage', 'VideoObject'])
+        art, bc, faq, vid = blocks
+        self.assertTrue(faq['mainEntity'] and all(q['@type'] == 'Question' and q['acceptedAnswer']['text'] for q in faq['mainEntity']))
+        self.assertEqual(faq['mainEntity'][0]['name'], 'Shampoo là gì?')
+        self.assertIn('dầu gội', faq['mainEntity'][0]['acceptedAnswer']['text'])
         self.assertEqual(art['mainEntityOfPage'], SITE + '/articles/shampoo-la-gi')
         self.assertEqual(art['datePublished'], '2026-12-10T05:00:00+07:00')
         self.assertEqual(art['image'], [BA.murl(a, 'og'), BA.murl(a, 'image')])
@@ -207,7 +210,7 @@ class Page(unittest.TestCase):
     def test_no_video(self):
         a = article(video=False, audio=False)
         h = self.render(a)
-        self.assertEqual([b['@type'] for b in ld_blocks(h)], ['Article', 'BreadcrumbList'])
+        self.assertEqual([b['@type'] for b in ld_blocks(h)], ['Article', 'BreadcrumbList', 'FAQPage'])
         self.assertNotIn('<video', h)
         self.assertNotIn('og:video', h)
         self.assertNotIn('data-tiktok="', h)
@@ -254,7 +257,7 @@ class Page(unittest.TestCase):
         self.assertFalse({n for n in names if n.startswith('x-evil')}, 'raw markup leaked into the page')
         # attribute values survive escaping intact
         self.assertIn('a<x-evil2>&b"c', t.metas['description'])
-        self.assertEqual(t.metas['og:title'], 'Tom & "Jerry" <x-evil a="1"> là gì? Nghĩa tiếng Việt, phát âm và video cho bé | Đảo Khủng Long')
+        self.assertEqual(t.metas['og:title'], 'Tom & "Jerry" <x-evil a="1"> là gì? Nghĩa tiếng Việt và cách đọc cho bé')
         # JSON-LD stays valid JSON and cannot close its <script>
         blocks = ld_blocks(h)
         self.assertEqual(blocks[0]['about']['name'], a['word'])
@@ -308,15 +311,23 @@ class SitemapAndRedirects(unittest.TestCase):
         self.assertEqual(locs[:5], [SITE + u for u, _, _ in BA.STATIC])
         self.assertEqual(rows[5:], [(SITE + '/articles/cat-la-gi', '2026-12-01'), (SITE + '/articles/dog-la-gi', '2026-12-02')])
         self.assertIn((SITE + '/articles', '2026-12-02'), rows)
-        self.assertEqual(self.r.read('robots.txt'), f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
+        robots = self.r.read('robots.txt')
+        self.assertTrue(robots.startswith('User-agent: *\nAllow: /\n'), robots)
+        self.assertTrue(robots.endswith(f'Sitemap: {SITE}/sitemap.xml\n'), robots)
+        for bot in ('GPTBot', 'ClaudeBot', 'PerplexityBot'):
+            self.assertIn(f'User-agent: {bot}\nAllow: /\n', robots)
+        self.assertNotIn('Disallow', robots)
+        llms = self.r.read('llms.txt')
+        self.assertTrue(llms.startswith('# Đảo Khủng Long\n'), llms)
+        self.assertLess(llms.index('/articles/dog-la-gi'), llms.index('/articles/cat-la-gi'), 'llms.txt: newest first')
         first = self.r.read('sitemap.xml')
         BA.sitemap(items)
         self.assertEqual(self.r.read('sitemap.xml'), first, 'sitemap not deterministic')
 
-    def test_sitemap_keeps_existing_robots(self):
+    def test_sitemap_rewrites_robots_and_handles_no_items(self):
         open(self.r.p('robots.txt'), 'w').write('custom\n')
         BA.sitemap([])
-        self.assertEqual(self.r.read('robots.txt'), 'custom\n')
+        self.assertIn(f'Sitemap: {SITE}/sitemap.xml', self.r.read('robots.txt'))
         self.assertEqual(len(self.sm()), len(BA.STATIC))
 
     def test_redirects(self):
