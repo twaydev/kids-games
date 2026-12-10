@@ -93,10 +93,14 @@ async def main():
         caption = fill(WORD_CAPTIONS[h(a.date + 'cap') % len(WORD_CAPTIONS)])
         say = fill(SAY[h(a.date + 'say') % len(SAY)])
 
+        # 3 hình nhiễu cho câu đố (khác hình đúng), dùng chung cho video và trang bài
+        allpics = sorted({c[2] for lvp in data['pool'].values() for c in lvp} - {e})
+        allpics.sort(key=lambda x: h(a.date + 'q' + x))
+        quiz = allpics[:3]
         out = os.path.join(a.out, a.date, a.type)
         os.makedirs(out, exist_ok=True)
         post = {'date': a.date, 'type': a.type, 'event': data['event'], 'level': lv, 'word': w, 'pic': e, 'desc': d,
-                'say': say, 'caption': caption, 'link': URL, 'files': {}}
+                'say': say, 'tag': tag, 'quizPics': quiz, 'caption': caption, 'link': URL, 'files': {}}
         mascot = '../../dino/img/' + ('mascot-' + data['event'] + '.svg' if data['event'] else 'mascot.svg')
         for fmt, hh, name in (('square', 1080, 'image.png'), ('story', 1920, 'story.png')):
             pg = await b.new_page(viewport={'width': 1080, 'height': hh})

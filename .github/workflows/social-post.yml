@@ -1,8 +1,10 @@
-# Tự tạo bài đăng mạng xã hội mỗi ngày (ảnh, ảnh dọc, tiếng Mầm đọc, video) từ dữ liệu trong game.
-# Giai đoạn thử: chạy khi bấm tay hoặc khi sửa mã tạo bài, kết quả để ở mục Artifacts của lượt chạy.
-# Khi có bucket R2 (dino-social) sẽ thêm bước đẩy lên R2 và bật lịch chạy hằng ngày.
+# Mỗi sáng tự tạo một bài học "Từ mới cùng Mầm" (ảnh, ảnh dọc, tiếng Mầm đọc, video 16 giây) từ dữ liệu trong game
+# và đăng lên trang tại kids.tway.dev/articles/article-<số>. Không cần người soạn hay duyệt.
+# Mỗi ngày chỉ một bài: chạy lại trong cùng ngày thì bỏ qua.
 name: Social post
 on:
+  schedule:
+    - cron: '41 21 * * *'   # 04:41 sáng giờ VN, bài lên trang khoảng 5 giờ
   workflow_dispatch:
     inputs:
       date:
@@ -12,35 +14,50 @@ on:
     branches: [main]
     paths: ['tools/social/**', '.github/workflows/social-post.yml']
 permissions:
-  contents: read
+  contents: write   # để đẩy bài mới vào thư mục articles/
 concurrency:
   group: social-post
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   make:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Cài công cụ (trình duyệt, font emoji, ffmpeg)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q fonts-noto-color-emoji ffmpeg
-          python3 -m venv .venv
-          .venv/bin/pip install -q playwright==1.63.0
-          .venv/bin/playwright install --with-deps chromium
-      - name: Tạo bài và video
+      - name: Xem hôm nay đã có bài chưa
+        id: chk
         env:
           IN_DATE: ${{ github.event.inputs.date }}
         run: |
           D="${IN_DATE:-$(TZ=Asia/Ho_Chi_Minh date +%F)}"
           case "$D" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "Ngày không hợp lệ"; exit 1;; esac
-          .venv/bin/python tools/social/make_post.py --date "$D" --out out --state out/used.json
+          echo "d=$D" >> "$GITHUB_OUTPUT"
+          if [ -f articles/index.json ] && grep -q "\"date\": \"$D\"" articles/index.json; then echo "Ngày $D đã có bài"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Cài công cụ (trình duyệt, font emoji, ffmpeg)
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-color-emoji ffmpeg
+          python3 -m venv .venv
+          .venv/bin/pip install -q playwright==1.63.0 pillow
+          .venv/bin/playwright install --with-deps chromium
+      - name: Tạo bài, video và trang bài học
+        if: steps.chk.outputs.skip != '1'
+        env:
+          D: ${{ steps.chk.outputs.d }}
+        run: |
+          .venv/bin/python tools/social/make_post.py --date "$D" --out out --state articles/used.json
           .venv/bin/python tools/social/make_video.py "out/$D/word"
-          ls -la "out/$D/word"
-          python3 -c "import json;print(json.load(open('out/$D/word/post.json'))['caption'])"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: social-post
-          path: out/
-          retention-days: 14
+          .venv/bin/python tools/social/build_article.py "out/$D/word"
+      - name: Đăng lên trang (đẩy vào main, Vercel tự triển khai)
+        if: steps.chk.outputs.skip != '1'
+        env:
+          D: ${{ steps.chk.outputs.d }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add articles
+          git diff --cached --quiet && { echo "Không có gì mới"; exit 0; }
+          git commit -q -m "Bài học mỗi ngày: $D"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          exit 1
