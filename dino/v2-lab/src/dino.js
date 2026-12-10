@@ -5,9 +5,12 @@
 // pha bước tính theo quãng đường chứ không theo đồng hồ).
 import { THREE, materialFor, footCycle, twoBoneIk, routeStep } from '../kits/kit-core.js';
 import { compactRig } from './bake.js';
+import { dinoSkin } from './skin.js';
 
-const S = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
-const C = (top, bottom, len, radial = 10) => new THREE.CylinderGeometry(top, bottom, len, radial, 1);
+let SEG = 1;                                   // mức Thấp: khối cầu ít mặt hơn
+export function setDinoDetail(low) { SEG = low ? 0.55 : 1; }
+const S = (r, w = 24, h = 18) => new THREE.SphereGeometry(r, Math.max(6, Math.round(w * SEG)), Math.max(4, Math.round(h * SEG)));
+const C = (top, bottom, len, radial = 16) => new THREE.CylinderGeometry(top, bottom, len, radial, 1);
 const K = (r, len, radial = 8) => new THREE.ConeGeometry(r, len, radial);
 
 function mesh(geometry, material, parent, pos = [0, 0, 0], scale = null, rot = null) {
@@ -21,9 +24,14 @@ function mesh(geometry, material, parent, pos = [0, 0, 0], scale = null, rot = n
 }
 
 function skin(colors) {
+  const hideTex = dinoSkin(colors.hide, { pattern: colors.pattern, mark: colors.mark, seed: colors.seed });
+  const bellyTex = dinoSkin(colors.belly, { pattern: 'plates', seed: colors.seed + 1 });
+  const textured = (t, rough) => new THREE.MeshStandardMaterial({ color: '#ffffff', map: t.map,
+    bumpMap: t.bumpMap, bumpScale: 1.2, roughness: rough, metalness: 0 });
   return {
-    hide: materialFor(colors.hide, { roughness: 0.78 }),
-    belly: materialFor(colors.belly, { roughness: 0.85 }),
+    hide: textured(hideTex, 0.78),
+    belly: textured(bellyTex, 0.85),
+    claw: materialFor('#fff6e2', { roughness: 0.45 }),
     accent: materialFor(colors.accent, { roughness: 0.7 }),
     dark: materialFor('#35284a', { roughness: 0.8 }),
     eyeWhite: materialFor('#fffdf5', { roughness: 0.5 }),
@@ -41,6 +49,9 @@ function eyes(head, m, { x, y, z, r }) {
     mesh(S(r, 16, 12), m.eyeWhite, g);
     mesh(S(r * 0.6, 12, 10), m.pupil, g, [s * r * 0.1, r * 0.05, r * 0.52]);
     mesh(S(r * 0.2, 8, 6), m.spark, g, [s * r * 0.25, r * 0.32, r * 0.88]);
+    const lid = new THREE.Group(); g.add(lid);                 // mí trên: tạo biểu cảm vui/buồn
+    const shell = mesh(new THREE.SphereGeometry(r * 1.1, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.3), m.hide, lid);
+    shell.rotation.x = -0.2; lid.userData.side = s; g.userData.lid = lid;
     mesh(S(r * 0.55, 10, 8), m.blush, head, [s * (x + r * 0.35), y - r * 1.25, z - r * 0.1], [1, 0.45, 0.6]);
     lids.push(g);
   }
@@ -56,7 +67,8 @@ function tail(parent, m, { segs, r0, len, pos, lift }) {
     if (i === 0) { g.position.set(...pos); g.rotation.x = lift; } else g.position.y = len;
     host.add(g);
     const r1 = r * 0.72;
-    mesh(C(r1, r, len, 10), m.hide, g, [0, len / 2, 0]);
+    mesh(C(r1, r, len, 16), m.hide, g, [0, len / 2, 0]);
+    mesh(K(r * 0.35, r * 0.7, 6), m.accent, g, [0, len / 2, r * 0.85], null, [0.5, 0, 0]);   // gai đuôi
     chain.push(g); host = g; r = r1;
   }
   return chain;
@@ -143,6 +155,9 @@ function finish(d, { neckRest, tailChain, lids, head, neck, arms = [] }) {
     blink -= dt;                                          // chớp mắt: hoạt hình sống hơn
     const closed = blink < 0 && blink > -0.12;
     lids.forEach(l => { l.scale.y = closed ? 0.12 : 1; });
+    const mood = act ? Math.sin(Math.PI * Math.min(1, act.t / act.dur)) : 0;   // mí mắt theo cảm xúc
+    lids.forEach(l => { const lid = l.userData.lid, sd = lid.userData.side;
+      lid.rotation.set(act?.kind === 'happy' ? 0.45 * mood : 0.3 * mood, 0, act?.kind === 'sad' ? -sd * 0.45 * mood : 0); });
     if (blink <= -0.12) blink = 2 + Math.random() * 3;
     d.group.position.set(s.position[0], d.ground(s.position[0], s.position[2]), s.position[2]);
   }
@@ -170,21 +185,24 @@ function leg(parent, m, { x, y, z, thigh, shin, rTop, rKnee, rFoot, toes }) {
   const hip = new THREE.Group(), knee = new THREE.Group(), foot = new THREE.Group();
   hip.position.set(x, y, z); knee.position.y = -thigh; foot.position.y = -shin;
   parent.add(hip); hip.add(knee); knee.add(foot);
-  mesh(S(rTop * 1.15, 12, 10), m.hide, hip);                                 // khớp hông tròn
-  mesh(C(rKnee, rTop, thigh), m.hide, hip, [0, -thigh / 2, 0]);
-  mesh(S(rKnee, 10, 8), m.hide, knee);
-  mesh(C(rFoot, rKnee, shin), m.hide, knee, [0, -shin / 2, 0]);
+  // Như demo Moonwood Stag của skill: chi là khối elip nối hai khớp (bắp đùi phình), không phải ống trụ,
+  // thêm một khối cơ hông che chỗ nối với thân.
+  mesh(S(1), m.hide, hip, [0, -thigh * 0.1, 0], [rTop * 1.35, rTop * 1.5, rTop * 1.45]);
+  mesh(S(1), m.hide, hip, [0, -thigh * 0.5, 0.01], [rTop * 0.95, thigh * 0.6, rTop * 1.05]);
+  mesh(S(rKnee * 1.05, 16, 12), m.hide, knee);
+  mesh(S(1), m.hide, knee, [0, -shin * 0.5, 0], [rKnee * 0.85, shin * 0.58, rKnee * 0.9]);
+  mesh(S(rFoot * 1.05, 14, 10), m.hide, foot);
   mesh(S(rFoot * 1.25, 12, 8), m.hide, foot, [0, -0.01, rFoot * 0.5], [1, 0.55, 1.35]);
   for (let i = 0; i < toes; i++) {                                           // móng màu sáng
     const a = (i - (toes - 1) / 2) * 0.45;
-    mesh(S(rFoot * 0.32, 8, 6), m.belly, foot, [Math.sin(a) * rFoot, -0.01, rFoot * 1.7 * Math.cos(a)]);
+    mesh(K(rFoot * 0.28, rFoot * 0.7, 8), m.claw, foot, [Math.sin(a) * rFoot, -0.02, rFoot * 1.75 * Math.cos(a)], null, [Math.PI / 2 - 0.2, 0, 0]);
   }
   return { hip, knee, foot };
 }
 
 /** Khủng long bạo chúa con: đi hai chân, đầu to, tay ngắn, gai lưng. */
-export function makeRex({ hide = '#5fbf6a', belly = '#ffe7a3', accent = '#ff8a5b', ground = () => 0 } = {}) {
-  const m = skin({ hide, belly, accent });
+export function makeRex({ hide = '#5fbf6a', belly = '#ffe7a3', accent = '#ff8a5b', mark = '#3f9a55', seed = 3, ground = () => 0 } = {}) {
+  const m = skin({ hide, belly, accent, mark, seed, pattern: 'stripes' });
   const HIP = 0.6, TH = 0.32, SH = 0.3;
   const d = base({ hipY: HIP, thigh: TH, shin: SH, strideM: 0.55, duty: 0.6, lift: 0.12,
                    offsets: [0, 0.5], bends: [-1, -1], speed: 0.75 });
@@ -193,24 +211,32 @@ export function makeRex({ hide = '#5fbf6a', belly = '#ffe7a3', accent = '#ff8a5b
   const torso = new THREE.Group(); torso.position.set(0, HIP + 0.1, 0); torso.rotation.x = -0.22; d.body.add(torso);
   mesh(S(0.34, 18, 14), m.hide, torso, [0, 0, 0], [1, 0.92, 1.25]);
   mesh(S(0.28, 16, 12), m.belly, torso, [0, -0.06, 0.12], [0.95, 0.9, 1.05]);
+  for (const s of [-1, 1]) mesh(S(1), m.hide, torso, [s * 0.2, 0.02, -0.16], [0.17, 0.22, 0.24]);   // khối cơ hông
   for (let i = 0; i < 5; i++) {                                              // gai lưng
     mesh(K(0.07 - i * 0.006, 0.17 - i * 0.015, 6), m.accent, torso, [0, 0.31 - i * 0.02, 0.18 - i * 0.14], null, [-0.25 - i * 0.12, 0, 0]);
   }
   const neck = new THREE.Group(); neck.position.set(0, 0.22, 0.3); torso.add(neck);
-  mesh(C(0.17, 0.22, 0.28, 12), m.hide, neck, [0, 0.1, 0]);
+  mesh(S(1), m.hide, neck, [0, 0.1, -0.02], [0.2, 0.2, 0.2]);                // cổ: khối elip, không phải ống
   const head = new THREE.Group(); head.position.set(0, 0.32, 0.08); neck.add(head);
   mesh(S(0.3, 20, 16), m.hide, head, [0, 0, 0], [1, 0.9, 1.05]);           // đầu to ~1.6 lần
   mesh(S(0.22, 18, 12), m.hide, head, [0, -0.06, 0.24], [1.05, 0.72, 1.1]); // mõm
   mesh(S(0.2, 16, 10), m.belly, head, [0, -0.16, 0.18], [1, 0.45, 1.15]);   // hàm dưới
   mesh(new THREE.TorusGeometry(0.11, 0.018, 6, 16, Math.PI), m.dark, head, [0, -0.11, 0.38], null, [0.25, 0, Math.PI]); // miệng cười
   for (const s of [-1, 1]) mesh(S(0.022, 6, 5), m.dark, head, [s * 0.07, 0.02, 0.47]);
+  for (let i = 0; i < 6; i++) {                                              // răng nhỏ, tròn đầu
+    const a = (i - 2.5) * 0.28;
+    mesh(K(0.022, 0.05, 6), m.claw, head, [Math.sin(a) * 0.17, -0.1, 0.24 + Math.cos(a) * 0.15], null, [Math.PI, 0, 0]);
+  }
   for (let i = 0; i < 3; i++) mesh(K(0.05, 0.11, 6), m.accent, head, [0, 0.27 - i * 0.03, 0.02 - i * 0.13], null, [-0.4 - i * 0.3, 0, 0]);
   const lids = eyes(head, m, { x: 0.15, y: 0.08, z: 0.2, r: 0.085 });
+  for (const s of [-1, 1]) mesh(S(1), m.hide, head, [s * 0.17, -0.07, 0.12], [0.1, 0.09, 0.12]);   // má phúng phính
+  for (let i = 0; i < 9; i++) mesh(S(1, 10, 8), m.accent, torso, [0, 0.3 - Math.abs(i - 3) * 0.012, 0.3 - i * 0.075], [0.025, 0.02, 0.03]); // hàng vảy lưng
   const arms = [];
   for (const s of [-1, 1]) {
     const a = new THREE.Group(); a.position.set(s * 0.25, -0.02, 0.28); torso.add(a);
     mesh(C(0.035, 0.05, 0.16, 8), m.hide, a, [0, -0.08, 0]);
-    mesh(S(0.045, 8, 6), m.belly, a, [0, -0.17, 0.01]);
+    mesh(S(0.045, 10, 8), m.hide, a, [0, -0.17, 0.01]);
+    for (const k of [-1, 1]) mesh(K(0.014, 0.045, 6), m.claw, a, [k * 0.02, -0.2, 0.03], null, [Math.PI - 0.5, 0, 0]);
     arms.push(a);
   }
   const legs = [-1, 1].map(s => leg(d.body, m, { x: s * 0.2, y: HIP, z: -0.02, thigh: TH, shin: SH,
@@ -222,8 +248,8 @@ export function makeRex({ hide = '#5fbf6a', belly = '#ffe7a3', accent = '#ff8a5b
 }
 
 /** Khủng long cổ dài: bốn chân cột, cổ cong, đầu nhỏ (vẫn to hơn thật để đọc được nét mặt). */
-export function makeLongneck({ hide = '#7aa7e8', belly = '#d9ecff', accent = '#ffd166', ground = () => 0 } = {}) {
-  const m = skin({ hide, belly, accent });
+export function makeLongneck({ hide = '#7aa7e8', belly = '#d9ecff', accent = '#ffd166', mark = '#5a86d0', seed = 9, ground = () => 0 } = {}) {
+  const m = skin({ hide, belly, accent, mark, seed, pattern: 'spots' });
   const HIP = 0.72, TH = 0.36, SH = 0.33;
   const d = base({ hipY: HIP, thigh: TH, shin: SH, strideM: 0.7, duty: 0.65, lift: 0.1,
                    offsets: [0, 0.5, 0.5, 0], bends: [1, 1, -1, -1], speed: 0.55 });
@@ -231,14 +257,15 @@ export function makeLongneck({ hide = '#7aa7e8', belly = '#d9ecff', accent = '#f
   const torso = new THREE.Group(); torso.position.set(0, HIP + 0.16, 0); d.body.add(torso);
   mesh(S(0.5, 20, 16), m.hide, torso, [0, 0, 0], [0.95, 0.78, 1.3]);
   mesh(S(0.42, 18, 12), m.belly, torso, [0, -0.14, 0.04], [0.9, 0.6, 1.15]);
-  const rnd = [[0.18, 0.34, 0.1], [-0.2, 0.3, -0.18], [0.05, 0.38, -0.3], [-0.08, 0.36, 0.28], [0.25, 0.22, -0.38]];
-  for (const [x, y, z] of rnd) mesh(S(0.09, 10, 8), m.accent, torso, [x, y, z], [1, 0.35, 1]);   // đốm lưng
+  for (let i = 0; i < 11; i++) mesh(S(1, 10, 8), m.accent, torso, [0, 0.39 - Math.abs(i - 5) * 0.012, 0.5 - i * 0.1], [0.03, 0.025, 0.04]);   // hàng gờ lưng
+  for (const s of [-1, 1]) for (const z of [0.36, -0.36]) mesh(S(1), m.hide, torso, [s * 0.27, -0.06, z], [0.2, 0.3, 0.26]);  // vai, hông
   const neck = new THREE.Group(); neck.position.set(0, 0.12, 0.5); torso.add(neck);
   let host = neck, r = 0.2;
   const neckSegs = [];
   for (let i = 0; i < 4; i++) {
     const g = new THREE.Group(); g.position.y = i === 0 ? 0 : 0.24; g.rotation.x = i === 0 ? 0.55 : -0.12; host.add(g);
-    mesh(C(r * 0.82, r, 0.26, 12), m.hide, g, [0, 0.12, 0]);
+    mesh(C(r * 0.82, r, 0.26, 16), m.hide, g, [0, 0.12, 0]);
+    mesh(S(r * 0.3, 10, 8), m.accent, g, [0, 0.12, -r * 0.85], [0.7, 1, 0.8]);   // gờ lưng dọc cổ
     neckSegs.push(g); host = g; r *= 0.82;
   }
   const head = new THREE.Group(); head.position.set(0, 0.28, 0.04); host.add(head); head.rotation.x = -0.3;

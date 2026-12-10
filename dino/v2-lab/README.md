@@ -33,17 +33,26 @@ Mở thử tại `/dino/v2-lab/`. Ép mức chất lượng bằng `?q=low` ho�
 
 | Mức | Draw call | Tam giác | Ghi chú |
 | --- | ---: | ---: | --- |
-| Cao | ~110 | ~78k | Bóng PCFSoft 2048, DPR tối đa 2 |
-| Thấp | ~113 | ~52k | Không shadow map, bóng tròn giả dưới chân, DPR 1, ít cây hơn |
+| Cao | ~142 | ~169k | Bóng PCFSoft 2048, DPR tối đa 2, 2.400 khóm cỏ, khối cầu 24×18 |
+| Thấp | ~145 | ~82k | Không shadow map, bóng tròn giả dưới chân, DPR 1, 700 khóm cỏ, khối cầu ít mặt hơn |
 
-Nếu dùng kit nguyên trạng, mỗi cây hay cụm đá tốn 15-25 mesh, cả cảnh lên khoảng 170 draw call. `bakeStatic`
-gộp toàn bộ cảnh tĩnh còn vài mesh, `compactRig` gộp các phần trong mỗi khớp của khủng long. Phần lớn draw call
-còn lại là 3 con khủng long (mỗi con khoảng 30 mesh). FPS đo trên SwiftShader (vẽ bằng CPU) không phản ánh
+Nếu dùng kit nguyên trạng, mỗi cây hay cụm đá tốn 15-25 mesh. `bakeStatic` gộp toàn bộ cảnh tĩnh (cây, đá,
+bụi, hoa, núi lửa) còn vài mesh, `compactRig` gộp các phần trong mỗi khớp của khủng long. Phần lớn draw call
+còn lại là 3 con khủng long (mỗi con khoảng 35 mesh). FPS đo trên SwiftShader (vẽ bằng CPU) không phản ánh
 máy thật, cần đo trên điện thoại.
+
+## Vòng chi tiết thứ hai (học từ demo trong examples/ của skill)
+
+- Da vẽ bằng canvas (`src/skin.js`): vảy lục giác nhỏ, sọc hoặc đốm to, tấm bụng, có bump map để vảy nổi.
+- Học theo demo Moonwood Stag: chân là khối elip nối hai khớp, có khối cơ ở hông/vai; hàng vảy hạt dọc lưng;
+  thêm móng, răng, má, mí mắt (mí sụp khi buồn, nheo khi vui).
+- Học theo runtime của các demo: ánh sáng môi trường (IBL) tạo từ bầu trời bằng PMREM, cường độ 0.4.
+- Cảnh (`src/detail.js`): lá dừa có lá chét, 2.400 khóm cỏ lay theo gió (một InstancedMesh), bụi cây có quả,
+  hoa có cuống, đá ven bờ, khói núi lửa; nước nông/sâu theo khoảng cách tới bờ, có bọt sóng vỗ.
 
 ## Hạn chế đã biết
 
-- Cây đã gộp thì không đung đưa được nữa (kit có `animate`, nhưng gộp lại thì mất).
+- Cây và lá dừa đã gộp thì không đung đưa được nữa (chỉ cỏ còn lay theo gió).
 - Chưa có LOD cho khủng long, và chưa thử chia đôi màn hình hai người chơi.
 - Khủng long còn đơn giản: miệng không mở, chưa có biểu cảm mặt riêng cho lúc vui hay buồn.
 - Test E2E: `tests/e2e/v2-lab.spec.mjs` kiểm tra cảnh dựng được, không lỗi, ngân sách mức Thấp

@@ -35,8 +35,8 @@ export function bakeStatic(root) {
   root.traverse(node => {
     if (!node.isMesh || !node.visible) return;
     const m = node.material;
-    const meta = { flat: !!m.flatShading, shadow: node.castShadow, rough: m.roughness ?? 0.8 };
-    const key = `${meta.flat}|${meta.shadow}`;
+    const meta = { flat: !!m.flatShading, shadow: node.castShadow, rough: m.roughness ?? 0.8, side: m.side };
+    const key = `${meta.flat}|${meta.shadow}|${meta.side}`;
     if (node.isInstancedMesh) {
       for (let i = 0; i < node.count; i++) {
         node.getMatrixAt(i, instMatrix);
@@ -55,7 +55,7 @@ export function bakeStatic(root) {
     const merged = mergeGeometries(list, false);
     list.forEach(g => g.dispose());
     const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.82, metalness: 0, flatShading: meta.flat }));
+      vertexColors: true, roughness: 0.82, metalness: 0, flatShading: meta.flat, side: meta.side }));
     mesh.castShadow = meta.shadow; mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     out.add(mesh);
@@ -78,7 +78,7 @@ export function compactRig(root) {
     for (const [mat, list] of byMat) {
       if (list.length < 2) continue;
       const geos = list.map(m => { m.updateMatrix(); const x = m.geometry.clone().applyMatrix4(m.matrix);
-        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal') x.deleteAttribute(k);
+        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') x.deleteAttribute(k);
         return x; });
       const merged = mergeGeometries(geos, false);
       if (!merged) continue;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createSunRig } from '../rigs/lighting-sun.js';
 import { createCameraRig } from '../rigs/camera-orbit-follow.js';
 import { buildIsland, heightAt } from './island.js';
-import { makeRex, makeLongneck } from './dino.js';
+import { makeRex, makeLongneck, setDinoDetail } from './dino.js';
 
 const params = new URLSearchParams(location.search);
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -32,14 +32,28 @@ const sun = createSunRig(scene, {
 
 const island = buildIsland(scene, { low: quality === 'low' });
 
+// Ánh sáng môi trường (IBL) từ chính bầu trời, như runtime các demo của skill
+// (environmentIntensity 0.2-0.42): vật liệu có sắc trời ở mặt khuất, đỡ phẳng. Tính một lần lúc mở.
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(scene.getObjectByName('sky').clone());
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 16), new THREE.MeshBasicMaterial({ color: '#7fbf62' }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -2; envScene.add(ground);
+  scene.environment = pmrem.fromScene(envScene, 0.04, 0.1, 1000).texture;
+  scene.environmentIntensity = 0.4;
+  pmrem.dispose();
+}
+
+setDinoDetail(quality === 'low');
 const dinos = [
   makeRex({ ground: heightAt }),
-  makeRex({ hide: '#ff9f68', belly: '#fff0c2', accent: '#7b6cf6', ground: heightAt }),
+  makeRex({ hide: '#ff9f68', belly: '#fff0c2', accent: '#7b6cf6', mark: '#e0683a', seed: 5, ground: heightAt }),
   makeLongneck({ ground: heightAt }),
 ];
 dinos[0].setRoute([[-3, 2], [2, 3.5], [4, -1], [0, -3.5], [-4, -1]]);
 dinos[1].setRoute([[3, 1], [-1, 4], [-4.5, 1.5], [-2, -2.5], [2.5, -2.5]]);
-dinos[2].setRoute([[0, -6], [6, -4], [7, 2], [2, 6.5], [-5, 5], [-7, -1], [-4, -6]]);
+dinos[2].setRoute([[0, -4.8], [4.2, -3], [5, 1.5], [1.5, 4.8], [-3.8, 3.6], [-5, -0.5], [-3, -4.4]]);
 dinos.forEach(d => scene.add(d.group));
 
 const cam = createCameraRig({
@@ -128,5 +142,7 @@ window.__lab = {
   stats: () => ({ ...stats }),
   react: kind => dinos.forEach(d => d.react(kind)),
   setQuality: applyQuality,
+  look: (i, dist = 2.4) => { const d = dinos[i]; cam.focus([d.group.position.x, d.group.position.y + 1, d.group.position.z], dist, [0.5, 0.25, 1], () => [d.group.position.x, d.group.position.y + 1, d.group.position.z]); },
+  pause: on => { dinos.forEach(d => { d.state.moving = !on; }); },
   dinos: () => dinos.map(d => ({ x: d.group.position.x, y: d.group.position.y, z: d.group.position.z, busy: d.busy })),
 };
