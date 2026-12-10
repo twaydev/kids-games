@@ -8,7 +8,11 @@
 //  - Giới hạn kích thước: đảo 64 KB, hồ sơ 8 KB.
 //  - Mỗi đảo / hồ sơ chỉ được ghi 1 lần mỗi 10 giây (quá thì 429), riêng lần đổi chương của đảo luôn được ghi.
 //  - Dữ liệu không đổi so với bản đã lưu thì bỏ qua, không tốn dòng ghi.
-const ALLOW = /^https:\/\/(kids\.tway\.dev|[\w-]+\.vercel\.app)$|^http:\/\/localhost(:\d+)?$/;
+// Chỉ trang của game: tên miền chính và các bản xem trước của đúng dự án kids-games trên Vercel (đuôi -twaydev)
+const ALLOW = /^https:\/\/(kids\.tway\.dev|kids-games(-[a-z0-9-]+)?-twaydev\.vercel\.app)$|^http:\/\/localhost(:\d+)?$/;
+// Trần chi phí AI mỗi ngày (giờ UTC) cho cả hệ thống: vượt trần thì ngừng tạo mới, game tự dùng giọng của máy
+const CAP = { tts: 150_000, stt: 300 * 60 }; // tts: ký tự; stt: giây ghi âm (ước tính theo dung lượng)
+const STT_MAX = 320_000; // ~15 giây ghi âm
 const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-p-[A-HJ-NP-Z2-9]{6})?$/; // đảo chung hoặc đảo riêng (mã 6 ký tự)
 const PLAYER_ID = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const LIMIT = { island: 64_000, player: 8_000 };
@@ -20,7 +24,44 @@ const MIN_GAP_MS = 10_000;
 export class TtsStore {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(req) {
-    const k = new URL(req.url).searchParams.get('k') || '';
+    const u = new URL(req.url);
+    if (u.pathname === '/log') {
+      // Gom lỗi và thời gian tải theo ngày (UTC). Không lưu thông tin của bé.
+      const day = new Date().toISOString().slice(0, 10), key = 'log:' + day;
+      const L = (await this.ctx.storage.get(key)) || { errs: {}, perf: {} };
+      let o; try { o = await req.json(); } catch { return new Response('bad', { status: 400 }); }
+      const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
+      if (o.type === 'err') {
+        const sig = cut(o.msg, 160) + '|' + cut(o.src, 120) + ':' + (+o.line || 0);
+        const e = L.errs[sig] || (Object.keys(L.errs).length < 200 ? (L.errs[sig] = { msg: cut(o.msg, 300), src: cut(o.src, 200), line: +o.line || 0, col: +o.col || 0, stack: cut(o.stack, 600), n: 0, ua: {}, b: {} }) : null);
+        if (e) { e.n++; const ua = cut(o.ua, 40); e.ua[ua] = (e.ua[ua] || 0) + 1; const b = cut(o.build, 20); e.b[b] = (e.b[b] || 0) + 1; e.last = Date.now(); }
+      } else if (o.type === 'perf') {
+        const dev = o.mob ? 'mobile' : 'desktop';
+        for (const k of ['ttfb', 'dcl', 'load', 'home', 'frame']) {
+          const v = +o[k]; if (!(v > 0 && v < 120000)) continue;
+          const a = (L.perf[dev + ':' + k] = L.perf[dev + ':' + k] || []); if (a.length < 600) a.push(Math.round(v));
+        }
+        L.perf.n = (L.perf.n || 0) + 1;
+      } else return new Response('bad', { status: 400 });
+      await this.ctx.storage.put(key, L);
+      return new Response('ok');
+    }
+    if (u.pathname === '/logdump') {
+      const day = u.searchParams.get('day') || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return new Response('bad day', { status: 400 });
+      return new Response(JSON.stringify((await this.ctx.storage.get('log:' + day)) || null), { headers: { 'content-type': 'application/json' } });
+    }
+    if (u.pathname === '/budget') {
+      // Cộng dồn lượng dùng AI trong ngày; trả 429 nếu vượt trần
+      const kind = u.searchParams.get('kind'), n = Math.max(0, +u.searchParams.get('n') || 0), cap = CAP[kind];
+      if (!cap) return new Response('bad kind', { status: 400 });
+      const day = new Date().toISOString().slice(0, 10), key = 'b:' + kind + ':' + day;
+      const used = (await this.ctx.storage.get(key)) || 0;
+      if (used + n > cap) return new Response(JSON.stringify({ used, cap }), { status: 429 });
+      await this.ctx.storage.put(key, used + n);
+      return new Response(JSON.stringify({ used: used + n, cap }));
+    }
+    const k = u.searchParams.get('k') || '';
     if (!k || k.length > 400) return new Response('bad key', { status: 400 });
     if (req.method === 'PUT') { await this.ctx.storage.put('a:' + k, new Uint8Array(await req.arrayBuffer())); return new Response('ok') }
     const v = await this.ctx.storage.get('a:' + k);
@@ -152,6 +193,12 @@ export default {
     };
     const reply = (body, status) => new Response(body, { status, headers: cors });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const ip = req.headers.get('cf-connecting-ip') || 'x';
+    // Giới hạn số lần gọi theo IP (Cloudflare Rate Limiting). Thiếu binding thì bỏ qua.
+    const limited = async (rl, k) => { try { return rl ? !(await rl.limit({ key: k })).success : false } catch { return false } };
+    const store = () => env.TTS ? env.TTS.get(env.TTS.idFromName('tts-v1'), { locationHint: 'apac' }) : null;
+    // Trừ vào trần chi phí trong ngày; lỗi kho thì cho qua để không làm hỏng game
+    const budget = async (kind, n) => { const st = store(); if (!st) return true; try { return (await st.fetch('https://tts/budget?kind=' + kind + '&n=' + Math.ceil(n))).ok } catch { return true } };
     // Giọng đọc tiếng Anh (Workers AI MeloTTS), lưu đệm ở biên: iPhone phát <audio> ổn định hơn speechSynthesis
     // Chấm phát âm: nhận đoạn ghi âm (tối đa ~30 giây), Deepgram Nova-3 nghe và trả về từng từ kèm độ chắc chắn.
     // Không lưu ghi âm. Chỉ nhận từ trang của game.
@@ -159,15 +206,18 @@ export default {
       if (req.method !== 'POST') return reply('method', 405);
       if (!okOrigin) return reply('forbidden', 403);
       if (!env.AI) return reply('no ai', 503);
+      if (await limited(env.RL_STT, 'stt:' + ip)) return reply('slow down', 429);
       const ct = (req.headers.get('content-type') || '').split(';')[0].trim();
       if (!/^audio\/(mp4|webm|ogg|mpeg|wav|x-m4a|aac)$/.test(ct)) return reply('bad type', 415);
       const buf = await req.arrayBuffer();
       if (buf.byteLength < 800) return reply('too short', 400);
-      if (buf.byteLength > 900000) return reply('too long', 413);
+      if (buf.byteLength > STT_MAX) return reply('too long', 413);
+      // Ước tính thời lượng từ dung lượng (~24 kB/giây là mức cao của ghi âm trên điện thoại)
+      if (!(await budget('stt', Math.max(3, buf.byteLength / 24000)))) return reply('daily limit', 429);
       let out;
       try {
         out = await env.AI.run('@cf/deepgram/nova-3', { audio: { body: new Response(buf).body, contentType: ct }, language: 'en', punctuate: false, smart_format: false, numerals: false });
-      } catch (e) { return reply('stt failed | ' + (e && e.message || e), 502); }
+      } catch (e) { console.log('stt error', e && e.message || e); return reply('stt failed', 502); }
       const r = out && (out.results || (out.result && out.result.results)) || {};
       const alt = (((r.channels || [])[0] || {}).alternatives || [])[0] || {};
       const words = (alt.words || []).map(w => ({ w: String(w.word || ''), c: Math.round((+w.confidence || 0) * 100) / 100 }));
@@ -184,11 +234,15 @@ export default {
       const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=4' + (sp ? '&s=' + sp : ''));
       const cache = caches.default;
       let res = await cache.match(key);
-      const tstore = env.TTS ? env.TTS.get(env.TTS.idFromName('tts-v1'), { locationHint: 'apac' }) : null, tk = key.url.split('?')[1];
+      const tstore = store(), tk = key.url.split('?')[1];
       if (!res && tstore) {
         try { const r = await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk)); if (r.ok) { res = new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': 'store', 'cache-control': 'public, max-age=31536000, immutable' } }); await cache.put(key, res.clone()); } } catch (e) { }
       }
       if (!res) {
+        // Câu chưa có sẵn: chỉ tạo mới cho trang của game, có giới hạn theo IP và trần trong ngày
+        if (!okOrigin) return reply('forbidden', 403);
+        if (await limited(env.RL_TTS, 'tts:' + ip)) return reply('slow down', 429);
+        if (!(await budget('tts', t.length))) return reply('daily limit', 429);
         const errs = [];
         const tries = [];
         if (env.DEEPINFRA_KEY && !sp) tries.push(['kokoro', async () => {
@@ -214,7 +268,7 @@ export default {
         for (const [name, fn] of tries) {
           try { const b = await fn(); if (b && b.length > 500) { bin = b; eng = name; break } errs.push(name + ': empty') } catch (e) { errs.push(name + ': ' + (e && e.message || e)) }
         }
-        if (!bin) return reply('tts failed | ' + (tries.length ? errs.join(' | ') : 'no AI binding'), 502);
+        if (!bin) { console.log('tts error', errs.join(' | ')); return reply('tts failed', 502); }
         if (tstore) { try { await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk), { method: 'PUT', body: bin }) } catch (e) { } }
         res = new Response(bin, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': eng, 'cache-control': 'public, max-age=31536000, immutable' } });
         await cache.put(key, res.clone());
@@ -222,15 +276,36 @@ export default {
       const h = new Headers(res.headers); for (const [k, v] of Object.entries(cors)) h.set(k, v); h.set('Access-Control-Allow-Origin', '*'); h.set('Access-Control-Expose-Headers', 'x-tts-engine');
       return new Response(res.body, { status: 200, headers: h });
     }
+    // Báo lỗi và thời gian tải từ game (sendBeacon, text/plain). Chỉ nhận từ trang game, có giới hạn theo IP.
+    if (new URL(req.url).pathname === '/log' && req.method === 'POST') {
+      if (!okOrigin) return reply('forbidden', 403);
+      if (await limited(env.RL_DATA, 'log:' + ip)) return reply('slow down', 429);
+      const body = await req.text(); if (body.length > 4000) return reply('too big', 413);
+      const st = store(); if (!st) return reply('no store', 503);
+      const r = await st.fetch('https://tts/log', { method: 'POST', body });
+      return reply(r.ok ? 'ok' : 'bad', r.ok ? 200 : 400);
+    }
+    // Lấy báo cáo trong ngày: chỉ GitHub (có LOG_KEY) mới đọc được
+    if (new URL(req.url).pathname === '/log/dump') {
+      const k = req.headers.get('x-log-key') || '';
+      if (!env.LOG_KEY || k.length !== env.LOG_KEY.length) return reply('forbidden', 403);
+      let diff = 0; for (let i = 0; i < k.length; i++) diff |= k.charCodeAt(i) ^ env.LOG_KEY.charCodeAt(i);
+      if (diff) return reply('forbidden', 403);
+      const st = store(); if (!st) return reply('no store', 503);
+      const r = await st.fetch('https://tts/logdump?day=' + encodeURIComponent(new URL(req.url).searchParams.get('day') || ''));
+      return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     const ws = new URL(req.url).pathname.match(/^\/ws\/([\w-]{1,64})$/);
     if (ws) {
       if (req.headers.get('upgrade') !== 'websocket') return reply('expected websocket', 426);
       if (!okOrigin) return reply('forbidden', 403);
       if (!ISLAND_ID.test(ws[1])) return reply('not found', 404);
+      if (await limited(env.RL_DATA, 'ws:' + ip)) return reply('slow down', 429);
       return env.LINK.get(env.LINK.idFromName(ws[1])).fetch(req);
     }
     const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return reply('not found', 404);
+    if (await limited(env.RL_DATA, 'data:' + ip)) return reply('slow down', 429);
     const kind = m[1];
     const id = kind === 'player' ? decodeURIComponent(m[2]).toUpperCase() : m[2];
     if (!(kind === 'island' ? ISLAND_ID : PLAYER_ID).test(id)) return reply('not found', 404);
