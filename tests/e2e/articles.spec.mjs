@@ -182,8 +182,10 @@ for (const r of REDIRECTS) {
 }
 
 test('trang chủ: menu "Bài học mỗi ngày" mở /articles', async ({ page }) => {
+  // Menu đầy đủ chỉ hiện trên màn rộng (> 1040px); màn hẹp có bản sao trong nút menu (#mnav)
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const link = page.locator('header.nav a', { hasText: 'Bài học mỗi ngày' });
+  const link = page.locator('header.nav a.artl', { hasText: 'Bài học mỗi ngày' });
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute('href', '/articles');
   await link.click();
