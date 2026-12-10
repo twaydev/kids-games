@@ -1,6 +1,12 @@
 // Game-level helpers. The game keeps its state in a block scope, so everything is driven
 // through the DOM and keyboard, like a child would.
 import { expect } from '@playwright/test';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// Bảng từ -> hình của bài nghe có hình (nằm trong block scope của index.html nên đọc thẳng từ file)
+const HTML = fs.readFileSync(new URL('../../dino/index.html', import.meta.url), 'utf8');
+export const PICE = vm.runInNewContext('(' + HTML.match(/const PICE=(\{[\s\S]*?\});\n/)[1] + ')');
 
 export const panel = (page, i = 0) => page.locator('body > .qp').nth(i);
 
@@ -68,7 +74,12 @@ export function frames(page, n) {
  * (bank.js/questions.js are classic scripts: their top-level consts are reachable by name).
  */
 export async function solve(page, who = 0) {
-  return page.evaluate(i => {
+  const pics = await page.locator('body > .qp').nth(who).locator('.opts.pics').count();
+  if (pics) {
+    // Bài nghe có hình: câu gợi ý chỉ được đọc to. Chờ nó vào window.__said rồi tra từ -> hình.
+    await page.waitForFunction(() => window.__said && window.__said.length > 0, null, { timeout: 15_000 }).catch(() => {});
+  }
+  return page.evaluate(([i, PICE]) => {
     const pn = document.querySelectorAll('body > .qp')[i];
     const q = pn.querySelector('.qtext').textContent.trim();
     const pas = (pn.querySelector('.passage').textContent || '').trim();
@@ -82,15 +93,25 @@ export async function solve(page, who = 0) {
       for (const [s, a] of L.GRA || []) if (s === q) ans.add(a);
       for (const [t, qq, a] of L.REA || []) if (qq === q && (!pas || t === pas)) ans.add(a);
     }
+    if (pn.querySelector('.opts.pics')) {
+      // gợi ý đã đọc -> từ (theo VOC/THEME) -> hình; lấy câu đọc gần nhất có hình nằm trong các phương án
+      for (const said of [...(window.__said || [])].reverse()) {
+        for (const L of lvls) for (const [w, d] of L.VOC || []) {
+          const e = PICE[String(w).toLowerCase()];
+          if (e && d === said.trim() && opts.includes(e)) return { q, opts, idx: opts.indexOf(e), said };
+        }
+      }
+      return { q, opts, idx: -1, said: (window.__said || []).slice(-3) };
+    }
     const idx = opts.findIndex(o => ans.has(o));
     return { q, opts, idx };
-  }, who);
+  }, [who, PICE]);
 }
 
 /**
- * Open questions until one can be solved from the question banks (player 1 only).
- * Some question types cannot be worked out from the DOM (e.g. "Nghe rồi chọn hình đúng":
- * the word is only spoken). Those are answered with option 1 and dismissed (F), then we try again.
+ * Open questions until one can be solved (player 1 only). solve() covers the question banks and the
+ * picture listening questions; anything else (e.g. a new question type) is answered with option 1,
+ * dismissed (F), and we try again.
  */
 export async function openSolvable(page, tries = 6) {
   for (let i = 0; i < tries; i++) {

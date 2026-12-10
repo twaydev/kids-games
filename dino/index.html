@@ -3302,7 +3302,7 @@ const DQ={ok:{n:8,t:'Trả lời đúng {n} câu',ic:'✔️'},spk:{n:2,t:'Nói 
 const dayN=s=>Math.round(new Date(s+'T00:00:00').getTime()/864e5);
 const isoWeek=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'W'+Math.ceil(((t-y)/864e5+1)/7)};
 function dailyOf(code){const d=today();let q=LS.get('dinoDaily:'+code);if(!q||q.d!==d){let h=0;for(const c of d+code)h=(h*31+c.charCodeAt(0))>>>0;
-  const pool=['spk','lis','hunt'].concat(typeof EVENT!=='undefined'&&EVENT?['gift']:[]);const pick=[];while(pick.length<2){h=(h*1103515245+12345)>>>0;const k=pool[h%pool.length];if(!pick.includes(k))pick.push(k)}
+  const pool=['spk','lis','hunt'].concat(typeof EVENT!=='undefined'&&EVENT?['gift']:[]);const pick=[];/* Math.imul: nhân thường vượt 2^53 làm mất các bit thấp, có mã bé bị lặp vô hạn khi có sự kiện; lấy bit cao vì bit thấp của LCG lặp chu kỳ ngắn */while(pick.length<2){h=(Math.imul(h,1103515245)+12345)>>>0;const k=pool[(h>>>16)%pool.length];if(!pick.includes(k))pick.push(k)}
   q={d,q:['ok',...pick].map(k=>({k,n:DQ[k].n,c:0})),all:0};LS.set('dinoDaily:'+code,q)}return q}
 function streakOf(code){return LS.get('dinoStreak:'+code)||{n:0,last:'',best:0,sw:''}}
 function streakMark(p){const code=p.code,s=streakOf(code),d=today();if(s.last===d)return s;const gap=s.last?dayN(d)-dayN(s.last):99,wk=isoWeek(new Date());
