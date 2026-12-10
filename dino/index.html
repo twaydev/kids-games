@@ -943,8 +943,11 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 .daily{background:#fffaf0;border:2px solid #f3e3c3;border-radius:18px;padding:10px 12px;margin:0 0 12px}
 .dStk{display:flex;align-items:center;gap:10px;margin-bottom:8px}.dStk b{display:block;font-size:16px}.dStk small{display:block;font-size:12px;color:#7a6a55}
 .dFl{width:40px;height:40px;border-radius:50%;background:#ffe3c4;display:grid;place-items:center;font-size:22px;flex:none}.dFl.off{filter:grayscale(1);opacity:.5}
-.dStk>div{flex:1;min-width:0}.dSh{flex:none;font-size:12px;font-weight:800;color:#6b5a3e;background:#fff;border:1.5px solid #f3e3c3;border-radius:999px;padding:3px 9px;white-space:nowrap}
-.dDots{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 10px;background:#fff;border:1.5px solid #f3e3c3;border-radius:14px;padding:7px 6px 5px}
+.dStk>div{flex:1;min-width:0}.dStk b{line-height:1.25}.dStk small{line-height:1.35;margin-top:1px}
+.dWk{display:flex;align-items:stretch;margin:0 0 10px;background:#fff;border:1.5px solid #f3e3c3;border-radius:14px;padding:7px 6px 5px}
+.dDots{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dSh{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#4f7fb0;border-left:1.5px dashed #f3e3c3;padding:0 4px 0 8px;margin-left:4px;white-space:nowrap}
+.dSh i{width:24px;height:24px;display:grid;place-items:center;font-style:normal;font-size:16px;line-height:1}
 .dDots span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#a8957a}
 .dDots i{width:24px;height:24px;border-radius:50%;border:2px dashed #f5c79f;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:900;color:#fff;box-sizing:border-box}
 .dDots .on i{background:#ff8a3d;border:2px solid #ff8a3d}.dDots .td{color:#c2571a}.dDots .td i{border:2.5px solid #ff8a3d}.dDots .td.on i{box-shadow:0 0 0 3px #ffe3c4}
@@ -3207,7 +3210,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 18:55';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 19:00';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
@@ -3341,7 +3344,7 @@ function dailyRender(){const box=$('#daily');if(!box)return;const k=PL[0];if(!k|
   const tip=EVENT&&!D.all&&Math.random()<.5?'Đảo đang có '+EVN.gift+' đó, đi tìm cùng Mầm nhé!':doneN===0?'Chào '+nm+'! Hôm nay mình làm 3 nhiệm vụ nhé!':D.all?'Giỏi quá '+nm+'! Mai gặp lại Mầm nhé!':'Còn '+left+' nhiệm vụ nữa thôi, cố lên!';
   const masL='<div class="dMas"><img src="'+MS+'" alt="Mầm" width="72" height="78"><p class="bub"></p></div>';
   const evL=EVENT?'<div class="dEv">'+EVN.ic+' Sự kiện '+EVN.name+': nhặt '+EVN.gift+' trên đảo · '+Math.min(8,LS.get('dinoEv:'+EVENT+':'+k.code)||0)+'/8 để nhận '+ITEMS.find(x=>x.id===EVN.item).n+'</div>':'';
-  box.innerHTML=masL+evL+'<div class="dStk"><span class="dFl'+(n?'':' off')+'" aria-hidden="true">🔥</span><div><b>'+(n?n+' ngày liền':'Bắt đầu chuỗi ngày học')+'</b><small>'+(n?'Còn '+(nextM-n)+' ngày nữa tới mốc '+nextM:'Làm xong 1 nhiệm vụ hôm nay nhé')+'</small></div>'+(S.sw!==isoWeek(new Date())?'<span class="dSh" title="Lỡ 1 ngày vẫn giữ chuỗi (mỗi tuần 1 lần)">🛡️ Lá chắn</span>':'')+'</div><div class="dDots" aria-label="7 ngày gần nhất">'+dots.join('')+'</div>'+
+  box.innerHTML=masL+evL+'<div class="dStk"><span class="dFl'+(n?'':' off')+'" aria-hidden="true">🔥</span><div><b>'+(n?n+' ngày liền':'Bắt đầu chuỗi ngày học')+'</b><small>'+(n?'Còn '+(nextM-n)+' ngày nữa tới mốc '+nextM:'Xong 1 nhiệm vụ để bắt đầu nhé')+'</small></div></div><div class="dWk"><div class="dDots" aria-label="7 ngày gần nhất">'+dots.join('')+'</div>'+(S.sw!==isoWeek(new Date())?'<span class="dSh" title="Lỡ 1 ngày vẫn giữ chuỗi (mỗi tuần 1 lần)"><i>🛡️</i>Lá chắn</span>':'')+'</div>'+
     '<div class="dHd">Nhiệm vụ hôm nay <span>'+doneN+'/3</span></div>'+D.q.map(m=>{const ok=m.c>=m.n;return '<div class="dQ'+(ok?' ok':'')+'"><span class="dIc" aria-hidden="true">'+(ok?'✅':DQ[m.k].ic)+'</span><span class="dT">'+DQ[m.k].t.replace('{n}',m.n)+'</span><span class="dN">'+m.c+'/'+m.n+'</span><span class="dBar"><i style="width:'+Math.round(m.c/m.n*100)+'%"></i></span></div>'}).join('')+
     '<p class="dFt">'+(D.all?'🎁 Đã nhận rương quà hôm nay':'🎁 Xong cả 3: nhận rương quà')+'</p>';box.querySelector('.bub').textContent=tip}
 const mastered=st=>Object.values(st.it||{}).filter(v=>v[3]&&v[1]>=2&&v[1]>v[2]).length;
