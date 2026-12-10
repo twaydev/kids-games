@@ -283,14 +283,22 @@ if(JUNGLE){scene.fog.near=45;scene.fog.far=125}
 if(BEACH){scene.fog.color.set(0xd8eff4);sky.material.uniforms.mid.value.set(0xbfe7f6);sky.material.uniforms.bot.value.set(0xe4f5f6)}
 /* v2: three.js 0.180 tính ánh sáng theo đơn vị vật lý. Chương đã đổi sang hình v2 dùng số của dino2/src/render/look.js
    (style-cartoon: đèn chính, đèn trời, viền sáng, IBL từ bầu trời); chương còn hình v1 nhân cường độ cũ với π cho sáng như r128. */
-const V2CH=!!(window.V2&&V2.ch.includes(CH));V2LOD=V2CH;
+const V2CH=!!(window.V2&&V2.ch.includes(CH));
+/* v2: mức Cao giữ đủ mặt cho khối cầu, cây (mượt hơn v1 nhờ gộp mesh); mức Thấp mới giảm mặt. Đọc mức đồ họa sớm như applyQ */
+const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low')return v==='high';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
+V2LOD=V2CH&&!V2HI;
 if(V2CH){const L=V2.LOOK,K=L.lights,U=sky.material.uniforms;R.toneMappingExposure=L.toneMapping.exposure;
+  /* các chương sau chương 1 giữ không khí riêng (màu nắng, trời, sương của v1), chỉ lấy tỉ lệ đèn và IBL của v2 */
+  const MOOD=CH===1?null:{sc:sun.color.clone(),si:sun.intensity/1.7,hc:HEMI.color.clone(),hg:HEMI.groundColor.clone(),hi:HEMI.intensity/.75,
+    u:[U.top.value.clone(),U.mid.value.clone(),U.bot.value.clone()],fog:scene.fog.color.clone(),sd:sunDisc.visible};
   sun.color.set(K.key.color);sun.intensity=K.key.intensity;HEMI.color.set(K.fill.sky);HEMI.groundColor.set(K.fill.ground);HEMI.intensity=K.fill.intensity;
   {const e=K.key.elevationDeg*Math.PI/180,a=K.key.azimuthDeg*Math.PI/180;SUNDIR.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a))}
   {const e=K.rim.elevationDeg*Math.PI/180,a=K.rim.azimuthDeg*Math.PI/180,rim=new THREE.DirectionalLight(K.rim.color,K.rim.intensity);rim.position.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a));scene.add(rim)}
   U.top.value.set(L.sky.zenith);U.bot.value.set(L.sky.horizon);U.mid.value.set(L.sky.zenith).lerp(new THREE.Color(L.sky.horizon),.55);scene.fog.color.set(L.fog.color);
+  if(MOOD){sun.color.copy(MOOD.sc).lerp(new THREE.Color(K.key.color),.25);sun.intensity*=MOOD.si;HEMI.color.copy(MOOD.hc);HEMI.groundColor.copy(MOOD.hg).lerp(new THREE.Color(K.fill.ground),.5);HEMI.intensity*=MOOD.hi;
+    U.top.value.copy(MOOD.u[0]);U.mid.value.copy(MOOD.u[1]);U.bot.value.copy(MOOD.u[2]);scene.fog.color.copy(MOOD.fog)}
   try{const pm=new THREE.PMREMGenerator(R),env=new THREE.Scene(),sk=sky.clone();sk.material=sky.material.clone();env.add(sk);
-    const gr=new THREE.Mesh(new THREE.CircleGeometry(300,16),new THREE.MeshBasicMaterial({color:0x7fbf62}));gr.rotation.x=-Math.PI/2;gr.position.y=-2;env.add(gr);
+    const gr=new THREE.Mesh(new THREE.CircleGeometry(300,16),new THREE.MeshBasicMaterial({color:BEACH?0xe6d29a:TH?TH.a:SNOW?0xeef4f8:CAVE?0x2a2440:LAVA?0x3d3534:0x7fbf62}));gr.rotation.x=-Math.PI/2;gr.position.y=-2;env.add(gr);
     scene.environment=pm.fromScene(env,.04,.1,1000).texture;scene.environmentIntensity=L.environmentIntensity;pm.dispose()}catch(e){}}
 else{sun.intensity*=Math.PI;HEMI.intensity*=Math.PI}
 
@@ -315,9 +323,11 @@ function hAt(x,z){const d=Math.hypot(x,z);let h=.35*Math.sin(x*.15)*Math.cos(z*.
    const nd=Math.min(...NESTS.map(N=>Math.hypot(x-N.x,z-N.z)));if(nd<3.6)c.lerp(DIRT,sm((3.6-nd)/1.5)*.8);
    if(h>4)c.lerp(ROCK,sm((h-4)/6)*.7);col.push(c.r,c.g,c.b)}
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
- const gr=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));gr.receiveShadow=true;scene.add(gr)}
+ const gr=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));gr.receiveShadow=true;scene.add(gr);
+ /* v2: vân đất theo toạ độ thế giới (mảng lớn + hạt nhỏ, mức Cao có thêm gồ ghề), không lặp ô, không thêm draw call */
+ if(V2CH)V2.microDetail(gr.material,{macro:.3,micro:BEACH||SNOW?.1:.18,scale:BEACH?3.2:2.4,bump:V2HI?.9:0})}
 const water=new THREE.Mesh(new THREE.CircleGeometry(LAKE.r+.9,64),new THREE.MeshStandardMaterial({color:0x2f9bc9,roughness:.08,metalness:.25,transparent:true,opacity:.86}));
-water.rotation.x=-Math.PI/2;water.position.set(LAKE.x,WATER_Y,LAKE.z);water.receiveShadow=true;scene.add(water);
+water.rotation.x=-Math.PI/2;water.position.set(LAKE.x,WATER_Y,LAKE.z);water.receiveShadow=true;scene.add(water);if(V2CH)V2.waterMat(water.material,(LAKE.r+.9)*2,{tile:3.5});
 const glint=new THREE.Mesh(new THREE.CircleGeometry(LAKE.r-.8,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.08,depthWrite:false}));
 glint.rotation.x=-Math.PI/2;glint.position.set(LAKE.x,WATER_Y+.01,LAKE.z);scene.add(glint);
 let foam=null,sea=null;
@@ -325,7 +335,7 @@ const TIDE={T:80,H:16,on:0,lv:0,hits:0,won:false,beat:-1};
 const tideNow=()=>{if(!BEACH)return 0;const t=Date.now()/1000,ci=Math.floor(t/TIDE.T);return ci!==TIDE.beat&&t-ci*TIDE.T>TIDE.T-TIDE.H?ci+1:0};
 const wrNow=()=>WR-(BEACH?8*TIDE.lv:0);
 if(BEACH){sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStandardMaterial({color:0x2aa9cc,roughness:.12,metalness:.2,transparent:true,opacity:.92}));
-  sea.rotation.x=-Math.PI/2;sea.position.y=WATER_Y-.05;sea.receiveShadow=true;scene.add(sea);
+  sea.rotation.x=-Math.PI/2;sea.position.y=WATER_Y-.05;sea.receiveShadow=true;scene.add(sea);if(V2CH)V2.waterMat(sea.material,900,{tile:7,deep:0x0b6f93,strength:.7});
   foam=new THREE.Mesh(new THREE.RingGeometry(WR-1.2,WR+1.6,120),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.45,depthWrite:false}));
   foam.rotation.x=-Math.PI/2;foam.position.y=WATER_Y-.02;scene.add(foam)}
 const S0=scene.children.length;
@@ -449,7 +459,7 @@ function mergeStatic(from,to){const objs=scene.children.slice(from,to).filter(o=
     /* v2: chia đảo thành ô 48 m để mỗi khối gộp nhỏ lại, camera chỉ vẽ các ô trong tầm nhìn (frustum culling) */
     let cell='';if(V2CH){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const c=m.geometry.boundingSphere.center.clone().applyMatrix4(m.matrixWorld);cell='@'+Math.floor((c.x+200)/48)+','+Math.floor((c.z+200)/48)}
     const k=(pl?'vc'+Math.round(mt.roughness*4)+'|'+(mt.metalness>.2?1:0)+'|'+(mt.flatShading?1:0):mt.uuid)+(m.castShadow?'s':'')+cell;
-    if(!by.has(k))by.set(k,{mat:pl?new THREE.MeshStandardMaterial({vertexColors:true,roughness:Math.round(mt.roughness*4)/4,metalness:mt.metalness>.2?.3:0,flatShading:mt.flatShading}):mt,vc:pl,cast:m.castShadow,geos:[],cols:[]});
+    if(!by.has(k))by.set(k,{mat:pl?V2.microDetail(new THREE.MeshStandardMaterial({vertexColors:true,roughness:Math.round(mt.roughness*4)/4,metalness:mt.metalness>.2?.3:0,flatShading:mt.flatShading&&!V2HI}),{macro:.1,micro:.1,scale:3.5,bump:V2HI?.5:0}):mt,vc:pl,cast:m.castShadow,geos:[],cols:[]});
     const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);const B=by.get(k);B.geos.push(g);B.cols.push(mt.color)})});
   objs.forEach(o=>scene.remove(o));
   by.forEach(({mat,vc,cast,geos,cols})=>{let n=0;geos.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=vc?new Float32Array(n*3):null;let off=0;
@@ -477,7 +487,10 @@ let grassIM=null,GRASS_N=0;const uT={value:0};
 {const N=(coarse?3800:10000)*(BEACH?.2:SNOW||CAVE||LAVA?.12:TOWN?.5:1)|0,geo=new THREE.ConeGeometry(.07,.7,3);geo.translate(0,.35,0);
  const mat=new THREE.MeshStandardMaterial({roughness:1});
  mat.onBeforeCompile=sh=>{sh.uniforms.uT=uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.35+instanceMatrix[3].z*.27;transformed.x+=sin(uT*1.9+ph)*.22*position.y*position.y;transformed.z+=cos(uT*1.4+ph)*.1*position.y;')};
+   '#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.35+instanceMatrix[3].z*.27;transformed.x+=sin(uT*1.9+ph)*.22*position.y*position.y;transformed.z+=cos(uT*1.4+ph)*.1*position.y;');
+   /* v2: lá cỏ đậm ở gốc, sáng ở ngọn (giống cỏ thật dưới nắng), làm thảm cỏ có chiều sâu mà không thêm draw call */
+   if(V2CH){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vGH;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGH=clamp(position.y/.7,0.,1.);');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGH;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.72,1.15,vGH);')}};
  const im=grassIM=new THREE.InstancedMesh(geo,mat,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),c=new THREE.Color();
  for(let i=0;i<N;i++){let x,z;for(let t=0;t<20;t++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(BEACH?38:WR+2);x=Math.cos(a)*d;z=Math.sin(a)*d;
      if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+1.3&&!nearNest(x,z,2.6))break}
@@ -1979,7 +1992,7 @@ function endSpk(pn,ok,msg){const s=pn.spk;mark(s.id,ok,s.text);track(s.p,'Nói',
 
 /* ================= Vòng lặp ================= */
 let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
-function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try{__perfMark('frame');__perfDone()}catch(e){}}requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;
+function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try{__perfMark('frame');__perfDone()}catch(e){}}requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;if(V2CH){V2.tick(t);v2Dpr(now)}
   for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';pn.q('tbar').classList.toggle('hurry',c.t<6);if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
   if(!paused){update(dt);watchFps(dt);netTick(dt);itemTick(dt);evTick(dt);mamTick(dt)}socTick(dt);
   saveTick(dt);
@@ -2138,15 +2151,21 @@ $('#again').textContent='Về bản đồ';
 /* Đồ họa: mặc định Cao. Bé tự chọn thì giữ nguyên, không bao giờ tự đổi.
    Chưa chọn thì chỉ tự hạ khi máy chậm thật: bỏ qua 8 giây đầu (đang dựng đảo, nạp shader),
    đo từng đợt 4 giây, hạ khi 2 đợt liền dưới 22 khung/giây; trang bị ẩn thì không tính. */
+const V2D={t0:0,n:0,cur:0,up:0};
 let Q='high',qManual=false;try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'){Q=v;qManual=true}else if(sessionStorage.getItem('dinoQa')==='low')Q='low'}catch(e){}
 let fpsN=0,fpsT=0,autoDone=qManual,fpsBad=0;
-function applyQ(){const hi=Q==='high',dpr=devicePixelRatio||1;R.setPixelRatio(hi?Math.min(dpr,LAY.split?1.5:2):1);
+function applyQ(){const hi=Q==='high',dpr=devicePixelRatio||1;R.setPixelRatio(hi?Math.min(dpr,LAY.split?1.5:2):1);V2D.cur=0;
   const ms=hi?(coarse?1024:2048):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(grassIM){grassIM.count=hi?GRASS_N:Math.floor(GRASS_N*(V2CH?.25:.4))}
   /* v2: mức Thấp tắt shadow map, bật bóng tròn giả; mức Cao ngược lại */
   if(V2CH&&SHADOWLESS!==!hi){SHADOWLESS=!hi;R.shadowMap.enabled=hi;sun.castShadow=hi;BLOBS.forEach(b=>b.visible=SHADOWLESS);scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)})}
   $('#qlt .lb').textContent='Đồ họa: '+(hi?'Cao':'Thấp');layout()}
 $('#qlt').onclick=()=>{Q=Q==='high'?'low':'high';autoDone=qManual=true;try{localStorage.setItem('dinoQm',Q);sessionStorage.removeItem('dinoQa')}catch(e){}applyQ();SFX.click()};
+/* v2: mức Cao tự hạ/tăng độ phân giải (DPR) theo tốc độ khung hình để luôn mượt, trước khi phải xuống mức Thấp */
+function v2Dpr(now){if(Q!=='high'||paused||document.hidden){V2D.t0=0;return}const mx=Math.min(devicePixelRatio||1,LAY.split?1.5:2);if(mx<=1)return;
+  if(!V2D.t0){V2D.t0=now;V2D.n=0;if(!V2D.cur)V2D.cur=R.getPixelRatio();return}V2D.n++;const el=now-V2D.t0;if(el<2000)return;
+  const f=V2D.n*1000/el;V2D.t0=0;let d=V2D.cur;if(f<48&&d>1)d=Math.max(1,d-.25);else if(f>58&&d<mx&&V2D.up<6){d=Math.min(mx,d+.25);V2D.up++}
+  if(d!==V2D.cur){V2D.cur=d;R.setPixelRatio(d);layout()}}
 let fps0=0;function watchFps(){if(autoDone||paused||Q!=='high'||document.hidden||tSec<8){fps0=0;return}const now=performance.now();if(!fps0){fps0=now;fpsN=0;fpsT=0;return}
   if(now-fps0-fpsT*1000>500){fps0=0;return}/* khung bị ngắt quãng (chuyển tab, hộp thoại) thì đo lại */
   fpsN++;fpsT=(now-fps0)/1000;if(fpsT>=4){const f=fpsN/fpsT;fps0=0;fpsT=0;

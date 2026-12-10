@@ -23,6 +23,30 @@ logic game của v1, chỉ thay phần hình 3D**.
 - Đối chiếu tự động: `E2E_GAME=v2 npx playwright test` (trong `tests/`) chạy lại toàn bộ test E2E của v1
   trên `play/`. CI chạy việc này ở job "E2E v2 đối chiếu v1" mỗi khi đổi `dino/`, `dino2/` hoặc test.
   Lần đầu (10/12): 103/103 test đạt; sau khi đổi hình chương 1: 104/104 (thêm test ngân sách).
+### Chương 2, 3, 4 và gói chi tiết chung (10/12)
+
+`V2.ch` là `[1, 2, 3, 4]`. Thử chương chưa chuyển: thêm `?v2ch=5` hoặc `?v2ch=all` vào địa chỉ (chỉ để phát triển).
+Thêm cho mọi chương v2, không tốn draw call (`src/render/detail.js`):
+
+- Vân đất và vân cảnh tĩnh theo toạ độ thế giới (mảng lớn + hạt nhỏ, mức Cao có gồ ghề), không lặp ô, không cần UV.
+- Nước hồ và biển có sóng: normal map sinh bằng canvas, 2 lớp trượt ngược nhau, đậm dần theo góc nhìn.
+- Cỏ đậm ở gốc, sáng ở ngọn. Mức Cao giữ đủ mặt cho khối cầu và tán cây, cảnh tĩnh tô mượt (không flat).
+- Mức Cao tự hạ/tăng DPR (bước 0,25) theo tốc độ khung hình trước khi phải xuống mức Thấp.
+- Chương 2–4 giữ màu trời, nắng, sương riêng của v1 (biển sáng, rừng sương, làng nấm hoàng hôn), chỉ lấy tỉ lệ
+  đèn, viền sáng và IBL của v2.
+
+Số lần vẽ WebGL mỗi khung hình (đếm mọi lệnh draw, gồm cả bóng), SwiftShader 1100×700:
+
+| Chương | v1 Cao | v2 Cao | v1 Thấp | v2 Thấp |
+| --- | --- | --- | --- | --- |
+| 1 Đồng cỏ | 1128 | 309 | 1153 | 93 |
+| 2 Bãi biển | 895 | 350 | | 108 |
+| 3 Rừng rậm | 919 | 261 | 937 | 118 |
+| 4 Làng Nấm | 1522 | 639 | | 121 |
+
+FPS đo bằng SwiftShader (vẽ bằng CPU) chỉ dùng để so tương đối: mức Thấp chương 1 từ 3,6 lên 6,5 khung/giây. Chưa đo
+trên điện thoại thật.
+
 ### Chương 1 (Đồng cỏ) đã chuyển sang hình v2
 
 `V2.ch=[1]` trong `src/v1bridge.js` liệt kê các chương đã chuyển. Ở chương 1, `play/game.js` đổi phần hình:
