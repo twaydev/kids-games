@@ -53,7 +53,9 @@ def path(x):
 
 def fname(x, kind):
     """Tên file media theo slug (tốt cho tìm kiếm hình ảnh, video)."""
-    return {'image': x['slug'] + '.jpg', 'story': x['slug'] + '-doc.jpg', 'og': x['slug'] + '-og.jpg', 'audio': x['slug'] + '.mp3', 'video': x['slug'] + '.mp4'}[kind]
+    vv = int(x.get('vv') or 1)  # phiên bản video: quay lại thì đổi tên file (file cũ trên R2 được lưu đệm lâu)
+    return {'image': x['slug'] + '.jpg', 'story': x['slug'] + '-doc.jpg', 'og': x['slug'] + '-og.jpg', 'audio': x['slug'] + '.mp3',
+            'video': x['slug'] + (f'-v{vv}' if vv > 1 else '') + '.mp4'}[kind]
 
 
 MEDIA = os.environ.get('MEDIA_BASE', 'https://dino-media.tway.dev')  # ảnh, tiếng, video nằm trên R2 (bucket dino-social)
@@ -491,6 +493,16 @@ def rebuild():
 def main():
     if sys.argv[1] == '--rebuild':
         return rebuild()
+    if sys.argv[1] == '--set-video':  # thay video của bài đã đăng (tăng phiên bản), rồi dựng lại trang
+        slug, mp4 = sys.argv[2], sys.argv[3]
+        d = os.path.join(ART, slug)
+        a = json.load(open(os.path.join(d, 'article.json')))
+        a['vv'] = int(a.get('vv') or 1) + 1
+        shutil.copy(mp4, os.path.join(d, fname(a, 'video')))
+        a['video'] = True
+        json.dump(a, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
+        print('Video mới cho', slug, '->', fname(a, 'video'))
+        return
     src = sys.argv[1]
     post = json.load(open(os.path.join(src, 'post.json')))
     os.makedirs(ART, exist_ok=True)

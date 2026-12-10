@@ -1,0 +1,2 @@
+# Bài cần quay lại video theo kịch bản hiện tại (mỗi dòng một slug, hoặc "all"). Sửa file này và đẩy lên là quy trình Social revideo chạy.
+all

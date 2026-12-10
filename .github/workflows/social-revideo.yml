@@ -1,0 +1,87 @@
+# Quay lại video cho các bài đã đăng theo kịch bản video hiện tại (danh sách trong tools/social/revideo.txt, "all" = mọi bài).
+# Video quay song song; video mới mang tên phiên bản mới (vd shampoo-la-gi-v2.mp4) để không bị lưu đệm bản cũ.
+name: Social revideo
+on:
+  push:
+    branches: [main]
+    paths: ['tools/social/revideo.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: social-revideo
+  cancel-in-progress: false
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      slugs: ${{ steps.s.outputs.slugs }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: s
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json
+          want = [l.strip() for l in open('tools/social/revideo.txt') if l.strip() and not l.startswith('#')]
+          have = [x['slug'] for x in json.load(open('articles/index.json'))]
+          slugs = have if 'all' in want else [s for s in want if s in have]
+          print('slugs=' + json.dumps(slugs))
+          PY
+  video:
+    needs: list
+    if: needs.list.outputs.slugs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJSON(needs.list.outputs.slugs) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Cài công cụ
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-color-emoji ffmpeg
+          python3 -m venv .venv
+          .venv/bin/pip install -q playwright==1.63.0
+          .venv/bin/playwright install --with-deps chromium
+      - name: Quay video
+        run: |
+          python3 tools/social/revideo_prep.py "${{ matrix.slug }}" "out/${{ matrix.slug }}"
+          .venv/bin/python tools/social/make_video.py "out/${{ matrix.slug }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rv-${{ matrix.slug }}
+          path: out/${{ matrix.slug }}/video.mp4
+          retention-days: 3
+  publish:
+    needs: [list, video]
+    if: always() && needs.list.outputs.slugs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: art/
+      - name: Thay video, dựng lại trang, đẩy lên R2 và main (thử lại trên bản main mới nhất nếu bị trùng)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            for v in art/rv-*; do S=${v#art/rv-}; [ -f "$v/video.mp4" ] && [ -d "articles/$S" ] && python3 tools/social/build_article.py --set-video "$S" "$v/video.mp4"; done
+            python3 tools/social/build_article.py --rebuild
+            bash tools/social/push_media.sh
+            git add -A articles sitemap.xml robots.txt vercel.json llms.txt
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Bài học: quay lại video theo kịch bản mới ($(ls -d art/rv-* | wc -l) bài)"
+            git push -q origin HEAD:main && exit 0
+            sleep 15
+          done
+          exit 1
