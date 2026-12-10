@@ -357,6 +357,15 @@ def listing(items):
     css, header, footer = shell()
     latest = items[-1] if items else None
     img = murl(latest, 'image') if latest else f'{SITE}/assets/og2.jpg'
+    # Nút chia sẻ giống trang chi tiết: TikTok gửi video của bài mới nhất có video
+    vid = None
+    for x in reversed(items):
+        try:
+            if json.load(open(os.path.join(ART, x['slug'], 'article.json'))).get('video'):
+                vid = '/media/' + mkey(x, 'video')
+                break
+        except OSError:
+            pass
     desc = 'Mỗi ngày một từ tiếng Anh cho bé: video, phát âm chuẩn và câu đố hình, theo từ vựng Cambridge Starters, Movers, Flyers.'
     data = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Bài học tiếng Anh mỗi ngày cho bé', 'url': SITE + '/articles', 'inLanguage': 'vi',
             'mainEntity': {'@type': 'ItemList', 'itemListElement': [{'@type': 'ListItem', 'position': k + 1, 'url': SITE + path(x), 'name': f'{cap(x["word"])} là gì?'}
@@ -370,7 +379,7 @@ def listing(items):
       <span class="tag"><b>Mỗi ngày</b>Bài mới lúc 5 giờ sáng</span>
       <h1 id="h1">Bài học tiếng Anh mỗi ngày <span>cùng Mầm</span></h1>
       <p class="lead" style="max-width:720px">Mỗi ngày một từ tiếng Anh cho bé: video 16 giây, tiếng Mầm đọc và câu đố hình. Ba phút để bố mẹ học cùng con.</p>
-      {share_bar(SITE + '/articles', 'Mỗi ngày một từ tiếng Anh cho bé cùng Mầm: video, phát âm và câu đố. Miễn phí!', 'Chia sẻ:', mini=True)}
+      {share_bar(SITE + '/articles', 'Mỗi ngày một từ tiếng Anh cho bé cùng Mầm: video, phát âm và câu đố. Miễn phí!', 'Chia sẻ:', mini=True, video=vid)}
     </div>
   </div>
 </section>
