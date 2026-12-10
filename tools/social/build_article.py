@@ -397,17 +397,21 @@ def listing(items):
     return head('Bài học tiếng Anh mỗi ngày cho bé cùng Mầm | Đảo Khủng Long', desc, f'{SITE}/articles', img, 'website', css, ld(data)) + body
 
 
-RANK_CSS = """.rk-tabs,.rk-lv{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.rk-tabs button,.rk-lv button{font:inherit;font-weight:800;font-size:15px;border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:999px;padding:7px 16px;cursor:pointer}
+RANK_CSS = """.rk-sec{padding:18px 0 28px!important;background:linear-gradient(180deg,var(--cream),#eef8e6 120px,var(--cream) 220px)}
+.rk-h1{font-size:clamp(26px,4vw,36px);margin:0}.rk-sub{color:var(--muted);font-size:14.5px;margin:2px 0 12px}
+.rk-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px;max-width:760px}
+.rk-tabs{display:flex;gap:6px;flex:1;min-width:0}
+.rk-tabs button{font:inherit;font-weight:800;font-size:14px;border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
 .rk-tabs button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
-.rk-lv button{font-size:13.5px;padding:5px 12px;border-radius:10px}.rk-lv button[aria-pressed=true]{background:#e3f1fb;border-color:#b5d4f4;color:#0c447c}
-.rk-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:760px}
-.rk-list li{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px}
-.rk-list li b.n{font-size:18px;color:var(--muted);text-align:center}.rk-list li .nm{font-weight:900;color:var(--deep);font-size:17px}
-.rk-list li small{display:block;color:var(--muted);font-weight:700;font-size:13px}.rk-list li .v{font-weight:900;font-size:17px;color:var(--deep)}
+.rk-lv{font:inherit;font-weight:800;font-size:14px;border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:12px;padding:6px 8px;width:auto;flex:none}
+.rk-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-width:760px}
+.rk-list li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:7px 12px}
+.rk-list li b.n{font-size:16px;color:var(--muted);text-align:center}.rk-list li .nm{font-weight:900;color:var(--deep);font-size:16px}
+.rk-list li small{display:block;color:var(--muted);font-weight:700;font-size:12.5px;line-height:1.3}.rk-list li .v{font-weight:900;font-size:16px;color:var(--deep);white-space:nowrap}
 .rk-list li.g1{background:#faeeda;border-color:#f3d9a4}.rk-list li.g2{background:#f1efe8;border-color:#e0ddd3}.rk-list li.g3{background:#faece7;border-color:#f0cbbd}
-.rk-me{max-width:760px;margin:14px 0 0;background:#e9f7df;border-radius:14px;padding:12px 16px;font-weight:800;color:#27500a}
-.rk-note{max-width:760px;margin-top:14px;font-size:14px;color:var(--muted)}.rk-empty{color:var(--muted);font-weight:700;padding:16px 0}"""
+.rk-me{max-width:760px;margin:10px 0 0;background:#e9f7df;border-radius:12px;padding:9px 14px;font-weight:800;font-size:15px;color:#27500a}
+.rk-note{max-width:760px;margin-top:10px;font-size:13px;color:var(--muted)}.rk-empty{color:var(--muted);font-weight:700;padding:12px 0}
+@media(max-width:400px){.rk-tabs button{padding:6px 9px;font-size:13.5px}}"""
 
 
 def ranking_page():
@@ -417,22 +421,17 @@ def ranking_page():
     body = f"""{header}
 
 <main id="main">
-<section class="ahero" aria-labelledby="h1" style="padding-bottom:24px!important">
-  <div class="wrap" style="grid-template-columns:1fr">
-    <div class="box">
-      <span class="tag"><b>Tuần này</b>Tính từ thứ Hai · làm mới mỗi phút</span>
-      <h1 id="h1">Bảng xếp hạng <span>Đảo Khủng Long</span></h1>
-      <p class="lead" style="max-width:720px">Mỗi câu trả lời đúng là 10 sao. Học đều mỗi ngày để giữ chuỗi và thuộc thêm nhiều từ nhé!</p>
-    </div>
-  </div>
-</section>
-<section aria-label="Bảng xếp hạng" style="padding-top:8px">
+<section class="rk-sec" aria-labelledby="h1">
   <div class="wrap">
-    <div class="rk-tabs" role="group" aria-label="Xếp theo"><button type="button" data-t="stars" aria-pressed="true">⭐ Sao tuần</button><button type="button" data-t="streak" aria-pressed="false">🔥 Chuỗi ngày học</button><button type="button" data-t="words" aria-pressed="false">📚 Từ đã thuộc</button></div>
-    <div class="rk-lv" role="group" aria-label="Cấp độ"><button type="button" data-l="" aria-pressed="true">Tất cả</button><button type="button" data-l="starters" aria-pressed="false">Starters</button><button type="button" data-l="movers" aria-pressed="false">Movers</button><button type="button" data-l="flyers" aria-pressed="false">Flyers</button></div>
-    <ol class="rk-list" id="rk" aria-live="polite"><li class="rk-empty" style="display:block;border:0;background:none">Đang tải bảng xếp hạng…</li></ol>
+    <h1 id="h1" class="rk-h1">Bảng xếp hạng tuần</h1>
+    <p class="rk-sub">Mỗi câu đúng 10 sao · tính từ thứ Hai</p>
+    <div class="rk-bar">
+      <div class="rk-tabs" role="group" aria-label="Xếp theo"><button type="button" data-t="stars" aria-pressed="true">⭐ Sao</button><button type="button" data-t="streak" aria-pressed="false">🔥 Chuỗi</button><button type="button" data-t="words" aria-pressed="false">📚 Từ</button></div>
+      <select class="rk-lv" id="rklv" aria-label="Cấp độ"><option value="">Mọi cấp</option><option value="starters">Starters</option><option value="movers">Movers</option><option value="flyers">Flyers</option></select>
+    </div>
+<ol class="rk-list" id="rk" aria-live="polite"><li class="rk-empty" style="display:block;border:0;background:none">Đang tải bảng xếp hạng…</li></ol>
     <div class="rk-me" id="rkme" hidden></div>
-    <p class="rk-note">Bảng chỉ hiện biệt danh vui do game đặt (ví dụ “Xoài Ngầu 🦖”), không hiện tên thật hay mã của bé.</p>
+    <p class="rk-note">Chỉ hiện biệt danh do game đặt, không hiện tên thật hay mã của bé.</p>
   </div>
 </section>
 {final_cta()}
@@ -446,9 +445,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;'
 function draw(){{if(!D)return;const rows=(D[T]||[]).filter(x=>!L||x.lv===L);
   el.innerHTML=rows.length?rows.map((x,i)=>`<li class="${{i<3?'g'+(i+1):''}}"><b class="n">${{i+1}}</b><span><span class="nm">${{esc(x.a)}}</span><small>${{esc(KN[x.k]||'Khủng long')}} · ${{esc(LN[x.lv]||'')}}</small></span><span class="v">${{x.v.toLocaleString('vi-VN')}}${{UN[T]}}</span></li>`).join('')
     :'<li class="rk-empty" style="display:block;border:0;background:none">Chưa có bé nào ở đây. Vào đảo chơi để đứng đầu bảng nhé!</li>';
-  const r=D.me&&D.me[T];me.hidden=!ME;if(ME)me.textContent=r?`Bé của bạn (${{ME}}): hạng ${{r}} trong tuần này`:`Bé của bạn (${{ME}}) chưa có trong bảng này, chơi thêm để lên hạng nhé!`}}
+  const r=D.me&&D.me[T];me.hidden=!ME;if(ME)me.textContent=r?`${{ME}}: hạng ${{r}} tuần này`:`${{ME}} chưa có trong bảng, chơi thêm để lên hạng nhé!`}}
 document.querySelectorAll('.rk-tabs button').forEach(b=>b.onclick=()=>{{T=b.dataset.t;document.querySelectorAll('.rk-tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
-document.querySelectorAll('.rk-lv button').forEach(b=>b.onclick=()=>{{L=b.dataset.l;document.querySelectorAll('.rk-lv button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
+document.getElementById('rklv').onchange=e=>{{L=e.target.value;draw()}};
 (async()=>{{let q='';try{{const k=JSON.parse(localStorage.getItem('dinoKids')||'[]')[0];if(k&&k.code&&crypto.subtle){{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+String(k.code).toUpperCase()));
   q='?me='+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);ME=k.name||'bé'}}}}catch(e){{}}
   try{{const r=await fetch('https://sync.tway.dev/board'+q);D=await r.json();draw()}}catch(e){{el.innerHTML='<li class="rk-empty" style="display:block;border:0;background:none">Chưa tải được bảng xếp hạng, thử lại sau nhé.</li>'}}}})()}})();
