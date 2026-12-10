@@ -65,6 +65,10 @@ test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async (
     };
   });
   await joinPublic(a);
+  // Chẩn đoán trên CI (job có thể bị huỷ trước khi in báo cáo): in trạng thái ra ngay
+  const state = p => p.evaluate(() => ({ online: document.body.classList.contains('online'), n: (document.querySelector('#taPn') || {}).textContent,
+    msg: (document.querySelector('#netMsg') || {}).textContent, busy: !(document.querySelector('#busy') || {}).hidden, logs: window.__logs })).catch(e => String(e));
+  console.log('[sleep-host] A joined', JSON.stringify(await state(a)));
 
   const b = await newPlayer();
   await b.addInitScript(() => { window.__logs = []; window.__log = (lv, msg, at) => window.__logs.push({ lv, msg, at }); });
@@ -72,7 +76,9 @@ test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async (
   // A ngủ ngay trước khi B bấm Vào đảo (máy CI tải game chậm: ngủ sớm hơn thì A đã quá 20 s trước khi B kịp vào)
   await a.evaluate(() => { window.__sleep = true; });
   // chờ máy chủ cho A nghỉ (20 s) + vài lần thử lại, máy CI chậm
-  await joinPublic(b, true, 120_000).catch(async e => { throw new Error(e.message + '\nlogs: ' + JSON.stringify(await b.evaluate(() => window.__logs))); });
+  const t0 = Date.now();
+  await joinPublic(b, true, 120_000).catch(async e => { console.log('[sleep-host] B failed', JSON.stringify(await state(b))); throw e; });
+  console.log('[sleep-host] B joined after', Date.now() - t0, 'ms', JSON.stringify(await state(b)));
   await expect(b.locator('#taPn')).toHaveText('1/10'); // B now holds the island alone
   const logs = await b.evaluate(() => window.__logs);
   const slow = logs.find(l => l.msg === 'online: vào đảo chậm');
