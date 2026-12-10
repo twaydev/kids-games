@@ -39,7 +39,7 @@ function bakeInto(parent) {
 }
 
 /** Các chương đã đổi sang hình v2. Thử chương khác: ?v2ch=2,3 hoặc ?v2ch=all (chỉ để phát triển). */
-const CH_DONE = [1, 2, 3, 4];
+const CH_DONE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 function chList() {
   try {
     const q = new URLSearchParams(location.search).get('v2ch');

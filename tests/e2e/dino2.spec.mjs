@@ -62,7 +62,7 @@ test('E2E_GAME=v2: /dino/ mở bản v2 trên three.js 0.180', async ({ page }) 
 
 // Các chương đã chuyển sang hình v2 (V2.ch trong dino2/src/v1bridge.js): đồ họa Thấp phải giữ ngân sách
 // ≤150 draw call, ≤150k tam giác ở góc nhìn mặc định. Chương 1 đo thêm khi đã nở đủ 3 bé (điều kiện thắng chơi 1 người).
-for (const ch of [1, 2, 3, 4]) {
+for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
   test(`dino2/play chương ${ch}: hình v2, giữ ngân sách mức Thấp`, async ({ page }) => {
     await page.goto('/dino/manifest.webmanifest');
     await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });

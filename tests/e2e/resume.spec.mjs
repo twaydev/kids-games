@@ -12,11 +12,14 @@ test('autosave then reload offers and resumes "Chơi tiếp"', async ({ page }) 
   await page.keyboard.down('KeyD'); await frames(page, 10); await page.keyboard.up('KeyD');
   // First autosave happens ~3 game-seconds after start, then every 10.
   const handle = await page.waitForFunction(() => localStorage.getItem('dinoSave:solo'), null, { timeout: 30_000 });
-  const saved = JSON.parse(await handle.jsonValue());
-  expect(saved).toMatchObject({ v: 1, ch: 1 });
+  expect(JSON.parse(await handle.jsonValue())).toMatchObject({ v: 1, ch: 1 });
 
   await page.reload();
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  // Game cũng lưu khi rời trang (pagehide), nên bản được nạp lại là bản lưu lúc reload, không phải lần tự lưu đầu.
+  // Trên máy CI chậm, lần tự lưu đầu có thể xảy ra trước khi đi xong, lệch với bản lưu lúc rời trang tới ~4 m.
+  const saved = JSON.parse(await page.evaluate(() => localStorage.getItem('dinoSave:solo')));
+  expect(saved).toMatchObject({ v: 1, ch: 1 });
   await page.click('#goLocal');
   await expect(page.locator('#mResume')).toBeVisible();
   await expect(page.locator('#mResume')).toContainText('Chơi tiếp');
