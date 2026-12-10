@@ -146,7 +146,7 @@ export default {
       // ?s=<giọng Aura 2> để nghe thử từng giọng (trang /dino/tts-test.html)
       const AV = ['thalia','luna','asteria','athena','helena','aurora','iris','hera','apollo','arcas','hermes','orion'];
       const sp = AV.includes(u.searchParams.get('s')) ? u.searchParams.get('s') : '';
-      const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=3' + (sp ? '&s=' + sp : ''));
+      const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=4' + (sp ? '&s=' + sp : ''));
       const cache = caches.default;
       let res = await cache.match(key);
       if (!res) {
@@ -161,7 +161,7 @@ export default {
         }]);
         if (env.AI) {
           tries.push(['aura2', async () => {
-            const r = await env.AI.run('@cf/deepgram/aura-2-en', { text: t, speaker: sp || env.AURA_VOICE || 'thalia', encoding: 'mp3' }, { returnRawResponse: true });
+            const r = await env.AI.run('@cf/deepgram/aura-2-en', { text: t, speaker: sp || env.AURA_VOICE || 'iris', encoding: 'mp3' }, { returnRawResponse: true });
             if (r instanceof Response) { if (!r.ok) throw new Error('aura2 ' + r.status + ' ' + (await r.text()).slice(0, 120)); return new Uint8Array(await r.arrayBuffer()) }
             return toBytes(r);
           }]);
