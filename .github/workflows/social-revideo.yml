@@ -71,6 +71,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          pip install -q --break-system-packages pillow || pip install -q pillow
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3 4; do
@@ -78,7 +79,7 @@ jobs:
             for v in art/rv-*; do S=${v#art/rv-}; [ -f "$v/video.mp4" ] && [ -d "articles/$S" ] && python3 tools/social/build_article.py --set-video "$S" "$v/video.mp4"; done
             python3 tools/social/build_article.py --rebuild
             bash tools/social/push_media.sh
-            git add -A articles sitemap.xml robots.txt vercel.json llms.txt
+            git add -A articles sitemap.xml robots.txt vercel.json llms.txt xep-hang.html
             git diff --cached --quiet && exit 0
             git commit -q -m "Bài học: quay lại video theo kịch bản mới ($(ls -d art/rv-* | wc -l) bài)"
             git push -q origin HEAD:main && exit 0

@@ -75,7 +75,7 @@ class Ffmpeg(unittest.TestCase):
     def test_all_audio(self):
         cmd, filmed = self.run_mv(True, True)
         fc = self.check_graph(cmd, 4)  # desc + ting + word twice
-        self.assertIn('adelay=8000:all=1', fc)  # ting at the tap time (S1 + 3 s)
+        self.assertIn(f'adelay={int((MV.S1 + 3) * 1000)}:all=1', fc)  # ting at the tap time (S1 + 3 s)
         self.assertEqual(filmed, [('shampoo', None)])
         post = json.load(open(os.path.join(self.d, 'post.json')))
         self.assertEqual(post['files']['video'], 'video.mp4')

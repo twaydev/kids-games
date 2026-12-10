@@ -3,7 +3,6 @@ cập nhật trang danh sách /articles, sitemap.xml và chuyển hướng 301 c
 Mỗi ngày chỉ một bài: nếu ngày đó đã có bài thì bỏ qua.
 Chạy:  python3 tools/social/build_article.py out/2026-12-10/word"""
 import html, json, os, re, shutil, sys, unicodedata
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -398,7 +397,70 @@ def listing(items):
     return head('Bài học tiếng Anh mỗi ngày cho bé cùng Mầm | Đảo Khủng Long', desc, f'{SITE}/articles', img, 'website', css, ld(data)) + body
 
 
-STATIC = [('/', 'weekly', '1.0'), ('/dino/', 'weekly', '0.9'), ('/dino/words', 'weekly', '0.7'), ('/dino/progress', 'monthly', '0.4'), ('/articles', 'daily', '0.8')]
+RANK_CSS = """.rk-tabs,.rk-lv{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.rk-tabs button,.rk-lv button{font:inherit;font-weight:800;font-size:15px;border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:999px;padding:7px 16px;cursor:pointer}
+.rk-tabs button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.rk-lv button{font-size:13.5px;padding:5px 12px;border-radius:10px}.rk-lv button[aria-pressed=true]{background:#e3f1fb;border-color:#b5d4f4;color:#0c447c}
+.rk-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:760px}
+.rk-list li{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.rk-list li b.n{font-size:18px;color:var(--muted);text-align:center}.rk-list li .nm{font-weight:900;color:var(--deep);font-size:17px}
+.rk-list li small{display:block;color:var(--muted);font-weight:700;font-size:13px}.rk-list li .v{font-weight:900;font-size:17px;color:var(--deep)}
+.rk-list li.g1{background:#faeeda;border-color:#f3d9a4}.rk-list li.g2{background:#f1efe8;border-color:#e0ddd3}.rk-list li.g3{background:#faece7;border-color:#f0cbbd}
+.rk-me{max-width:760px;margin:14px 0 0;background:#e9f7df;border-radius:14px;padding:12px 16px;font-weight:800;color:#27500a}
+.rk-note{max-width:760px;margin-top:14px;font-size:14px;color:var(--muted)}.rk-empty{color:var(--muted);font-weight:700;padding:16px 0}"""
+
+
+def ranking_page():
+    """/xep-hang: top 50 theo sao tuần, chuỗi ngày học, số từ đã thuộc (dữ liệu từ sync.tway.dev/board)."""
+    css, header, footer = shell()
+    desc = 'Bảng xếp hạng tuần của Đảo Khủng Long: các bé chăm học tiếng Anh nhất theo số sao, chuỗi ngày học và số từ đã thuộc.'
+    body = f"""{header}
+
+<main id="main">
+<section class="ahero" aria-labelledby="h1" style="padding-bottom:24px!important">
+  <div class="wrap" style="grid-template-columns:1fr">
+    <div class="box">
+      <span class="tag"><b>Tuần này</b>Tính từ thứ Hai · làm mới mỗi phút</span>
+      <h1 id="h1">Bảng xếp hạng <span>Đảo Khủng Long</span></h1>
+      <p class="lead" style="max-width:720px">Mỗi câu trả lời đúng là 10 sao. Học đều mỗi ngày để giữ chuỗi và thuộc thêm nhiều từ nhé!</p>
+    </div>
+  </div>
+</section>
+<section aria-label="Bảng xếp hạng" style="padding-top:8px">
+  <div class="wrap">
+    <div class="rk-tabs" role="group" aria-label="Xếp theo"><button type="button" data-t="stars" aria-pressed="true">⭐ Sao tuần</button><button type="button" data-t="streak" aria-pressed="false">🔥 Chuỗi ngày học</button><button type="button" data-t="words" aria-pressed="false">📚 Từ đã thuộc</button></div>
+    <div class="rk-lv" role="group" aria-label="Cấp độ"><button type="button" data-l="" aria-pressed="true">Tất cả</button><button type="button" data-l="starters" aria-pressed="false">Starters</button><button type="button" data-l="movers" aria-pressed="false">Movers</button><button type="button" data-l="flyers" aria-pressed="false">Flyers</button></div>
+    <ol class="rk-list" id="rk" aria-live="polite"><li class="rk-empty" style="display:block;border:0;background:none">Đang tải bảng xếp hạng…</li></ol>
+    <div class="rk-me" id="rkme" hidden></div>
+    <p class="rk-note">Bảng chỉ hiện biệt danh vui do game đặt (ví dụ “Xoài Ngầu 🦖”), không hiện tên thật hay mã của bé.</p>
+  </div>
+</section>
+{final_cta()}
+</main>
+
+{footer}
+<script>
+(()=>{{const KN={json.dumps({'rex':'Bạo chúa','tri':'Ba sừng','long':'Cổ dài','steg':'Phiến lưng','anky':'Giáp chùy','raptor':'Móng vuốt','spino':'Gai buồm','pachy':'Đầu cứng','para':'Mào kèn','ptero':'Thằn lằn bay'}, ensure_ascii=False)},LN={{starters:'Starters',movers:'Movers',flyers:'Flyers'}},UN={{stars:' ★',streak:' ngày',words:' từ'}};
+let D=null,T='stars',L='',ME=null;const el=document.getElementById('rk'),me=document.getElementById('rkme');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
+function draw(){{if(!D)return;const rows=(D[T]||[]).filter(x=>!L||x.lv===L);
+  el.innerHTML=rows.length?rows.map((x,i)=>`<li class="${{i<3?'g'+(i+1):''}}"><b class="n">${{i+1}}</b><span><span class="nm">${{esc(x.a)}}</span><small>${{esc(KN[x.k]||'Khủng long')}} · ${{esc(LN[x.lv]||'')}}</small></span><span class="v">${{x.v.toLocaleString('vi-VN')}}${{UN[T]}}</span></li>`).join('')
+    :'<li class="rk-empty" style="display:block;border:0;background:none">Chưa có bé nào ở đây. Vào đảo chơi để đứng đầu bảng nhé!</li>';
+  const r=D.me&&D.me[T];me.hidden=!ME;if(ME)me.textContent=r?`Bé của bạn (${{ME}}): hạng ${{r}} trong tuần này`:`Bé của bạn (${{ME}}) chưa có trong bảng này, chơi thêm để lên hạng nhé!`}}
+document.querySelectorAll('.rk-tabs button').forEach(b=>b.onclick=()=>{{T=b.dataset.t;document.querySelectorAll('.rk-tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
+document.querySelectorAll('.rk-lv button').forEach(b=>b.onclick=()=>{{L=b.dataset.l;document.querySelectorAll('.rk-lv button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
+(async()=>{{let q='';try{{const k=JSON.parse(localStorage.getItem('dinoKids')||'[]')[0];if(k&&k.code&&crypto.subtle){{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+String(k.code).toUpperCase()));
+  q='?me='+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);ME=k.name||'bé'}}}}catch(e){{}}
+  try{{const r=await fetch('https://sync.tway.dev/board'+q);D=await r.json();draw()}}catch(e){{el.innerHTML='<li class="rk-empty" style="display:block;border:0;background:none">Chưa tải được bảng xếp hạng, thử lại sau nhé.</li>'}}}})()}})();
+</script>
+</body>
+</html>"""
+    data = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': 'Bảng xếp hạng Đảo Khủng Long', 'url': SITE + '/xep-hang', 'inLanguage': 'vi'}
+    html_ = head('Bảng xếp hạng tuần | Đảo Khủng Long', desc, SITE + '/xep-hang', SITE + '/assets/og2.jpg', 'website', css, ld(data)).replace('</style>', RANK_CSS + '</style>', 1) + body
+    open(os.path.join(REPO, 'xep-hang.html'), 'w').write(html_)
+
+
+STATIC = [('/', 'weekly', '1.0'), ('/dino/', 'weekly', '0.9'), ('/dino/words', 'weekly', '0.7'), ('/dino/progress', 'monthly', '0.4'), ('/articles', 'daily', '0.8'), ('/xep-hang', 'daily', '0.5')]
 
 
 def sitemap(items):
@@ -422,7 +484,8 @@ def llms(items):
              f'- [Trang chủ]({SITE}/): giới thiệu game cho phụ huynh và giáo viên',
              f'- [Vào game]({SITE}/dino/): chơi ngay trên trình duyệt, điện thoại hoặc máy tính',
              f'- [Kho từ vựng]({SITE}/dino/words): toàn bộ từ vựng theo cấp, có tiếng đọc',
-             f'- [Bài học mỗi ngày]({SITE}/articles): danh sách bài “… là gì?”', '',
+             f'- [Bài học mỗi ngày]({SITE}/articles): danh sách bài “… là gì?”',
+             f'- [Bảng xếp hạng]({SITE}/xep-hang): các bé học chăm nhất tuần (chỉ hiện biệt danh)', '',
              '## Bài học mỗi ngày (mới nhất trước)', '']
     for x in reversed(items):
         V = vi(x)
@@ -485,6 +548,7 @@ def rebuild():
             json.dump(ax, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
         open(os.path.join(d, 'index.html'), 'w').write(page(ax, items))
     open(os.path.join(ART, 'index.html'), 'w').write(listing(items))
+    ranking_page()
     sitemap(items)
     redirects(items)
     print('Đã viết lại', len(items), 'trang, sitemap.xml và chuyển hướng')
@@ -503,6 +567,7 @@ def main():
         json.dump(a, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
         print('Video mới cho', slug, '->', fname(a, 'video'))
         return
+    from PIL import Image  # chỉ cần khi thêm bài mới (đổi ảnh PNG sang JPG)
     src = sys.argv[1]
     post = json.load(open(os.path.join(src, 'post.json')))
     os.makedirs(ART, exist_ok=True)

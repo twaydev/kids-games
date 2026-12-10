@@ -167,8 +167,10 @@ def main():
         fr = os.path.join(tmp, 'frames')
         os.makedirs(fr)
         n, marks = asyncio.run(film(post, fr, three))
+        if not isinstance(marks, dict):  # kiểu cũ: film trả về thời điểm bấm đáp án
+            marks = {'tap': marks}
         t_tap = marks.get('tap', S1 + 3.0)
-        t_q = marks.get('q', S1 + 2.2)
+        t_q = marks.get('q', S1 + 0.0)
         a_desc, a_word = os.path.join(tmp, 'desc.mp3'), os.path.join(tmp, 'word.mp3')
         has_desc, has_word = tts(post['desc'], a_desc), tts(post['word'], a_word)
         # Âm thanh: câu mô tả khi câu hỏi hiện, "ting" khi chọn đúng, Mầm đọc từ ở thẻ cuối
