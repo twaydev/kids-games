@@ -22,7 +22,30 @@ logic game của v1, chỉ thay phần hình 3D**.
   [quy tắc 3D](docs/3d-rules.md). Logic game không đổi.
 - Đối chiếu tự động: `E2E_GAME=v2 npx playwright test` (trong `tests/`) chạy lại toàn bộ test E2E của v1
   trên `play/`. CI chạy việc này ở job "E2E v2 đối chiếu v1" mỗi khi đổi `dino/`, `dino2/` hoặc test.
-  Lần đầu (10/12): 103/103 test đạt.
+  Lần đầu (10/12): 103/103 test đạt; sau khi đổi hình chương 1: 104/104 (thêm test ngân sách).
+### Chương 1 (Đồng cỏ) đã chuyển sang hình v2
+
+`V2.ch=[1]` trong `src/v1bridge.js` liệt kê các chương đã chuyển. Ở chương 1, `play/game.js` đổi phần hình:
+
+- Ánh sáng và màu theo `src/render/look.js` (style-cartoon): nắng, trời, viền sáng, môi trường PMREM.
+  Các chương chưa chuyển giữ ánh sáng v1, chỉ nhân cường độ với π cho đúng chuẩn đo sáng của three 0.180.
+- Da khủng long vẽ bằng `src/dinos/skin.js` (vảy, bụng có tấm). Khủng long, con mồi, bé được gộp bằng
+  `compactRig` (gộp theo màu đỉnh), bụi, tổ, trứng, cảnh tĩnh được gộp bằng `bakeStatic`/`mergeStatic`
+  chia theo ô 48 m để camera vẫn bỏ được phần ngoài khung nhìn.
+- Mức Thấp: không shadow map, dùng bóng mềm (blob) dưới chân; cỏ còn 25%; hình cầu và tán cây ít mặt hơn;
+  con mồi xa hơn 26 m ẩn chân.
+- Luật chơi, vật phẩm, câu hỏi, điểm, điều kiện thắng giữ nguyên code của v1.
+
+Số đo (SwiftShader, 1100×700, mức Thấp, góc nhìn mặc định): v1 trên three 0.180 là 233 draw call và 414k tam
+giác; v2 là khoảng 77–108 draw call và 108–113k tam giác, 139 draw call khi có 3 bé. Mức Cao: 110–172 draw
+call, 158–172k tam giác. Test `dino2/play chương 1` trong `tests/e2e/dino2.spec.mjs` giữ ngân sách này.
+
+Hạn chế còn biết:
+- Thu nhỏ hết cỡ ở mức Thấp vượt ngân sách: khoảng 164 draw call khi chưa có bé, khoảng 250 khi có 3 bé.
+- Hoa thành khối nhiều mặt nhỏ (trông như viên đá màu) để giảm tam giác.
+- Đồ trang trí của v1 vẫn là hình cũ, chỉ đổi ánh sáng và vật liệu; chưa vẽ lại theo bộ kit của skill.
+- Chưa đo trên điện thoại thật.
+
 - `index.html` (gốc `/dino2/`) vẫn là bản thử hình ban đầu, dùng để chụp ảnh và thử module 3D.
 
 ## Cấu trúc
@@ -47,6 +70,7 @@ docs/                 3d-rules.md (quy tắc), lab-notes.md (ghi chép bản th�
 | Giai đoạn | Nội dung | Trạng thái |
 | --- | --- | --- |
 | 0. Khởi động | Khung module, quy tắc, cảnh đảo, 3 khủng long, vòng câu hỏi đầu tiên, test E2E | xong |
+| 0b. Chương 1 trên logic v1 | Fork v1 vào `play/`, đổi hình chương 1, đối chiếu toàn bộ test v1 | xong, chờ review |
 | 1. Đo trên máy thật | Đo FPS/draw call trên điện thoại cũ và máy tính bảng, chỉnh ngân sách | tiếp theo |
 | 2. Lối chơi | Chương/bản đồ, nhiệm vụ, đủ dạng câu của v1 (nghe, đọc, nói), tiến độ ôn tập | |
 | 3. Khủng long | Thêm loài, biểu cảm khuôn mặt, LOD, khủng long con | |

@@ -65,20 +65,37 @@ export function bakeStatic(root) {
 
 /** Gộp các mesh con trực tiếp của mỗi Group theo vật liệu (dùng cho khủng long: phần cứng
  *  của cùng một khớp không cử động với nhau, nên gộp được mà vẫn giữ nguyên rig). */
-export function compactRig(root) {
+// vật liệu trơn gộp chung một vật liệu màu đỉnh (nhám 0.75): khác biệt độ nhám nhỏ không thấy ở con vật nhỏ
+const plainKey = m => m.isMeshStandardMaterial && !m.map && !m.transparent && !m.vertexColors && m.side === THREE.FrontSide &&
+  (!m.emissiveIntensity || m.emissive.getHex() === 0) && m.metalness <= 0.2 ? 'vc' : null;
+const vcMats = new Map();
+
+/** colors: true = vật liệu trơn khác màu cũng gộp chung (màu ghi vào màu đỉnh), dùng cho con vật nhỏ số lượng lớn. */
+export function compactRig(root, { colors = false } = {}) {
   const groups = [];
   root.traverse(n => { if (!n.isMesh) groups.push(n); });
   for (const g of groups) {
     const byMat = new Map();
     for (const c of g.children) {
       if (!c.isMesh || c.isInstancedMesh || c.material.transparent || c.userData.keep) continue;   // keep: mesh còn được cử động riêng
-      if (!byMat.has(c.material)) byMat.set(c.material, []);
-      byMat.get(c.material).push(c);
+      const key = (colors && plainKey(c.material)) || c.material;
+      if (!byMat.has(key)) byMat.set(key, []);
+      byMat.get(key).push(c);
     }
-    for (const [mat, list] of byMat) {
+    for (const [key, list] of byMat) {
       if (list.length < 2) continue;
+      const vc = typeof key === 'string';
+      let mat = key;
+      if (vc) {
+        if (!vcMats.has(key)) {
+          vcMats.set(key, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 })); }
+        mat = vcMats.get(key);
+      }
       const geos = list.map(m => { m.updateMatrix(); const x = m.geometry.clone().applyMatrix4(m.matrix);
-        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') x.deleteAttribute(k);
+        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && (vc || k !== 'uv')) x.deleteAttribute(k);
+        if (vc) { const n = x.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color;
+          for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+          x.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
         return x; });
       // khối đùn (ngôi sao) không có index: trộn lẫn thì bỏ index của tất cả để gộp được
       const mixed = geos.some(x => x.index) && geos.some(x => !x.index);

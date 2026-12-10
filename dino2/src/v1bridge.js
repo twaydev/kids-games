@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { LOOK } from './render/look.js';
 import { compactRig } from './render/bake.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dinoSkin } from './dinos/skin.js';
 
 /** Vật liệu da khủng long phong cách v2: vảy lục giác + bump, nền trắng nhân với màu của v1.
@@ -15,4 +16,25 @@ function skinMat(color, part = 'hide', seed = 3) {
     roughness: part === 'belly' ? 0.85 : 0.78, metalness: 0 });
 }
 
-export const V2 = { LOOK, skinMat, compactRig, ch: [1] };
+/** Gộp các mesh con (cùng vật liệu trơn) vào chính mesh cha bằng màu đỉnh: 1 draw call, vẫn giữ nguyên
+ *  đối tượng cha (game v1 còn giữ tham chiếu để lắc, ẩn hiện). Dùng cho trứng có đốm. */
+function bakeInto(parent) {
+  const parts = [parent, ...parent.children.filter(c => c.isMesh && !c.children.length)];
+  const geos = parts.map(m => {
+    const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone());
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (m !== parent) { m.updateMatrix(); g.applyMatrix4(m.matrix); }
+    const n = g.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color;
+    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
+  });
+  const merged = mergeGeometries(geos, false);
+  if (!merged) return parent;
+  parts.slice(1).forEach(m => parent.remove(m));
+  parent.geometry = merged;
+  parent.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: parent.material.roughness, metalness: 0 });
+  return parent;
+}
+
+export const V2 = { LOOK, skinMat, compactRig, bakeInto, ch: [1] };
