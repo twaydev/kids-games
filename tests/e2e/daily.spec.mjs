@@ -10,14 +10,16 @@ test('trang đầu: thẻ nhiệm vụ ngày, chuỗi ngày và linh vật Mầm
   await openGame(page);
   const box = page.locator('#daily');
   await expect(box).toBeVisible();
-  await expect(box.locator('.dMas img')).toHaveAttribute('src', 'img/mascot.svg');
-  await expect(box.locator('.dMas .bub')).not.toHaveText('');
+  // Mầm và câu nhắc nằm trên thẻ bé (gộp lời chào + chuỗi ngày học)
+  await expect(page.locator('#kcMas')).toHaveAttribute('src', 'img/mascot.svg');
+  await expect(page.locator('#kcName')).toHaveText(/^Chào .+!$/);
+  await expect(page.locator('#kcTip')).toHaveText('Làm 1 nhiệm vụ để mở chuỗi 🔥');
   await expect(box.locator('.dEv')).toHaveCount(0); // không có sự kiện (?event=none)
   await expect(box.locator('.dHd span')).toHaveText('0/3');
   await expect(box.locator('.dQ')).toHaveCount(3);
   await expect(box.locator('.dQ').first().locator('.dT')).toHaveText('Trả lời đúng 8 câu');
   await expect(box.locator('.dQ .dN')).toHaveText([/^0\/\d+$/, /^0\/\d+$/, /^0\/\d+$/]);
-  await expect(box.locator('.dStk b')).toHaveText('Bắt đầu chuỗi ngày học');
+  await expect(box.locator('.dDots .on')).toHaveCount(0);
   // Nhiệm vụ trên thẻ khớp dữ liệu đã lưu
   const D = await ls(page, 'dinoDaily:' + await code(page));
   expect(D.d).toBe(ymd());
@@ -49,6 +51,6 @@ test('trả lời đúng: xong nhiệm vụ, chuỗi ngày tăng, thưởng sao,
   await expect(box.locator('.dHd span')).toHaveText('1/3');
   await expect(box.locator('.dQ').first()).toHaveClass(/\bok\b/);
   await expect(box.locator('.dQ').first().locator('.dN')).toHaveText('8/8');
-  await expect(box.locator('.dStk b')).toHaveText('3 ngày liền');
-  await expect(box.locator('.dStk small')).toContainText('tới mốc 7');
+  await expect(page.locator('#kcTip')).toHaveText('🔥 3 ngày liền · còn 2 nhiệm vụ nữa thôi!');
+  await expect(box.locator('.dDots .on')).toHaveCount(3);
 });
