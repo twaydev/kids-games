@@ -52,6 +52,18 @@ Nếu Worker chưa chạy hoặc bị chặn, game vẫn chơi bình thường v
 | Relay: tối đa 24 kết nối mỗi đảo, tin tối đa 32 KB | Durable Object | Một đảo không phình to |
 | Relay: WebSocket Hibernation, ping trả lời tự động | Durable Object | Đảo im lặng thì không tính thời gian chạy |
 
+## Gửi lỗi sang Sentry (tuỳ chọn, gói Developer miễn phí)
+
+Game vẫn gửi lỗi về `/log` như cũ (không đổi gì ở phía game). Khi Worker có secret `SENTRY_DSN`, mỗi lỗi còn được gửi tiếp sang Sentry,
+và lỗi bất ngờ của chính Worker cũng được báo sang Sentry. Không dùng SDK: Worker tự dựng envelope và gửi thẳng tới Sentry.
+
+- **Giữ trong hạn mức miễn phí (5.000 lỗi/tháng):** mỗi lỗi tối đa 3 lần/ngày, cả hệ thống tối đa 150 lần/ngày (≈ 4.650/tháng). Báo cáo GitHub hằng ngày vẫn đếm đủ mọi lần.
+- **Không gửi thông tin của bé:** chỉ có thông điệp lỗi, stack (bỏ phần `?…` của địa chỉ), loại máy/trình duyệt và bản build. Sentry chỉ thấy IP của Cloudflare.
+- **Cài đặt:** tạo dự án JavaScript trên sentry.io (nên chọn vùng dữ liệu EU), chép DSN, thêm vào secret `SENTRY_DSN` của repo trên GitHub,
+  rồi chạy lại quy trình **Deploy Worker** (hoặc đợi lần đổi code tiếp theo trong `cloud/`). Nên bật thêm trong cài đặt dự án Sentry:
+  *Prevent Storing of IP Addresses* và *Data Scrubber*.
+- Bỏ secret `SENTRY_DSN` (`npx wrangler secret delete SENTRY_DSN`) là tắt.
+
 ## Việc cần làm trên bảng điều khiển Cloudflare (không làm được bằng code)
 
 1. **Giữ gói Workers Free.** Đây là chốt chặn chắc nhất: vượt hạn mức trong ngày thì thao tác ghi/đọc báo lỗi đến 00:00 UTC (7 giờ sáng giờ Việt Nam), không phát sinh tiền. Game vẫn lưu trên máy.
