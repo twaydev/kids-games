@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Đảo Khủng Long 2</title>
+<link rel="icon" href="../dino/icons/icon-192.png">
+<meta name="claude:search" content="Game 3D cho trẻ học tiếng Anh: một hòn đảo nhiệt đới hoạt hình có ba chú khủng long đi dạo. Bé chạm vào một chú khủng long để trả lời câu hỏi từ vựng hoặc ngữ pháp theo cấp Starters, Movers, Flyers; đúng thì khủng long nhảy mừng và bé được sao. Phong cách tươi sáng, dựng bằng three.js.">
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three.module.min.js",
+    "three/addons/controls/OrbitControls.js": "./vendor/addons/OrbitControls.js",
+    "three/addons/utils/BufferGeometryUtils.js": "./vendor/addons/BufferGeometryUtils.js"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #bfe6f7; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; color: #35284a; }
+  #view { position: fixed; inset: 0; }
+  #view canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .bar { position: fixed; left: 0; right: 0; display: flex; gap: 8px; padding: 12px; padding-top: max(12px, env(safe-area-inset-top)); pointer-events: none; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+  .chip { pointer-events: auto; background: rgba(255,255,255,.9); border-radius: 16px; padding: 8px 12px; font-size: 14px; display: flex; gap: 6px; align-items: center; box-shadow: 0 3px 0 rgba(53,40,74,.15); }
+  .chip b { font-size: 16px; }
+  .seg button { font: 600 14px/1 inherit; font-family: inherit; border: 0; border-radius: 999px; padding: 8px 11px; background: #eee; color: #35284a; cursor: pointer; min-height: 36px; }
+  .seg button.on { background: #35284a; color: #fff; }
+  .star { color: #f5a623; font-size: 20px; }
+  #hint { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(255,255,255,.92); padding: 12px 18px; border-radius: 999px; font-weight: 600; box-shadow: 0 4px 0 rgba(53,40,74,.18); pointer-events: none; white-space: nowrap; }
+  #quiz { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 24px)); background: #fff; border-radius: 24px; padding: 18px 18px 16px; box-shadow: 0 6px 0 rgba(53,40,74,.2), 0 20px 50px rgba(53,40,74,.18); }
+  #quiz[hidden] { display: none; }
+  #qKind { font-size: 13px; opacity: .7; margin: 0 0 6px; }
+  #qText { font-size: 21px; line-height: 1.35; font-weight: 700; margin: 0 0 14px; }
+  #qChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  #qChoices button { font: 700 18px/1.2 inherit; font-family: inherit; border: 0; border-radius: 16px; padding: 14px 10px; min-height: 52px; background: #eef7ff; color: #35284a; cursor: pointer; box-shadow: 0 4px 0 #cfe0ef; }
+  #qChoices button:active { transform: translateY(3px); box-shadow: 0 1px 0 #cfe0ef; }
+  #qChoices button.right { background: #7be0a0; box-shadow: 0 4px 0 #4fb878; }
+  #qChoices button.wrong { background: #ffc2cf; box-shadow: 0 4px 0 #e690a3; }
+  #qClose { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 22px; cursor: pointer; color: #35284a; width: 40px; height: 40px; }
+  #stats { font-size: 12px; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 22px; }
+  @media (max-width: 520px) { #qText { font-size: 18px; } #hint { font-size: 14px; } .chip { font-size: 13px; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="loading">Đang dựng đảo…</div>
+<div class="bar">
+  <div class="chip"><span class="star">★</span><b id="stars">0</b><span id="stats" hidden></span></div>
+  <div class="chip seg"><button data-level="starters">Starters</button><button data-level="movers">Movers</button><button data-level="flyers">Flyers</button></div>
+  <div class="chip seg">Hình <button data-q="low">Nhẹ</button><button data-q="high">Đẹp</button></div>
+</div>
+<div id="hint">Chạm vào một chú khủng long để trả lời câu hỏi</div>
+<div id="quiz" hidden role="dialog" aria-live="polite">
+  <button id="qClose" aria-label="Đóng">×</button>
+  <p id="qKind"></p>
+  <p id="qText"></p>
+  <div id="qChoices"></div>
+</div>
+<script src="../dino/questions.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
