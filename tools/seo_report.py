@@ -2,7 +2,7 @@
 1) Điểm Google PageSpeed (điện thoại): Tốc độ, Khả năng truy cập, Chuẩn web, SEO + LCP, CLS, TBT.
 2) Điểm tự kiểm (thang 100) cho từng bài học: tiêu đề, mô tả, ảnh xem trước, dữ liệu cho Google, sitemap,
    ảnh/tiếng/video mở được, llms.txt (SEO cho trợ lý AI).
-Chạy:  python3 tools/seo_report.py   (cần mạng; biến PSI_KEY tuỳ chọn để không bị giới hạn lượt PageSpeed)"""
+Chạy:  python3 tools/seo_report.py   (cần mạng; biến PSI_KEY = mã API PageSpeed, đặt trong bí mật GitHub)"""
 import html, json, os, re, sys, time, urllib.parse, urllib.request
 
 SITE = 'https://kids.tway.dev'
