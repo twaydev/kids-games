@@ -29,7 +29,7 @@ export class TtsStore {
       // Bảng xếp hạng: mỗi bé một bản ghi theo mã băm (không lưu mã, không lưu tên thật)
       let o; try { o = await req.json(); } catch { return new Response('bad', { status: 400 }); }
       if (!/^[0-9a-f]{24}$/.test(o.h || '')) return new Response('bad', { status: 400 });
-      await this.ctx.storage.put('b:' + o.h, { a: String(o.a).slice(0, 24), k: String(o.k || '').slice(0, 10), lv: String(o.lv || '').slice(0, 10),
+      await this.ctx.storage.put('b:' + o.h, { a: String(o.a).slice(0, 24), k: String(o.k || '').slice(0, 10), c: Math.max(0, Math.min(99, parseInt(o.c, 10) || 0)), lv: String(o.lv || '').slice(0, 10),
         wk: String(o.wk || ''), ws: Math.max(0, Math.min(+o.ws || 0, 21000)), sk: Math.max(0, Math.min(+o.sk || 0, 3650)), ms: Math.max(0, Math.min(+o.ms || 0, 5000)), t: Date.now() });
       this.board = null;
       return new Response('ok');
@@ -45,7 +45,7 @@ export class TtsStore {
       }
       const me = u.searchParams.get('me') || '', out = { week: wk, updated: this.board.t, total: 0 };
       for (const [name, L] of Object.entries(this.board.lists)) {
-        out[name] = L.slice(0, 50).map(x => ({ a: x.a, k: x.k, lv: x.lv, v: name === 'stars' ? x.ws : name === 'streak' ? x.sk : x.ms }));
+        out[name] = L.slice(0, 50).map(x => ({ a: x.a, k: x.k, c: x.c || 0, lv: x.lv, v: name === 'stars' ? x.ws : name === 'streak' ? x.sk : x.ms }));
         const i = me ? L.findIndex(x => x.h === me) : -1;
         if (i >= 0) (out.me || (out.me = {}))[name] = i + 1;
         out.total = Math.max(out.total, L.length);

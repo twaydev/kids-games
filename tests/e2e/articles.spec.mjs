@@ -127,15 +127,14 @@ for (const x of INDEX) {
       // TikTok: tải video bài học qua /media (rewrite sang R2) và chép link để dán vào mô tả
       const tt = page.locator('.share button[data-tiktok]');
       if (!a.video) { await expect(tt).toHaveCount(0); return; }
-      // quay lại video thì tên file có hậu tố -v<vv> (như tools/social/build_article.py fname)
-      const mp4 = x.slug + ((a.vv || 1) > 1 ? `-v${a.vv}` : '') + '.mp4';
-      await expect(tt).toHaveAttribute('data-tiktok', `/media/articles/${x.slug}/${mp4}`);
+      const vf = `${x.slug}${+a.vv > 1 ? `-v${+a.vv}` : ''}.mp4`;   // vv = phiên bản video (quay lại)
+      await expect(tt).toHaveAttribute('data-tiktok', `/media/articles/${x.slug}/${vf}`);
       await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); });
       await clear();
       const dl = page.waitForEvent('download');
       await tt.click();
       const d = await dl;
-      expect(d.suggestedFilename()).toBe(mp4);
+      expect(d.suggestedFilename()).toBe(vf);
       await expect.poll(readClip).toBe(url);
       await expect(page.locator('.shareNote').first()).toContainText('Đã tải video về máy');
       await expect(tt).toBeEnabled();
