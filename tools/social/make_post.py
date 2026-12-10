@@ -72,6 +72,9 @@ async def main():
         await pg.wait_for_function('!!window.__e', polling=500, timeout=60000)
         data = await pg.evaluate("window.__e('('+" + json.dumps(JS) + "+')()')")
         await pg.close()
+        await b.close()
+        # Trình duyệt riêng cho khuôn ảnh (không cần WebGL)
+        b = await p.chromium.launch()
 
         # Chọn cấp độ theo tuần, chọn từ chưa dùng trong 60 ngày
         lv = ['starters', 'movers', 'flyers'][day.isocalendar()[1] % 3]
@@ -101,7 +104,12 @@ async def main():
             await pg.goto(base + '/tools/social/card.html')
             await pg.wait_for_function('window.__ready===1', timeout=30000)
             await pg.wait_for_timeout(300)
-            await pg.screenshot(path=os.path.join(out, name))
+            for k in range(3):  # đôi khi trình duyệt chưa vẽ xong: thử lại
+                try:
+                    await pg.screenshot(path=os.path.join(out, name)); break
+                except Exception:
+                    if k == 2: raise
+                    await pg.wait_for_timeout(1000)
             post['files'][fmt] = name
             await pg.close()
         await b.close()
