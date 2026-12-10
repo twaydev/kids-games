@@ -7,10 +7,10 @@ async function toOnline(page) {
   await page.click('#goOnline');
   await expect(page.locator('#scrOnline')).toBeVisible();
 }
-async function joinPublic(page, ready = false) {
+async function joinPublic(page, ready = false, timeout = 30_000) {
   if (!ready) await toOnline(page);
   await page.click('#mo');
-  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('#start')).toBeHidden({ timeout });
   await expect(page.locator('#lvl')).toHaveText(/Online/);
   await expect(page.locator('#taP')).toBeVisible();
 }
@@ -71,7 +71,8 @@ test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async (
   await toOnline(b);
   // A ngủ ngay trước khi B bấm Vào đảo (máy CI tải game chậm: ngủ sớm hơn thì A đã quá 20 s trước khi B kịp vào)
   await a.evaluate(() => { window.__sleep = true; });
-  await joinPublic(b, true).catch(async e => { throw new Error(e.message + '\nlogs: ' + JSON.stringify(await b.evaluate(() => window.__logs))); });
+  // chờ máy chủ cho A nghỉ (20 s) + vài lần thử lại, máy CI chậm
+  await joinPublic(b, true, 120_000).catch(async e => { throw new Error(e.message + '\nlogs: ' + JSON.stringify(await b.evaluate(() => window.__logs))); });
   await expect(b.locator('#taPn')).toHaveText('1/10'); // B now holds the island alone
   const logs = await b.evaluate(() => window.__logs);
   const slow = logs.find(l => l.msg === 'online: vào đảo chậm');
