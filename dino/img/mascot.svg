@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-label="Mầm, linh vật của Đảo Khủng Long">
+  <defs>
+    <radialGradient id="mBody" cx="45%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#b6ee8f"/><stop offset=".6" stop-color="#86d75f"/><stop offset="1" stop-color="#5fb944"/>
+    </radialGradient>
+    <radialGradient id="mBelly" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#fffbe9"/><stop offset="1" stop-color="#f1e6bf"/>
+    </radialGradient>
+    <radialGradient id="mEye" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#5b3a1e"/><stop offset=".55" stop-color="#2a1a0e"/><stop offset="1" stop-color="#120a05"/>
+    </radialGradient>
+    <linearGradient id="mShell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#ece0c4"/>
+    </linearGradient>
+    <linearGradient id="mLeaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9be36c"/><stop offset="1" stop-color="#3f9f2f"/>
+    </linearGradient>
+  </defs>
+  <!-- bóng -->
+  <ellipse cx="120" cy="246" rx="78" ry="10" fill="#000" opacity=".12"/>
+  <!-- đuôi cuộn -->
+  <path d="M172 196 q40 -6 42 -34 q1 -18 -14 -20 q-10 0 -9 10 q8 -1 8 8 q-2 16 -32 18z" fill="url(#mBody)" stroke="#4c9a35" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="204" cy="150" r="3" fill="#ffe08a"/>
+  <!-- thân -->
+  <path d="M62 170 q-6 -70 58 -74 q64 4 58 74 q-4 40 -58 42 q-54 -2 -58 -42z" fill="url(#mBody)" stroke="#4c9a35" stroke-width="3"/>
+  <!-- gai lưng mềm -->
+  <g fill="#ffe08a" stroke="#e0b74a" stroke-width="2" stroke-linejoin="round">
+    <path d="M168 112 q14 -4 16 8 q-8 4 -16 -8z"/><path d="M176 134 q14 0 13 12 q-9 2 -13 -12z"/><path d="M178 158 q13 3 10 14 q-9 0 -10 -14z"/>
+  </g>
+  <!-- bụng -->
+  <path d="M84 168 q0 -38 36 -40 q36 2 36 40 q-2 30 -36 32 q-34 -2 -36 -32z" fill="url(#mBelly)"/>
+  <g fill="none" stroke="#e3d29f" stroke-width="2.2" stroke-linecap="round">
+    <path d="M96 150 q24 8 48 0"/><path d="M92 166 q28 9 56 0"/><path d="M95 182 q25 8 50 0"/>
+  </g>
+  <!-- tay trái vẫy -->
+  <path d="M70 150 q-26 -10 -30 -34 q-1 -8 7 -8 q6 1 8 10 q4 14 22 20z" fill="url(#mBody)" stroke="#4c9a35" stroke-width="2.5" stroke-linejoin="round"/>
+  <g fill="#fffbe9"><circle cx="42" cy="108" r="3"/><circle cx="48" cy="105" r="3"/><circle cx="54" cy="108" r="3"/></g>
+  <!-- tay phải ôm bụng -->
+  <path d="M166 150 q16 8 12 24 q-3 8 -11 4 q4 -12 -8 -18z" fill="url(#mBody)" stroke="#4c9a35" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- vỏ trứng -->
+  <path d="M46 196 l14 -14 l12 14 l14 -16 l14 14 l14 -16 l14 16 l14 -16 l14 14 l14 -16 l12 14 l14 -12 v20 q-4 44 -74 46 q-70 -2 -74 -46z" fill="url(#mShell)" stroke="#d6c493" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="#cde9b4"><circle cx="76" cy="222" r="6"/><circle cx="150" cy="216" r="8"/><circle cx="118" cy="236" r="5"/><circle cx="176" cy="206" r="4"/></g>
+  <!-- đầu -->
+  <path d="M54 92 q-4 -58 66 -60 q70 2 66 60 q-2 40 -66 42 q-64 -2 -66 -42z" fill="url(#mBody)" stroke="#4c9a35" stroke-width="3"/>
+  <!-- lá mầm -->
+  <path d="M120 34 q-2 -14 2 -22" fill="none" stroke="#3f9f2f" stroke-width="4" stroke-linecap="round"/>
+  <path d="M122 14 q20 -18 40 -6 q-16 20 -40 6z" fill="url(#mLeaf)" stroke="#3a8a2a" stroke-width="2"/>
+  <path d="M120 16 q-20 -16 -36 -4 q14 16 36 4z" fill="url(#mLeaf)" stroke="#3a8a2a" stroke-width="2"/>
+  <path d="M126 13 q14 -6 28 -4 M116 14 q-12 -4 -24 -1" fill="none" stroke="#c9f2a8" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- mắt -->
+  <g>
+    <ellipse cx="92" cy="82" rx="19" ry="22" fill="#fff" stroke="#4c9a35" stroke-width="2"/>
+    <ellipse cx="148" cy="82" rx="19" ry="22" fill="#fff" stroke="#4c9a35" stroke-width="2"/>
+    <ellipse cx="95" cy="86" rx="12" ry="15" fill="url(#mEye)"/><ellipse cx="145" cy="86" rx="12" ry="15" fill="url(#mEye)"/>
+    <circle cx="99" cy="79" r="5" fill="#fff"/><circle cx="149" cy="79" r="5" fill="#fff"/>
+    <circle cx="91" cy="93" r="2.2" fill="#fff" opacity=".85"/><circle cx="141" cy="93" r="2.2" fill="#fff" opacity=".85"/>
+    <path d="M76 60 q14 -8 28 -2 M136 58 q14 -6 28 2" fill="none" stroke="#3a7d28" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- má, mũi, miệng -->
+  <ellipse cx="72" cy="104" rx="11" ry="7" fill="#ffb7c3"/><ellipse cx="168" cy="104" rx="11" ry="7" fill="#ffb7c3"/>
+  <circle cx="113" cy="98" r="2" fill="#3a7d28"/><circle cx="127" cy="98" r="2" fill="#3a7d28"/>
+  <path d="M104 108 q16 16 32 0 q-16 6 -32 0z" fill="#e2585f" stroke="#3a7d28" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M114 111 l4 5 l4 -5z" fill="#fff"/>
+  <path d="M112 116 q8 5 16 0" fill="#ff9aa2"/>
+  <!-- đốm trên đầu -->
+  <g fill="#6cc24c" opacity=".7"><circle cx="78" cy="48" r="5"/><circle cx="162" cy="52" r="4"/><circle cx="150" cy="40" r="3"/></g>
+</svg>
