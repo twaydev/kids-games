@@ -931,6 +931,12 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 .dQ .dIc{font-size:16px}.dQ .dN{font-size:12px;color:#7a6a55;font-weight:700}.dQ .dBar{grid-column:2/4;height:7px;border-radius:4px;background:#f1e6d0;overflow:hidden}
 .dQ .dBar i{display:block;height:100%;background:#7cd35a;border-radius:4px}.dQ.ok .dT{color:#24733a}
 .dFt{font-size:12px;color:#7a6a55;margin:6px 0 0}
+
+/* Bài nghe có hình */
+.opts.pics{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.opts.pics button{min-height:104px;font-size:56px!important;line-height:1;display:grid!important;place-items:center;position:relative;padding:8px!important}
+.opts.pics button span:last-child{font-size:60px;line-height:1}
+.opts.pics button .kb{position:absolute;top:6px;left:8px;font-size:13px}
 </style>
 <div id="load">Đang tải đảo…</div>
 
@@ -965,7 +971,23 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 /* Từ theo chủ đề chương: 6/10 câu từ vựng lấy từ bộ của chương; chương 10 ôn lẫn các chủ đề */
 function themePool(lv){let c=CH;if(LAVA){const ks=Object.keys(THEMES);if(!ks.length)return null;c=+ks[Math.random()*ks.length|0]}const pl=THEMES[c]&&THEMES[c][lv];
   return pl&&pl.length>=4&&Math.random()<(LAVA?.5:.6)?{p:pl,K:lv+'-t'+c+'-'}:null}
-function makeQ(k,p){const LKp=p&&p.lv||LK,L=LV[LKp],K=LKp+'-'+k;
+
+/* ===== Bài nghe có hình: nghe câu gợi ý (giọng iris) rồi chọn 1 trong 4 hình ===== */
+const PICE={apple:'🍎',banana:'🍌',fish:'🐟',bird:'🐦',book:'📕',ball:'⚽',bed:'🛏️',chair:'🪑',door:'🚪',window:'🪟',shoe:'👟',hat:'👒',teacher:'🧑‍🏫',kitchen:'🍳',garden:'🌷',sun:'☀️',horse:'🐴',cow:'🐄',elephant:'🐘',giraffe:'🦒',crocodile:'🐊',bread:'🍞',milk:'🥛',water:'💧',pencil:'✏️',bike:'🚲',car:'🚗',clock:'🕰️',
+nurse:'🧑‍⚕️',farmer:'🧑‍🌾',castle:'🏰',river:'🏞️',jungle:'🌴',mountain:'⛰️',kangaroo:'🦘',dolphin:'🐬',whale:'🐋',parrot:'🦜',bat:'🦇',blanket:'🛌',toothbrush:'🪥',map:'🗺️',ticket:'🎫',cheese:'🧀',sandwich:'🥪',bottle:'🍼',headache:'🤕',cloud:'☁️',wind:'🌬️',rainbow:'🌈',market:'🏪',
+airport:'🛫',pilot:'🧑‍✈️',astronaut:'🧑‍🚀',skyscraper:'🏙️',envelope:'✉️',library:'📚',factory:'🏭',telescope:'🔭',desert:'🏜️',island:'🏝️',photographer:'📸',eagle:'🦅',octopus:'🐙',tortoise:'🐢',camel:'🐫',scissors:'✂️',shampoo:'🧴',tent:'⛺',planet:'🪐',fog:'🌫️',storm:'⛈️',ice:'🧊',tunnel:'🚇',rucksack:'🎒',museum:'🏛️',ambulance:'🚑',volcano:'🌋',insect:'🐞',
+crab:'🦀',shell:'🐚',sea:'🌊',boat:'⛵',beach:'🏖️',shark:'🦈',sunny:'🌞',cloudy:'🌥️',swimsuit:'👙',sunglasses:'🕶️',pirate:'🏴‍☠️',ship:'🚢',temperature:'🌡️',monkey:'🐒',snake:'🐍',tiger:'🐯',lizard:'🦎',spider:'🕷️',frog:'🐸',tree:'🌳',flower:'🌸',lion:'🦁',leaf:'🍁',treasure:'💰',bear:'🐻',butterfly:'🦋',footprint:'👣',torch:'🔦',
+bathroom:'🛁',table:'🍽️',shower:'🚿',stairs:'🪜',calendar:'📅',diary:'📔','alarm clock':'⏰',grapes:'🍇',lemon:'🍋',mango:'🥭',pear:'🍐',pineapple:'🍍',watermelon:'🍉',coconut:'🥥',carrot:'🥕',potato:'🥔',onion:'🧅',tomato:'🍅',supermarket:'🛒',noodles:'🍜',soup:'🥣',salad:'🥗',milkshake:'🥤',pancake:'🥞',butter:'🧈',biscuit:'🍪',pepper:'🌶️',salt:'🧂',
+jacket:'🧥',socks:'🧦',trousers:'👖',shoes:'👞','t-shirt':'👕',glasses:'👓',snow:'❄️',scarf:'🧣',boots:'🥾',snowman:'⛄',skate:'⛸️',ski:'🎿',gloves:'🧤',penguin:'🐧','polar bear':'🐻‍❄️',snowboard:'🏂',helmet:'⛑️',
+shop:'🏬',school:'🏫',park:'🎡',house:'🏡',bus:'🚌',cinema:'🎬',hospital:'🏥',station:'🚉',bank:'🏦','post office':'🏤','police station':'🚓','fire station':'🚒',hotel:'🏨',university:'🎓',star:'⭐',crystal:'💎',plane:'✈️',helicopter:'🚁',train:'🚆',motorbike:'🏍️',lorry:'🚚',moon:'🌙',balloon:'🎈',rocket:'🚀',earth:'🌍',
+cat:'🐱',dog:'🐶',duck:'🦆',goat:'🐐',hippo:'🦛',mouse:'🐭',sheep:'🐑',zebra:'🦓',egg:'🥚',cake:'🎂',chocolate:'🍫','ice cream':'🍦',juice:'🧃',rice:'🍚',lamp:'💡',phone:'📱',kite:'🪁',doll:'🪆',robot:'🤖',bee:'🐝',panda:'🐼',snail:'🐌',swan:'🦢',dress:'👗',ear:'👂',eye:'👁️',nose:'👃',mouth:'👄',hand:'✋',foot:'🦶',hair:'💇',teeth:'🦷',puppy:'🐕',kitten:'🐈'};
+function picPool(lv){const out=new Map(),addL=L=>(L||[]).forEach(([w,d])=>{const k=String(w).toLowerCase();if(PICE[k]&&!out.has(k))out.set(k,[w,d])});
+  addL(THEMES[CH]&&THEMES[CH][lv]);addL(LV[lv].VOC);if(out.size<8)Object.keys(LV).forEach(l=>{addL(LV[l].VOC);for(const c in THEMES)addL(THEMES[c][l])});return[...out.values()]}
+function makePicQ(p){const lv=p&&p.lv||LK,pool=picPool(lv);if(pool.length<4)return null;const K=lv+'-pic-',i=pick(K,pool.length),[w,d]=pool[i],e=PICE[String(w).toLowerCase()];
+  const ds=shuffle(pool.filter((x,j)=>j!==i&&PICE[String(x[0]).toLowerCase()]!==e)).slice(0,3);if(ds.length<3)return null;
+  const opts=shuffle([e,...ds.map(x=>PICE[String(x[0]).toLowerCase()])]);
+  return{id:K+String(w).toLowerCase().replace(/\s+/g,'_'),label:w+' – '+d,tag:'Nghe hình',listen:d,q:'Nghe rồi chọn hình đúng.',opts,ans:e,ansTxt:e+' '+w,pics:1,say:w+'. '+d,time:lv==='starters'?30:35}}
+function makeQ(k,p){if(k==='v'&&Math.random()<.3){const pq=makePicQ(p);if(pq)return pq}const LKp=p&&p.lv||LK,L=LV[LKp],K=LKp+'-'+k;
   if((k==='v'&&CHC.listen)||k==='l'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'l':K,i=pick(KK,V.length),[w,d]=V[i],st=LKp==='starters';const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
     return{id:KK+i,label:w+' – '+d,tag:'Nghe',listen:st?w:d,q:st?'Nghe và chọn từ bạn nghe thấy.':'Nghe gợi ý rồi chọn từ đúng.',opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:st?30:35}}
   if(k==='v'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'v':K,i=pick(KK,V.length),[w,d]=V[i];const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
@@ -2660,7 +2682,7 @@ function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);pn.q('whoN'
   pn.el.hidden=false;p.busy=true;const fb=pn.q('fb');fb.textContent='';fb.className='fb';pn.q('next').hidden=true}
 function ask(p,q,cb){const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage&&!q.html;if(q.html)pa.innerHTML=q.html;else pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
-  const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.06+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
+  const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.06+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
   const l=pn.q('listen');l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(q.passage?q.passage+' '+q.q:q.q.replace('___','blank'));
   if(q.order){renderOrder(pn,q);l.textContent='Nghe gợi ý';l.onclick=()=>say(q.say)}
   if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},350)}}
@@ -2671,7 +2693,7 @@ function burst(el){const card=el.closest('.card');if(!card)return;const r=el.get
     s.style.background=['#ffd23f','#ff8ec6','#7fc8ff','#8be06a'][i%4];card.appendChild(s);setTimeout(()=>s.remove(),900)}}
 function choose(pn,k){const c=pn.cur;if(!c||c.done)return;if(c.q.order&&!c.q.built&&k>=0)return;const q=c.q,ok=k>=0&&q.opts[k]===q.ans;c.done=true;c.ok=ok;if(ok&&CAVE)c.p.torch=1;if(ok&&BEACH&&TIDE.on&&!TIDE.won)world('tide',TIDE.on,c.p.i);mark(q.id,ok,q.label);track(c.p,q.tag,q.id,q.label,ok);if(ok&&c.p&&c.p.d){c.p.d.wink=1.3;if(has(c.p,'firework')){const g=c.p.d.g.position,y=g.y+(c.p.d.tagY||4)+1.2;[0,350,700].forEach((ms,k)=>setTimeout(()=>{emit(g.x+(k-1)*.8,y+k*.3,g.z,40,{colors:[[0xff5252,0xffd23f],[0x40a9ff,0xffffff],[0x4cd964,0xff8ec6]][k],speed:4.2,up:.5,g:2.2,life:1.2,size:.32,add:true,drag:1.2});try{SFX.pop(panOf(g))}catch(e){}},ms))}}ok?SFX.good():SFX.bad();
   [...pn.q('opts').children].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans){b.className='ok';if(ok)burst(b)}else if(i===k)b.className='no'});
-  const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?CHEER[Math.random()*CHEER.length|0]:(k<0?'Hết giờ rồi! ':'Gần đúng rồi! ')+'Đáp án là: '+q.ans;
+  const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?CHEER[Math.random()*CHEER.length|0]:(k<0?'Hết giờ rồi! ':'Gần đúng rồi! ')+'Đáp án là: '+(q.ansTxt||q.ans);
   const l=pn.q('listen');l.textContent='Nghe đáp án';l.onclick=()=>say(q.say);const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
   if(ok)c.auto=setTimeout(()=>closeQ(pn),1700)}
 function closeQ(pn){const c=pn.cur;if(!c)return;clearTimeout(c.auto);pn.cur=null;pn.el.hidden=true;c.p.busy=false;c.cb(c.ok)}
@@ -3062,7 +3084,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 12:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 12:30';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
