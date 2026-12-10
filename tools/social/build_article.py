@@ -490,7 +490,6 @@ def rebuild():
 
 
 def main():
-    from PIL import Image  # chỉ cần khi thêm bài mới (đổi ảnh PNG sang JPG)
     if sys.argv[1] == '--rebuild':
         return rebuild()
     if sys.argv[1] == '--set-video':  # thay video của bài đã đăng (tăng phiên bản), rồi dựng lại trang
@@ -503,6 +502,7 @@ def main():
         json.dump(a, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
         print('Video mới cho', slug, '->', fname(a, 'video'))
         return
+    from PIL import Image  # chỉ cần khi thêm bài mới (đổi ảnh PNG sang JPG)
     src = sys.argv[1]
     post = json.load(open(os.path.join(src, 'post.json')))
     os.makedirs(ART, exist_ok=True)
