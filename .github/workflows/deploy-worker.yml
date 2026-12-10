@@ -16,3 +16,13 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: cloud
+          wranglerVersion: "4"
+      - name: Kiểm tra giọng đọc sau khi deploy
+        continue-on-error: true
+        run: |
+          sleep 5
+          for t in "hello" "Where+is+the+yellow+dinosaur%3F"; do
+            curl -s -o /tmp/a.mp3 -D /tmp/h.txt "https://sync.tway.dev/tts?t=$t"
+            echo "== $t: $(head -1 /tmp/h.txt) engine=$(grep -i x-tts-engine /tmp/h.txt | tr -d '\r') bytes=$(stat -c%s /tmp/a.mp3)"
+            grep -qi 'audio/mpeg' /tmp/h.txt || cat /tmp/a.mp3
+          done
