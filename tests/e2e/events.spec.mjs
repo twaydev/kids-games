@@ -7,7 +7,8 @@ for (const [ev, name, svg, gift] of [['xmas', 'Giáng sinh', 'mascot-xmas.svg', 
     await page.goto('/dino/?event=' + ev);
     await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
     const box = page.locator('#daily');
-    await expect(page.locator('#kcMas')).toHaveAttribute('src', 'img/' + svg);
+    // v1: Mầm trên thẻ bé (#kcMas); v2 (dino2/play, fork trước khi đổi màn đầu): trong thẻ nhiệm vụ
+    await expect(page.locator('#kcMas, #daily .dMas img').first()).toHaveAttribute('src', 'img/' + svg);
     await expect(box.locator('.dEv')).toContainText(`Sự kiện ${name}: nhặt ${gift}`);
     await expect(box.locator('.dEv')).toContainText('0/8');
     await expect(page.locator('#busyM')).toHaveAttribute('src', 'img/' + svg);

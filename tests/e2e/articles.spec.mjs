@@ -183,10 +183,13 @@ for (const r of REDIRECTS) {
 
 test('trang chủ: menu "Bài học mỗi ngày" mở /articles', async ({ page }) => {
   await page.goto('/');
-  // link trên thanh đầu trang (menu điện thoại #mnav cũng có một link, đang ẩn)
-  const link = page.locator('header.nav a.artl', { hasText: 'Bài học mỗi ngày' });
-  await expect(link).toHaveCount(1);
-  await expect(page.locator('#mnav a[href="/articles"]')).toHaveCount(1);
+  // Màn rộng: link ngay trên thanh đầu trang. Màn hẹp: link nằm trong menu (nút ☰ mở #mnav).
+  const top = page.locator('header.nav a.artl', { hasText: 'Bài học mỗi ngày' });
+  const inMenu = page.locator('#mnav a[href="/articles"]');
+  await expect(inMenu).toHaveCount(1);
+  let link = top;
+  if (!(await top.isVisible())) { await page.locator('header.nav .mnu').click(); link = inMenu; }
+  await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', '/articles');
   await link.click();
   await expect(page).toHaveURL(/\/articles$/);

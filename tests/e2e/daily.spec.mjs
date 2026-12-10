@@ -4,6 +4,8 @@ import { openGame, quickStartLocal, openSolvable } from './helpers.mjs';
 
 const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const code = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
+// v2 (dino2/play) là bản fork của v1 trước khi màn đầu đổi giao diện: phần chữ trên màn đầu kiểm tra riêng
+const V2 = process.env.E2E_GAME === 'v2';
 const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k);
 
 test('trang đầu: thẻ nhiệm vụ ngày, chuỗi ngày và linh vật Mầm', async ({ page }) => {
@@ -11,9 +13,12 @@ test('trang đầu: thẻ nhiệm vụ ngày, chuỗi ngày và linh vật Mầm
   const box = page.locator('#daily');
   await expect(box).toBeVisible();
   // Mầm và câu nhắc nằm trên thẻ bé (gộp lời chào + chuỗi ngày học)
-  await expect(page.locator('#kcMas')).toHaveAttribute('src', 'img/mascot.svg');
-  await expect(page.locator('#kcName')).toHaveText(/^Chào .+!$/);
-  await expect(page.locator('#kcTip')).toHaveText('Làm 1 nhiệm vụ để mở chuỗi 🔥');
+  if (V2) await expect(box).toContainText(/bắt đầu chuỗi/i);
+  else {
+    await expect(page.locator('#kcMas')).toHaveAttribute('src', 'img/mascot.svg');
+    await expect(page.locator('#kcName')).toHaveText(/^Chào .+!$/);
+    await expect(page.locator('#kcTip')).toHaveText('Làm 1 nhiệm vụ để mở chuỗi 🔥');
+  }
   await expect(box.locator('.dEv')).toHaveCount(0); // không có sự kiện (?event=none)
   await expect(box.locator('.dHd span')).toHaveText('0/3');
   await expect(box.locator('.dQ')).toHaveCount(3);
@@ -51,6 +56,7 @@ test('trả lời đúng: xong nhiệm vụ, chuỗi ngày tăng, thưởng sao,
   await expect(box.locator('.dHd span')).toHaveText('1/3');
   await expect(box.locator('.dQ').first()).toHaveClass(/\bok\b/);
   await expect(box.locator('.dQ').first().locator('.dN')).toHaveText('8/8');
-  await expect(page.locator('#kcTip')).toHaveText('🔥 3 ngày liền · còn 2 nhiệm vụ nữa thôi!');
+  if (V2) await expect(box).toContainText('3 ngày liền');
+  else await expect(page.locator('#kcTip')).toHaveText('🔥 3 ngày liền · còn 2 nhiệm vụ nữa thôi!');
   await expect(box.locator('.dDots .on')).toHaveCount(3);
 });
