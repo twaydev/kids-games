@@ -85,8 +85,19 @@ export async function prepContext(context, opts = {}) {
     ws.onMessage(m => { if (up.readyState === 1) up.send(m); else if (up.readyState === 0) queue.push(m); });
     ws.onClose(() => { closed = true; try { up.close(); } catch {} });
   });
+  // Article media on R2 (https://dino-media.tway.dev/<key>, also reachable as /media/<key> via the vercel.json
+  // rewrite): answered by the local server's /media stub (tiny valid jpg/mp3/mp4, anything else 404).
+  await context.route(/^https:\/\/dino-media\.tway\.dev\//, async route => {
+    const u = new URL(route.request().url());
+    try {
+      const res = await route.fetch({ url: ORIGIN + '/media' + u.pathname + u.search });
+      return route.fulfill({ response: res, headers: { ...res.headers(), 'access-control-allow-origin': '*' } });
+    } catch (e) {
+      return route.abort();
+    }
+  });
   // Anything else off-origin (analytics, other CDNs): block so tests never depend on the internet.
-  await context.route(u => !/^(http:\/\/localhost|http:\/\/127\.0\.0\.1|data:|blob:)/.test(u.href) && !/^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.|sync\.tway\.dev)/.test(u.href), r => r.abort());
+  await context.route(u => !/^(http:\/\/localhost|http:\/\/127\.0\.0\.1|data:|blob:)/.test(u.href) && !/^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.|sync\.tway\.dev|dino-media\.tway\.dev)/.test(u.href), r => r.abort());
 }
 
 /** Collect uncaught errors on a page; call assertClean at the end. */
