@@ -411,6 +411,15 @@ RANK_CSS = """.rk-sec{padding:18px 0 28px!important;background:linear-gradient(1
 .rk-list li.g1{background:#faeeda;border-color:#f3d9a4}.rk-list li.g2{background:#f1efe8;border-color:#e0ddd3}.rk-list li.g3{background:#faece7;border-color:#f0cbbd}
 .rk-me{max-width:760px;margin:10px 0 0;background:#e9f7df;border-radius:12px;padding:9px 14px;font-weight:800;font-size:15px;color:#27500a}
 .rk-note{max-width:760px;margin-top:10px;font-size:13px;color:var(--muted)}.rk-empty{color:var(--muted);font-weight:700;padding:12px 0}
+.rk-load{display:flex;align-items:center;gap:14px;max-width:760px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 16px;margin:0 0 10px}
+.rk-load img{width:64px;height:auto;animation:rkhop 1s ease-in-out infinite;transform-origin:50% 100%}.rk-load b{font-size:18px;color:var(--deep)}
+.rk-load span{animation:rkdot 1.2s infinite}.rk-load span:nth-child(2){animation-delay:.2s}.rk-load span:nth-child(3){animation-delay:.4s}
+@keyframes rkhop{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-12px) scale(.96,1.04)}60%{transform:translateY(0) scale(1.06,.94)}}
+@keyframes rkdot{0%,100%{opacity:.2}50%{opacity:1}}
+.rk-list li.sk{min-height:56px}.rk-list li.sk b.n,.rk-list li.sk i{display:block;border-radius:8px;background:linear-gradient(90deg,#eef3e6 25%,#f8fbf3 50%,#eef3e6 75%);background-size:200% 100%;animation:rksh 1.2s linear infinite}
+.rk-list li.sk b.n{width:22px;height:22px;margin:auto}.rk-list li.sk span i{height:14px;width:60%;margin:3px 0}.rk-list li.sk span i+i{height:10px;width:40%}.rk-list li.sk>i{width:56px;height:16px}
+@keyframes rksh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.rk-load img,.rk-load span,.rk-list li.sk *{animation:none}}
 @media(max-width:400px){.rk-tabs button{padding:6px 9px;font-size:13.5px}}"""
 
 
@@ -429,7 +438,8 @@ def ranking_page():
       <div class="rk-tabs" role="group" aria-label="Xếp theo"><button type="button" data-t="stars" aria-pressed="true">⭐ Sao</button><button type="button" data-t="streak" aria-pressed="false">🔥 Chuỗi</button><button type="button" data-t="words" aria-pressed="false">📚 Từ</button></div>
       <select class="rk-lv" id="rklv" aria-label="Cấp độ"><option value="">Mọi cấp</option><option value="starters">Starters</option><option value="movers">Movers</option><option value="flyers">Flyers</option></select>
     </div>
-<ol class="rk-list" id="rk" aria-live="polite"><li class="rk-empty" style="display:block;border:0;background:none">Đang tải bảng xếp hạng…</li></ol>
+<div class="rk-load" id="rkload" role="status"><img src="/dino/img/mascot.svg" alt="" width="84" height="91"><b>Mầm đang đếm sao<span>.</span><span>.</span><span>.</span></b></div>
+    <ol class="rk-list" id="rk" aria-live="polite" aria-busy="true">{''.join('<li class="sk"><b class="n"></b><span><i></i><i></i></span><i></i></li>' for _ in range(6))}</ol>
     <div class="rk-me" id="rkme" hidden></div>
     <p class="rk-note">Hiện tên bé đặt trong game, không hiện mã của bé.</p>
   </div>
@@ -442,20 +452,20 @@ def ranking_page():
 (()=>{{const KN={json.dumps({'rex':'Bạo chúa','tri':'Ba sừng','long':'Cổ dài','steg':'Phiến lưng','anky':'Giáp chùy','raptor':'Móng vuốt','spino':'Gai buồm','pachy':'Đầu cứng','para':'Mào kèn','ptero':'Thằn lằn bay'}, ensure_ascii=False)},LN={{starters:'Starters',movers:'Movers',flyers:'Flyers'}},UN={{stars:' ★',streak:' ngày',words:' từ'}};
 let D=null,T='stars',L='',ME=null;const el=document.getElementById('rk'),me=document.getElementById('rkme');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
-function draw(){{if(!D)return;const rows=(D[T]||[]).filter(x=>!L||x.lv===L);
+function draw(){{if(!D)return;const ld=document.getElementById('rkload');if(ld)ld.remove();el.removeAttribute('aria-busy');const rows=(D[T]||[]).filter(x=>!L||x.lv===L);
   el.innerHTML=rows.length?rows.map((x,i)=>`<li class="${{i<3?'g'+(i+1):''}}"><b class="n">${{i+1}}</b><span><span class="nm">${{esc(x.a)}}</span><small>${{esc(KN[x.k]||'Khủng long')}} · ${{esc(LN[x.lv]||'')}}</small></span><span class="v">${{x.v.toLocaleString('vi-VN')}}${{UN[T]}}</span></li>`).join('')
     :'<li class="rk-empty" style="display:block;border:0;background:none">Chưa có bé nào ở đây. Vào đảo chơi để đứng đầu bảng nhé!</li>';
   const r=D.me&&D.me[T];me.hidden=!ME;if(ME)me.textContent=r?`${{ME}}: hạng ${{r}} tuần này`:`${{ME}} chưa có trong bảng, chơi thêm để lên hạng nhé!`}}
 document.querySelectorAll('.rk-tabs button').forEach(b=>b.onclick=()=>{{T=b.dataset.t;document.querySelectorAll('.rk-tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
 document.getElementById('rklv').onchange=e=>{{L=e.target.value;draw()}};
-(async()=>{{let q='';
-  // Bé đã chơi trên máy này: gửi hồ sơ (đã lưu sẵn trong máy) để lên bảng ngay, không cần chơi lại
-  try{{const K=JSON.parse(localStorage.getItem('dinoKids')||'[]');let sent=0;for(const k of K.slice(0,4)){{const d=localStorage.getItem('dinoProf:'+k.code);if(d){{const U='https://sync.tway.dev/player/'+encodeURIComponent(k.code);
-    /* chỉ gửi khi bản trong máy mới hơn bản trên máy chủ (không ghi đè dữ liệu chơi ở máy khác) */
-    try{{const sv=await (await fetch(U,{{cache:'no-store'}})).json();if(sv&&sv.t>=JSON.parse(d).t)continue}}catch(e){{}}sent++;fetch(U,{{method:'PUT',headers:{{'content-type':'application/json'}},body:d}}).catch(()=>{{}})}}}}if(sent)await new Promise(r=>setTimeout(r,1500))}}catch(e){{}}
+(async()=>{{let q='';const load=async()=>{{try{{const r=await fetch('https://sync.tway.dev/board'+q,{{cache:'no-store'}});D=await r.json();draw()}}catch(e){{if(!D){{const ld=document.getElementById('rkload');if(ld)ld.remove();el.innerHTML='<li class="rk-empty" style="display:block;border:0;background:none">Chưa tải được bảng xếp hạng, thử lại sau nhé.</li>'}}}}}};
   try{{const k=JSON.parse(localStorage.getItem('dinoKids')||'[]')[0];if(k&&k.code&&crypto.subtle){{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+String(k.code).toUpperCase()));
   q='?me='+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);ME=k.name||'bé'}}}}catch(e){{}}
-  try{{const r=await fetch('https://sync.tway.dev/board'+q);D=await r.json();draw()}}catch(e){{el.innerHTML='<li class="rk-empty" style="display:block;border:0;background:none">Chưa tải được bảng xếp hạng, thử lại sau nhé.</li>'}}}})()}})();
+  await load();
+  // Bé đã chơi trên máy này: gửi hồ sơ (đã lưu sẵn trong máy) nếu mới hơn bản trên máy chủ, rồi tải lại bảng
+  try{{const K=JSON.parse(localStorage.getItem('dinoKids')||'[]');let sent=0;for(const k of K.slice(0,4)){{const d=localStorage.getItem('dinoProf:'+k.code);if(!d)continue;const U='https://sync.tway.dev/player/'+encodeURIComponent(k.code);
+    try{{const sv=await (await fetch(U,{{cache:'no-store'}})).json();if(sv&&sv.t>=JSON.parse(d).t)continue}}catch(e){{}}sent++;fetch(U,{{method:'PUT',headers:{{'content-type':'application/json'}},body:d}}).catch(()=>{{}})}}
+    if(sent){{await new Promise(r=>setTimeout(r,2000));await load()}}}}catch(e){{}}}})()}})();
 </script>
 </body>
 </html>"""
