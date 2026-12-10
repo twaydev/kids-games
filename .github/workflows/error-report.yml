@@ -1,0 +1,31 @@
+# Mỗi sáng (07:13 giờ VN) lấy báo cáo lỗi và thời gian tải của ngày hôm trước từ máy chủ,
+# rồi ghi thành một bình luận trong issue "Báo cáo lỗi và tốc độ hằng ngày".
+# Cần secret LOG_KEY (giống giá trị đã đặt cho Worker).
+name: Error report
+on:
+  schedule:
+    - cron: '13 0 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Lấy báo cáo
+        env:
+          LOG_KEY: ${{ secrets.LOG_KEY }}
+        run: |
+          if [ -z "$LOG_KEY" ]; then echo "Chưa có secret LOG_KEY"; exit 0; fi
+          node tools/log_report.mjs
+      - name: Ghi vào issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f report.md ] || exit 0
+          T="Báo cáo lỗi và tốc độ hằng ngày"
+          N=$(gh issue list --state open --search "\"$T\" in:title" --json number -q '.[0].number')
+          if [ -z "$N" ]; then gh issue create --title "$T" --body "Mỗi ngày một bình luận: số lần mở game, thời gian tải và các lỗi gặp phải (không có thông tin của bé)."; N=$(gh issue list --state open --search "\"$T\" in:title" --json number -q '.[0].number'); fi
+          gh issue comment "$N" --body-file report.md

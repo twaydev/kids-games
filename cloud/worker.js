@@ -25,6 +25,32 @@ export class TtsStore {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname === '/log') {
+      // Gom lỗi và thời gian tải theo ngày (UTC). Không lưu thông tin của bé.
+      const day = new Date().toISOString().slice(0, 10), key = 'log:' + day;
+      const L = (await this.ctx.storage.get(key)) || { errs: {}, perf: {} };
+      let o; try { o = await req.json(); } catch { return new Response('bad', { status: 400 }); }
+      const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
+      if (o.type === 'err') {
+        const sig = cut(o.msg, 160) + '|' + cut(o.src, 120) + ':' + (+o.line || 0);
+        const e = L.errs[sig] || (Object.keys(L.errs).length < 200 ? (L.errs[sig] = { msg: cut(o.msg, 300), src: cut(o.src, 200), line: +o.line || 0, col: +o.col || 0, stack: cut(o.stack, 600), n: 0, ua: {}, b: {} }) : null);
+        if (e) { e.n++; const ua = cut(o.ua, 40); e.ua[ua] = (e.ua[ua] || 0) + 1; const b = cut(o.build, 20); e.b[b] = (e.b[b] || 0) + 1; e.last = Date.now(); }
+      } else if (o.type === 'perf') {
+        const dev = o.mob ? 'mobile' : 'desktop';
+        for (const k of ['ttfb', 'dcl', 'load', 'home', 'frame']) {
+          const v = +o[k]; if (!(v > 0 && v < 120000)) continue;
+          const a = (L.perf[dev + ':' + k] = L.perf[dev + ':' + k] || []); if (a.length < 600) a.push(Math.round(v));
+        }
+        L.perf.n = (L.perf.n || 0) + 1;
+      } else return new Response('bad', { status: 400 });
+      await this.ctx.storage.put(key, L);
+      return new Response('ok');
+    }
+    if (u.pathname === '/logdump') {
+      const day = u.searchParams.get('day') || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return new Response('bad day', { status: 400 });
+      return new Response(JSON.stringify((await this.ctx.storage.get('log:' + day)) || null), { headers: { 'content-type': 'application/json' } });
+    }
     if (u.pathname === '/budget') {
       // Cộng dồn lượng dùng AI trong ngày; trả 429 nếu vượt trần
       const kind = u.searchParams.get('kind'), n = Math.max(0, +u.searchParams.get('n') || 0), cap = CAP[kind];
@@ -249,6 +275,25 @@ export default {
       }
       const h = new Headers(res.headers); for (const [k, v] of Object.entries(cors)) h.set(k, v); h.set('Access-Control-Allow-Origin', '*'); h.set('Access-Control-Expose-Headers', 'x-tts-engine');
       return new Response(res.body, { status: 200, headers: h });
+    }
+    // Báo lỗi và thời gian tải từ game (sendBeacon, text/plain). Chỉ nhận từ trang game, có giới hạn theo IP.
+    if (new URL(req.url).pathname === '/log' && req.method === 'POST') {
+      if (!okOrigin) return reply('forbidden', 403);
+      if (await limited(env.RL_DATA, 'log:' + ip)) return reply('slow down', 429);
+      const body = await req.text(); if (body.length > 4000) return reply('too big', 413);
+      const st = store(); if (!st) return reply('no store', 503);
+      const r = await st.fetch('https://tts/log', { method: 'POST', body });
+      return reply(r.ok ? 'ok' : 'bad', r.ok ? 200 : 400);
+    }
+    // Lấy báo cáo trong ngày: chỉ GitHub (có LOG_KEY) mới đọc được
+    if (new URL(req.url).pathname === '/log/dump') {
+      const k = req.headers.get('x-log-key') || '';
+      if (!env.LOG_KEY || k.length !== env.LOG_KEY.length) return reply('forbidden', 403);
+      let diff = 0; for (let i = 0; i < k.length; i++) diff |= k.charCodeAt(i) ^ env.LOG_KEY.charCodeAt(i);
+      if (diff) return reply('forbidden', 403);
+      const st = store(); if (!st) return reply('no store', 503);
+      const r = await st.fetch('https://tts/logdump?day=' + encodeURIComponent(new URL(req.url).searchParams.get('day') || ''));
+      return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     const ws = new URL(req.url).pathname.match(/^\/ws\/([\w-]{1,64})$/);
     if (ws) {

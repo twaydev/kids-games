@@ -15,6 +15,18 @@
 <title>Đảo Khủng Long</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script>/* Báo lỗi và thời gian tải về máy chủ để tổng hợp lên GitHub. Không gửi tên hay mã của bé. */
+(function(){if(!/(^|\.)tway\.dev$|\.vercel\.app$/.test(location.hostname))return;const U='https://sync.tway.dev/log',seen=new Set();let n=0;const mob=/Mobi|iPhone|iPad|Android/.test(navigator.userAgent);
+ const ua=()=>{const u=navigator.userAgent,m=u.match(/iPhone OS [\d_]+|iPad|Android [\d.]+|Mac OS X|Windows NT [\d.]+|CrOS/),b=u.match(/(CriOS|FxiOS|EdgiOS|Edg|Chrome|Firefox|Version)\/(\d+)/);let pwa='';try{pwa=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone?' PWA':''}catch(e){}
+   return (m?m[0].replace(/_/g,'.'):'?')+' '+(b?(b[1]==='Version'?'Safari':b[1])+b[2]:'')+pwa};
+ const send=o=>{try{o.build=window.__BUILD||'';o.ua=ua();const s=JSON.stringify(o);if(!(navigator.sendBeacon&&navigator.sendBeacon(U,new Blob([s],{type:'text/plain'}))))fetch(U,{method:'POST',body:s,keepalive:true,headers:{'content-type':'text/plain'}}).catch(()=>{})}catch(e){}};
+ window.__logErr=(msg,src,line,col,stack)=>{msg=String(msg||'');if(!msg||/^Script error\.?$/.test(msg)||n>=8)return;const k=msg+src+line;if(seen.has(k))return;seen.add(k);n++;send({type:'err',msg,src:String(src||'').replace(location.origin,''),line,col,stack:String(stack||'')})};
+ addEventListener('error',e=>{if(e.message)__logErr(e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
+ addEventListener('unhandledrejection',e=>{const r=e.reason;__logErr('Unhandled: '+(r&&r.message||r),'',0,0,r&&r.stack)});
+ const P=window.__perf={};window.__perfMark=k=>{if(P[k]==null)P[k]=Math.round(performance.now())};
+ const sendPerf=()=>{if(window.__perfSent)return;window.__perfSent=1;try{const t=performance.getEntriesByType('navigation')[0]||{};P.ttfb=Math.round(t.responseStart||0);P.dcl=Math.round(t.domContentLoadedEventEnd||0);P.load=Math.round(t.loadEventEnd||0)}catch(e){}send(Object.assign({type:'perf',mob},P))};
+ window.__perfDone=()=>setTimeout(sendPerf,1500);setTimeout(sendPerf,30000);addEventListener('pagehide',()=>{if(P.home)sendPerf()});
+})();</script>
 <script>/* PWA trên iPhone (thanh trạng thái trong suốt): vùng hiển thị báo thiếu đúng bằng chiều cao thanh trạng thái, để lại dải trống ở đáy.
    Tính chiều cao thật từ kích thước màn hình rồi dùng cho các lớp phủ toàn màn hình */
 (function(){const sa=matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone;if(!sa)return;const d=document.documentElement;d.classList.add('pwa');
@@ -2896,7 +2908,7 @@ function endSpk(pn,ok,msg){const s=pn.spk;mark(s.id,ok,s.text);track(s.p,'Nói',
 
 /* ================= Vòng lặp ================= */
 let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;
+function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try{__perfMark('frame');__perfDone()}catch(e){}}requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;
   for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';pn.q('tbar').classList.toggle('hurry',c.t<6);if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
   if(!paused){update(dt);watchFps(dt);netTick(dt);itemTick(dt);evTick(dt);mamTick(dt)}socTick(dt);
   saveTick(dt);
@@ -3148,7 +3160,7 @@ document.querySelectorAll('#scrHome h1').forEach(h=>{const t=h.textContent;h.tex
 const lvSync=()=>{[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').value=PL[i].name||'';r.querySelectorAll('.lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===PL[i].lv));
   r.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===PL[i].kind));r.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',+b.dataset.c===PL[i].col));
   r.querySelector('.dot').style.background='#'+new THREE.Color(COLS[PL[i].col][0]).getHexString();const cv=r.querySelector('.code .cv');if(cv)cv.textContent=PL[i].code;const bg=r.querySelector('.code .bdg');if(bg)bg.innerHTML=badgeRow(PL[i].code)});kcSync()};
-function kcSync(){setTimeout(()=>{try{dailyRender()}catch(e){}},0);const k=PL[0];$('#kcName').textContent=k.name||'Bé chưa có tên';$('#kcCode').textContent=k.code;$('#kcAv').style.background='#'+new THREE.Color(COLS[k.col][0]).getHexString();$('#kcAv').textContent=(k.name||'?').trim().charAt(0).toUpperCase()}
+function kcSync(){setTimeout(()=>{try{dailyRender();window.__perfMark&&__perfMark('home')}catch(e){}},0);const k=PL[0];$('#kcName').textContent=k.name||'Bé chưa có tên';$('#kcCode').textContent=k.code;$('#kcAv').style.background='#'+new THREE.Color(COLS[k.col][0]).getHexString();$('#kcAv').textContent=(k.name||'?').trim().charAt(0).toUpperCase()}
 lvSync();
 [0,1].forEach(i=>{const r=$('#pl'+i),inp=r.querySelector('input');inp.addEventListener('input',()=>{const v=nameFix(inp.value);if(v!==inp.value)inp.value=v;PL[i].name=v.trim();inp.classList.remove('need');plSave();kcSync()});
   inp.addEventListener('keydown',e=>e.stopPropagation());
@@ -3184,7 +3196,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 13:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 13:40';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
