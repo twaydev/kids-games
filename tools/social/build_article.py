@@ -111,6 +111,21 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .share.mini{gap:8px;margin-top:16px}.share.mini>span{font-size:14px;margin-right:2px}
 .share.mini a,.share.mini button{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}.share.mini i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 button.btn{font-family:inherit}
+/* Bài học: gọn trong một màn hình */
+.ahero.art{padding:18px 0 22px!important}
+.ahero.art .wrap{grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:start}
+.ahero.art .crumb{margin-bottom:6px;font-size:13.5px}
+.ahero.art h1{font-size:clamp(30px,3.4vw,42px);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.ahero.art h1 .tag{font-size:13px;padding:4px 10px;letter-spacing:0;color:var(--leaf2)}
+.ahero.art .lead{font-size:16.5px;margin-bottom:14px;line-height:1.5}
+.ahero.art .cta{align-items:center;gap:10px}.ahero.art .cta .btn{min-height:46px;font-size:16px;padding:0 18px;border-radius:15px}
+.ahero.art .cta .share{margin:0 0 0 6px}
+.ahero.art .wgrid{margin-top:18px;gap:14px}
+.ahero.art .word,.ahero.art .qz{padding:16px 18px}
+.ahero.art .vphone{width:270px;border-width:8px;border-radius:30px;margin-top:4px}
+.ahero.art .pn{margin-top:12px;font-size:15px}
+.wsec{display:none}
+@media(max-width:860px){.ahero.art .wrap{grid-template-columns:1fr;gap:16px}.ahero.art .vid{order:-1}.ahero.art .vphone{width:min(210px,58%)}.ahero.art .cta .share{margin:6px 0 0;flex-basis:100%}}
 .shareNote{min-height:20px;margin-top:6px;font-size:14px;font-weight:800;color:var(--leaf2)}
 @media(max-width:860px){.ahero{padding:16px 0 28px!important}.ahero .wrap{grid-template-columns:1fr;gap:22px}.ahero .vid{order:-1}.ahero .cta .btn{flex:1 1 200px}}
 @media(max-width:560px){.qopts button{font-size:32px;padding:10px 0}.word b{font-size:30px}}"""
@@ -260,36 +275,29 @@ def page(a, items):
     body = f"""{header}
 
 <main id="main">
-<section class="ahero" aria-labelledby="h1">
+<section class="ahero art" aria-labelledby="h1">
   <div class="wrap">
     <div class="box">
       <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a> › <a href="/articles">Bài học mỗi ngày</a> › Bài #{a['n']} · <time datetime="{a['date']}">{E(vi_date(a['date']))}</time></nav>
-      <span class="tag"><b>{E(LVN)}</b>{E(a['tag'])}</span>
-      <h1 id="h1"><span>{E(cap(W))}</span> là gì? {E(Ei)}</h1>
+      <h1 id="h1"><span>{E(cap(W))}</span> là gì? {E(Ei)} <span class="tag"><b>{E(LVN)}</b>{E(a['tag'])}</span></h1>
       <p class="lead">{lead}</p>
-      <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a></div>
-      {share}
+      <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a>{share}</div>
+      <div class="wgrid">
+        <div class="word">
+          <h2 id="h-word">{E(cap(W))} nghĩa là gì?</h2>
+          <div class="wrow"><div class="pic" aria-hidden="true">{E(Ei)}</div>
+            <div><b lang="en">{E(W)}</b>{f'<span class="vi">{E(V)}</span>' if V else ''}</div></div>
+          <p class="ex"><span lang="en">“{E(a['desc'])}”</span><small>Câu gợi ý bé gặp trong game</small></p>
+        </div>
+        <div class="qz">
+          <h2 id="h-quiz">Đố bé: “{E(W)}” là hình nào?</h2>
+          <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div>
+          {share_q}
+        </div>
+      </div>
+      <nav class="pn" aria-label="Chuyển bài">{pn}</nav>
     </div>
     {vid}
-  </div>
-</section>
-
-<section class="wsec" aria-labelledby="h-word">
-  <div class="wrap">
-    <div class="wgrid">
-      <div class="word">
-        <h2 id="h-word">{E(cap(W))} nghĩa là gì?</h2>
-        <div class="wrow"><div class="pic" aria-hidden="true">{E(Ei)}</div>
-          <div><b lang="en">{E(W)}</b>{f'<span class="vi">{E(V)}</span>' if V else ''}</div></div>
-        <p class="ex"><span lang="en">“{E(a['desc'])}”</span><small>Câu gợi ý bé gặp trong game</small></p>
-      </div>
-      <div class="qz">
-        <h2 id="h-quiz">Đố bé: “{E(W)}” là hình nào?</h2>
-        <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div>
-        {share_q}
-      </div>
-    </div>
-    <nav class="pn" aria-label="Chuyển bài">{pn}</nav>
   </div>
 </section>
 {more}

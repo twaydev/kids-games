@@ -222,6 +222,21 @@ section{padding:56px 0}
 .share.mini{gap:8px;margin-top:16px}.share.mini>span{font-size:14px;margin-right:2px}
 .share.mini a,.share.mini button{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}.share.mini i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 button.btn{font-family:inherit}
+/* Bài học: gọn trong một màn hình */
+.ahero.art{padding:18px 0 22px!important}
+.ahero.art .wrap{grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:start}
+.ahero.art .crumb{margin-bottom:6px;font-size:13.5px}
+.ahero.art h1{font-size:clamp(30px,3.4vw,42px);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.ahero.art h1 .tag{font-size:13px;padding:4px 10px;letter-spacing:0;color:var(--leaf2)}
+.ahero.art .lead{font-size:16.5px;margin-bottom:14px;line-height:1.5}
+.ahero.art .cta{align-items:center;gap:10px}.ahero.art .cta .btn{min-height:46px;font-size:16px;padding:0 18px;border-radius:15px}
+.ahero.art .cta .share{margin:0 0 0 6px}
+.ahero.art .wgrid{margin-top:18px;gap:14px}
+.ahero.art .word,.ahero.art .qz{padding:16px 18px}
+.ahero.art .vphone{width:270px;border-width:8px;border-radius:30px;margin-top:4px}
+.ahero.art .pn{margin-top:12px;font-size:15px}
+.wsec{display:none}
+@media(max-width:860px){.ahero.art .wrap{grid-template-columns:1fr;gap:16px}.ahero.art .vid{order:-1}.ahero.art .vphone{width:min(210px,58%)}.ahero.art .cta .share{margin:6px 0 0;flex-basis:100%}}
 .shareNote{min-height:20px;margin-top:6px;font-size:14px;font-weight:800;color:var(--leaf2)}
 @media(max-width:860px){.ahero{padding:16px 0 28px!important}.ahero .wrap{grid-template-columns:1fr;gap:22px}.ahero .vid{order:-1}.ahero .cta .btn{flex:1 1 200px}}
 @media(max-width:560px){.qopts button{font-size:32px;padding:10px 0}.word b{font-size:30px}}</style>
