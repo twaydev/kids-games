@@ -85,18 +85,21 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .vphone{width:min(300px,80%);margin:0 auto;border-radius:36px;border:10px solid #18241b;overflow:hidden;box-shadow:0 22px 44px rgba(23,58,42,.25);background:#e9f7df}
 .vphone video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
 .crumb{font-size:14.5px;font-weight:800;color:var(--muted);margin-bottom:10px}.crumb a{color:var(--leaf2);text-decoration:none}
-.word{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:24px;padding:24px 26px}
-.word .pic{width:120px;height:120px;border-radius:28px;background:#e9f7df;display:grid;place-items:center;font-size:70px;line-height:1}
-.word b{display:block;font-size:clamp(34px,5vw,48px);font-weight:900;color:#1f6b14;line-height:1.05}
-.word p{color:var(--muted);font-size:19px;margin-top:6px}
-.word .btn{margin-top:14px}.word .vi{display:inline-block;margin-top:6px;background:var(--sun);color:#3a2a00;font-weight:900;font-size:18px;border-radius:999px;padding:2px 14px}.word small{font-size:14.5px}
-.head .ans{font-size:20px;color:var(--ink)}.head .ans b{color:var(--leaf2)}
-.qz{background:#fff;border:2px solid var(--line);border-radius:24px;padding:24px 26px;max-width:720px}
-.qz h3{font-size:22px;margin-bottom:6px}.qz>p{color:var(--muted);margin-bottom:16px}
-.qopts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.qopts button{font-size:54px;line-height:1;padding:18px 0;border:2px solid var(--line);border-radius:20px;background:#f7faf2;cursor:pointer;box-shadow:0 4px 0 #dfe8d5;transition:transform .1s}
+.wsec{padding:40px 0!important}
+.wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.word,.qz{background:#fff;border:2px solid var(--line);border-radius:22px;padding:20px 22px}
+.word h2,.qz h2{font-size:15px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--leaf2);margin-bottom:12px}
+.wrow{display:flex;align-items:center;gap:16px}
+.word .pic{flex:none;width:84px;height:84px;border-radius:22px;background:#e9f7df;display:grid;place-items:center;font-size:50px;line-height:1}
+.word b{display:block;font-size:34px;font-weight:900;color:#1f6b14;line-height:1.05}
+.word .vi{display:inline-block;margin-top:6px;background:var(--sun);color:#3a2a00;font-weight:900;font-size:17px;border-radius:999px;padding:1px 12px}
+.word .ex{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);color:var(--muted);font-size:17px}.word .ex small{display:block;font-size:13px;margin-top:2px}
+.qopts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qopts button{font-size:38px;line-height:1;padding:12px 0;border:2px solid var(--line);border-radius:16px;background:#f7faf2;cursor:pointer;box-shadow:0 3px 0 #dfe8d5;transition:transform .1s}
 .qopts button:active{transform:translateY(2px)}.qopts button.ok{background:#bdf0a8;border-color:#79c35a}.qopts button.no{background:#ffd2c9;border-color:#e58d7c}
-.qfb{min-height:28px;margin-top:14px;font-weight:900;color:var(--deep)}
+.qfb{min-height:0;margin-top:8px;font-weight:900;color:var(--deep);font-size:15px}.qfb:empty{margin:0}
+.qz .share{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);gap:6px}.qz .share a,.qz .share button{min-height:36px;padding:0 11px;font-size:13.5px}.qz .share>span{font-size:13.5px;flex-basis:100%}
+@media(max-width:820px){.wgrid{grid-template-columns:1fr}}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .agrid .ch{text-decoration:none}.agrid .ch img{aspect-ratio:1}
 .pn{display:flex;justify-content:space-between;gap:12px;margin-top:26px;font-weight:900}.pn a{color:var(--leaf2);text-decoration:none}
@@ -106,7 +109,7 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .share .ms,.share .nt{display:none}.can-share .share .nt{display:inline-flex}.is-mobile .share .ms{display:inline-flex}
 .shareNote{min-height:20px;margin-top:6px;font-size:14px;font-weight:800;color:var(--leaf2)}
 @media(max-width:860px){.ahero{padding:16px 0 28px!important}.ahero .wrap{grid-template-columns:1fr;gap:22px}.ahero .vid{order:-1}.ahero .cta .btn{flex:1 1 200px}}
-@media(max-width:560px){.word{grid-template-columns:1fr;text-align:center;justify-items:center}.qopts{grid-template-columns:repeat(2,1fr)}}"""
+@media(max-width:560px){.qopts button{font-size:32px;padding:10px 0}.word b{font-size:30px}}"""
 
 PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
 SPK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -179,11 +182,11 @@ LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 
 SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3" stroke="currentColor" stroke-width="2"/></svg>'
 
 
-def share_bar(url, text):
+def share_bar(url, text, label='Chia sẻ cho bạn bè:'):
     """Nút chia sẻ: Facebook, Messenger (điện thoại), Zalo, chép link, và nút chia sẻ của máy (điện thoại)."""
     from urllib.parse import quote
     u = quote(url, safe='')
-    return (f'<div class="share" data-url="{E(url)}" data-text="{E(text)}"><span>Chia sẻ cho bạn bè:</span>'
+    return (f'<div class="share" data-url="{E(url)}" data-text="{E(text)}"><span>{E(label)}</span>'
             f'<a class="fb" href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener" aria-label="Chia sẻ lên Facebook">{FB_SVG}Facebook</a>'
             f'<a class="ms" href="fb-messenger://share/?link={u}" aria-label="Gửi qua Messenger">{MS_SVG}Messenger</a>'
             f'<button class="zl" type="button" data-zalo aria-label="Gửi qua Zalo"><b style="font-size:15px">Z</b>Zalo</button>'
@@ -249,6 +252,7 @@ def page(a, items):
              + (f'<meta property="og:video" content="{murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
              + ''.join(ld(x) for x in data))
     share = share_bar(url, f'{cap(W)} là gì? Bé nhà mình học từ “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!')
+    share_q = share_bar(url, f'Đố bé: “{W}” là hình nào? Vào làm câu đố cùng Mầm nhé!', 'Gửi câu đố cho bạn của bé:')
     body = f"""{header}
 
 <main id="main">
@@ -266,13 +270,21 @@ def page(a, items):
   </div>
 </section>
 
-<section aria-labelledby="h-word">
+<section class="wsec" aria-labelledby="h-word">
   <div class="wrap">
-    <div class="head"><h2 id="h-word">{E(cap(W))} nghĩa là gì trong tiếng Việt?</h2>{f'<p class="ans">“{E(W)}” nghĩa là <b>{E(V)}</b>.</p>' if V else ''}</div>
-    <div class="word"><div class="pic" aria-hidden="true">{E(Ei)}</div><div><b lang="en">{E(W)}</b>{f'<span class="vi">{E(V)}</span>' if V else ''}<p><span lang="en">“{E(a['desc'])}”</span><br><small>Câu gợi ý tiếng Anh bé gặp trong game.</small></p></div></div>
-    <div class="qz" style="margin-top:22px"><h2 id="h-quiz" style="font-size:22px">Đố bé: “{E(W)}” là hình nào?</h2><p>Bé tự chọn nhé, bố mẹ đừng nhắc!</p>
-      <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div>
-      <p style="margin-top:14px;font-weight:800;color:var(--deep)">Bé làm đúng rồi? Gửi câu đố này cho bạn của bé nhé!</p>{share}</div>
+    <div class="wgrid">
+      <div class="word">
+        <h2 id="h-word">{E(cap(W))} nghĩa là gì?</h2>
+        <div class="wrow"><div class="pic" aria-hidden="true">{E(Ei)}</div>
+          <div><b lang="en">{E(W)}</b>{f'<span class="vi">{E(V)}</span>' if V else ''}</div></div>
+        <p class="ex"><span lang="en">“{E(a['desc'])}”</span><small>Câu gợi ý bé gặp trong game</small></p>
+      </div>
+      <div class="qz">
+        <h2 id="h-quiz">Đố bé: “{E(W)}” là hình nào?</h2>
+        <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div>
+        {share_q}
+      </div>
+    </div>
     <nav class="pn" aria-label="Chuyển bài">{pn}</nav>
   </div>
 </section>
