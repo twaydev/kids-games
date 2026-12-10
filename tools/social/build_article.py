@@ -3,7 +3,6 @@ cập nhật trang danh sách /articles, sitemap.xml và chuyển hướng 301 c
 Mỗi ngày chỉ một bài: nếu ngày đó đã có bài thì bỏ qua.
 Chạy:  python3 tools/social/build_article.py out/2026-12-10/word"""
 import html, json, os, re, shutil, sys, unicodedata
-from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -491,6 +490,7 @@ def rebuild():
 
 
 def main():
+    from PIL import Image  # chỉ cần khi thêm bài mới (đổi ảnh PNG sang JPG)
     if sys.argv[1] == '--rebuild':
         return rebuild()
     if sys.argv[1] == '--set-video':  # thay video của bài đã đăng (tăng phiên bản), rồi dựng lại trang
