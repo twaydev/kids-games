@@ -309,7 +309,7 @@ starters: [["shop","You buy things here."],["school","Children go here to learn.
 ["zoo","You go here to see lions and monkeys."],["street","Cars drive along this in the town."],["house","A family lives in this."],
 ["car","It has got four wheels. Dad drives it."],["bus","It's big and takes lots of people around the town."],
 ["bike","It has got two wheels. You ride it."],["teacher","This person works in a school."]],
-movers: [["café","You can have a drink and a cake here."],["cinema","You watch films here."],
+movers: [["cafe","You can have a drink and a cake here."],["cinema","You watch films here."],
 ["hospital","Doctors and nurses work here."],["library","You borrow books here."],
 ["sports centre","You can play basketball and swim here."],["station","You wait for the train here."],
 ["driver","This person drives a bus, a taxi or a car as a job."],["waiter","This person brings you food in a restaurant."],
@@ -333,7 +333,7 @@ movers: [["circle","It's round like a ball."],["square","It has got four sides, 
 flyers: [["gold","It's a yellow metal. It's very expensive."],["silver","It's a shiny grey metal."],
 ["metal","Keys and coins are made of this hard material."],["plastic","Many bottles and toys are made of this light material."],
 ["glass","Windows are made of this."],["wood","It comes from trees. Tables are often made of it."],
-["paper","Books and newspapers are made of this."],["crystal","It's a clear, shiny stone. It can be many colours."],
+["paper","We write and draw on this. Books are made of it."],["crystal","It's a clear, shiny stone. It can be many colours."],
 ["shiny","This describes something that reflects light."],["torch","It's a small electric light you can carry."]]
 },
 9: {

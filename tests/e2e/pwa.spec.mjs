@@ -1,0 +1,35 @@
+// Flow 8: PWA service worker installs and the game opens again while offline.
+import { test, expect } from './fixtures.mjs';
+
+test.use({ serviceWorkers: 'allow' });
+
+test('service worker caches the game; reload offline still opens it', async ({ page, context }) => {
+  await page.goto('/dino/');
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  // Installed + activated, with the page, data scripts and three.js in the cache.
+  await page.waitForFunction(async () => {
+    const r = await navigator.serviceWorker.getRegistration();
+    if (!r || !r.active || r.active.state !== 'activated') return false;
+    const keys = await caches.keys();
+    const v = keys.find(k => k.startsWith('dino-'));
+    if (!v) return false;
+    const c = await caches.open(v);
+    const need = [location.origin + '/dino/', '/dino/questions.js', '/dino/bank.js', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+    for (const u of need) if (!(await c.match(u))) return false;
+    return true;
+  }, null, { timeout: 30_000, polling: 500 });
+
+  // Drop the test's CDN stubs too, so the offline load can only come from the SW cache.
+  await context.unrouteAll({ behavior: 'ignoreErrors' });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#scrHome')).toBeVisible();
+  expect(await page.evaluate(() => typeof THREE === 'object' && THREE.REVISION)).toBe('128');
+  // The game itself starts offline.
+  await page.click('#goLocal');
+  await page.click('#mStart');
+  await expect(page.locator('#start')).toBeHidden();
+  await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
+  await context.setOffline(false);
+});

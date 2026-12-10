@@ -45,7 +45,6 @@ Ben's dog is old. Its name is Max.
 Ben's dog is old. blank name is Max.
 Birds and planes have got two of these.
 Birds build this to put their eggs in.
-Books and newspapers are made of this.
 Bye!
 Can I have blank grapes, please?
 Can I have some grapes, please?
@@ -910,6 +909,7 @@ We were tired, blank we went to bed early.
 We were tired, so we went to bed early.
 We will build an igloo if it doesn't snow tomorrow.
 We wore our scarves because it was cold.
+We write and draw on this. Books are made of it.
 We'll go out when the rain blank.
 We'll go out when the rain stops.
 We've lived here blank three years.
@@ -1193,8 +1193,8 @@ butter
 butter. It's yellow. You put it on bread.
 butterfly
 butterfly. It's an insect with big, colourful wings.
-caf
-caf . You can have a drink and a cake here.
+cafe
+cafe. You can have a drink and a cake here.
 cake
 cake. You eat this at a birthday party. It has got candles on it.
 calendar
@@ -1566,7 +1566,7 @@ pancake. It's flat and round. You can eat it with honey.
 panda
 panda. It's a black and white bear from China.
 paper
-paper. Books and newspapers are made of this.
+paper. We write and draw on this. Books are made of it.
 park
 park. You play here. There are trees and grass.
 park. You play here. There are trees, grass and swings.

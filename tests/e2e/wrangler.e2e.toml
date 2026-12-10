@@ -1,0 +1,21 @@
+# Local-only config for e2e tests: same Worker and Durable Objects as cloud/wrangler.toml,
+# without the custom-domain route and the Workers AI binding (not available offline).
+name = "kids-sync-e2e"
+main = "../../cloud/worker.js"
+compatibility_date = "2025-11-01"
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "IslandStore"
+
+[[durable_objects.bindings]]
+name = "LINK"
+class_name = "IslandRelay"
+
+[[durable_objects.bindings]]
+name = "TTS"
+class_name = "TtsStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["IslandStore", "IslandRelay", "TtsStore"]
