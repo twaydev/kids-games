@@ -170,9 +170,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--leaf);outline:none}
 .final{text-align:center;background:var(--sky);padding:64px 0}
 .final h2{margin-bottom:12px}.final p{color:var(--muted);margin-bottom:22px}
 footer{background:var(--deep2);color:#a9c0a6;font-size:14.5px;padding:26px 0 calc(26px + env(safe-area-inset-bottom))}
-footer .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
 footer a{color:#dfeadc;text-decoration:none}footer a:hover{text-decoration:underline}
-footer .sp{margin-left:auto}
+footer .ftTop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 28px}
+footer .ftLinks{display:flex;flex-wrap:wrap;gap:8px 24px}
+footer .ftNote{margin:18px 0 0;padding-top:16px;border-top:1px solid rgba(223,234,220,.12);font-size:13px;line-height:1.5;color:#8aa587}
+@media(max-width:720px){footer .ftTop{flex-direction:column;text-align:center}footer .ftLinks{justify-content:center;gap:8px 18px}footer .ftNote{text-align:center}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
 
 /* ===== Bản gọn ===== */
@@ -185,7 +187,7 @@ section{padding:56px 0}
 .safeLine span{white-space:nowrap}.safeLine svg{width:18px;height:18px;color:var(--leaf2);vertical-align:-4px;margin-right:4px}
 .chs{display:flex!important;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;-webkit-overflow-scrolling:touch}
 .chs .ch{flex:0 0 220px;scroll-snap-align:start}
-.mailLine{margin-top:22px!important;font-size:15px}.mailLine a{font-weight:900;color:var(--deep)}
+.mailLine{margin-top:22px!important;margin-bottom:0!important;font-size:15px}.mailLine a{font-weight:900;color:var(--deep)}
 @media(max-width:800px){.feat{grid-template-columns:1fr}section{padding:40px 0}.chs .ch{flex-basis:70%}}
 
 .nav .wrap{min-height:76px}.nav .wrap>.btn{margin-left:auto!important}
@@ -270,9 +272,11 @@ section{padding:56px 0}
 
 <footer>
   <div class="wrap">
-    <span>© 2026 Đảo Khủng Long · làm bởi <a href="https://tway.dev">tway.dev</a></span>
-    <a href="/dino/">Vào game</a><a href="/articles">Bài học mỗi ngày</a><a href="/dino/progress">Tiến độ học</a><a href="/dino/words">Kho từ vựng</a><a href="mailto:contact@tway.dev">contact@tway.dev</a>
-    <span class="sp">Cambridge, Starters, Movers và Flyers là tên các kỳ thi của Cambridge English; trang này không liên kết với Cambridge.</span>
+    <div class="ftTop">
+      <span>© 2026 Đảo Khủng Long · làm bởi <a href="https://tway.dev">tway.dev</a></span>
+      <nav class="ftLinks" aria-label="Liên kết cuối trang"><a href="/dino/">Vào game</a><a href="/articles">Bài học mỗi ngày</a><a href="/dino/progress">Tiến độ học</a><a href="/dino/words">Kho từ vựng</a><a href="mailto:contact@tway.dev">contact@tway.dev</a></nav>
+    </div>
+    <p class="ftNote">Cambridge, Starters, Movers và Flyers là tên các kỳ thi của Cambridge English; trang này không liên kết với Cambridge.</p>
   </div>
 </footer>
 
