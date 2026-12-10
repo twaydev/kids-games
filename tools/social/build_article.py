@@ -112,20 +112,23 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .share.mini a,.share.mini button{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}.share.mini i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 button.btn{font-family:inherit}
 /* Bài học: gọn trong một màn hình */
-.ahero.art{padding:18px 0 22px!important}
-.ahero.art .wrap{grid-template-columns:minmax(0,1fr) 270px;gap:32px;align-items:start}
-.ahero.art .crumb{margin-bottom:6px;font-size:13.5px}
-.ahero.art h1{font-size:clamp(30px,3.4vw,42px);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-.ahero.art h1 .tag{font-size:13px;padding:4px 10px;letter-spacing:0;color:var(--leaf2)}
-.ahero.art .lead{font-size:16.5px;margin-bottom:14px;line-height:1.5}
-.ahero.art .cta{align-items:center;gap:10px}.ahero.art .cta .btn{min-height:46px;font-size:16px;padding:0 18px;border-radius:15px}
-.ahero.art .cta .share{margin:0 0 0 6px}
-.ahero.art .wgrid{margin-top:18px;gap:14px}
-.ahero.art .word,.ahero.art .qz{padding:16px 18px}
-.ahero.art .vphone{width:270px;border-width:8px;border-radius:30px;margin-top:4px}
-.ahero.art .pn{margin-top:12px;font-size:15px}
-.wsec{display:none}
-@media(max-width:860px){.ahero.art .wrap{grid-template-columns:1fr;gap:16px}.ahero.art .vid{order:-1}.ahero.art .vphone{width:min(210px,58%)}.ahero.art .cta .share{margin:6px 0 0;flex-basis:100%}}
+.ahero.art{padding:26px 0 30px!important}
+.ahero.art .wrap{grid-template-columns:minmax(0,1fr) 280px;gap:44px;align-items:center}
+.ahero.art .crumb{margin-bottom:8px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.lvp{background:var(--sun);color:#3a2a00;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:900}
+.ahero.art h1{font-size:clamp(36px,4.4vw,52px);margin:0 0 10px}
+.ahero.art .lead{font-size:18px;margin-bottom:18px;max-width:620px}
+.ahero.art .cta{gap:12px}
+.lesson{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#fff;border:2px solid var(--line);border-radius:24px;overflow:hidden}
+.lesson>div{padding:18px 22px}.lesson .qz{border:0;border-left:2px dashed var(--line);border-radius:0;max-width:none;margin:0}
+.lesson .word{border:0;border-radius:0;display:block}
+.lesson h2{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--leaf2);margin-bottom:12px}
+.lesson .ex{margin-top:12px;color:var(--muted);font-size:16px;font-style:italic;border:0;padding:0}
+.lesson .qopts button{font-size:34px;padding:10px 0}.lesson .qfb{margin-top:14px;font-size:15.5px}.lesson .qh{color:var(--muted);font-weight:700}
+.ahero.art .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.ahero.art .foot .share{margin:0}.ahero.art .pn{margin:0;gap:18px;font-size:15px}
+.ahero.art .vphone{width:280px;border-width:9px;border-radius:32px}
+@media(max-width:860px){.ahero.art .wrap{grid-template-columns:1fr;gap:18px}.ahero.art .vid{order:-1}.ahero.art .vphone{width:min(220px,60%)}.lesson{grid-template-columns:1fr}.lesson .qz{border-left:0;border-top:2px dashed var(--line)}}
 .shareNote{min-height:20px;margin-top:6px;font-size:14px;font-weight:800;color:var(--leaf2)}
 @media(max-width:860px){.ahero{padding:16px 0 28px!important}.ahero .wrap{grid-template-columns:1fr;gap:22px}.ahero .vid{order:-1}.ahero .cta .btn{flex:1 1 200px}}
 @media(max-width:560px){.qopts button{font-size:32px;padding:10px 0}.word b{font-size:30px}}"""
@@ -240,8 +243,9 @@ def page(a, items):
         desc = desc[:155].rsplit(' ', 1)[0] + '…'
     lead_t = EV_LEAD.get(a.get('event') or '') or LEADS[int(a['n']) % len(LEADS)]
     lead = E(lead_t.replace('{W}', W).replace('{E}', Ei))
-    if V:
-        lead = E(f'“{W}” nghĩa là {V}. ') + lead
+    if V:  # câu ngắn: trả lời ngay câu hỏi rồi mời học
+        ev = {'xmas': 'Từ Giáng sinh hôm nay của Mầm. ', 'tet': 'Từ Tết hôm nay của Mầm. '}.get(a.get('event') or '', '')
+        lead = E(f'“{W}” nghĩa là {V}. {ev}Xem video 16 giây, nghe Mầm đọc rồi cùng bé giải câu đố bên dưới.')
     img, story = murl(a, 'image'), murl(a, 'story')
     say = (f'<audio id="au" src="{murl(a, "audio")}" preload="none"></audio>'
            f'<button class="btn ghost" type="button" data-say>{SPK_SVG}Nghe Mầm đọc</button>') if a.get('audio') else ''
@@ -278,24 +282,23 @@ def page(a, items):
 <section class="ahero art" aria-labelledby="h1">
   <div class="wrap">
     <div class="box">
-      <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a> › <a href="/articles">Bài học mỗi ngày</a> › Bài #{a['n']} · <time datetime="{a['date']}">{E(vi_date(a['date']))}</time></nav>
-      <h1 id="h1"><span>{E(cap(W))}</span> là gì? {E(Ei)} <span class="tag"><b>{E(LVN)}</b>{E(a['tag'])}</span></h1>
+      <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a> › <a href="/articles">Bài học mỗi ngày</a> › <time datetime="{a['date']}">{E(vi_date(a['date']))}</time> <span class="lvp">{E(LVN)}</span></nav>
+      <h1 id="h1"><span>{E(cap(W))}</span> là gì?</h1>
       <p class="lead">{lead}</p>
-      <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a>{share}</div>
-      <div class="wgrid">
+      <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a></div>
+      <div class="lesson">
         <div class="word">
-          <h2 id="h-word">{E(cap(W))} nghĩa là gì?</h2>
+          <h2 id="h-word">Nghĩa tiếng Việt</h2>
           <div class="wrow"><div class="pic" aria-hidden="true">{E(Ei)}</div>
             <div><b lang="en">{E(W)}</b>{f'<span class="vi">{E(V)}</span>' if V else ''}</div></div>
-          <p class="ex"><span lang="en">“{E(a['desc'])}”</span><small>Câu gợi ý bé gặp trong game</small></p>
+          <p class="ex" lang="en">“{E(a['desc'])}”</p>
         </div>
         <div class="qz">
-          <h2 id="h-quiz">Đố bé: “{E(W)}” là hình nào?</h2>
-          <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div>
-          {share_q}
+          <h2 id="h-quiz">Đố bé: hình nào là “{E(W)}”?</h2>
+          <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"><span class="qh">Bé tự chọn nhé, bố mẹ đừng nhắc!</span></div>
         </div>
       </div>
-      <nav class="pn" aria-label="Chuyển bài">{pn}</nav>
+      <div class="foot">{share}<nav class="pn" aria-label="Chuyển bài">{pn}</nav></div>
     </div>
     {vid}
   </div>
