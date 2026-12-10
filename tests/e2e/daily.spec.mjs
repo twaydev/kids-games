@@ -4,6 +4,8 @@ import { openGame, quickStartLocal, openSolvable } from './helpers.mjs';
 
 const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const code = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
+// Bản v2 (dino2/play) tách từ v1 trước khi thẻ bé được gộp với lời Mầm: phần giao diện này chỉ kiểm tra ở v1
+const V1 = process.env.E2E_GAME !== 'v2';
 const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k);
 
 test('trang đầu: thẻ nhiệm vụ ngày, chuỗi ngày và linh vật Mầm', async ({ page }) => {
@@ -11,15 +13,18 @@ test('trang đầu: thẻ nhiệm vụ ngày, chuỗi ngày và linh vật Mầm
   const box = page.locator('#daily');
   await expect(box).toBeVisible();
   // Mầm và câu nhắc nằm trên thẻ bé (gộp lời chào + chuỗi ngày học)
-  await expect(page.locator('#kcMas')).toHaveAttribute('src', 'img/mascot.svg');
-  await expect(page.locator('#kcName')).toHaveText(/^Chào .+!$/);
-  await expect(page.locator('#kcTip')).toHaveText('Làm 1 nhiệm vụ để mở chuỗi 🔥');
+  if (V1) {
+    await expect(page.locator('#kcMas')).toHaveAttribute('src', 'img/mascot.svg');
+    await expect(page.locator('#kcName')).toHaveText(/^Chào .+!$/);
+    await expect(page.locator('#kcTip')).toHaveText('Làm 1 nhiệm vụ để mở chuỗi 🔥');
+    await expect(box.locator('.dRk')).toHaveAttribute('href', '/xep-hang');
+  }
   await expect(box.locator('.dEv')).toHaveCount(0); // không có sự kiện (?event=none)
   await expect(box.locator('.dHd span')).toHaveText('0/3');
   await expect(box.locator('.dQ')).toHaveCount(3);
   await expect(box.locator('.dQ').first().locator('.dT')).toHaveText('Trả lời đúng 8 câu');
   await expect(box.locator('.dQ .dN')).toHaveText([/^0\/\d+$/, /^0\/\d+$/, /^0\/\d+$/]);
-  await expect(box.locator('.dDots .on')).toHaveCount(0);
+  if (V1) await expect(box.locator('.dDots .on')).toHaveCount(0);
   // Nhiệm vụ trên thẻ khớp dữ liệu đã lưu
   const D = await ls(page, 'dinoDaily:' + await code(page));
   expect(D.d).toBe(ymd());
@@ -51,6 +56,8 @@ test('trả lời đúng: xong nhiệm vụ, chuỗi ngày tăng, thưởng sao,
   await expect(box.locator('.dHd span')).toHaveText('1/3');
   await expect(box.locator('.dQ').first()).toHaveClass(/\bok\b/);
   await expect(box.locator('.dQ').first().locator('.dN')).toHaveText('8/8');
-  await expect(page.locator('#kcTip')).toHaveText('🔥 3 ngày liền · còn 2 nhiệm vụ nữa thôi!');
-  await expect(box.locator('.dDots .on')).toHaveCount(3);
+  if (V1) {
+    await expect(page.locator('#kcTip')).toHaveText('🔥 3 ngày liền · còn 2 nhiệm vụ nữa thôi!');
+    await expect(box.locator('.dDots .on')).toHaveCount(3);
+  }
 });

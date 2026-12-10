@@ -182,11 +182,14 @@ for (const r of REDIRECTS) {
 }
 
 test('trang chủ: menu "Bài học mỗi ngày" mở /articles', async ({ page }) => {
-  // Menu đầy đủ chỉ hiện trên màn rộng (> 1040px); màn hẹp có bản sao trong nút menu (#mnav)
-  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const link = page.locator('header.nav a.artl', { hasText: 'Bài học mỗi ngày' });
-  await expect(link).toHaveCount(1);
+  // Màn rộng: link nằm thẳng trên header. Màn hẹp hơn 1040px (test chạy 800px): mở nút menu rồi bấm
+  await expect(page.locator('header.nav .artl', { hasText: 'Bài học mỗi ngày' })).toHaveAttribute('href', '/articles');
+  const mnu = page.locator('header.nav .mnu');
+  await expect(mnu).toBeVisible();
+  await mnu.click();
+  await expect(mnu).toHaveAttribute('aria-expanded', 'true');
+  const link = page.locator('#mnav a', { hasText: 'Bài học mỗi ngày' });
   await expect(link).toHaveAttribute('href', '/articles');
   await link.click();
   await expect(page).toHaveURL(/\/articles$/);

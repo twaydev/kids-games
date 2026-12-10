@@ -18,7 +18,7 @@ test('game home screen loads', async ({ page }) => {
 test('landing page loads', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle(/Đảo Khủng Long/);
-  // Màn hẹp (< 1040px) ẩn các liên kết đầu trang vào nút menu: lấy liên kết vào game đang hiện
+  // Màn hẹp (800px) dùng nút menu nên chỉ cần nút Chơi ngay (vào game) hiện ra
   await expect(page.locator('a[href*="dino"]:visible').first()).toBeVisible();
 });
 
