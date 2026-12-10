@@ -405,22 +405,42 @@ RANK_CSS = """.rk-sec{padding:18px 0 28px!important;background:linear-gradient(1
 .rk-tabs button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
 .rk-lv{font:inherit;font-weight:800;font-size:14px;border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:12px;padding:6px 8px;width:auto;flex:none}
 .rk-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-width:760px}
-.rk-list li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:7px 12px}
+.rk-list li{display:grid;grid-template-columns:26px 60px 1fr auto;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:5px 12px 5px 8px}
 .rk-list li b.n{font-size:16px;color:var(--muted);text-align:center}.rk-list li .nm{font-weight:900;color:var(--deep);font-size:16px}
 .rk-list li small{display:block;color:var(--muted);font-weight:700;font-size:12.5px;line-height:1.3}.rk-list li .v{font-weight:900;font-size:16px;color:var(--deep);white-space:nowrap}
 .rk-list li.g1{background:#faeeda;border-color:#f3d9a4}.rk-list li.g2{background:#f1efe8;border-color:#e0ddd3}.rk-list li.g3{background:#faece7;border-color:#f0cbbd}
 .rk-me{max-width:760px;margin:10px 0 0;background:#e9f7df;border-radius:12px;padding:9px 14px;font-weight:800;font-size:15px;color:#27500a}
 .rk-note{max-width:760px;margin-top:10px;font-size:13px;color:var(--muted)}.rk-empty{color:var(--muted);font-weight:700;padding:12px 0}
+.rk-list .dz{width:60px;height:45px;flex:none;background:url(/assets/dino-sprite.webp?v={sprite_v}) no-repeat;background-size:{sprite_w}px {sprite_h}px}
 .rk-load{display:flex;align-items:center;gap:14px;max-width:760px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 16px;margin:0 0 10px}
 .rk-load img{width:64px;height:auto;animation:rkhop 1s ease-in-out infinite;transform-origin:50% 100%}.rk-load b{font-size:18px;color:var(--deep)}
 .rk-load span{animation:rkdot 1.2s infinite}.rk-load span:nth-child(2){animation-delay:.2s}.rk-load span:nth-child(3){animation-delay:.4s}
 @keyframes rkhop{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-12px) scale(.96,1.04)}60%{transform:translateY(0) scale(1.06,.94)}}
 @keyframes rkdot{0%,100%{opacity:.2}50%{opacity:1}}
 .rk-list li.sk{min-height:56px}.rk-list li.sk b.n,.rk-list li.sk i{display:block;border-radius:8px;background:linear-gradient(90deg,#eef3e6 25%,#f8fbf3 50%,#eef3e6 75%);background-size:200% 100%;animation:rksh 1.2s linear infinite}
-.rk-list li.sk b.n{width:22px;height:22px;margin:auto}.rk-list li.sk span i{height:14px;width:60%;margin:3px 0}.rk-list li.sk span i+i{height:10px;width:40%}.rk-list li.sk>i{width:56px;height:16px}
+.rk-list li.sk b.n{width:22px;height:22px;margin:auto}.rk-list li.sk span i{height:14px;width:60%;margin:3px 0}.rk-list li.sk span i+i{height:10px;width:40%}.rk-list li.sk>i{width:56px;height:16px}.rk-list li.sk>i.dz0{width:52px;height:40px;border-radius:12px;margin:auto}
 @keyframes rksh{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.rk-load img,.rk-load span,.rk-list li.sk *{animation:none}}
 @media(max-width:400px){.rk-tabs button{padding:6px 9px;font-size:13.5px}}"""
+
+
+def sprite_meta():
+    """Thứ tự loài (hàng) và số màu (cột) của assets/dino-sprite.webp, do make_dino_sprite.py ghi ra."""
+    try:
+        return json.load(open(os.path.join(REPO, 'assets', 'dino-sprite.json')))
+    except OSError:
+        return {'kinds': ['rex', 'tri', 'long', 'steg', 'anky', 'raptor', 'spino', 'pachy', 'para', 'ptero'], 'cols': 10, 'w': 120, 'h': 90}
+
+
+def sprite_css(c):
+    """Gắn kích thước và phiên bản (theo nội dung) của ảnh lưới khủng long vào CSS bảng xếp hạng."""
+    import hashlib
+    sp = sprite_meta()
+    try:
+        v = hashlib.md5(open(os.path.join(REPO, 'assets', 'dino-sprite.webp'), 'rb').read()).hexdigest()[:8]
+    except OSError:
+        v = '0'
+    return c.replace('{sprite_v}', v).replace('{sprite_w}', str(sp['cols'] * 60)).replace('{sprite_h}', str(len(sp['kinds']) * 45))
 
 
 def ranking_page():
@@ -439,7 +459,7 @@ def ranking_page():
       <select class="rk-lv" id="rklv" aria-label="Cấp độ"><option value="">Mọi cấp</option><option value="starters">Starters</option><option value="movers">Movers</option><option value="flyers">Flyers</option></select>
     </div>
 <div class="rk-load" id="rkload" role="status"><img src="/dino/img/mascot.svg" alt="" width="84" height="91"><b>Mầm đang đếm sao<span>.</span><span>.</span><span>.</span></b></div>
-    <ol class="rk-list" id="rk" aria-live="polite" aria-busy="true">{''.join('<li class="sk"><b class="n"></b><span><i></i><i></i></span><i></i></li>' for _ in range(6))}</ol>
+    <ol class="rk-list" id="rk" aria-live="polite" aria-busy="true">{''.join('<li class="sk"><b class="n"></b><i class="dz0"></i><span><i></i><i></i></span><i></i></li>' for _ in range(6))}</ol>
     <div class="rk-me" id="rkme" hidden></div>
     <p class="rk-note">Hiện tên bé đặt trong game, không hiện mã của bé.</p>
   </div>
@@ -451,9 +471,12 @@ def ranking_page():
 <script>
 (()=>{{const KN={json.dumps({'rex':'Bạo chúa','tri':'Ba sừng','long':'Cổ dài','steg':'Phiến lưng','anky':'Giáp chùy','raptor':'Móng vuốt','spino':'Gai buồm','pachy':'Đầu cứng','para':'Mào kèn','ptero':'Thằn lằn bay'}, ensure_ascii=False)},LN={{starters:'Starters',movers:'Movers',flyers:'Flyers'}},UN={{stars:' ★',streak:' ngày',words:' từ'}};
 let D=null,T='stars',L='',ME=null;const el=document.getElementById('rk'),me=document.getElementById('rkme');
+const SP={json.dumps(sprite_meta())};
+// Ảnh đúng con khủng long (loài + màu) bé đã chọn, cắt từ ảnh lưới assets/dino-sprite.webp
+const dz=x=>{{const r=Math.max(0,SP.kinds.indexOf(x.k)),c=(+x.c>=0&&+x.c<SP.cols)?+x.c:0;return `<i class="dz" style="background-position:${{-c*60}}px ${{-r*45}}px" title="${{esc(KN[x.k]||'')}}"></i>`}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
 function draw(){{if(!D)return;const ld=document.getElementById('rkload');if(ld)ld.remove();el.removeAttribute('aria-busy');const rows=(D[T]||[]).filter(x=>!L||x.lv===L);
-  el.innerHTML=rows.length?rows.map((x,i)=>`<li class="${{i<3?'g'+(i+1):''}}"><b class="n">${{i+1}}</b><span><span class="nm">${{esc(x.a)}}</span><small>${{esc(KN[x.k]||'Khủng long')}} · ${{esc(LN[x.lv]||'')}}</small></span><span class="v">${{x.v.toLocaleString('vi-VN')}}${{UN[T]}}</span></li>`).join('')
+  el.innerHTML=rows.length?rows.map((x,i)=>`<li class="${{i<3?'g'+(i+1):''}}"><b class="n">${{i+1}}</b>${{dz(x)}}<span><span class="nm">${{esc(x.a)}}</span><small>${{esc(KN[x.k]||'Khủng long')}} · ${{esc(LN[x.lv]||'')}}</small></span><span class="v">${{x.v.toLocaleString('vi-VN')}}${{UN[T]}}</span></li>`).join('')
     :'<li class="rk-empty" style="display:block;border:0;background:none">Chưa có bé nào ở đây. Vào đảo chơi để đứng đầu bảng nhé!</li>';
   const r=D.me&&D.me[T];me.hidden=!ME;if(ME)me.textContent=r?`${{ME}}: hạng ${{r}} tuần này`:`${{ME}} chưa có trong bảng, chơi thêm để lên hạng nhé!`}}
 document.querySelectorAll('.rk-tabs button').forEach(b=>b.onclick=()=>{{T=b.dataset.t;document.querySelectorAll('.rk-tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
@@ -470,7 +493,7 @@ document.getElementById('rklv').onchange=e=>{{L=e.target.value;draw()}};
 </body>
 </html>"""
     data = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': 'Bảng xếp hạng Đảo Khủng Long', 'url': SITE + '/xep-hang', 'inLanguage': 'vi'}
-    html_ = head('Bảng xếp hạng tuần | Đảo Khủng Long', desc, SITE + '/xep-hang', SITE + '/assets/og2.jpg', 'website', css, ld(data)).replace('</style>', RANK_CSS + '</style>', 1) + body
+    html_ = head('Bảng xếp hạng tuần | Đảo Khủng Long', desc, SITE + '/xep-hang', SITE + '/assets/og2.jpg', 'website', css, ld(data)).replace('</style>', sprite_css(RANK_CSS) + '</style>', 1) + body
     open(os.path.join(REPO, 'xep-hang.html'), 'w').write(html_)
 
 

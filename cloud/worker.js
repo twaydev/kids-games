@@ -384,7 +384,7 @@ async function boardEntry(body) {
   // Sao tuần = số câu trả lời đúng từ thứ Hai × 10 (tối đa 300 câu/ngày để chặn số ảo)
   let ok = 0; for (const [day, v] of Object.entries(st.d || {})) if (day >= wk && day <= vnDay()) ok += Math.min(300, Math.max(0, +(v && v[1]) || 0));
   const sk = d.sk && d.sk.last && (Date.now() - Date.parse(d.sk.last + 'T00:00:00+07:00')) < 2 * 86400000 ? (+d.sk.n || 0) : 0;
-  return { h, a: alias(d.name, h), k: d.kind, lv: d.lv, wk, ws: ok * 10, sk, ms: +st.ms || 0 };
+  return { h, a: alias(d.name, h), k: d.kind, c: Math.max(0, Math.min(99, parseInt(d.col, 10) || 0)), lv: d.lv, wk, ws: ok * 10, sk, ms: +st.ms || 0 };
 }
 
 // Xử lý chính (giữ nguyên như trước khi có Sentry)
