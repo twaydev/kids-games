@@ -1,0 +1,42 @@
+// Flow 3: answering questions (mouse + keyboard), feedback and score.
+import { test, expect } from './fixtures.mjs';
+import { quickStartLocal, openSolvable } from './helpers.mjs';
+
+const stats = page => page.evaluate(() => {
+  const code = JSON.parse(localStorage.getItem('dinoPl'))[0].code;
+  return JSON.parse(localStorage.getItem('dinoStat:' + code) || '{"n":0,"ok":0}');
+});
+
+test('correct answer (keyboard) and wrong answer (mouse) give feedback and update score', async ({ page }) => {
+  await quickStartLocal(page, 1, 1);
+  // --- correct answer with the number key ---
+  let { pn, s } = await openSolvable(page);
+  const stars0 = +(await page.locator('#taS').textContent());
+  const st0 = await stats(page); // câu không giải được (bị bỏ qua) cũng được tính vào thống kê
+  await expect(pn.locator('.opts button')).toHaveCount(4);
+  await expect(pn.locator('.opts .kb')).toHaveText(['1', '2', '3', '4']);
+  await page.keyboard.press(`Digit${s.idx + 1}`);
+  await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
+  await expect(pn.locator('.opts button').nth(s.idx)).toHaveClass('ok');
+  await expect(pn.locator('.opts button:disabled')).toHaveCount(4);
+  // Correct answers close the panel by themselves and add stars.
+  await expect(pn).toBeHidden({ timeout: 20_000 });
+  await expect.poll(async () => +(await page.locator('#taS').textContent())).toBeGreaterThan(stars0);
+  expect(await stats(page)).toMatchObject({ n: st0.n + 1, ok: st0.ok + 1 });
+
+  // --- wrong answer with the mouse ---
+  ({ pn, s } = await openSolvable(page));
+  const st1 = await stats(page), stars2 = +(await page.locator('#taS').textContent());
+  const wrong = (s.idx + 1) % 4;
+  await pn.locator('.opts button').nth(wrong).click();
+  await expect(pn.locator('.fb')).toHaveClass(/\bno\b/);
+  await expect(pn.locator('.fb')).toContainText('Đáp án là: ' + s.opts[s.idx]);
+  await expect(pn.locator('.opts button').nth(wrong)).toHaveClass('no');
+  await expect(pn.locator('.opts button').nth(s.idx)).toHaveClass('ok');
+  // A wrong answer waits for "Tiếp tục" (F also works).
+  await expect(pn.locator('.next')).toBeVisible();
+  await page.keyboard.press('KeyF');
+  await expect(pn).toBeHidden();
+  expect(+(await page.locator('#taS').textContent())).toBe(stars2);
+  expect(await stats(page)).toMatchObject({ n: st1.n + 1, ok: st1.ok });
+});

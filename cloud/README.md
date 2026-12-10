@@ -77,11 +77,10 @@ Một đảo 10 bé chơi 1 giờ ≈ 540.000 tin ≈ 27.000 yêu cầu tính ph
 Lớp 10 bé chơi online 1 giờ: khoảng 120 lần ghi đảo + 600 lần ghi hồ sơ (mức tối đa, thực tế ít hơn vì chỉ ghi khi có thay đổi) ≈ 720 yêu cầu.
 Gói Free (100.000 yêu cầu Durable Object và 100.000 dòng ghi mỗi ngày) đủ cho hơn 100 giờ-lớp mỗi ngày.
 
-## Kiểm thử nhanh
+## Kiểm thử
 
 ```bash
-cd cloud
-node test.mjs
+cd tests && npm run test:worker
 ```
 
-Chạy Worker với Durable Object giả lập trong bộ nhớ, in ra kết quả của từng trường hợp (ghi hợp lệ, ghi dồn dập, đổi chương, thiếu Origin, mã sai dạng, quá lớn...).
+Chạy Worker thật trong Miniflare (Vitest): Origin, tên đảo/mã bé, giới hạn kích thước và tần suất ghi, relay WebSocket, /tts và /stt với AI giả lập (không gọi mạng).

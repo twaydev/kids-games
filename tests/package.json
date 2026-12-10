@@ -1,0 +1,19 @@
+{
+  "name": "kids-games-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:data && npm run test:worker && npm run test:e2e",
+    "test:data": "node --test \"data/*.test.mjs\"",
+    "test:worker": "vitest run --config worker/vitest.config.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.1",
+    "@playwright/test": "^1.63.0",
+    "peerjs": "^1.5.5",
+    "three": "^0.128.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.172.1"
+  }
+}

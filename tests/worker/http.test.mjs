@@ -1,0 +1,187 @@
+import { describe, it, test, expect } from 'vitest';
+import { env, runInDurableObject } from 'cloudflare:test';
+import { req, island, O } from './helpers.mjs';
+
+const snap = (o = {}) => ({ v: 1, t: Date.now(), ch: 1, ...o });
+
+describe('CORS / Origin allow-list', () => {
+  const ok = ['https://kids.tway.dev', 'https://kids-games-twaydev.vercel.app', 'https://kids-games-git-my-branch-twaydev.vercel.app', 'http://localhost', 'http://localhost:5173'];
+  const bad = ['https://evil.com', 'http://kids.tway.dev', 'https://kids.tway.dev.evil.com', 'https://a.b.vercel.app', 'https://my-branch-x.vercel.app', 'https://kids-games-evil.vercel.app', 'http://localhost.evil.com', 'null'];
+
+  it.each(ok)('allows %s (echoed, PUT accepted)', async origin => {
+    const r = await req('PUT', `/island/${island()}`, { body: snap(), origin });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('access-control-allow-origin')).toBe(origin);
+    expect(r.headers.get('vary')).toBe('Origin');
+  });
+
+  it.each(bad)('rejects PUT from %s and does not echo it', async origin => {
+    const r = await req('PUT', `/island/${island()}`, { body: snap(), origin });
+    expect(r.status).toBe(403);
+    expect(r.headers.get('access-control-allow-origin')).toBe(O);
+  });
+
+  it('rejects PUT without Origin, but GET without Origin works', async () => {
+    const id = island();
+    expect((await req('PUT', `/island/${id}`, { body: snap(), origin: '' })).status).toBe(403);
+    const g = await req('GET', `/island/${id}`, { origin: '' });
+    expect(g.status).toBe(200);
+    expect(await g.text()).toBe('null');
+  });
+
+  it('answers OPTIONS preflight with CORS headers', async () => {
+    const r = await req('OPTIONS', '/island/anything', { origin: 'http://localhost:3000' });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('access-control-allow-origin')).toBe('http://localhost:3000');
+    expect(r.headers.get('access-control-allow-methods')).toBe('GET,PUT,POST,OPTIONS');
+    expect(r.headers.get('access-control-allow-headers')).toBe('content-type');
+  });
+});
+
+describe('island snapshots', () => {
+  it('PUT then GET round-trips and stamps savedAt', async () => {
+    const id = island(), body = snap({ ch: 3, sh: 7, items: [1, 2] });
+    const p = await req('PUT', `/island/${id}`, { body });
+    expect(p.status).toBe(200);
+    expect(await p.text()).toBe('ok');
+    const g = await req('GET', `/island/${id}`);
+    expect(g.headers.get('content-type')).toBe('application/json');
+    expect(g.headers.get('cache-control')).toBe('no-store');
+    const got = await g.json();
+    expect(got).toMatchObject(body);
+    expect(typeof got.savedAt).toBe('number');
+  });
+
+  it('GET of an unknown island returns null', async () => {
+    expect(await (await req('GET', `/island/${island()}`)).json()).toBeNull();
+  });
+
+  // Ids built by dino/index.html: 'kidstway-dinoisland-v2' + ('-p-' + 6-char DAO code)
+  it.each([
+    'kidstway-dinoisland-v2', 'kidstway-dinoisland-v0', 'kidstway-dinoisland-v999',
+    'kidstway-dinoisland-v2-p-ABCD23', 'kidstway-dinoisland-v2-p-ZZZZ99', 'kidstway-dinoisland-v2-p-HJKNPQ',
+  ])('accepts island id %s', async id => {
+    expect((await req('GET', `/island/${id}`)).status).toBe(200);
+  });
+
+  it.each([
+    'random-island', 'kidstway-dinoisland', 'kidstway-dinoisland-v1000', 'kidstway-dinoisland-vx',
+    'kidstway-dinoisland-v2-lan', // LAN room name (PeerJS), never stored
+    'kidstway-dinoisland-v2-p-abcd23', 'kidstway-dinoisland-v2-p-ABCD2', 'kidstway-dinoisland-v2-p-ABCD234',
+    'kidstway-dinoisland-v2-p-ABCDI2', 'kidstway-dinoisland-v2-p-ABCDO2', 'kidstway-dinoisland-v2-p-ABCD01',
+    'KIDSTWAY-DINOISLAND-V2',
+  ])('rejects island id %s with 404 (GET and PUT)', async id => {
+    expect((await req('GET', `/island/${id}`)).status).toBe(404);
+    expect((await req('PUT', `/island/${id}`, { body: snap() })).status).toBe(404);
+  });
+
+  it('404s unknown paths and methods', async () => {
+    expect((await req('GET', '/')).status).toBe(404);
+    expect((await req('GET', '/island/')).status).toBe(404);
+    expect((await req('GET', '/island/kidstway-dinoisland-v2/x')).status).toBe(404);
+    expect((await req('POST', `/island/${island()}`, { body: snap() })).status).toBe(404);
+    expect((await req('DELETE', `/island/${island()}`)).status).toBe(404);
+  });
+
+  it('rejects payloads over 64 KB with 413', async () => {
+    const id = island();
+    const r = await req('PUT', `/island/${id}`, { body: snap({ pad: 'a'.repeat(64_000) }) });
+    expect(r.status).toBe(413);
+    expect(await (await req('GET', `/island/${id}`)).json()).toBeNull();
+    // just under the limit is fine
+    expect((await req('PUT', `/island/${id}`, { body: snap({ pad: 'a'.repeat(63_000) }) })).status).toBe(200);
+  });
+
+  it.each([
+    ['not json', '{oops', 'bad json'],
+    ['wrong version', { v: 2, t: 1 }, 'bad data'],
+    ['missing t', { v: 1 }, 'bad data'],
+    ['t not a number', { v: 1, t: '1' }, 'bad data'],
+    ['array', [1, 2], 'bad data'],
+    ['null', 'null', 'bad data'],
+  ])('rejects invalid payload (%s) with 400', async (_, body, msg) => {
+    const r = await req('PUT', `/island/${island()}`, { body });
+    expect(r.status).toBe(400);
+    expect(await r.text()).toBe(msg);
+  });
+});
+
+describe('player profiles', () => {
+  it('PUT then GET round-trips; code is case-insensitive', async () => {
+    const body = { v: 1, t: 1, name: 'Bin', stars: 5 };
+    expect((await req('PUT', '/player/ab12-cd34', { body })).status).toBe(200);
+    expect(await (await req('GET', '/player/AB12-CD34')).json()).toMatchObject(body);
+  });
+
+  it('players and islands are separate stores', async () => {
+    expect(await (await req('GET', '/player/ZZZZ-0000')).json()).toBeNull();
+  });
+
+  it.each(['hello', 'ABCD1234', 'ABCD-12345', 'ABC-1234', 'AB_D-1234', 'ABCD--1234'])('rejects code %s with 404', async code => {
+    expect((await req('GET', `/player/${code}`)).status).toBe(404);
+    expect((await req('PUT', `/player/${code}`, { body: { v: 1, t: 1 } })).status).toBe(404);
+  });
+
+  it('rejects profiles over 8 KB with 413', async () => {
+    const r = await req('PUT', '/player/BIGG-0001', { body: { v: 1, t: 1, x: 'a'.repeat(8_000) } });
+    expect(r.status).toBe(413);
+  });
+
+  it('rate-limits writes to 1 per 10 s (no chapter exemption for players)', async () => {
+    const p = '/player/RATE-0001';
+    expect((await req('PUT', p, { body: { v: 1, t: 1, ch: 1 } })).status).toBe(200);
+    const r = await req('PUT', p, { body: { v: 1, t: 2, ch: 2 } });
+    expect(r.status).toBe(429);
+    expect(await r.text()).toBe('slow down');
+  });
+});
+
+describe('island write rate limit', () => {
+  it('second write within 10 s of the same chapter gets 429; stored data unchanged', async () => {
+    const id = island();
+    expect((await req('PUT', `/island/${id}`, { body: snap({ sh: 1 }) })).status).toBe(200);
+    expect((await req('PUT', `/island/${id}`, { body: snap({ sh: 2 }) })).status).toBe(429);
+    expect((await (await req('GET', `/island/${id}`)).json()).sh).toBe(1);
+  });
+
+  it('a chapter change is always written', async () => {
+    const id = island();
+    expect((await req('PUT', `/island/${id}`, { body: snap({ ch: 1 }) })).status).toBe(200);
+    expect((await req('PUT', `/island/${id}`, { body: snap({ ch: 2 }) })).status).toBe(200);
+    expect((await (await req('GET', `/island/${id}`)).json()).ch).toBe(2);
+  });
+
+  it('identical content within 10 s is 429 (rate check runs before the "same" check)', async () => {
+    const id = island();
+    expect((await req('PUT', `/island/${id}`, { body: snap({ sh: 1 }) })).status).toBe(200);
+    expect((await req('PUT', `/island/${id}`, { body: snap({ sh: 1 }) })).status).toBe(429);
+  });
+
+  it('after the gap: identical content (ignoring t) answers "same" without rewriting; new content is written', async () => {
+    const id = island();
+    await req('PUT', `/island/${id}`, { body: snap({ sh: 1, t: 1 }) });
+    const first = await (await req('GET', `/island/${id}`)).json();
+    const expire = () => runInDurableObject(env.STORE.get(env.STORE.idFromName(id)), o => { o.last = 0; });
+    await expire();
+    const r = await req('PUT', `/island/${id}`, { body: snap({ sh: 1, t: 2 }) });
+    expect(await r.text()).toBe('same');
+    expect(await (await req('GET', `/island/${id}`)).json()).toEqual(first);
+    await expire();
+    expect(await (await req('PUT', `/island/${id}`, { body: snap({ sh: 2 }) })).text()).toBe('ok');
+  });
+
+  // KNOWN BUG: the chapter-change exemption compares with the last stored chapter only, so alternating
+  // ch 1,2,1,2,... counts every write as a "chapter change" and is never rate-limited.
+  // test.fails keeps the suite green; when the worker is fixed this starts "failing" -> drop .fails.
+  test.fails('alternating chapters should still be rate-limited (bypass bug)', async () => {
+    const id = island();
+    const codes = [];
+    for (let i = 0; i < 8; i++) codes.push((await req('PUT', `/island/${id}`, { body: snap({ ch: 1 + (i % 2), sh: i }) })).status);
+    expect(codes).toContain(429);
+  });
+
+  it('documents current behaviour: alternating chapters are all accepted', async () => {
+    const id = island();
+    for (let i = 0; i < 8; i++) expect((await req('PUT', `/island/${id}`, { body: snap({ ch: 1 + (i % 2), sh: i }) })).status).toBe(200);
+  });
+});

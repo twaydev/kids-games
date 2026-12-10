@@ -1,0 +1,5 @@
+test-results/
+playwright-report/
+.wrangler-e2e/
+.wrangler/
+node_modules/
