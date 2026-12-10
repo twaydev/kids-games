@@ -9,6 +9,9 @@ on:
   schedule:
     - cron: '17 20 * * *'   # 03:17 sáng giờ VN: tạo tiếp tiếng đọc mỗi ngày trong lượt miễn phí
 # Lần chạy mới huỷ lần đang chạy (tránh tạo tiếng chồng chéo, tốn lượt AI)
+# Quyền tối thiểu cho mã GitHub trong quy trình: chỉ đọc mã nguồn
+permissions:
+  contents: read
 concurrency:
   group: deploy-worker
   cancel-in-progress: true
@@ -16,8 +19,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: cloudflare/wrangler-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         if: github.event_name != 'schedule'
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
