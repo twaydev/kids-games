@@ -180,6 +180,8 @@ const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performanc
 R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
+/* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
+window.__v2play={get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 const sky=new THREE.Mesh(new THREE.SphereGeometry(400,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false,
   uniforms:{top:{value:new THREE.Color(0x2f86d4)},mid:{value:new THREE.Color(0xa9d8ef)},bot:{value:new THREE.Color(0xdcefe6)}},
@@ -489,7 +491,7 @@ const GOLD=M(0xffc83d,{metalness:.55,roughness:.32,emissive:0xb07800,emissiveInt
 let _starG=null;function starGeo(r){if(!_starG){const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?.45:1;sh[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr)}
   _starG=new THREE.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:2});_starG.translate(0,0,-.12)}const g=_starG.clone();g.scale(r,r,r);return g}
 function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
-  const o=tag?{name:tag}:undefined,MC=M(col,o),MB=M(belly,o);
+  const o=tag?{name:tag}:undefined,MC=V2CH?V2.skinMat(col,'hide'):M(col,o),MB=V2CH?V2.skinMat(belly,'belly'):M(belly,o);
   /* Kiểu dễ thương: gai lưng tròn màu nổi bật, đốm trên mình, má hồng, móng sẫm */
   const C0=new THREE.Color(col),hsl={};C0.getHSL(hsl);const ACC=dark===0x6a1010?0xffb347:(hsl.h<.12||hsl.h>.9)&&hsl.s>.4?0xffd23f:hsl.h>.12&&hsl.h<.2?0xe0603f:0xd9573f,
     SPOT=C0.clone().lerp(new THREE.Color(dark),.62).getHex();
@@ -651,6 +653,8 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
     const last=tail[tail.length-1];for(const[x,y,rz]of[[-.12,.1,.9],[.12,.1,-.9],[-.1,.15,.6],[.1,.15,-.6]]){const sp=mesh(new THREE.ConeGeometry(.05,.5,8),0xf6efdc,x,y,-.5,last);sp.rotation.z=rz}
     for(const[x,y,z]of[[-.5,1.0,.85],[.5,1.0,.85],[-.55,1.25,-.75],[.55,1.25,-.75]]){const L=dinoLeg(b,x,y,z,MC,MB,.25);hips.push(L.h);fts.push(L.ft)}
     neck={y:1.2,z:1.4,rx:1.05};back={y:2.5,z:.5};tagY=3.9}
+  /* v2: gộp các mesh cứng cùng khớp (ít draw call); thân, mí mắt, cung mắt nháy vẫn để riêng vì còn cử động */
+  if(V2CH){body.userData.keep=1;lids.forEach(l=>l.userData.keep=1);(lids.arcs||[]).forEach(a=>a.userData.keep=1);V2.compactRig(g)}
   return{g,b,t:torso,wink:0,body,hips,tail,head,jaw,lids,fts,arms,MC,MB,kind,neck,back,tagY,legPh:hips.length>2?[0,Math.PI,Math.PI,0]:[0,Math.PI],
     base:[new THREE.Color(col),new THREE.Color(belly)],ph:0,chomp:0,roar:0,lastS:1,seed:Math.random()*9,look:0,blink:2,tired:0,happy:0}}
 function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3),s=Math.sin(d.ph),t=performance.now()/1000,quad=d.hips.length>2;

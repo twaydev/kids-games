@@ -29,13 +29,16 @@ errbox = '\n'.join(src[974:979])
 game = '\n'.join(src[980:3495])
 tail = '\n'.join(src[3496:])
 
-boot = '''<script type="importmap">{"imports":{"three":"../dino2/vendor/three.module.min.js"}}</script>
+boot = '''<script type="importmap">{"imports":{"three":"../dino2/vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"../dino2/vendor/addons/BufferGeometryUtils.js","three/addons/controls/OrbitControls.js":"../dino2/vendor/addons/OrbitControls.js"}}</script>
 <script src="questions.js"></script>
 <script src="bank.js"></script>
 ''' + errbox + '''
 <script type="module">
 import * as T from 'three';
+import { V2 } from '../dino2/src/v1bridge.js';
 window.THREE=Object.assign({},T);
+// Cầu nối sang các module 3D của v2 (src/v1bridge.js). V2.ch: các chương đã đổi sang hình v2 (chương khác vẫn hình v1).
+window.V2=V2;
 // game.js nạp sau khi trang đã qua DOMContentLoaded: gọi ngay các hàm chờ sự kiện đó, như khi còn là script trong trang
 const add=window.addEventListener.bind(window);
 window.addEventListener=(t,f,o)=>t==='DOMContentLoaded'&&document.readyState!=='loading'?queueMicrotask(()=>f(new Event(t))):add(t,f,o);

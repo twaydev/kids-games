@@ -71,7 +71,7 @@ export function compactRig(root) {
   for (const g of groups) {
     const byMat = new Map();
     for (const c of g.children) {
-      if (!c.isMesh || c.isInstancedMesh || c.material.transparent) continue;
+      if (!c.isMesh || c.isInstancedMesh || c.material.transparent || c.userData.keep) continue;   // keep: mesh còn được cử động riêng
       if (!byMat.has(c.material)) byMat.set(c.material, []);
       byMat.get(c.material).push(c);
     }
@@ -80,7 +80,9 @@ export function compactRig(root) {
       const geos = list.map(m => { m.updateMatrix(); const x = m.geometry.clone().applyMatrix4(m.matrix);
         for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') x.deleteAttribute(k);
         return x; });
-      const merged = mergeGeometries(geos, false);
+      // khối đùn (ngôi sao) không có index: trộn lẫn thì bỏ index của tất cả để gộp được
+      const mixed = geos.some(x => x.index) && geos.some(x => !x.index);
+      const merged = mergeGeometries(mixed ? geos.map(x => x.index ? x.toNonIndexed() : x) : geos, false);
       if (!merged) continue;
       list.forEach(m => g.remove(m));
       const mesh = new THREE.Mesh(merged, mat);

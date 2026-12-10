@@ -23,7 +23,8 @@ function hexScales(ctx, size, cell, color, alpha) {
   ctx.globalAlpha = 1;
 }
 
-/** Trả về { map, bumpMap } cho một màu da. pattern: 'spots' | 'stripes' | 'plates' (bụng). */
+/** Trả về { map, bumpMap } cho một màu da. pattern: 'spots' | 'stripes' | 'plates' (bụng) | 'scales' (chỉ vảy
+ *  và mảng sáng tối). Màu nền trắng = da "trung tính": nhân với màu vật liệu (dùng cho khủng long của v1). */
 export function dinoSkin(base, { pattern = 'spots', mark = null, seed = 1, size = 512 } = {}) {
   const key = [base, pattern, mark, seed, size].join('|');
   if (cache.has(key)) return cache.get(key);
@@ -60,7 +61,7 @@ export function dinoSkin(base, { pattern = 'spots', mark = null, seed = 1, size 
         g.quadraticCurveTo(x + w * 3, size * 0.25, x - w * 0.2, size * 0.48);
         g.lineTo(x + w * 0.4, size * 0.48); g.quadraticCurveTo(x + w * 4, size * 0.22, x + w, 0); g.fill();
       }
-    } else {                                        // đốm tròn kiểu hươu cao cổ
+    } else if (pattern === 'spots') {               // đốm tròn kiểu hươu cao cổ
       for (let i = 0; i < 34; i++) {
         const x = random() * size, y = random() * size * 0.55, r = size * (0.015 + random() * 0.035);
         g.fillStyle = markColor.getStyle(); g.beginPath(); g.ellipse(x, y, r * 1.3, r, random() * 3, 0, 7); g.fill();
