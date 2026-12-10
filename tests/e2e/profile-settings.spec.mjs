@@ -1,4 +1,4 @@
-// Flow: thẻ bé ở trang đầu (tên, mã khôi phục, "Đổi bé"), lấy lại hồ sơ bằng mã qua Worker /player,
+// Flow: thẻ bé ở trang đầu (lời chào có tên, nút hồ sơ mở mã khôi phục và ô đổi bé), lấy lại hồ sơ bằng mã qua Worker /player,
 // và các cài đặt: đồ họa, âm thanh, cấp độ, cách kết nối, hộp xác nhận của menu ⋯.
 import { test, expect, SYNC_PORT } from './fixtures.mjs';
 import { openGame, startLocal, quickStartLocal, openSolvable, frames } from './helpers.mjs';
@@ -37,7 +37,7 @@ async function goHomeConfirmed(page) {
   await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
 }
 
-/** "Đổi bé" -> nhập mã -> Enter. */
+/** Nút hồ sơ -> nhập mã -> Enter. */
 async function claim(page, raw) {
   if (await page.locator('#kcIn').isHidden()) await page.click('#kcSw');
   await expect(page.locator('#kcInp')).toBeFocused();
@@ -48,13 +48,13 @@ async function claim(page, raw) {
 
 test('kid card: auto name and code, rename + level + look persist across reload and show in game', async ({ page }) => {
   await openGame(page);
-  // Bé mới: có tên tự động (tối đa 10 ký tự), mã khôi phục đúng dạng, chữ đầu của tên trên hình tròn.
-  const name0 = (await page.locator('#kcName').textContent()).trim();
+  // Bé mới: có tên tự động (tối đa 10 ký tự), mã khôi phục đúng dạng; thẻ chào bé bằng tên.
+  const name0 = (await page.locator('#kcWho').textContent()).trim();
   expect([...name0].length).toBeGreaterThan(0);
   expect([...name0].length).toBeLessThanOrEqual(10);
   const code = await kidCode(page);
   expect(code).toMatch(CODE_RE);
-  await expect(page.locator('#kcAv')).toHaveText(name0.charAt(0).toUpperCase());
+  await expect(page.locator('#kcName')).toHaveText(`Chào ${name0}!`);
   expect((await savedPl(page))[0]).toMatchObject({ code, name: name0 });
 
   // Đổi tên ở màn "Một máy": tên dài bị cắt còn 10 ký tự, thẻ bé ở trang đầu đổi theo.
@@ -72,13 +72,12 @@ test('kid card: auto name and code, rename + level + look persist across reload 
   await page.locator('#pl0 .sw button[data-c="2"]').click();
   await expect(page.locator('#pl0 .lv button[data-l="movers"]')).toHaveClass(/\bon\b/);
   await page.click('#scrLocal .back');
-  await expect(page.locator('#kcName')).toHaveText('Na Na');
-  await expect(page.locator('#kcAv')).toHaveText('N');
+  await expect(page.locator('#kcName')).toHaveText('Chào Na Na!');
 
   // Tải lại: cùng bé, cùng mã, cùng tên/cấp/loài/màu.
   await page.reload();
   await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
-  await expect(page.locator('#kcName')).toHaveText('Na Na');
+  await expect(page.locator('#kcName')).toHaveText('Chào Na Na!');
   await expect(page.locator('#kcCode')).toHaveText(code);
   await page.click('#goLocal');
   await expect(nm).toHaveValue('Na Na');
@@ -93,15 +92,14 @@ test('kid card: auto name and code, rename + level + look persist across reload 
   await expect(page.locator('#taLv')).toHaveText('Movers');
 });
 
-test('"Đổi bé": short, malformed and unknown codes show an error and keep the current kid', async ({ page }) => {
+test('profile button: short, malformed and unknown codes show an error and keep the current kid', async ({ page }) => {
   await openGame(page);
   const code = await kidCode(page);
-  const name = (await page.locator('#kcName').textContent()).trim();
+  const name = (await page.locator('#kcWho').textContent()).trim();
 
   await expect(page.locator('#kcIn')).toBeHidden();
   await page.click('#kcSw');
   await expect(page.locator('#kcIn')).toBeVisible();
-  await expect(page.locator('#kcSw')).toHaveText('Đóng');
   await expect(page.locator('#kcSw')).toHaveAttribute('aria-expanded', 'true');
 
   // Quá ngắn: báo ngay, không hỏi mạng.
@@ -120,15 +118,14 @@ test('"Đổi bé": short, malformed and unknown codes show an error and keep th
   await expect(page.locator('#kcMsg')).toHaveClass(/\bbad\b/);
   expect(reqs).toEqual([`GET https://sync.tway.dev/player/${unknown}`]);
   // Bé hiện tại không đổi, ô nhập vẫn mở để sửa mã.
-  await expect(page.locator('#kcName')).toHaveText(name);
+  await expect(page.locator('#kcWho')).toHaveText(name);
   await expect(page.locator('#kcCode')).toHaveText(code);
   await expect(page.locator('#kcIn')).toBeVisible();
   expect((await savedPl(page))[0].code).toBe(code);
 
-  // "Đóng" thu ô nhập lại.
+  // Bấm nút hồ sơ lần nữa thu ô nhập lại.
   await page.click('#kcSw');
   await expect(page.locator('#kcIn')).toBeHidden();
-  await expect(page.locator('#kcSw')).toHaveText('Đổi bé');
   await expect(page.locator('#kcSw')).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -161,11 +158,10 @@ test('kid code round-trip: stars earned on one device come back on another devic
   await expect(b.locator('#kcInp')).toHaveValue(codeA);
   await expect(b.locator('#kcMsg')).toHaveText(`Đã lấy lại hồ sơ của Tí Đô (${starsA} sao).`);
   await expect(b.locator('#kcMsg')).not.toHaveClass(/\bbad\b/);
-  await expect(b.locator('#kcName')).toHaveText('Tí Đô');
+  await expect(b.locator('#kcName')).toHaveText('Chào Tí Đô!');
   await expect(b.locator('#kcCode')).toHaveText(codeA);
-  await expect(b.locator('#kcAv')).toHaveText('T');
   await expect(b.locator('#kcIn')).toBeHidden(); // tự thu lại sau ~1,6 giây
-  await expect(b.locator('#kcSw')).toHaveText('Đổi bé');
+  await expect(b.locator('#kcSw')).toHaveAttribute('aria-expanded', 'false');
   expect((await savedPl(b))[0]).toMatchObject({ code: codeA, name: 'Tí Đô', kind: 'tri' });
   // Vào chơi ở máy B: vẫn là Ba sừng, sao cũ còn nguyên, game chào đúng tên.
   await b.click('#goLocal');
@@ -198,7 +194,7 @@ test('switching between two kids by code: each kid keeps their own name, level a
   // Máy A đổi sang bé Bin.
   await claim(a, codeB);
   await expect(a.locator('#kcMsg')).toHaveText('Đã lấy lại hồ sơ của Bin.');
-  await expect(a.locator('#kcName')).toHaveText('Bin');
+  await expect(a.locator('#kcName')).toHaveText('Chào Bin!');
   await expect(a.locator('#kcCode')).toHaveText(codeB);
   await expect(a.locator('#kcIn')).toBeHidden();
   await a.click('#goLocal');
@@ -210,7 +206,7 @@ test('switching between two kids by code: each kid keeps their own name, level a
   await a.click('#scrLocal .back');
   await claim(a, codeA);
   await expect(a.locator('#kcMsg')).toHaveText('Đã lấy lại hồ sơ của Su Su.');
-  await expect(a.locator('#kcName')).toHaveText('Su Su');
+  await expect(a.locator('#kcName')).toHaveText('Chào Su Su!');
   await expect(a.locator('#kcCode')).toHaveText(codeA);
   await a.click('#goLocal');
   await expect(a.locator('#pl0 input.nm')).toHaveValue('Su Su');
