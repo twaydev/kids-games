@@ -156,7 +156,7 @@ export default {
     if (new URL(req.url).pathname === '/tts') {
       const u = new URL(req.url), t = (u.searchParams.get('t') || '').replace(/\s+/g, ' ').trim();
       if (!t || t.length > 220 || !/^[A-Za-z0-9 .,!?'"’:;()\-]+$/.test(t)) return reply('bad text', 400);
-      // Giọng đọc: Kokoro (DeepInfra, nếu đã đặt khoá DEEPINFRA_KEY) -> Deepgram Aura 2 -> Aura 1 -> MeloTTS. Câu nào tạo rồi thì lưu đệm vĩnh viễn.
+      // Giọng đọc: Kokoro (DeepInfra, nếu đã đặt khoá DEEPINFRA_KEY) -> Deepgram Aura 2 -> Aura 1 (MeloTTS đã bị Cloudflare ngừng 20/11/2026). Câu nào tạo rồi thì lưu đệm vĩnh viễn.
       // ?s=<giọng Aura 2> để nghe thử từng giọng (trang /dino/tts-test.html)
       const AV = ['thalia','luna','asteria','athena','helena','aurora','iris','hera','apollo','arcas','hermes','orion'];
       const sp = AV.includes(u.searchParams.get('s')) ? u.searchParams.get('s') : '';
@@ -188,7 +188,6 @@ export default {
             if (r instanceof Response) { if (!r.ok) throw new Error('aura1 ' + r.status + ' ' + (await r.text()).slice(0, 120)); return new Uint8Array(await r.arrayBuffer()) }
             return toBytes(r);
           }]);
-          tries.push(['melo', async () => toBytes(await env.AI.run('@cf/myshell-ai/melotts', { prompt: t, lang: 'en' }))]);
         }
         let bin = null, eng = '';
         for (const [name, fn] of tries) {
