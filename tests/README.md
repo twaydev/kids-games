@@ -25,6 +25,7 @@ npm test                         # chạy cả ba
 - Đồ hoạ để mức "Thấp" (`localStorage.dinoQm`) cho nhanh. Chromium vẽ WebGL bằng CPU nên mỗi thao tác mất 1–3 giây; các test chờ theo trạng thái game, không chờ theo giây.
 - Trang bài học lấy ảnh/tiếng/video từ `dino-media.tway.dev` (R2): `e2e/server.mjs` trả file giả nhỏ cho `/media/*`, và giả lập các chuyển hướng trong `vercel.json`.
 - `e2e/telemetry.spec.mjs` mở game dưới tên `kids.tway.dev` (Chromium `--host-resolver-rules`) để đoạn gửi lỗi/log chạy; mọi gói tin `/log` bị chặn lại trong test, không tới máy chủ thật.
+- Các luồng chơi có test: chương (`chapters`, `progress-flow`: thắng chương, huy hiệu, mở chương sau, giấy khen, trang tiến độ), câu hỏi (`question`), nhiệm vụ ngày (`daily`), sự kiện (`events`), chơi tiếp (`resume`), hai người một máy (`split`), online và đảo riêng (`online`, `dao`), hồ sơ bé, mã bé, cài đặt (`profile-settings`), bản đồ, điện thoại, gợi ý cài app (`map-mobile`), thanh trên, thẻ nhiệm vụ, đồng hồ làng, nút Nói, mất mạng (`play-extras`).
 - Biến môi trường: `PW_CHROMIUM` (đường dẫn Chromium có sẵn), `E2E_WORKERS`, `E2E_WEB_PORT` (4173), `E2E_SYNC_PORT` (8788).
 - Test hỏng thì xem trace: `npx playwright show-trace test-results/<test>/trace.zip`.
 

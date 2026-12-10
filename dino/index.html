@@ -2774,11 +2774,14 @@ function migrate(){if(NET.migrating)return;NET.migrating=true;const old=NET.host
   else{toast(oldName+' đã rời đảo. '+((P[next]||{}).name||'Bạn khác')+' là chúa đảo mới, đang kết nối lại…');setChief(next);setTimeout(()=>rejoin(0),2500)}}
 function becomeHost(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;
   const peer=mkPeer(ROOM);
-  peer.on('open',()=>{NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
+  peer.on('open',()=>{clearTimeout(NET.reHost);NET.reHostN=0;NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
     bushes.forEach(b=>{if(!b.has)b.t=10});chests.forEach(c=>{if(!c.on)c.t=15});
     const stale=!NET.wsAt||performance.now()-NET.wsAt>5000;pullSnap().then(s=>applySnap(s,stale));SFX.good()});
   peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
-  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}})}
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}
+    /* Mất mạng khi đang giữ đảo: thử lại mãi, giãn dần tới 15 giây, cho tới khi vào lại được (hoặc có sự kiện 'online' thì thử ngay) */
+    else if(NET.role==='host'&&NET.peer!==peer){try{peer.destroy()}catch(x){}clearTimeout(NET.reHost);NET.reHostN=(NET.reHostN||0)+1;NET.reHost=setTimeout(()=>becomeHost(n),Math.min(15000,1000*2**NET.reHostN))}})}
+addEventListener('online',()=>{if(NET.role!=='host'||NETMODE==='lan'||(NET.peer&&!NET.peer.dead&&NET.peer.opened))return;clearTimeout(NET.reHost);NET.reHostN=0;becomeHost(0)});
 function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=mkPeer();NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json',metadata:{slot:NET.me,back:1}});
     conn.on('open',()=>{ok=true;guestWire(conn)});
