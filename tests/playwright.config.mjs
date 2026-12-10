@@ -20,8 +20,8 @@ export default defineConfig({
   // CI: máy GitHub vẽ WebGL bằng CPU chậm hơn nhiều, nên chia test ra 4 máy (--shard) và mỗi máy chỉ chạy 2 test cùng lúc.
   workers: process.env.E2E_WORKERS ? +process.env.E2E_WORKERS : CI ? 2 : Math.max(2, os.availableParallelism()),
   retries: CI ? 1 : 0,
-  timeout: 90_000, // SwiftShader renders the 3D game at ~5-8 fps, more so with 4 workers on 4 cores
-  expect: { timeout: 15_000 },
+  timeout: CI ? 240_000 : 90_000, // SwiftShader renders the 3D game at ~5-8 fps, more so with 4 workers on 4 cores
+  expect: { timeout: CI ? 30_000 : 15_000 },
   forbidOnly: CI,
   reporter: CI ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]] : [['list']],
   use: {
@@ -50,7 +50,7 @@ export default defineConfig({
       env: { WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_API_TOKEN: '', NO_UPDATE_NOTIFIER: '1' },
       url: `http://127.0.0.1:${SYNC_PORT}/island/kidstway-dinoisland-v2`,
       reuseExistingServer: !CI,
-      timeout: 90_000,
+      timeout: CI ? 240_000 : 90_000,
     },
   ],
 });

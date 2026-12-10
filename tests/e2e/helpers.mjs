@@ -38,7 +38,7 @@ export async function quickStartLocal(page, ch = 1, players = 1) {
  * Walk the dinosaur around (keyboard) and press the action key until a question panel opens.
  * Player 1: WASD + F; player 2 (split screen): arrows + L.
  */
-export async function openQuestion(page, who = 0, { timeout = 60_000 } = {}) {
+export async function openQuestion(page, who = 0, { timeout = process.env.CI ? 150_000 : 60_000 } = {}) {
   const pn = panel(page, who);
   const [act, dirs] = who === 0 ? ['KeyF', ['KeyW', 'KeyD', 'KeyS', 'KeyA']] : ['KeyL', ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft']];
   const t0 = Date.now();
@@ -85,4 +85,22 @@ export async function solve(page, who = 0) {
     const idx = opts.findIndex(o => ans.has(o));
     return { q, opts, idx };
   }, who);
+}
+
+/**
+ * Open questions until one can be solved from the question banks (player 1 only).
+ * Some question types cannot be worked out from the DOM (e.g. "Nghe rồi chọn hình đúng":
+ * the word is only spoken). Those are answered with option 1 and dismissed (F), then we try again.
+ */
+export async function openSolvable(page, tries = 6) {
+  for (let i = 0; i < tries; i++) {
+    const pn = await openQuestion(page);
+    const s = await solve(page);
+    if (s.idx >= 0) return { pn, s };
+    await page.keyboard.press('Digit1');
+    await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
+    if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
+    await expect(pn).toBeHidden({ timeout: 30_000 });
+  }
+  throw new Error('no solvable question after ' + tries + ' tries');
 }

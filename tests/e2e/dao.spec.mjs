@@ -2,7 +2,7 @@
 import { test, expect } from './fixtures.mjs';
 import { openGame } from './helpers.mjs';
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: process.env.CI ? 3 * 180_000 : 180_000 }); // máy CI chậm hơn
 
 test('private island: create, join by link, locks, wrong code', async ({ page: a, newPlayer }) => {
   await openGame(a);

@@ -12,7 +12,7 @@ async function joinPublic(page) {
   await expect(page.locator('#taP')).toBeVisible();
 }
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: process.env.CI ? 3 * 180_000 : 180_000 }); // máy CI chậm hơn
 
 test('two players share the public island; host leaves, the other keeps it', async ({ page: a, newPlayer }) => {
   await joinPublic(a);

@@ -1,6 +1,6 @@
 // Flow 3: answering questions (mouse + keyboard), feedback and score.
 import { test, expect } from './fixtures.mjs';
-import { quickStartLocal, openQuestion, solve } from './helpers.mjs';
+import { quickStartLocal, openSolvable } from './helpers.mjs';
 
 const stats = page => page.evaluate(() => {
   const code = JSON.parse(localStorage.getItem('dinoPl'))[0].code;
@@ -9,14 +9,12 @@ const stats = page => page.evaluate(() => {
 
 test('correct answer (keyboard) and wrong answer (mouse) give feedback and update score', async ({ page }) => {
   await quickStartLocal(page, 1, 1);
-  const stars0 = +(await page.locator('#taS').textContent());
-
   // --- correct answer with the number key ---
-  let pn = await openQuestion(page);
+  let { pn, s } = await openSolvable(page);
+  const stars0 = +(await page.locator('#taS').textContent());
+  const st0 = await stats(page); // câu không giải được (bị bỏ qua) cũng được tính vào thống kê
   await expect(pn.locator('.opts button')).toHaveCount(4);
   await expect(pn.locator('.opts .kb')).toHaveText(['1', '2', '3', '4']);
-  let s = await solve(page);
-  expect(s.idx, `answer for "${s.q}" among ${s.opts}`).toBeGreaterThanOrEqual(0);
   await page.keyboard.press(`Digit${s.idx + 1}`);
   await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
   await expect(pn.locator('.opts button').nth(s.idx)).toHaveClass('ok');
@@ -24,13 +22,11 @@ test('correct answer (keyboard) and wrong answer (mouse) give feedback and updat
   // Correct answers close the panel by themselves and add stars.
   await expect(pn).toBeHidden({ timeout: 20_000 });
   await expect.poll(async () => +(await page.locator('#taS').textContent())).toBeGreaterThan(stars0);
-  const stars1 = +(await page.locator('#taS').textContent());
-  expect(await stats(page)).toMatchObject({ n: 1, ok: 1 });
+  expect(await stats(page)).toMatchObject({ n: st0.n + 1, ok: st0.ok + 1 });
 
   // --- wrong answer with the mouse ---
-  pn = await openQuestion(page);
-  s = await solve(page);
-  expect(s.idx).toBeGreaterThanOrEqual(0);
+  ({ pn, s } = await openSolvable(page));
+  const st1 = await stats(page), stars2 = +(await page.locator('#taS').textContent());
   const wrong = (s.idx + 1) % 4;
   await pn.locator('.opts button').nth(wrong).click();
   await expect(pn.locator('.fb')).toHaveClass(/\bno\b/);
@@ -41,6 +37,6 @@ test('correct answer (keyboard) and wrong answer (mouse) give feedback and updat
   await expect(pn.locator('.next')).toBeVisible();
   await page.keyboard.press('KeyF');
   await expect(pn).toBeHidden();
-  expect(+(await page.locator('#taS').textContent())).toBe(stars1);
-  expect(await stats(page)).toMatchObject({ n: 2, ok: 1 });
+  expect(+(await page.locator('#taS').textContent())).toBe(stars2);
+  expect(await stats(page)).toMatchObject({ n: st1.n + 1, ok: st1.ok });
 });
