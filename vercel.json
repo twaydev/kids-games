@@ -23,5 +23,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/articles/article-1",
+      "destination": "/articles/shampoo-tieng-anh-cho-be",
+      "permanent": true
+    }
   ]
 }

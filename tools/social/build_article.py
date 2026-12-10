@@ -1,7 +1,8 @@
-"""Đưa bài vừa tạo (out/<ngày>/word) lên trang: articles/article-<số>/ và cập nhật trang danh sách /articles.
+"""Đưa bài vừa tạo (out/<ngày>/word) lên trang: articles/<slug>/ (vd /articles/shampoo-tieng-anh-cho-be),
+cập nhật trang danh sách /articles, sitemap.xml và chuyển hướng 301 cho đường dẫn cũ (vercel.json).
 Mỗi ngày chỉ một bài: nếu ngày đó đã có bài thì bỏ qua.
 Chạy:  python3 tools/social/build_article.py out/2026-12-10/word"""
-import html, json, os, shutil, sys
+import html, json, os, re, shutil, sys, unicodedata
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -11,6 +12,37 @@ SITE = 'https://kids.tway.dev'
 PLAY = '/dino/?src=article'
 DOW = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật']
 E = html.escape
+DUR = 'PT16S'  # độ dài video
+
+
+def slugify(t):
+    """Bỏ dấu tiếng Việt, chữ thường, nối bằng gạch ngang."""
+    t = unicodedata.normalize('NFD', t.replace('đ', 'd').replace('Đ', 'D'))
+    t = ''.join(c for c in t if unicodedata.category(c) != 'Mn').lower()
+    return re.sub(r'[^a-z0-9]+', '-', t).strip('-')
+
+
+def new_slug(word, items):
+    """Slug giàu từ khoá, không trùng: shampoo-tieng-anh-cho-be, christmas-tree-tieng-anh-cho-be-2 ..."""
+    base = slugify(word) + '-tieng-anh-cho-be'
+    taken = {x.get('slug') for x in items}
+    s, k = base, 2
+    while s in taken:
+        s, k = f'{base}-{k}', k + 1
+    return s
+
+
+def path(x):
+    return f"/articles/{x['slug']}"
+
+
+def fname(x, kind):
+    """Tên file media theo slug (tốt cho tìm kiếm hình ảnh, video)."""
+    return {'image': x['slug'] + '.jpg', 'story': x['slug'] + '-doc.jpg', 'audio': x['slug'] + '.mp3', 'video': x['slug'] + '.mp4'}[kind]
+
+
+def murl(x, kind):
+    return f"{path(x)}/{fname(x, kind)}"
 
 # Khung trang lấy nguyên từ trang chủ (index.html): CSS, header, footer. Bài chỉ thay phần nội dung.
 def shell():
@@ -99,42 +131,68 @@ def vi_date(d):
 
 
 def card_list(items):
-    return ''.join(f'<a class="ch" href="/articles/article-{x["n"]}"><img src="/articles/article-{x["n"]}/image.jpg" alt="Thẻ từ {E(x["word"])}" loading="lazy" width="540" height="540">'
+    return ''.join(f'<a class="ch" href="{path(x)}"><img src="{murl(x, "image")}" alt="Thẻ từ tiếng Anh {E(x["word"])} cho bé" loading="lazy" width="540" height="540">'
                    f'<div><small>Bài #{x["n"]} · {E(vi_date(x["date"]))}</small><b>{E(x["word"])} {E(x["pic"])}</b></div></a>' for x in items)
+
+
+def iso(d):
+    return d + 'T05:00:00+07:00'
+
+
+def ld(obj):
+    return '\n<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace('</', '<\\/') + '</script>'
 
 
 def page(a, items):
     css, header, footer = shell()
     i = [y['n'] for y in items].index(a['n'])
-    prev = items[i - 1]['n'] if i > 0 else None
-    nxt = items[i + 1]['n'] if i + 1 < len(items) else None
-    base = f"/articles/article-{a['n']}/"  # đường dẫn tuyệt đối: trang được phục vụ ở /articles/article-N (không có / cuối)
-    url = f"{SITE}/articles/article-{a['n']}"
-    W, Ei = a['word'], a['pic']
-    title = f"{a['tag']}: {W} {Ei} · Đảo Khủng Long"
-    desc = f"Bé học từ tiếng Anh “{W}” ({a['desc']}) cùng Mầm: video 16 giây, tiếng đọc chuẩn và câu đố hình. Bài học mỗi ngày của Đảo Khủng Long."
+    prev = items[i - 1] if i > 0 else None
+    nxt = items[i + 1] if i + 1 < len(items) else None
+    url = SITE + path(a)
+    W, Ei, LVN = a['word'], a['pic'], a['levelName']
+    title = f'Từ tiếng Anh “{W}” cho bé ({LVN}): video, phát âm, câu đố | Đảo Khủng Long'
+    desc = f'Học từ tiếng Anh “{W}” cùng Mầm: {a["desc"]} Video 16 giây, nghe phát âm chuẩn và câu đố hình cho bé.'
+    if len(desc) > 158:
+        desc = desc[:155].rsplit(' ', 1)[0] + '…'
     lead_t = EV_LEAD.get(a.get('event') or '') or LEADS[int(a['n']) % len(LEADS)]
     lead = E(lead_t.replace('{W}', W).replace('{E}', Ei))
-    lvtag = E(a['levelName'])
-    say = (f'<audio id="au" src="{base}audio.mp3" preload="none"></audio>'
+    img, story = SITE + murl(a, 'image'), SITE + murl(a, 'story')
+    say = (f'<audio id="au" src="{murl(a, "audio")}" preload="none"></audio>'
            f'<button class="btn ghost" type="button" data-say>{SPK_SVG}Nghe Mầm đọc</button>') if a.get('audio') else ''
-    vid = (f'<div class="vid"><div class="vphone"><video controls playsinline preload="metadata" poster="{base}story.jpg" src="{base}video.mp4" '
-           f'aria-label="Video 16 giây: khủng long trên đảo, câu hỏi nghe chọn hình và thẻ từ {E(W)}"></video></div></div>') if a.get('video') else \
-        f'<div class="vid"><img src="{base}image.jpg" alt="Thẻ từ {E(W)}" style="border-radius:28px;border:5px solid #fff;box-shadow:0 22px 50px rgba(23,58,42,.2)"></div>'
+    vid = (f'<div class="vid"><div class="vphone"><video controls playsinline preload="metadata" poster="{murl(a, "story")}" src="{murl(a, "video")}" '
+           f'aria-label="Video học từ tiếng Anh {E(W)} cho bé"></video></div></div>') if a.get('video') else \
+        f'<div class="vid"><img src="{murl(a, "image")}" alt="Thẻ từ tiếng Anh {E(W)} cho bé" style="border-radius:28px;border:5px solid #fff;box-shadow:0 22px 50px rgba(23,58,42,.2)"></div>'
     opts = ''.join(f'<button type="button" data-ok="{1 if o == Ei else 0}" aria-label="Chọn hình {E(o)}">{E(o)}</button>' for o in a['quiz'])
     others = [x for x in reversed(items) if x['n'] != a['n']][:6]
     more = (f"""<section class="alt" aria-labelledby="h-more"><div class="wrap"><div class="head"><h2 id="h-more">Các bài trước</h2><p>Mỗi ngày một từ mới. <a href="/articles" style="color:var(--leaf2);font-weight:900;text-decoration:none">Xem tất cả →</a></p></div>
 <div class="agrid">{card_list(others)}</div></div></section>""") if others else ''
-    pn = (f'<a href="/articles/article-{prev}">← Bài trước</a>' if prev else '<span></span>') + (f'<a href="/articles/article-{nxt}">Bài sau →</a>' if nxt else '<span></span>')
+    pn = (f'<a href="{path(prev)}" rel="prev">← {E(prev["word"])}</a>' if prev else '<span></span>') + (f'<a href="{path(nxt)}" rel="next">{E(nxt["word"])} →</a>' if nxt else '<span></span>')
+    org = {'@type': 'Organization', 'name': 'Đảo Khủng Long', 'url': SITE + '/', 'logo': SITE + '/dino/icons/icon-512.png'}
+    data = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': f'Từ tiếng Anh “{W}” cho bé', 'description': desc, 'image': [img],
+             'datePublished': iso(a['date']), 'dateModified': iso(a['date']), 'inLanguage': 'vi', 'author': org, 'publisher': org,
+             'mainEntityOfPage': url, 'about': {'@type': 'DefinedTerm', 'name': W, 'description': a['desc'], 'inDefinedTermSet': 'Cambridge ' + LVN},
+             'educationalLevel': LVN, 'learningResourceType': 'Bài học từ vựng'},
+            {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+                {'@type': 'ListItem', 'position': 1, 'name': 'Trang chủ', 'item': SITE + '/'},
+                {'@type': 'ListItem', 'position': 2, 'name': 'Bài học mỗi ngày', 'item': SITE + '/articles'},
+                {'@type': 'ListItem', 'position': 3, 'name': f'Từ tiếng Anh “{W}”', 'item': url}]}]
+    if a.get('video'):
+        data.append({'@context': 'https://schema.org', '@type': 'VideoObject', 'name': f'Học từ tiếng Anh “{W}” cùng Mầm', 'description': desc,
+                     'thumbnailUrl': [story, img], 'uploadDate': iso(a['date']), 'duration': DUR, 'contentUrl': SITE + murl(a, 'video'), 'inLanguage': 'vi'})
+    extra = (f'\n<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">'
+             f'<meta property="og:image:alt" content="Thẻ từ tiếng Anh {E(W)} cho bé">'
+             f'<meta property="article:published_time" content="{iso(a["date"])}">'
+             + (f'<meta property="og:video" content="{SITE + murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
+             + ''.join(ld(x) for x in data))
     body = f"""{header}
 
 <main id="main">
 <section class="ahero" aria-labelledby="h1">
   <div class="wrap">
     <div class="box">
-      <p class="crumb"><a href="/articles">Bài học mỗi ngày</a> · Bài #{a['n']} · {E(vi_date(a['date']))}</p>
-      <span class="tag"><b>{lvtag}</b>{E(a['tag'])}</span>
-      <h1 id="h1">Từ hôm nay: <span>{E(W)}</span> {E(Ei)}</h1>
+      <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a> › <a href="/articles">Bài học mỗi ngày</a> › Bài #{a['n']} · <time datetime="{a['date']}">{E(vi_date(a['date']))}</time></nav>
+      <span class="tag"><b>{E(LVN)}</b>{E(a['tag'])}</span>
+      <h1 id="h1">Từ tiếng Anh hôm nay: <span>{E(W)}</span> {E(Ei)}</h1>
       <p class="lead">{lead}</p>
       <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a></div>
     </div>
@@ -144,14 +202,14 @@ def page(a, items):
 
 <section aria-labelledby="h-word">
   <div class="wrap">
-    <div class="head"><h2 id="h-word">Từ mới</h2><p>Câu gợi ý tiếng Anh giống hệt câu bé gặp trong game.</p></div>
-    <div class="word"><div class="pic" aria-hidden="true">{E(Ei)}</div><div><b>{E(W)}</b><p>“{E(a['desc'])}”</p></div></div>
+    <div class="head"><h2 id="h-word">“{E(W)}” nghĩa là gì?</h2><p>Câu gợi ý tiếng Anh giống hệt câu bé gặp trong game.</p></div>
+    <div class="word"><div class="pic" aria-hidden="true">{E(Ei)}</div><div><b lang="en">{E(W)}</b><p lang="en">“{E(a['desc'])}”</p></div></div>
   </div>
 </section>
 
 <section class="alt" aria-labelledby="h-steps">
   <div class="wrap">
-    <div class="head"><h2 id="h-steps">Cùng bé luyện trong 3 phút</h2></div>
+    <div class="head"><h2 id="h-steps">Cùng bé luyện từ “{E(W)}” trong 3 phút</h2></div>
     <div class="steps">
       <div class="step"><h3>Nghe và đọc theo</h3><p>Bấm “Nghe Mầm đọc”, cho bé nhắc lại “{E(W)}” ba lần, mỗi lần to hơn một chút.</p></div>
       <div class="step"><h3>Hiểu nghĩa</h3><p>Đọc câu gợi ý “{E(a['desc'])}” rồi hỏi bé: “What is it?”. Bé chỉ vào hình hoặc đồ vật thật là đúng.</p></div>
@@ -162,7 +220,7 @@ def page(a, items):
 
 <section aria-labelledby="h-quiz">
   <div class="wrap">
-    <div class="qz"><h3 id="h-quiz">Đố bé: “{E(W)}” là hình nào?</h3><p>Bé tự chọn nhé, bố mẹ đừng nhắc!</p>
+    <div class="qz"><h2 id="h-quiz" style="font-size:22px">Đố bé: “{E(W)}” là hình nào?</h2><p>Bé tự chọn nhé, bố mẹ đừng nhắc!</p>
       <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div></div>
     <nav class="pn" aria-label="Chuyển bài">{pn}</nav>
   </div>
@@ -179,14 +237,17 @@ const sb=document.querySelector('[data-say]');if(sb)sb.addEventListener('click',
 </script>
 </body>
 </html>"""
-    return head(title, desc, url, f'{url}/image.jpg', 'article', css) + body
+    return head(title, desc, url, img, 'article', css, extra) + body
 
 
 def listing(items):
     css, header, footer = shell()
     latest = items[-1] if items else None
-    img = f'{SITE}/articles/article-{latest["n"]}/image.jpg' if latest else f'{SITE}/assets/og2.jpg'
-    desc = 'Mỗi ngày một từ tiếng Anh cho bé: video, tiếng Mầm đọc và câu đố hình, theo từ vựng Cambridge Starters, Movers, Flyers của Đảo Khủng Long.'
+    img = SITE + murl(latest, 'image') if latest else f'{SITE}/assets/og2.jpg'
+    desc = 'Mỗi ngày một từ tiếng Anh cho bé: video, phát âm chuẩn và câu đố hình, theo từ vựng Cambridge Starters, Movers, Flyers.'
+    data = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Bài học tiếng Anh mỗi ngày cho bé', 'url': SITE + '/articles', 'inLanguage': 'vi',
+            'mainEntity': {'@type': 'ItemList', 'itemListElement': [{'@type': 'ListItem', 'position': k + 1, 'url': SITE + path(x), 'name': f'Từ tiếng Anh “{x["word"]}”'}
+                                                                  for k, x in enumerate(reversed(items))]}}
     body = f"""{header}
 
 <main id="main">
@@ -194,8 +255,8 @@ def listing(items):
   <div class="wrap" style="grid-template-columns:1fr">
     <div class="box">
       <span class="tag"><b>Mỗi ngày</b>Bài mới lúc 5 giờ sáng</span>
-      <h1 id="h1">Bài học mỗi ngày <span>cùng Mầm</span></h1>
-      <p class="lead" style="max-width:720px">Mỗi ngày một từ tiếng Anh ngắn gọn: video 16 giây, tiếng Mầm đọc và câu đố hình. Ba phút để bố mẹ học cùng bé.</p>
+      <h1 id="h1">Bài học tiếng Anh mỗi ngày <span>cùng Mầm</span></h1>
+      <p class="lead" style="max-width:720px">Mỗi ngày một từ tiếng Anh cho bé: video 16 giây, tiếng Mầm đọc và câu đố hình. Ba phút để bố mẹ học cùng con.</p>
     </div>
   </div>
 </section>
@@ -208,17 +269,66 @@ def listing(items):
 {footer}
 </body>
 </html>"""
-    return head('Bài học mỗi ngày cùng Mầm · Đảo Khủng Long', desc, f'{SITE}/articles', img, 'website', css) + body
+    return head('Bài học tiếng Anh mỗi ngày cho bé cùng Mầm | Đảo Khủng Long', desc, f'{SITE}/articles', img, 'website', css, ld(data)) + body
+
+
+STATIC = [('/', 'weekly', '1.0'), ('/dino/', 'weekly', '0.9'), ('/dino/words', 'weekly', '0.7'), ('/dino/progress', 'monthly', '0.4'), ('/articles', 'daily', '0.8')]
+
+
+def sitemap(items):
+    last = items[-1]['date'] if items else None
+    rows = [f'<url><loc>{SITE}{u}</loc>' + (f'<lastmod>{last}</lastmod>' if u == '/articles' and last else '') + f'<changefreq>{f}</changefreq><priority>{p}</priority></url>' for u, f, p in STATIC]
+    rows += [f'<url><loc>{SITE}{path(x)}</loc><lastmod>{x["date"]}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>' for x in items]
+    open(os.path.join(REPO, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(rows) + '\n</urlset>\n')
+    rb = os.path.join(REPO, 'robots.txt')
+    if not os.path.exists(rb):
+        open(rb, 'w').write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n')
+
+
+def redirects(items):
+    """Đường dẫn cũ của bài (vd /articles/article-1) chuyển hướng 301 sang slug mới."""
+    vp = os.path.join(REPO, 'vercel.json')
+    v = json.load(open(vp))
+    keep = [r for r in v.get('redirects', []) if not r.get('source', '').startswith('/articles/')]
+    mine = [{'source': o, 'destination': path(x), 'permanent': True} for x in items for o in x.get('old', [])]
+    if keep + mine != v.get('redirects', []):
+        v['redirects'] = keep + mine
+        open(vp, 'w').write(json.dumps(v, ensure_ascii=False, indent=2) + '\n')
+
+
+def migrate(items):
+    """Bài tạo theo kiểu cũ (articles/article-N, file image.jpg...) -> thư mục và tên file theo slug. Chạy nhiều lần vẫn an toàn."""
+    for x in items:
+        if x.get('slug'):
+            continue
+        old_dir = os.path.join(ART, f'article-{x["n"]}')
+        x['slug'] = new_slug(x['word'], items)
+        x.setdefault('old', []).append(f'/articles/article-{x["n"]}')
+        new_dir = os.path.join(ART, x['slug'])
+        os.rename(old_dir, new_dir)
+        for k, f in (('image', 'image.jpg'), ('story', 'story.jpg'), ('audio', 'audio.mp3'), ('video', 'video.mp4')):
+            if os.path.exists(os.path.join(new_dir, f)):
+                os.rename(os.path.join(new_dir, f), os.path.join(new_dir, fname(x, k)))
+        a = json.load(open(os.path.join(new_dir, 'article.json')))
+        a['slug'] = x['slug']
+        json.dump(a, open(os.path.join(new_dir, 'article.json'), 'w'), ensure_ascii=False, indent=1)
+        print('Đổi', x['old'][-1], '->', path(x))
 
 
 def rebuild():
-    """Viết lại mọi trang (khi đổi khuôn trang hoặc trang chủ đổi header, footer)."""
-    items = json.load(open(os.path.join(ART, 'index.json')))
+    """Viết lại mọi trang, sitemap và chuyển hướng (khi có bài mới, đổi khuôn trang hoặc trang chủ đổi header, footer)."""
+    idx_p = os.path.join(ART, 'index.json')
+    items = json.load(open(idx_p))
+    migrate(items)
+    json.dump(items, open(idx_p, 'w'), ensure_ascii=False, indent=1)
     for x in items:
-        ax = json.load(open(os.path.join(ART, f'article-{x["n"]}', 'article.json')))
-        open(os.path.join(ART, f'article-{x["n"]}', 'index.html'), 'w').write(page(ax, items))
+        d = os.path.join(ART, x['slug'])
+        ax = json.load(open(os.path.join(d, 'article.json')))
+        open(os.path.join(d, 'index.html'), 'w').write(page(ax, items))
     open(os.path.join(ART, 'index.html'), 'w').write(listing(items))
-    print('Đã viết lại', len(items), 'trang')
+    sitemap(items)
+    redirects(items)
+    print('Đã viết lại', len(items), 'trang, sitemap.xml và chuyển hướng')
 
 
 def main():
@@ -232,27 +342,27 @@ def main():
     if any(x['date'] == post['date'] for x in items):
         print('Ngày', post['date'], 'đã có bài, bỏ qua')
         return
+    migrate(items)
     n = (max(x['n'] for x in items) + 1) if items else 1
-    d = os.path.join(ART, f'article-{n}')
-    os.makedirs(d, exist_ok=True)
-    Image.open(os.path.join(src, post['files']['square'])).convert('RGB').save(os.path.join(d, 'image.jpg'), quality=86)
-    Image.open(os.path.join(src, post['files']['story'])).convert('RGB').resize((720, 1280)).save(os.path.join(d, 'story.jpg'), quality=82)
-    for k in ('audio', 'video'):
-        if post['files'].get(k):
-            shutil.copy(os.path.join(src, post['files'][k]), os.path.join(d, post['files'][k]))
-    import random
-    pool = post.get('quizPics') or []
-    quiz = pool[:3] + [post['pic']]
-    random.Random(post['date']).shuffle(quiz)
-    a = {'n': n, 'date': post['date'], 'type': post['type'], 'event': post.get('event'), 'level': post['level'],
+    a = {'n': n, 'slug': new_slug(post['word'], items), 'date': post['date'], 'type': post['type'], 'event': post.get('event'), 'level': post['level'],
          'levelName': {'xmas': 'Giáng sinh', 'tet': 'Tết'}.get(post.get('event') or '', post['level'].capitalize()),
          'tag': post.get('tag', 'Từ mới cùng Mầm'), 'word': post['word'], 'pic': post['pic'], 'desc': post['desc'], 'caption': post['caption'],
-         'quiz': quiz, 'audio': bool(post['files'].get('audio')), 'video': bool(post['files'].get('video'))}
+         'audio': bool(post['files'].get('audio')), 'video': bool(post['files'].get('video'))}
+    d = os.path.join(ART, a['slug'])
+    os.makedirs(d, exist_ok=True)
+    Image.open(os.path.join(src, post['files']['square'])).convert('RGB').save(os.path.join(d, fname(a, 'image')), quality=86)
+    Image.open(os.path.join(src, post['files']['story'])).convert('RGB').resize((720, 1280)).save(os.path.join(d, fname(a, 'story')), quality=82)
+    for k in ('audio', 'video'):
+        if post['files'].get(k):
+            shutil.copy(os.path.join(src, post['files'][k]), os.path.join(d, fname(a, k)))
+    import random
+    quiz = (post.get('quizPics') or [])[:3] + [post['pic']]
+    random.Random(post['date']).shuffle(quiz)
+    a['quiz'] = quiz
     json.dump(a, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
-    items.append({k: a[k] for k in ('n', 'date', 'word', 'pic', 'level', 'event')})
+    items.append({k: a[k] for k in ('n', 'slug', 'date', 'word', 'pic', 'level', 'event')})
     json.dump(items, open(idx_p, 'w'), ensure_ascii=False, indent=1)
-    print('Đã thêm', f'/articles/article-{n}', post['word'])
-    # Viết lại mọi trang: thêm link sang bài mới và giữ header, footer khớp trang chủ
+    print('Đã thêm', path(a), post['word'])
     rebuild()
 
 
