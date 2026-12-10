@@ -24,9 +24,9 @@ const ART_JSON = Object.fromEntries(INDEX.map(x => [x.slug, existsSync(path.join
 const slugify = t => t.replace(/đ/g, 'd').replace(/Đ/g, 'D').normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const slugBase = w => slugify(w) + '-la-gi';
 const cap = w => w.slice(0, 1).toUpperCase() + w.slice(1);
-const FNAME = { image: s => s + '.jpg', story: s => s + '-doc.jpg', og: s => s + '-og.jpg', audio: s => s + '.mp3', video: s => s + '.mp4' };
-const mkey = (slug, kind) => `articles/${slug}/${FNAME[kind](slug)}`;
-const murl = (slug, kind) => `${MEDIA}/${mkey(slug, kind)}`;
+const FNAME = { image: s => s + '.jpg', story: s => s + '-doc.jpg', og: s => s + '-og.jpg', audio: s => s + '.mp3', video: (s, a) => s + (a && +a.vv > 1 ? `-v${+a.vv}` : '') + '.mp4' };  // vv = phiên bản video (quay lại)
+const mkey = (slug, kind, a) => `articles/${slug}/${FNAME[kind](slug, a)}`;
+const murl = (slug, kind, a) => `${MEDIA}/${mkey(slug, kind, a)}`;
 const canon = slug => `${SITE}/articles/${slug}`;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*-la-gi(?:-\d+)?$/;
@@ -233,10 +233,10 @@ for (const x of INDEX) {
     if (a.video) {
       const v = byType.VideoObject;
       assert.ok(v, 'có VideoObject');
-      assert.equal(v.contentUrl, murl(x.slug, 'video'));
+      assert.equal(v.contentUrl, murl(x.slug, 'video', a));
       assert.match(v.duration, /^PT\d+S$/);
       assert.equal(v.uploadDate, art.datePublished);
-      assert.deepEqual(metaProp(html, 'og:video'), [murl(x.slug, 'video')]);
+      assert.deepEqual(metaProp(html, 'og:video'), [murl(x.slug, 'video', a)]);
     }
     // Mọi URL trong JSON-LD đều tuyệt đối, URL của trang mình trỏ tới trang có thật
     const urls = JSON.stringify(lds).match(/"https?:[^"]*"/g).map(s => JSON.parse(s));
@@ -268,7 +268,7 @@ for (const x of INDEX) {
     const vids = tags(html, 'video');
     assert.equal(vids.length, a.video ? 1 : 0, 'video');
     if (a.video) {
-      assert.equal(vids[0].src, murl(x.slug, 'video'));
+      assert.equal(vids[0].src, murl(x.slug, 'video', a));
       assert.equal(vids[0].poster, murl(x.slug, 'story'));
     }
 
@@ -280,7 +280,7 @@ for (const x of INDEX) {
     assert.ok(fb.length >= 1);
     for (const h of fb) assert.equal(h, 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url));
     const tt = tags(html, 'button').filter(t => 'data-tiktok' in t).map(t => t['data-tiktok']);
-    assert.deepEqual(tt, a.video ? ['/media/' + mkey(x.slug, 'video')] : []);
+    assert.deepEqual(tt, a.video ? ['/media/' + mkey(x.slug, 'video', a)] : []);
     const rw = (VERCEL.rewrites || []).find(r => r.source === '/media/:path*');
     assert.equal(rw && rw.destination, MEDIA + '/:path*', 'vercel.json phải có rewrite /media/:path* -> R2');
 
