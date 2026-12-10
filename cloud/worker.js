@@ -31,10 +31,14 @@ export class TtsStore {
       const L = (await this.ctx.storage.get(key)) || { errs: {}, perf: {} };
       let o; try { o = await req.json(); } catch { return new Response('bad', { status: 400 }); }
       const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
+      let fwd = false;
       if (o.type === 'err') {
         const sig = cut(o.msg, 160) + '|' + cut(o.src, 120) + ':' + (+o.line || 0);
         const e = L.errs[sig] || (Object.keys(L.errs).length < 200 ? (L.errs[sig] = { msg: cut(o.msg, 300), src: cut(o.src, 200), line: +o.line || 0, col: +o.col || 0, stack: cut(o.stack, 600), n: 0, ua: {}, b: {} }) : null);
         if (e) { e.n++; const ua = cut(o.ua, 40); e.ua[ua] = (e.ua[ua] || 0) + 1; const b = cut(o.build, 20); e.b[b] = (e.b[b] || 0) + 1; e.last = Date.now(); }
+        // Gửi tiếp sang Sentry (?s=1 khi Worker có SENTRY_DSN): mỗi lỗi tối đa SENTRY_PER_ERR lần/ngày,
+        // cả hệ thống tối đa SENTRY_DAY lần/ngày để không vượt 5.000 lỗi/tháng của gói miễn phí.
+        if (e && u.searchParams.get('s') === '1' && e.n <= SENTRY_PER_ERR && (L.sentry || 0) < SENTRY_DAY) { L.sentry = (L.sentry || 0) + 1; fwd = true; }
       } else if (o.type === 'perf') {
         const dev = o.mob ? 'mobile' : 'desktop';
         for (const k of ['ttfb', 'dcl', 'load', 'home', 'frame']) {
@@ -44,7 +48,7 @@ export class TtsStore {
         L.perf.n = (L.perf.n || 0) + 1;
       } else return new Response('bad', { status: 400 });
       await this.ctx.storage.put(key, L);
-      return new Response('ok');
+      return new Response(fwd ? 'fwd' : 'ok');
     }
     if (u.pathname === '/logdump') {
       const day = u.searchParams.get('day') || '';
@@ -181,8 +185,76 @@ async function toBytes(o) {
   return null;
 }
 
+// ---- Sentry (gói Developer miễn phí) --------------------------------------------------------------
+// Không dùng SDK: Worker tự dựng "envelope" và gửi thẳng tới Sentry khi đã đặt secret SENTRY_DSN.
+// Chỉ gửi thông điệp lỗi, stack, loại máy/trình duyệt và bản build. Không có tên, mã của bé hay IP
+// của máy bé (Sentry chỉ thấy IP của Cloudflare).
+const SENTRY_PER_ERR = 3, SENTRY_DAY = 150; // 150/ngày x 31 = 4.650 < 5.000 lỗi/tháng
+const envName = origin => /\.vercel\.app$/.test(origin) ? 'preview' : /^http:\/\/localhost/.test(origin) ? 'local' : 'production';
+
+// Tách stack (Chrome: "at f (url:1:2)", Firefox/Safari: "f@url:1:2") thành frame cho Sentry, cũ nhất trước
+export function parseStack(stack) {
+  const frames = [];
+  for (const raw of String(stack || '').split('\n')) {
+    const s = raw.trim();
+    const m = s.match(/^at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?$/) || s.match(/^(.*?)@(.+?):(\d+):(\d+)$/);
+    if (!m) continue;
+    const file = m[2].replace(/[?#].*$/, '');
+    frames.push({ function: m[1] || '?', filename: file, abs_path: file, lineno: +m[3], colno: +m[4], in_app: !/cdn|unpkg|jsdelivr|cdnjs|peerjs/.test(file) });
+  }
+  return frames.slice(0, 50).reverse();
+}
+
+export function sentryEvent(o, { side = 'game', environment = 'production', path } = {}) {
+  const cut = (x, n) => String(x == null ? '' : x).slice(0, n);
+  const msg = cut(o.msg, 500), m = msg.match(/^(?:Uncaught )?(?:Unhandled: )?([A-Z][\w$]*(?:Error|Exception)): ([\s\S]*)$/);
+  const frames = parseStack(o.stack);
+  if (!frames.length && o.src) frames.push({ function: '?', filename: cut(o.src, 200), lineno: +o.line || 0, colno: +o.col || 0, in_app: true });
+  const ev = {
+    event_id: crypto.randomUUID().replace(/-/g, ''),
+    timestamp: Date.now() / 1000,
+    platform: 'javascript',
+    level: 'error',
+    logger: side,
+    environment,
+    exception: { values: [{ type: m ? m[1] : 'Error', value: m ? m[2] : msg, ...(frames.length ? { stacktrace: { frames } } : {}), mechanism: { type: side === 'worker' ? 'worker' : 'onerror', handled: false } }] },
+    tags: { side, ua: cut(o.ua, 40) || '?' },
+  };
+  if (o.build) ev.release = 'dino@' + cut(o.build, 20);
+  if (path) ev.tags.path = cut(path, 60);
+  return ev;
+}
+
+// DSN dạng https://<khoá>@<máy>/<số dự án>. Trả true nếu Sentry nhận.
+export async function toSentry(env, ev) {
+  const dsn = String(env.SENTRY_DSN || ''), m = dsn.match(/^https:\/\/(\w+)(?::\w+)?@([\w.-]+)\/(?:[\w.-]+\/)*(\d+)$/);
+  if (!m) return false;
+  const body = JSON.stringify({ event_id: ev.event_id, sent_at: new Date().toISOString(), dsn }) + '\n' + JSON.stringify({ type: 'event' }) + '\n' + JSON.stringify(ev) + '\n';
+  try {
+    const r = await fetch(`https://${m[2]}/api/${m[3]}/envelope/?sentry_version=7&sentry_key=${m[1]}&sentry_client=kids-sync%2F1.0`, { method: 'POST', body, headers: { 'content-type': 'application/x-sentry-envelope' } });
+    return r.ok;
+  } catch { return false; }
+}
+
 export default {
-  async fetch(req, env) {
+  // Lỗi bất ngờ của Worker: báo sang Sentry (nếu có SENTRY_DSN) rồi trả 500 như trước
+  async fetch(req, env, ctx) {
+    try { return await app.fetch(req, env, ctx); }
+    catch (e) {
+      const msg = (e && e.name || 'Error') + ': ' + (e && e.message || e);
+      const n = (workerErrs.get(msg) || 0) + 1;
+      if (workerErrs.has(msg) || workerErrs.size < 50) workerErrs.set(msg, n);
+      if (n <= SENTRY_PER_ERR && workerErrs.has(msg)) ctx?.waitUntil?.(toSentry(env, sentryEvent({ msg, stack: e && e.stack, ua: 'worker' }, { side: 'worker', path: new URL(req.url).pathname })));
+      throw e;
+    }
+  },
+};
+// Đếm lỗi Worker trong từng isolate để một lỗi lặp lại không tiêu hết hạn mức Sentry
+const workerErrs = new Map();
+
+// Xử lý chính (giữ nguyên như trước khi có Sentry)
+const app = {
+  async fetch(req, env, ctx) {
     const origin = req.headers.get('origin') || '';
     const okOrigin = ALLOW.test(origin);
     const cors = {
@@ -282,7 +354,11 @@ export default {
       if (await limited(env.RL_DATA, 'log:' + ip)) return reply('slow down', 429);
       const body = await req.text(); if (body.length > 4000) return reply('too big', 413);
       const st = store(); if (!st) return reply('no store', 503);
-      const r = await st.fetch('https://tts/log', { method: 'POST', body });
+      const r = await st.fetch('https://tts/log' + (env.SENTRY_DSN ? '?s=1' : ''), { method: 'POST', body });
+      if (r.ok && (await r.text()) === 'fwd') {
+        let o = null; try { o = JSON.parse(body); } catch {}
+        if (o) ctx?.waitUntil?.(toSentry(env, sentryEvent(o, { side: 'game', environment: envName(origin) })));
+      }
       return reply(r.ok ? 'ok' : 'bad', r.ok ? 200 : 400);
     }
     // Lấy báo cáo trong ngày: chỉ GitHub (có LOG_KEY) mới đọc được

@@ -1,5 +1,5 @@
 # Tự deploy Worker sync.tway.dev (thư mục cloud/) khi code trong cloud/ đổi trên main.
-# Secret cần có: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; tuỳ chọn LOG_KEY (báo cáo lỗi)
+# Secret cần có: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; tuỳ chọn LOG_KEY (báo cáo lỗi), SENTRY_DSN (gửi lỗi sang Sentry)
 name: Deploy Worker
 on:
   push:
@@ -40,16 +40,20 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: cloud
           wranglerVersion: "4"
-      - name: Đặt LOG_KEY cho Worker (nếu đã có secret)
+      - name: Đặt LOG_KEY và SENTRY_DSN cho Worker (secret nào đã có thì đặt)
         if: github.event_name != 'schedule'
         working-directory: cloud
         env:
           LOG_KEY: ${{ secrets.LOG_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$LOG_KEY" ]; then echo "Chưa có secret LOG_KEY, bỏ qua"; exit 0; fi
-          printf '%s' "$LOG_KEY" | npx --yes wrangler@4 secret put LOG_KEY
+          for k in LOG_KEY SENTRY_DSN; do
+            v="${!k}"
+            if [ -z "$v" ]; then echo "Chưa có secret $k, bỏ qua"; continue; fi
+            printf '%s' "$v" | npx --yes wrangler@4 secret put "$k"
+          done
       - name: Kiểm tra giọng đọc sau khi deploy
         if: github.event_name != 'schedule'
         continue-on-error: true
