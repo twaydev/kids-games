@@ -13,6 +13,7 @@ const SYNC_WS = `ws://127.0.0.1:${SYNC_PORT}`;
 const ORIGIN = `http://localhost:${+(process.env.E2E_WEB_PORT || 4173)}`;
 
 const THREE = fs.readFileSync(path.join(NM, 'three/build/three.js')); // r128 (same version as the CDN three.min.js)
+const V2_HTML = process.env.E2E_GAME === 'v2' ? () => fs.readFileSync(path.resolve(HERE, '../../dino2/play/index.html')) : null;
 const PEER = fs.readFileSync(path.join(NM, 'peerjs/dist/peerjs.min.js'));
 
 /** Default fake /stt answer: every word of the sentence heard with high confidence, except the last one. */
@@ -47,6 +48,10 @@ export async function prepContext(context, opts = {}) {
     r.fulfill({ body: THREE, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
   await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/peerjs@1\.5\.5\/dist\/peerjs\.min\.js/, r =>
     r.fulfill({ body: PEER, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
+  // E2E_GAME=v2: mở /dino/ nhưng trả về bản v2 (dino2/play/index.html). File này có <base href="../../dino/">
+  // nên mọi đường dẫn tương đối vẫn trỏ về /dino/, và toàn bộ test của v1 chạy lại được trên v2 để đối chiếu luật chơi.
+  if (V2_HTML) await context.route(u => /^\/dino\/(index\.html)?$/.test(u.pathname) && /^http:\/\/localhost/.test(u.href), r =>
+    r.request().resourceType() === 'document' ? r.fulfill({ body: V2_HTML(), contentType: 'text/html; charset=utf-8' }) : r.fallback());
   // Web fonts: serve an empty stylesheet so pages don't wait on the network.
   await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, r =>
     r.request().url().includes('googleapis') ? r.fulfill({ body: '', contentType: 'text/css' }) : r.abort());

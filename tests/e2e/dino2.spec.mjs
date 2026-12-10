@@ -51,3 +51,11 @@ test('dino2: chạm khủng long, trả lời đúng thì được sao, sai thì
   expect(await page.evaluate(() => window.__v2.game())).toMatchObject({ level: 'flyers', stars: 1 });
   expect(errors).toEqual([]);
 });
+
+// Chạy lại test v1 trên v2: E2E_GAME=v2 npx playwright test ... (fixtures.mjs đổi /dino/ thành dino2/play/index.html)
+test('E2E_GAME=v2: /dino/ mở bản v2 trên three.js 0.180', async ({ page }) => {
+  test.skip(process.env.E2E_GAME !== 'v2', 'chỉ chạy khi đối chiếu v1 trên v2');
+  await page.goto('/dino/');
+  await expect(page.locator('script[type="importmap"]')).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => window.THREE && window.THREE.REVISION)).toBe('180');
+});

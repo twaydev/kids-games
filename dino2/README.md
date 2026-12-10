@@ -8,6 +8,23 @@ ngữ pháp, cấp Starters/Movers/Flyers, lấy từ ngân hàng câu của v1)
 được sao; sai thì khủng long cúi đầu và hiện đáp án đúng. Sao và cấp độ được lưu trong máy.
 Thêm `?q=low|high` để ép mức hình, `?debug` để hiện số đo.
 
+## Hướng chốt ngày 10/12/2026: thay v1 từng chương, giữ nguyên luật chơi
+
+v2 sẽ thay v1 lần lượt từng chương, nên mọi luật chơi, vật phẩm và tính năng của v1 phải có ở v2
+(danh sách đối chiếu 293 mục: [docs/v1-parity.md](docs/v1-parity.md)). Cách làm đã chọn: **dùng lại nguyên
+logic game của v1, chỉ thay phần hình 3D**.
+
+- `play/` là game đầy đủ của v1 (10 chương, 1 người, chia đôi màn hình, online, đảo riêng, vật phẩm, nhiệm vụ
+  ngày...), tách từ `dino/index.html` bằng `tools/fork-v1.py`, chạy trên three.js 0.180 của `vendor/`.
+  `<base href="../../dino/">` giữ mọi đường dẫn tương đối (ảnh, sw.js, progress, words) trỏ về `/dino/`,
+  nên tiến độ và khóa localStorage của bé dùng chung với v1.
+- Phần hình được thay dần trong `play/game.js`, từng chương một, bằng các module 3D ở `src/` theo
+  [quy tắc 3D](docs/3d-rules.md). Logic game không đổi.
+- Đối chiếu tự động: `E2E_GAME=v2 npx playwright test` (trong `tests/`) chạy lại toàn bộ test E2E của v1
+  trên `play/`. CI chạy việc này ở job "E2E v2 đối chiếu v1" mỗi khi đổi `dino/`, `dino2/` hoặc test.
+  Lần đầu (10/12): 103/103 test đạt.
+- `index.html` (gốc `/dino2/`) vẫn là bản thử hình ban đầu, dùng để chụp ảnh và thử module 3D.
+
 ## Cấu trúc
 
 ```
@@ -19,6 +36,8 @@ src/world/            island.js (địa hình, nước, cây cối), detail.js (
 src/dinos/            dino.js (rex, cổ dài, dáng đi, cảm xúc), skin.js (da vẽ bằng canvas)
 src/game/             questions.js (đọc window.QBANK của v1)
 src/main.js           khởi động, vòng chơi, hook window.__v2
+play/                 game v1 chạy trên three 0.180 (index.html + game.js), nơi thay hình từng chương
+tools/fork-v1.py      tách play/ từ dino/index.html (chỉ chạy lần đầu)
 tools/capture.mjs     chụp các khung hình phải xem lại sau mỗi thay đổi
 docs/                 3d-rules.md (quy tắc), lab-notes.md (ghi chép bản thử)
 ```
