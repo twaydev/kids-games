@@ -376,7 +376,7 @@ function alias(name, h) {
   const n = String(name || '').trim(), p = n.split(' ');
   if (p.length === 3 && NICK.includes(p[0]) && NADJ.includes(p[1]) && NEMO.includes(p[2])) return n;
   const x = parseInt(h.slice(0, 8), 16);
-  return NICK[x % NICK.length] + ' ' + NADJ[(x >> 5) % NADJ.length] + ' ' + NEMO[(x >> 9) % NEMO.length];
+  return NICK[x % NICK.length] + ' ' + NADJ[(x >>> 5) % NADJ.length] + ' ' + NEMO[(x >>> 9) % NEMO.length];  // >>> giữ số dương
 }
 async function boardEntry(body) {
   const d = JSON.parse(body), st = d.st || {}, wk = weekKey();
