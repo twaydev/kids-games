@@ -62,6 +62,11 @@ và lỗi bất ngờ của chính Worker cũng được báo sang Sentry. Khôn
 - **Cài đặt:** tạo dự án JavaScript trên sentry.io (nên chọn vùng dữ liệu EU), chép DSN, thêm vào secret `SENTRY_DSN` của repo trên GitHub,
   rồi chạy lại quy trình **Deploy Worker** (hoặc đợi lần đổi code tiếp theo trong `cloud/`). Nên bật thêm trong cài đặt dự án Sentry:
   *Prevent Storing of IP Addresses* và *Data Scrubber*.
+- **Hiệu năng:** mỗi lần tải trang game gửi một *pageload transaction* (TTFB, FCP, LCP, CLS, INP và thời gian vào màn hình chính), xem ở mục Web Vitals / Performance của Sentry.
+  Worker ghi 10% request `/tts`, `/stt`, `/island`, `/player` thành transaction (thời gian, mã trả về, giọng đọc đã dùng).
+- **Log:** Worker gửi các dòng log (lỗi/đổi giọng đọc TTS, lỗi STT, chạm trần chi phí); game gửi sự kiện quan trọng qua `window.__log(mức, nội dung, {thuộc tính})`
+  (mất kết nối đảo, phải dùng giọng của máy), tối đa 20 dòng mỗi lần mở trang. Xem ở mục Logs của Sentry.
+- Trần mỗi ngày cho hiệu năng và log: 5.000 mỗi loại (đếm trong Durable Object); log của Worker tối đa 120 dòng/phút mỗi isolate. Mã đảo riêng và mã bé được che (`-p-******`, `****-****`).
 - Bỏ secret `SENTRY_DSN` (`npx wrangler secret delete SENTRY_DSN`) là tắt.
 
 ## Việc cần làm trên bảng điều khiển Cloudflare (không làm được bằng code)
