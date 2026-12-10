@@ -1,6 +1,106 @@
 [
  {
   "n": 1,
+  "slug": "pancake-la-gi",
+  "date": "2026-11-30",
+  "word": "pancake",
+  "vi": "bánh kếp",
+  "pic": "🥞",
+  "level": "movers",
+  "event": null
+ },
+ {
+  "n": 2,
+  "slug": "bottle-la-gi",
+  "date": "2026-12-01",
+  "word": "bottle",
+  "vi": "cái chai",
+  "pic": "🍼",
+  "level": "movers",
+  "event": null
+ },
+ {
+  "n": 3,
+  "slug": "bat-la-gi",
+  "date": "2026-12-02",
+  "word": "bat",
+  "vi": "con dơi",
+  "pic": "🦇",
+  "level": "movers",
+  "event": null
+ },
+ {
+  "n": 4,
+  "slug": "swan-la-gi",
+  "date": "2026-12-03",
+  "word": "swan",
+  "vi": "thiên nga",
+  "pic": "🦢",
+  "level": "movers",
+  "event": null
+ },
+ {
+  "n": 5,
+  "slug": "bear-la-gi",
+  "date": "2026-12-04",
+  "word": "bear",
+  "vi": "con gấu",
+  "pic": "🐻",
+  "level": "movers",
+  "event": null
+ },
+ {
+  "n": 6,
+  "slug": "station-la-gi",
+  "date": "2026-12-05",
+  "word": "station",
+  "vi": "nhà ga",
+  "pic": "🚉",
+  "level": "movers",
+  "event": null
+ },
+ {
+  "n": 7,
+  "slug": "library-la-gi",
+  "date": "2026-12-06",
+  "word": "library",
+  "vi": "thư viện",
+  "pic": "📚",
+  "level": "movers",
+  "event": null
+ },
+ {
+  "n": 8,
+  "slug": "fire-station-la-gi",
+  "date": "2026-12-07",
+  "word": "fire station",
+  "vi": "trạm cứu hoả",
+  "pic": "🚒",
+  "level": "flyers",
+  "event": null
+ },
+ {
+  "n": 9,
+  "slug": "sunglasses-la-gi",
+  "date": "2026-12-08",
+  "word": "sunglasses",
+  "vi": "kính râm",
+  "pic": "🕶️",
+  "level": "flyers",
+  "event": null
+ },
+ {
+  "n": 10,
+  "slug": "ice-la-gi",
+  "date": "2026-12-09",
+  "word": "ice",
+  "vi": "nước đá",
+  "pic": "🧊",
+  "level": "flyers",
+  "event": null
+ },
+ {
+  "n": 11,
   "date": "2026-12-10",
   "word": "shampoo",
   "pic": "🧴",

@@ -1,0 +1,24 @@
+# Đảo Khủng Long
+
+> Game 3D miễn phí giúp trẻ 5–12 tuổi học tiếng Anh theo chuẩn Cambridge Starters, Movers, Flyers. Không quảng cáo, không cần tài khoản. Kèm bài học mỗi ngày: mỗi bài giải thích một từ tiếng Anh (nghĩa tiếng Việt, câu gợi ý, video, phát âm, câu đố).
+
+## Trang chính
+
+- [Trang chủ](https://kids.tway.dev/): giới thiệu game cho phụ huynh và giáo viên
+- [Vào game](https://kids.tway.dev/dino/): chơi ngay trên trình duyệt, điện thoại hoặc máy tính
+- [Kho từ vựng](https://kids.tway.dev/dino/words): toàn bộ từ vựng theo cấp, có tiếng đọc
+- [Bài học mỗi ngày](https://kids.tway.dev/articles): danh sách bài “… là gì?”
+
+## Bài học mỗi ngày (mới nhất trước)
+
+- [Shampoo là gì?](https://kids.tway.dev/articles/shampoo-la-gi): “shampoo” nghĩa là dầu gội
+- [Ice là gì?](https://kids.tway.dev/articles/ice-la-gi): “ice” nghĩa là nước đá
+- [Sunglasses là gì?](https://kids.tway.dev/articles/sunglasses-la-gi): “sunglasses” nghĩa là kính râm
+- [Fire station là gì?](https://kids.tway.dev/articles/fire-station-la-gi): “fire station” nghĩa là trạm cứu hoả
+- [Library là gì?](https://kids.tway.dev/articles/library-la-gi): “library” nghĩa là thư viện
+- [Station là gì?](https://kids.tway.dev/articles/station-la-gi): “station” nghĩa là nhà ga
+- [Bear là gì?](https://kids.tway.dev/articles/bear-la-gi): “bear” nghĩa là con gấu
+- [Swan là gì?](https://kids.tway.dev/articles/swan-la-gi): “swan” nghĩa là thiên nga
+- [Bat là gì?](https://kids.tway.dev/articles/bat-la-gi): “bat” nghĩa là con dơi
+- [Bottle là gì?](https://kids.tway.dev/articles/bottle-la-gi): “bottle” nghĩa là cái chai
+- [Pancake là gì?](https://kids.tway.dev/articles/pancake-la-gi): “pancake” nghĩa là bánh kếp
