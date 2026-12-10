@@ -76,6 +76,11 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .agrid .ch{text-decoration:none}.agrid .ch img{aspect-ratio:1}
 .pn{display:flex;justify-content:space-between;gap:12px;margin-top:26px;font-weight:900}.pn a{color:var(--leaf2);text-decoration:none}
+.share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}.share>span{font-weight:900;font-size:14.5px;color:var(--muted);margin-right:4px}
+.share a,.share button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:12px;border:0;font:inherit;font-weight:900;font-size:14.5px;text-decoration:none;cursor:pointer;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.share svg{width:18px;height:18px}.share .fb{background:#1877f2}.share .ms{background:#0084ff}.share .zl{background:#0068ff}.share .cp{background:#fff;color:var(--deep);border:2px solid var(--line);box-shadow:0 3px 0 #dfe8d5}.share .nt{background:var(--deep)}
+.share .ms,.share .nt{display:none}.can-share .share .nt{display:inline-flex}.is-mobile .share .ms{display:inline-flex}
+.shareNote{min-height:20px;margin-top:6px;font-size:14px;font-weight:800;color:var(--leaf2)}
 @media(max-width:860px){.ahero{padding:16px 0 28px!important}.ahero .wrap{grid-template-columns:1fr;gap:22px}.ahero .vid{order:-1}.ahero .cta .btn{flex:1 1 200px}}
 @media(max-width:560px){.word{grid-template-columns:1fr;text-align:center;justify-items:center}.qopts{grid-template-columns:repeat(2,1fr)}}"""
 
@@ -143,6 +148,37 @@ def ld(obj):
     return '\n<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace('</', '<\\/') + '</script>'
 
 
+FB_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8z" fill="currentColor"/></svg>'
+MS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C7 3 3 6.7 3 11.3c0 2.6 1.3 4.9 3.3 6.4V21l3-1.7c.9.3 1.8.4 2.7.4 5 0 9-3.7 9-8.4S17 3 12 3zm1 11.2-2.3-2.4-4.4 2.4 4.9-5.1 2.3 2.4 4.3-2.4z" fill="currentColor"/></svg>'
+LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3" stroke="currentColor" stroke-width="2"/></svg>'
+
+
+def share_bar(url, text):
+    """Nút chia sẻ: Facebook, Messenger (điện thoại), Zalo, chép link, và nút chia sẻ của máy (điện thoại)."""
+    from urllib.parse import quote
+    u = quote(url, safe='')
+    return (f'<div class="share" data-url="{E(url)}" data-text="{E(text)}"><span>Chia sẻ cho bạn bè:</span>'
+            f'<a class="fb" href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener" aria-label="Chia sẻ lên Facebook">{FB_SVG}Facebook</a>'
+            f'<a class="ms" href="fb-messenger://share/?link={u}" aria-label="Gửi qua Messenger">{MS_SVG}Messenger</a>'
+            f'<button class="zl" type="button" data-zalo aria-label="Gửi qua Zalo"><b style="font-size:15px">Z</b>Zalo</button>'
+            f'<button class="cp" type="button" data-copy aria-label="Chép đường dẫn">{LINK_SVG}Chép link</button>'
+            f'<button class="nt" type="button" data-native aria-label="Chia sẻ">{SHARE_SVG}Khác…</button></div>'
+            '<div class="shareNote" aria-live="polite"></div>')
+
+
+SHARE_JS = """<script>
+(()=>{const R=document.documentElement;if(navigator.share)R.classList.add('can-share');if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))R.classList.add('is-mobile');
+const note=(b,t)=>{const n=b.closest('.share').nextElementSibling;if(n){n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.textContent='',3500)}};
+const copy=async(b,u,msg)=>{try{await navigator.clipboard.writeText(u)}catch(e){const i=document.createElement('textarea');i.value=u;document.body.appendChild(i);i.select();try{document.execCommand('copy')}catch(_){}i.remove()}note(b,msg)};
+document.addEventListener('click',async e=>{const b=e.target.closest('.share button');if(!b)return;const S=b.closest('.share'),u=S.dataset.url,t=S.dataset.text;
+  if(b.hasAttribute('data-copy'))return copy(b,u,'Đã chép link bài học ✓');
+  if(b.hasAttribute('data-native')||b.hasAttribute('data-zalo')){if(navigator.share){try{await navigator.share({title:document.title,text:t,url:u})}catch(_){}return}
+    if(b.hasAttribute('data-zalo')){await copy(b,u,'Đã chép link, mở Zalo và dán vào cuộc trò chuyện nhé');window.open('https://chat.zalo.me/','_blank','noopener')}}});
+})();
+</script>"""
+
+
 def page(a, items):
     css, header, footer = shell()
     i = [y['n'] for y in items].index(a['n'])
@@ -184,6 +220,7 @@ def page(a, items):
              f'<meta property="article:published_time" content="{iso(a["date"])}">'
              + (f'<meta property="og:video" content="{SITE + murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
              + ''.join(ld(x) for x in data))
+    share = share_bar(url, f'Bé nhà mình học từ tiếng Anh “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!')
     body = f"""{header}
 
 <main id="main">
@@ -195,6 +232,7 @@ def page(a, items):
       <h1 id="h1">Từ tiếng Anh hôm nay: <span>{E(W)}</span> {E(Ei)}</h1>
       <p class="lead">{lead}</p>
       <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a></div>
+      {share}
     </div>
     {vid}
   </div>
@@ -204,24 +242,9 @@ def page(a, items):
   <div class="wrap">
     <div class="head"><h2 id="h-word">“{E(W)}” nghĩa là gì?</h2><p>Câu gợi ý tiếng Anh giống hệt câu bé gặp trong game.</p></div>
     <div class="word"><div class="pic" aria-hidden="true">{E(Ei)}</div><div><b lang="en">{E(W)}</b><p lang="en">“{E(a['desc'])}”</p></div></div>
-  </div>
-</section>
-
-<section class="alt" aria-labelledby="h-steps">
-  <div class="wrap">
-    <div class="head"><h2 id="h-steps">Cùng bé luyện từ “{E(W)}” trong 3 phút</h2></div>
-    <div class="steps">
-      <div class="step"><h3>Nghe và đọc theo</h3><p>Bấm “Nghe Mầm đọc”, cho bé nhắc lại “{E(W)}” ba lần, mỗi lần to hơn một chút.</p></div>
-      <div class="step"><h3>Hiểu nghĩa</h3><p>Đọc câu gợi ý “{E(a['desc'])}” rồi hỏi bé: “What is it?”. Bé chỉ vào hình hoặc đồ vật thật là đúng.</p></div>
-      <div class="step"><h3>Nói cùng Mầm</h3><p>Vào game, tìm Mầm trên đảo và bấm “Giúp Mầm đọc”. Mầm chấm phát âm và tặng sao cho bé.</p></div>
-    </div>
-  </div>
-</section>
-
-<section aria-labelledby="h-quiz">
-  <div class="wrap">
-    <div class="qz"><h2 id="h-quiz" style="font-size:22px">Đố bé: “{E(W)}” là hình nào?</h2><p>Bé tự chọn nhé, bố mẹ đừng nhắc!</p>
-      <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div></div>
+    <div class="qz" style="margin-top:22px"><h2 id="h-quiz" style="font-size:22px">Đố bé: “{E(W)}” là hình nào?</h2><p>Bé tự chọn nhé, bố mẹ đừng nhắc!</p>
+      <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div>
+      <p style="margin-top:14px;font-weight:800;color:var(--deep)">Bé làm đúng rồi? Gửi câu đố này cho bạn của bé nhé!</p>{share}</div>
     <nav class="pn" aria-label="Chuyển bài">{pn}</nav>
   </div>
 </section>
@@ -235,6 +258,7 @@ document.getElementById('opts').addEventListener('click',e=>{{const b=e.target.c
   b.classList.add(ok?'ok':'no');document.getElementById('fb').textContent=ok?'Giỏi quá! Đúng rồi 🎉':'Chưa đúng, bé thử lại nhé!'}});
 const sb=document.querySelector('[data-say]');if(sb)sb.addEventListener('click',()=>{{const a=document.getElementById('au');a.currentTime=0;a.play()}});
 </script>
+{SHARE_JS}
 </body>
 </html>"""
     return head(title, desc, url, img, 'article', css, extra) + body
@@ -257,6 +281,7 @@ def listing(items):
       <span class="tag"><b>Mỗi ngày</b>Bài mới lúc 5 giờ sáng</span>
       <h1 id="h1">Bài học tiếng Anh mỗi ngày <span>cùng Mầm</span></h1>
       <p class="lead" style="max-width:720px">Mỗi ngày một từ tiếng Anh cho bé: video 16 giây, tiếng Mầm đọc và câu đố hình. Ba phút để bố mẹ học cùng con.</p>
+      {share_bar(SITE + '/articles', 'Mỗi ngày một từ tiếng Anh cho bé cùng Mầm: video, phát âm và câu đố. Miễn phí!')}
     </div>
   </div>
 </section>
@@ -267,6 +292,7 @@ def listing(items):
 </main>
 
 {footer}
+{SHARE_JS}
 </body>
 </html>"""
     return head('Bài học tiếng Anh mỗi ngày cho bé cùng Mầm | Đảo Khủng Long', desc, f'{SITE}/articles', img, 'website', css, ld(data)) + body
