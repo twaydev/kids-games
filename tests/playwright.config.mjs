@@ -17,7 +17,8 @@ export default defineConfig({
   outputDir: './test-results',
   fullyParallel: true,
   // One worker per core: each test drives a CPU-rendered (SwiftShader) WebGL page.
-  workers: process.env.E2E_WORKERS ? +process.env.E2E_WORKERS : Math.max(2, os.availableParallelism()),
+  // CI: máy GitHub vẽ WebGL bằng CPU chậm hơn nhiều, nên chia test ra 4 máy (--shard) và mỗi máy chỉ chạy 2 test cùng lúc.
+  workers: process.env.E2E_WORKERS ? +process.env.E2E_WORKERS : CI ? 2 : Math.max(2, os.availableParallelism()),
   retries: CI ? 1 : 0,
   timeout: 90_000, // SwiftShader renders the 3D game at ~5-8 fps, more so with 4 workers on 4 cores
   expect: { timeout: 15_000 },
