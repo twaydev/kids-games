@@ -154,8 +154,11 @@ test('kid code round-trip: stars earned on one device come back on another devic
   await openGame(b);
   const codeB = await kidCode(b);
   expect(codeB).not.toBe(codeA);
-  await claim(b, codeA.replace('-', '').toLowerCase());
+  // Ô nhập tự viết hoa và thêm gạch; kiểm tra trước khi bấm Enter (lấy lại xong thì ô bị xoá).
+  await b.click('#kcSw');
+  await b.locator('#kcInp').pressSequentially(codeA.replace('-', '').toLowerCase());
   await expect(b.locator('#kcInp')).toHaveValue(codeA);
+  await b.keyboard.press('Enter');
   await expect(b.locator('#kcMsg')).toHaveText(`Đã lấy lại hồ sơ của Tí Đô (${starsA} sao).`);
   await expect(b.locator('#kcMsg')).not.toHaveClass(/\bbad\b/);
   await expect(b.locator('#kcName')).toHaveText('Chào Tí Đô!');
