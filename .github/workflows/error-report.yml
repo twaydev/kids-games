@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '13 0 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/log_report.mjs', '.github/workflows/error-report.yml']
 permissions:
   contents: read
   issues: write
@@ -19,6 +22,8 @@ jobs:
           LOG_KEY: ${{ secrets.LOG_KEY }}
         run: |
           if [ -z "$LOG_KEY" ]; then echo "Chưa có secret LOG_KEY"; exit 0; fi
+          # Khi chạy do đẩy code (thử nghiệm): báo cáo của hôm nay, chờ Worker nhận khoá mới
+          if [ "${{ github.event_name }}" = "push" ]; then export DAY=$(date -u +%F); for i in 1 2 3 4 5 6; do node tools/log_report.mjs && exit 0; sleep 30; done; exit 1; fi
           node tools/log_report.mjs
       - name: Ghi vào issue
         env:
