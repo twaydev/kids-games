@@ -17,6 +17,10 @@ test('autosave then reload offers and resumes "Chơi tiếp"', async ({ page }) 
 
   await page.reload();
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  // The game also saves on pagehide, so on a slow machine the file can be newer than the first autosave
+  // (the dino may still have been sliding). "Chơi tiếp" resumes whatever is stored now: compare against that.
+  const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('dinoSave:solo')));
+  expect(stored.t).toBeGreaterThanOrEqual(saved.t);
   await page.click('#goLocal');
   await expect(page.locator('#mResume')).toBeVisible();
   await expect(page.locator('#mResume')).toContainText('Chơi tiếp');
@@ -24,7 +28,7 @@ test('autosave then reload offers and resumes "Chơi tiếp"', async ({ page }) 
   await startLocal(page, { players: 1, resume: true });
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
   // Resuming keeps the save (a new game would delete it) and the next autosave starts from the saved spot.
-  await page.waitForFunction(t => { const s = JSON.parse(localStorage.getItem('dinoSave:solo') || 'null'); return s && s.t > t; }, saved.t, { timeout: 30_000 });
+  await page.waitForFunction(t => { const s = JSON.parse(localStorage.getItem('dinoSave:solo') || 'null'); return s && s.t > t; }, stored.t, { timeout: 30_000 });
   const again = JSON.parse(await page.evaluate(() => localStorage.getItem('dinoSave:solo')));
-  expect(Math.hypot(again.pos[0][0] - saved.pos[0][0], again.pos[0][1] - saved.pos[0][1])).toBeLessThan(1);
+  expect(Math.hypot(again.pos[0][0] - stored.pos[0][0], again.pos[0][1] - stored.pos[0][1])).toBeLessThan(1);
 });
