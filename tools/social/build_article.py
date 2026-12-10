@@ -397,7 +397,156 @@ def listing(items):
     return head('Bài học tiếng Anh mỗi ngày cho bé cùng Mầm | Đảo Khủng Long', desc, f'{SITE}/articles', img, 'website', css, ld(data)) + body
 
 
-STATIC = [('/', 'weekly', '1.0'), ('/dino/', 'weekly', '0.9'), ('/dino/words', 'weekly', '0.7'), ('/dino/progress', 'monthly', '0.4'), ('/articles', 'daily', '0.8')]
+RANK_CSS = """/* ===== Bảng xếp hạng: cùng kiểu với trang Bài học ===== */
+.rk-hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,440px)!important;gap:36px!important}
+.rk-hero h1{margin:14px 0 10px;font-size:clamp(32px,4.2vw,50px)}.rk-hero .lead{font-size:18px;margin-bottom:18px;max-width:560px}.rk-hero .share{margin-top:16px}
+.rk-pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:10px}
+.rk-pod>div{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.rk-pod .dzL{width:120px;height:90px;max-width:100%;background:url(/assets/dino-sprite.webp?v={sprite_v}) no-repeat;background-size:{sprite_w2}px {sprite_h2}px;animation:rkbob 2.4s ease-in-out infinite;transform-origin:50% 100%}
+.rk-pod .p1 .dzL{transform:scale(1.15);animation-name:rkbob1}
+.rk-pod .nm{font-weight:900;color:var(--deep);font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:6px}
+.rk-pod .v{font-weight:900;color:var(--leaf2);font-size:14px;min-height:20px}
+.rk-pod .blk{width:100%;margin-top:6px;border-radius:16px 16px 6px 6px;display:grid;place-items:center;font-size:28px;font-weight:900;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.08)}
+.rk-pod .p1 .blk{height:118px;background:linear-gradient(#ffd34d,#f2b51f)}.rk-pod .p2 .blk{height:88px;background:linear-gradient(#cfd6dc,#aeb8c1)}.rk-pod .p3 .blk{height:66px;background:linear-gradient(#f0b48a,#d98a58)}
+.rk-pod .emp .dzL{background:none;border:2.5px dashed #cfe3c4;border-radius:20px;animation:none;width:84px;height:70px}.rk-pod .emp .nm{color:var(--muted);font-weight:800;font-size:14px}
+@keyframes rkbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes rkbob1{0%,100%{transform:scale(1.15) translateY(0)}50%{transform:scale(1.15) translateY(-5px)}}
+.rk-main{padding:26px 0 40px!important}
+.rk-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.rk-panel{background:#fff;border:2px solid var(--line);border-radius:24px;padding:16px 18px}
+.rk-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.rk-tabs{display:flex;gap:6px;flex:1;min-width:0}
+.rk-tabs button{font:inherit;font-weight:800;font-size:14px;border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.rk-tabs button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+.rk-lv{font:inherit;font-weight:800;font-size:14px;border:2px solid var(--line);background:#fff;color:var(--deep);border-radius:12px;padding:6px 8px;width:auto;flex:none}
+.rk-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rk-list li{display:grid;grid-template-columns:28px 60px 1fr auto;align-items:center;gap:8px;background:#f9fbf5;border:2px solid #edf2e6;border-radius:16px;padding:4px 14px 4px 8px}
+.rk-list li b.n{font-size:15px;color:var(--muted);text-align:center}.rk-list li .nm{font-weight:900;color:var(--deep);font-size:16px}
+.rk-list li small{display:block;color:var(--muted);font-weight:700;font-size:12.5px;line-height:1.3}.rk-list li .v{font-weight:900;font-size:16px;color:var(--deep);white-space:nowrap}
+.rk-list li.mine{background:#e9f7df;border-color:#bfe3a8}
+.rk-list .dz{width:60px;height:45px;flex:none;background:url(/assets/dino-sprite.webp?v={sprite_v}) no-repeat;background-size:{sprite_w}px {sprite_h}px}
+.rk-empty{display:block!important;border:0!important;background:none!important;color:var(--muted);font-weight:700;padding:10px 4px!important;grid-template-columns:none!important}
+.rk-side{display:grid;gap:14px}
+.rk-side .card{background:#fff;border:2px solid var(--line);border-radius:22px;padding:16px 18px}
+.rk-side h2{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--leaf2);margin:0 0 10px}
+.rk-side ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.rk-side li{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--deep);font-size:15px;line-height:1.35}
+.rk-side li i{flex:none;width:36px;height:36px;border-radius:12px;background:#e9f7df;display:grid;place-items:center;font-style:normal;font-size:19px}
+.rk-me{background:#e9f7df;border:2px solid #bfe3a8;border-radius:22px;padding:14px 18px;font-weight:800;font-size:15.5px;color:#27500a}
+.rk-note{margin:12px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.rk-load{display:flex;align-items:center;gap:14px;padding:6px 4px 12px}
+.rk-load img{width:60px;height:auto;animation:rkhop 1s ease-in-out infinite;transform-origin:50% 100%}.rk-load b{font-size:17px;color:var(--deep)}
+.rk-load span{animation:rkdot 1.2s infinite}.rk-load span:nth-child(2){animation-delay:.2s}.rk-load span:nth-child(3){animation-delay:.4s}
+@keyframes rkhop{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-12px) scale(.96,1.04)}60%{transform:translateY(0) scale(1.06,.94)}}
+@keyframes rkdot{0%,100%{opacity:.2}50%{opacity:1}}
+.rk-list li.sk{min-height:53px}.rk-list li.sk b.n,.rk-list li.sk i{display:block;border-radius:8px;background:linear-gradient(90deg,#eef3e6 25%,#f8fbf3 50%,#eef3e6 75%);background-size:200% 100%;animation:rksh 1.2s linear infinite}
+.rk-list li.sk b.n{width:20px;height:20px;margin:auto}.rk-list li.sk span i{height:14px;width:60%;margin:3px 0}.rk-list li.sk span i+i{height:10px;width:40%}.rk-list li.sk>i{width:56px;height:16px}.rk-list li.sk>i.dz0{width:50px;height:38px;border-radius:12px;margin:auto}
+@keyframes rksh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.rk-load img,.rk-load span,.rk-list li.sk *,.rk-pod .dzL{animation:none}}
+@media(max-width:860px){.rk-hero .wrap{grid-template-columns:1fr!important;gap:18px!important}.rk-hero .rk-pod{max-width:420px;width:100%;margin:0 auto}.rk-grid{grid-template-columns:1fr}.rk-main{padding-top:16px!important}}
+@media(max-width:560px){.rk-hero h1{font-size:32px}.rk-hero .lead{font-size:16px;margin-bottom:12px}.rk-pod .dzL{width:96px;height:72px;background-size:{sprite_w3}px {sprite_h3}px}.rk-pod .p1 .blk{height:84px}.rk-pod .p2 .blk{height:62px}.rk-pod .p3 .blk{height:46px}.rk-pod .blk{font-size:22px}.rk-pod .nm{font-size:14.5px}.rk-panel{padding:12px 10px;border-radius:20px}.rk-list li{padding:3px 10px 3px 4px;gap:6px}}
+@media(max-width:400px){.rk-tabs button{padding:6px 9px;font-size:13.5px}}"""
+
+
+def sprite_meta():
+    """Thứ tự loài (hàng) và số màu (cột) của assets/dino-sprite.webp, do make_dino_sprite.py ghi ra."""
+    try:
+        return json.load(open(os.path.join(REPO, 'assets', 'dino-sprite.json')))
+    except OSError:
+        return {'kinds': ['rex', 'tri', 'long', 'steg', 'anky', 'raptor', 'spino', 'pachy', 'para', 'ptero'], 'cols': 10, 'w': 120, 'h': 90}
+
+
+def sprite_css(c):
+    """Gắn kích thước và phiên bản (theo nội dung) của ảnh lưới khủng long vào CSS bảng xếp hạng."""
+    import hashlib
+    sp = sprite_meta()
+    try:
+        v = hashlib.md5(open(os.path.join(REPO, 'assets', 'dino-sprite.webp'), 'rb').read()).hexdigest()[:8]
+    except OSError:
+        v = '0'
+    for k, f in (('', 60), ('2', 120), ('3', 96)):
+        c = c.replace('{sprite_w' + k + '}', str(sp['cols'] * f)).replace('{sprite_h' + k + '}', str(len(sp['kinds']) * f * 3 // 4))
+    return c.replace('{sprite_v}', v)
+
+
+def ranking_page():
+    """/xep-hang: top 50 theo sao tuần, chuỗi ngày học, số từ đã thuộc (dữ liệu từ sync.tway.dev/board)."""
+    css, header, footer = shell()
+    desc = 'Bảng xếp hạng tuần của Đảo Khủng Long: các bé chăm học tiếng Anh nhất theo số sao, chuỗi ngày học và số từ đã thuộc.'
+    body = f"""{header}
+
+<main id="main">
+<section class="ahero rk-hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div class="box">
+      <span class="tag"><b>Tuần này</b>Tính từ thứ Hai · cập nhật liên tục</span>
+      <h1 id="h1">Bảng xếp hạng <span>tuần</span></h1>
+      <p class="lead">Mỗi câu trả lời đúng được 10 sao. Bé nào chăm học nhất tuần sẽ đứng đầu Đảo Khủng Long!</p>
+      <div class="cta"><a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi để lên hạng</a></div>
+      {share_bar(SITE + '/xep-hang', 'Bảng xếp hạng tuần của Đảo Khủng Long: bé nhà mình đứng thứ mấy? Chơi miễn phí!', 'Chia sẻ:', mini=True)}
+    </div>
+    <div class="rk-pod" id="rkpod" aria-label="Ba bé dẫn đầu"><div class="p2 emp"><i class="dzL"></i><b class="nm">Hạng 2</b><span class="v"></span><div class="blk">2</div></div><div class="p1 emp"><i class="dzL"></i><b class="nm">Hạng 1</b><span class="v"></span><div class="blk">1</div></div><div class="p3 emp"><i class="dzL"></i><b class="nm">Hạng 3</b><span class="v"></span><div class="blk">3</div></div></div>
+  </div>
+</section>
+<section class="rk-main" aria-label="Bảng xếp hạng đầy đủ">
+  <div class="wrap rk-grid">
+    <div class="rk-panel">
+      <div class="rk-bar">
+        <div class="rk-tabs" role="group" aria-label="Xếp theo"><button type="button" data-t="stars" aria-pressed="true">⭐ Sao</button><button type="button" data-t="streak" aria-pressed="false">🔥 Chuỗi</button><button type="button" data-t="words" aria-pressed="false">📚 Từ</button></div>
+        <select class="rk-lv" id="rklv" aria-label="Cấp độ"><option value="">Mọi cấp</option><option value="starters">Starters</option><option value="movers">Movers</option><option value="flyers">Flyers</option></select>
+      </div>
+      <div class="rk-load" id="rkload" role="status"><img src="/dino/img/mascot.svg" alt="" width="60" height="65"><b>Mầm đang đếm sao<span>.</span><span>.</span><span>.</span></b></div>
+      <ol class="rk-list" id="rk" aria-live="polite" aria-busy="true">{''.join('<li class="sk"><b class="n"></b><i class="dz0"></i><span><i></i><i></i></span><i></i></li>' for _ in range(6))}</ol>
+    </div>
+    <aside class="rk-side">
+      <div class="rk-me" id="rkme" hidden></div>
+      <div class="card">
+        <h2>Lên hạng thế nào?</h2>
+        <ul><li><i>⭐</i>Mỗi câu trả lời đúng được 10 sao</li><li><i>🔥</i>Ngày nào cũng chơi để giữ chuỗi</li><li><i>📚</i>Trả lời đúng một từ 2 lần là thuộc</li></ul>
+        <p class="rk-note">Hiện tên bé đặt trong game, không hiện mã của bé. Sao được tính lại từ thứ Hai mỗi tuần.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+{final_cta()}
+</main>
+
+{footer}
+<script>
+(()=>{{const KN={json.dumps({'rex':'Bạo chúa','tri':'Ba sừng','long':'Cổ dài','steg':'Phiến lưng','anky':'Giáp chùy','raptor':'Móng vuốt','spino':'Gai buồm','pachy':'Đầu cứng','para':'Mào kèn','ptero':'Thằn lằn bay'}, ensure_ascii=False)},LN={{starters:'Starters',movers:'Movers',flyers:'Flyers'}},UN={{stars:' ★',streak:' ngày',words:' từ'}};
+let D=null,T='stars',L='',ME=null;const el=document.getElementById('rk'),me=document.getElementById('rkme');
+const SP={json.dumps(sprite_meta())};
+// Ảnh đúng con khủng long (loài + màu) bé đã chọn, cắt từ ảnh lưới assets/dino-sprite.webp
+const pos=x=>[Math.max(0,SP.kinds.indexOf(x.k)),(+x.c>=0&&+x.c<SP.cols)?+x.c:0];
+const dz=x=>{{const [r,c]=pos(x);return `<i class="dz" style="background-position:${{-c*60}}px ${{-r*45}}px" title="${{esc(KN[x.k]||'')}}"></i>`}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
+const pod=document.getElementById('rkpod');
+function draw(){{if(!D)return;const ld=document.getElementById('rkload');if(ld)ld.remove();el.removeAttribute('aria-busy');const rows=(D[T]||[]).filter(x=>!L||x.lv===L);
+  // Bục 3 bé đầu (khủng long lớn), danh sách từ hạng 4
+  [2,1,3].forEach((r,k)=>{{const c=pod.children[k],x=rows[r-1];c.className='p'+r+(x?'':' emp');const dl=c.querySelector('.dzL');
+    if(x){{const q=pos(x);dl.style.backgroundPosition=`${{q[1]*100/(SP.cols-1)}}% ${{q[0]*100/(SP.kinds.length-1)}}%`;dl.title=KN[x.k]||''}}else{{dl.style.backgroundPosition='';dl.title=''}}
+    c.querySelector('.nm').textContent=x?x.a:'Còn trống';c.querySelector('.v').textContent=x?x.v.toLocaleString('vi-VN')+UN[T]:''}});
+  const rest=rows.slice(3);
+  el.innerHTML=rest.length?rest.map((x,i)=>`<li${{!L&&D.me&&D.me[T]===i+4?' class="mine"':''}}><b class="n">${{i+4}}</b>${{dz(x)}}<span><span class="nm">${{esc(x.a)}}</span><small>${{esc(KN[x.k]||'Khủng long')}} · ${{esc(LN[x.lv]||'')}}</small></span><span class="v">${{x.v.toLocaleString('vi-VN')}}${{UN[T]}}</span></li>`).join('')
+    :`<li class="rk-empty">${{rows.length?'Mới có '+rows.length+' bé trên bục. Chơi thêm để vào bảng nhé!':'Chưa có bé nào ở đây. Vào đảo chơi để đứng đầu bảng nhé!'}}</li>`;
+  const r=D.me&&D.me[T];me.hidden=!ME;if(ME)me.textContent=r?`🎉 ${{ME}} đang hạng ${{r}} tuần này`:`${{ME}} chưa có trong bảng, chơi thêm để lên hạng nhé!`}}
+document.querySelectorAll('.rk-tabs button').forEach(b=>b.onclick=()=>{{T=b.dataset.t;document.querySelectorAll('.rk-tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}});
+document.getElementById('rklv').onchange=e=>{{L=e.target.value;draw()}};
+(async()=>{{let q='';const load=async()=>{{try{{const r=await fetch('https://sync.tway.dev/board'+q,{{cache:'no-store'}});D=await r.json();draw()}}catch(e){{if(!D){{const ld=document.getElementById('rkload');if(ld)ld.remove();el.innerHTML='<li class="rk-empty" style="display:block;border:0;background:none">Chưa tải được bảng xếp hạng, thử lại sau nhé.</li>'}}}}}};
+  try{{const k=JSON.parse(localStorage.getItem('dinoKids')||'[]')[0];if(k&&k.code&&crypto.subtle){{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+String(k.code).toUpperCase()));
+  q='?me='+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);ME=k.name||'bé'}}}}catch(e){{}}
+  await load();
+  // Bé đã chơi trên máy này: gửi hồ sơ (đã lưu sẵn trong máy) nếu mới hơn bản trên máy chủ, rồi tải lại bảng
+  try{{const K=JSON.parse(localStorage.getItem('dinoKids')||'[]');let sent=0;for(const k of K.slice(0,4)){{const d=localStorage.getItem('dinoProf:'+k.code);if(!d)continue;const U='https://sync.tway.dev/player/'+encodeURIComponent(k.code);
+    try{{const sv=await (await fetch(U,{{cache:'no-store'}})).json();if(sv&&sv.t>=JSON.parse(d).t)continue}}catch(e){{}}sent++;fetch(U,{{method:'PUT',headers:{{'content-type':'application/json'}},body:d}}).catch(()=>{{}})}}
+    if(sent){{await new Promise(r=>setTimeout(r,2000));await load()}}}}catch(e){{}}}})()}})();
+</script>
+</body>
+</html>"""
+    data = {'@context': 'https://schema.org', '@type': 'WebPage', 'name': 'Bảng xếp hạng Đảo Khủng Long', 'url': SITE + '/xep-hang', 'inLanguage': 'vi'}
+    html_ = head('Bảng xếp hạng tuần | Đảo Khủng Long', desc, SITE + '/xep-hang', SITE + '/assets/og2.jpg', 'website', css, ld(data)).replace('</style>', sprite_css(RANK_CSS) + '</style>', 1) + body
+    open(os.path.join(REPO, 'xep-hang.html'), 'w').write(html_)
+
+
+STATIC = [('/', 'weekly', '1.0'), ('/dino/', 'weekly', '0.9'), ('/dino/words', 'weekly', '0.7'), ('/dino/progress', 'monthly', '0.4'), ('/articles', 'daily', '0.8'), ('/xep-hang', 'daily', '0.5')]
 
 
 def sitemap(items):
@@ -421,7 +570,8 @@ def llms(items):
              f'- [Trang chủ]({SITE}/): giới thiệu game cho phụ huynh và giáo viên',
              f'- [Vào game]({SITE}/dino/): chơi ngay trên trình duyệt, điện thoại hoặc máy tính',
              f'- [Kho từ vựng]({SITE}/dino/words): toàn bộ từ vựng theo cấp, có tiếng đọc',
-             f'- [Bài học mỗi ngày]({SITE}/articles): danh sách bài “… là gì?”', '',
+             f'- [Bài học mỗi ngày]({SITE}/articles): danh sách bài “… là gì?”',
+             f'- [Bảng xếp hạng]({SITE}/xep-hang): các bé học chăm nhất tuần (chỉ hiện biệt danh)', '',
              '## Bài học mỗi ngày (mới nhất trước)', '']
     for x in reversed(items):
         V = vi(x)
@@ -484,13 +634,13 @@ def rebuild():
             json.dump(ax, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
         open(os.path.join(d, 'index.html'), 'w').write(page(ax, items))
     open(os.path.join(ART, 'index.html'), 'w').write(listing(items))
+    ranking_page()
     sitemap(items)
     redirects(items)
     print('Đã viết lại', len(items), 'trang, sitemap.xml và chuyển hướng')
 
 
 def main():
-    from PIL import Image  # chỉ cần khi thêm bài mới (đổi ảnh PNG sang JPG)
     if sys.argv[1] == '--rebuild':
         return rebuild()
     if sys.argv[1] == '--set-video':  # thay video của bài đã đăng (tăng phiên bản), rồi dựng lại trang
@@ -503,6 +653,7 @@ def main():
         json.dump(a, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
         print('Video mới cho', slug, '->', fname(a, 'video'))
         return
+    from PIL import Image  # chỉ cần khi thêm bài mới (đổi ảnh PNG sang JPG)
     src = sys.argv[1]
     post = json.load(open(os.path.join(src, 'post.json')))
     os.makedirs(ART, exist_ok=True)

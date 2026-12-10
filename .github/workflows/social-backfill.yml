@@ -104,7 +104,7 @@ jobs:
               if [ -f "/tmp/out/$D/word/video.mp4" ]; then /tmp/venv/bin/python tools/social/build_article.py "/tmp/out/$D/word"; else echo "Ngày $D thiếu video, bỏ qua"; fi
             done
             bash tools/social/push_media.sh
-            git add -A articles sitemap.xml robots.txt vercel.json llms.txt
+            git add -A articles sitemap.xml robots.txt vercel.json llms.txt xep-hang.html
             git diff --cached --quiet && exit 0
             git commit -q -m "Bài học mỗi ngày: tạo bù $(ls -d /tmp/out/20*/ | wc -l) bài"
             git push -q origin HEAD:main && exit 0

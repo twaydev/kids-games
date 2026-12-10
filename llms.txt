@@ -8,6 +8,7 @@
 - [Vào game](https://kids.tway.dev/dino/): chơi ngay trên trình duyệt, điện thoại hoặc máy tính
 - [Kho từ vựng](https://kids.tway.dev/dino/words): toàn bộ từ vựng theo cấp, có tiếng đọc
 - [Bài học mỗi ngày](https://kids.tway.dev/articles): danh sách bài “… là gì?”
+- [Bảng xếp hạng](https://kids.tway.dev/xep-hang): các bé học chăm nhất tuần (chỉ hiện biệt danh)
 
 ## Bài học mỗi ngày (mới nhất trước)
 

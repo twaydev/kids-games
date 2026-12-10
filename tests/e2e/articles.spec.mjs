@@ -127,13 +127,14 @@ for (const x of INDEX) {
       // TikTok: tải video bài học qua /media (rewrite sang R2) và chép link để dán vào mô tả
       const tt = page.locator('.share button[data-tiktok]');
       if (!a.video) { await expect(tt).toHaveCount(0); return; }
-      await expect(tt).toHaveAttribute('data-tiktok', `/media/articles/${x.slug}/${x.slug}.mp4`);
+      const vf = `${x.slug}${+a.vv > 1 ? `-v${+a.vv}` : ''}.mp4`;   // vv = phiên bản video (quay lại)
+      await expect(tt).toHaveAttribute('data-tiktok', `/media/articles/${x.slug}/${vf}`);
       await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); });
       await clear();
       const dl = page.waitForEvent('download');
       await tt.click();
       const d = await dl;
-      expect(d.suggestedFilename()).toBe(`${x.slug}.mp4`);
+      expect(d.suggestedFilename()).toBe(vf);
       await expect.poll(readClip).toBe(url);
       await expect(page.locator('.shareNote').first()).toContainText('Đã tải video về máy');
       await expect(tt).toBeEnabled();
@@ -182,8 +183,13 @@ for (const r of REDIRECTS) {
 
 test('trang chủ: menu "Bài học mỗi ngày" mở /articles', async ({ page }) => {
   await page.goto('/');
-  const link = page.locator('header.nav a', { hasText: 'Bài học mỗi ngày' });
-  await expect(link).toHaveCount(1);
+  // Màn rộng: link nằm thẳng trên header. Màn hẹp hơn 1040px (test chạy 800px): mở nút menu rồi bấm
+  await expect(page.locator('header.nav .artl', { hasText: 'Bài học mỗi ngày' })).toHaveAttribute('href', '/articles');
+  const mnu = page.locator('header.nav .mnu');
+  await expect(mnu).toBeVisible();
+  await mnu.click();
+  await expect(mnu).toHaveAttribute('aria-expanded', 'true');
+  const link = page.locator('#mnav a', { hasText: 'Bài học mỗi ngày' });
   await expect(link).toHaveAttribute('href', '/articles');
   await link.click();
   await expect(page).toHaveURL(/\/articles$/);

@@ -25,6 +25,33 @@ export class TtsStore {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname === '/board-put' && req.method === 'POST') {
+      // Bảng xếp hạng: mỗi bé một bản ghi theo mã băm (không lưu mã, không lưu tên thật)
+      let o; try { o = await req.json(); } catch { return new Response('bad', { status: 400 }); }
+      if (!/^[0-9a-f]{24}$/.test(o.h || '')) return new Response('bad', { status: 400 });
+      await this.ctx.storage.put('b:' + o.h, { a: String(o.a).slice(0, 24), k: String(o.k || '').slice(0, 10), c: Math.max(0, Math.min(99, parseInt(o.c, 10) || 0)), lv: String(o.lv || '').slice(0, 10),
+        wk: String(o.wk || ''), ws: Math.max(0, Math.min(+o.ws || 0, 21000)), sk: Math.max(0, Math.min(+o.sk || 0, 3650)), ms: Math.max(0, Math.min(+o.ms || 0, 5000)), t: Date.now() });
+      this.board = null;
+      return new Response('ok');
+    }
+    if (u.pathname === '/board') {
+      // Top 50 theo sao tuần, chuỗi ngày học, số từ đã thuộc; tính lại tối đa mỗi phút
+      const wk = weekKey(), now = Date.now();
+      if (!this.board || this.board.wk !== wk || now - this.board.t > 60000) {
+        const all = [...(await this.ctx.storage.list({ prefix: 'b:' })).entries()]
+          .filter(([, v]) => now - v.t < 90 * 86400000).map(([k, v]) => ({ h: k.slice(2), ...v, ws: v.wk === wk ? v.ws : 0 }));
+        const top = (f) => all.filter(x => x[f] > 0).sort((a, b) => b[f] - a[f] || a.t - b.t);
+        this.board = { wk, t: now, lists: { stars: top('ws'), streak: top('sk'), words: top('ms') } };
+      }
+      const me = u.searchParams.get('me') || '', out = { week: wk, updated: this.board.t, total: 0 };
+      for (const [name, L] of Object.entries(this.board.lists)) {
+        out[name] = L.slice(0, 50).map(x => ({ a: x.a, k: x.k, c: x.c || 0, lv: x.lv, v: name === 'stars' ? x.ws : name === 'streak' ? x.sk : x.ms }));
+        const i = me ? L.findIndex(x => x.h === me) : -1;
+        if (i >= 0) (out.me || (out.me = {}))[name] = i + 1;
+        out.total = Math.max(out.total, L.length);
+      }
+      return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } });
+    }
     if (u.pathname === '/log') {
       // Gom lỗi và thời gian tải theo ngày (UTC). Không lưu thông tin của bé.
       const day = new Date().toISOString().slice(0, 10), key = 'log:' + day;
@@ -335,6 +362,31 @@ const workerErrs = new Map();
 let wMin = 0, wN = 0;
 const workerBudget = () => { const m = Math.floor(Date.now() / 60000); if (m !== wMin) { wMin = m; wN = 0; } return ++wN <= 120; };
 
+
+// ===== Bảng xếp hạng =====
+// Tuần bắt đầu thứ Hai, theo giờ Việt Nam
+const vnDay = (t = Date.now()) => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+const weekKey = () => { const d = new Date(Date.now() + 7 * 3600000); const dow = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - dow * 86400000).toISOString().slice(0, 10); };
+const NICK = ['Nấm','Bơ','Mít','Xoài','Kem','Sóc','Thỏ','Gấu','Mây','Na','Bông','Cam','Đậu','Sữa','Cún','Mèo','Táo','Nho','Su','Bin'];
+const NADJ = ['Cute','Xinh','Vui','Ngầu','Nhí','Mini','Pro'];
+const NEMO = ['🥳','🦖','🌟','🍀','🌈','🐣','🍓','🎈','🐼','🦕'];
+const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+// Hiện tên bé đã đặt (theo quyết định của chủ sản phẩm); chưa có tên thì dùng biệt danh cố định theo mã băm
+function alias(name, h) {
+  const n = String(name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  if (n) return n;
+  const x = parseInt(h.slice(0, 8), 16);
+  return NICK[x % NICK.length] + ' ' + NADJ[(x >>> 5) % NADJ.length] + ' ' + NEMO[(x >>> 9) % NEMO.length];  // >>> giữ số dương
+}
+async function boardEntry(body) {
+  const d = JSON.parse(body), st = d.st || {}, wk = weekKey();
+  const h = (await sha('board|' + String(d.code || '').toUpperCase())).slice(0, 24);
+  // Sao tuần = số câu trả lời đúng từ thứ Hai × 10 (tối đa 300 câu/ngày để chặn số ảo)
+  let ok = 0; for (const [day, v] of Object.entries(st.d || {})) if (day >= wk && day <= vnDay()) ok += Math.min(300, Math.max(0, +(v && v[1]) || 0));
+  const sk = d.sk && d.sk.last && (Date.now() - Date.parse(d.sk.last + 'T00:00:00+07:00')) < 2 * 86400000 ? (+d.sk.n || 0) : 0;
+  return { h, a: alias(d.name, h), k: d.kind, c: Math.max(0, Math.min(99, parseInt(d.col, 10) || 0)), lv: d.lv, wk, ws: ok * 10, sk, ms: +st.ms || 0 };
+}
+
 // Xử lý chính (giữ nguyên như trước khi có Sentry)
 const app = {
   async fetch(req, env, ctx, tel) {
@@ -473,6 +525,36 @@ const app = {
       if (await limited(env.RL_DATA, 'ws:' + ip)) return reply('slow down', 429);
       return env.LINK.get(env.LINK.idFromName(ws[1])).fetch(req);
     }
+    if (new URL(req.url).pathname === '/board/seed' && req.method === 'POST') {
+      // Đưa các bé đã chơi trước khi có bảng xếp hạng lên bảng: lấy danh sách từ đảo chung rồi đọc hồ sơ từng bé.
+      // Chỉ chạy với khoá LOG_KEY (GitHub gọi sau mỗi lần triển khai).
+      const key = req.headers.get('x-log-key') || '';
+      if (!env.LOG_KEY || key.length !== env.LOG_KEY.length || !(await sha(key) === await sha(env.LOG_KEY))) return reply('forbidden', 403);
+      const st = store(); if (!st) return reply('no store', 503);
+      const codes = new Set();
+      for (const isl of ['kidstway-dinoisland-v2']) {
+        try { const r = await env.STORE.get(env.STORE.idFromName(isl)).fetch(new Request('https://s/', { headers: { 'x-kind': 'island' } })); if (r.ok) (JSON.parse(await r.text()).players || []).forEach(x => x && x.code && codes.add(String(x.code).toUpperCase())); } catch (e) { }
+      }
+      let n = 0;
+      for (const c of codes) {
+        if (!PLAYER_ID.test(c)) continue;
+        try {
+          const r = await env.STORE.get(env.STORE.idFromName('player:' + c)).fetch(new Request('https://s/', { headers: { 'x-kind': 'player' } }));
+          if (!r.ok) continue; const body = await r.text(); if (!body || body === 'null') continue;
+          const e = await boardEntry(body); if (!e.ws && !e.sk && !e.ms) continue;
+          await st.fetch('https://tts/board-put', { method: 'POST', body: JSON.stringify(e) }); n++;
+        } catch (e) { }
+      }
+      return reply(JSON.stringify({ found: codes.size, added: n }), 200);
+    }
+    if (new URL(req.url).pathname === '/board' && req.method === 'GET') {
+      if (await limited(env.RL_DATA, 'board:' + ip)) return reply('slow down', 429);
+      const st = store(); if (!st) return reply('no store', 503);
+      const me = new URL(req.url).searchParams.get('me') || '';
+      const r = await st.fetch('https://tts/board' + (/^[0-9a-f]{24}$/.test(me) ? '?me=' + me : ''));
+      const h = new Headers(cors); h.set('content-type', 'application/json'); h.set('cache-control', me ? 'no-store' : 'public, max-age=60');
+      return new Response(r.body, { status: r.status, headers: h });
+    }
     const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return reply('not found', 404);
     if (await limited(env.RL_DATA, 'data:' + ip)) return reply('slow down', 429);
@@ -487,8 +569,11 @@ const app = {
     const name = kind === 'island' ? id : 'player:' + id;
     const stub = env.STORE.get(env.STORE.idFromName(name));
     const h = new Headers(req.headers); h.set('x-kind', kind);
+    const body = (kind === 'player' && req.method === 'PUT') ? await req.clone().text() : null;
     const fwd = new Request(req, { headers: h });
     const res = await stub.fetch(fwd);
+    // Cập nhật bảng xếp hạng (chạy nền, lỗi thì bỏ qua)
+    if (body && res.ok && ctx) ctx.waitUntil((async () => { try { const e = await boardEntry(body); await store().fetch('https://tts/board-put', { method: 'POST', body: JSON.stringify(e) }); } catch (e) { } })());
     const headers = new Headers(res.headers);
     for (const [k, v] of Object.entries(cors)) headers.set(k, v);
     return new Response(res.body, { status: res.status, headers });

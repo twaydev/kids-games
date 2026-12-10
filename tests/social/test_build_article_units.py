@@ -308,8 +308,9 @@ class SitemapAndRedirects(unittest.TestCase):
         rows = self.sm()
         locs = [l for l, _ in rows]
         self.assertEqual(len(locs), len(set(locs)), 'duplicate <loc>')
-        self.assertEqual(locs[:5], [SITE + u for u, _, _ in BA.STATIC])
-        self.assertEqual(rows[5:], [(SITE + '/articles/cat-la-gi', '2026-12-01'), (SITE + '/articles/dog-la-gi', '2026-12-02')])
+        n = len(BA.STATIC)
+        self.assertEqual(locs[:n], [SITE + u for u, _, _ in BA.STATIC])
+        self.assertEqual(rows[n:], [(SITE + '/articles/cat-la-gi', '2026-12-01'), (SITE + '/articles/dog-la-gi', '2026-12-02')])
         self.assertIn((SITE + '/articles', '2026-12-02'), rows)
         robots = self.r.read('robots.txt')
         self.assertTrue(robots.startswith('User-agent: *\nAllow: /\n'), robots)
