@@ -20,7 +20,7 @@
  const ua=()=>{const u=navigator.userAgent,m=u.match(/iPhone OS [\d_]+|iPad|Android [\d.]+|Mac OS X|Windows NT [\d.]+|CrOS/),b=u.match(/(CriOS|FxiOS|EdgiOS|Edg|Chrome|Firefox|Version)\/(\d+)/);let pwa='';try{pwa=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone?' PWA':''}catch(e){}
    return (m?m[0].replace(/_/g,'.'):'?')+' '+(b?(b[1]==='Version'?'Safari':b[1])+b[2]:'')+pwa};
  const send=o=>{try{o.build=window.__BUILD||'';o.ua=ua();const s=JSON.stringify(o);if(!(navigator.sendBeacon&&navigator.sendBeacon(U,new Blob([s],{type:'text/plain'}))))fetch(U,{method:'POST',body:s,keepalive:true,headers:{'content-type':'text/plain'}}).catch(()=>{})}catch(e){}};
- window.__logErr=(msg,src,line,col,stack)=>{msg=String(msg||'');if(!msg||/^Script error\.?$/.test(msg)||n>=8)return;const k=msg+src+line;if(seen.has(k))return;seen.add(k);n++;send({type:'err',msg,src:String(src||'').replace(location.origin,''),line,col,stack:String(stack||'')})};
+ window.__logErr=(msg,src,line,col,stack)=>{msg=String(msg||'');if(!msg||/^Script error\.?$/.test(msg)||n>=8)return;const k=msg+src+line;if(seen.has(k))return;seen.add(k);n++;/* cắt ngắn: máy chủ từ chối gói tin > 4000 byte */send({type:'err',msg:msg.slice(0,300),src:String(src||'').replace(location.origin,'').slice(0,200),line,col,stack:String(stack||'').slice(0,1500)})};
  addEventListener('error',e=>{if(e.message)__logErr(e.message,e.filename,e.lineno,e.colno,e.error&&e.error.stack)});
  addEventListener('unhandledrejection',e=>{const r=e.reason;__logErr('Unhandled: '+(r&&r.message||r),'',0,0,r&&r.stack)});
  /* Ghi log sự kiện quan trọng (mất mạng, lỗi giọng đọc...). Tối đa 20 dòng mỗi lần mở trang, mỗi nội dung tối đa 3 lần. */

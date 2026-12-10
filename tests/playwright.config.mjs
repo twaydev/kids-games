@@ -46,7 +46,7 @@ export default defineConfig({
       timeout: 20_000,
     },
     {
-      command: `rm -rf .wrangler-e2e && npx wrangler dev -c e2e/wrangler.e2e.toml --local --ip 127.0.0.1 --port ${SYNC_PORT} --persist-to .wrangler-e2e --log-level warn`,
+      command: `rm -rf .wrangler-e2e-${SYNC_PORT} && npx wrangler dev -c e2e/wrangler.e2e.toml --local --ip 127.0.0.1 --port ${SYNC_PORT} --persist-to .wrangler-e2e-${SYNC_PORT} --log-level warn`,
       env: { WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_API_TOKEN: '', NO_UPDATE_NOTIFIER: '1' },
       url: `http://127.0.0.1:${SYNC_PORT}/island/kidstway-dinoisland-v2`,
       reuseExistingServer: !CI,

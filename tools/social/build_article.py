@@ -345,7 +345,7 @@ def page(a, items):
 <script>
 document.getElementById('opts').addEventListener('click',e=>{{const b=e.target.closest('button');if(!b)return;const ok=b.dataset.ok==='1';
   b.classList.add(ok?'ok':'no');document.getElementById('fb').textContent=ok?'Giỏi quá! Đúng rồi 🎉':'Chưa đúng, bé thử lại nhé!'}});
-const sb=document.querySelector('[data-say]');if(sb)sb.addEventListener('click',()=>{{const a=document.getElementById('au');a.currentTime=0;a.play()}});
+const sb=document.querySelector('[data-say]');if(sb)sb.addEventListener('click',()=>{{const a=document.getElementById('au');a.currentTime=0;a.play().catch(()=>{{}})}});
 </script>
 {SHARE_JS}
 </body>

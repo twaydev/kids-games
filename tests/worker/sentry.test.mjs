@@ -91,8 +91,10 @@ describe('Worker crash → Sentry', () => {
   it('reports an unexpected exception with its path, then still throws', async () => {
     const sent = spySentry();
     await expect(call('/island/kidstway-dinoisland-v1', {}, { STORE: undefined, SENTRY_DSN: DSN })).rejects.toThrow();
-    expect(sent).toHaveLength(1);
-    const ev = envelope(sent[0].body)[2];
+    // Chỉ xét sự kiện của Worker: gói gửi chậm (waitUntil) của test trước có thể rơi vào đây và làm test chập chờn
+    const mine = sent.filter(x => envelope(x.body)[2]?.logger === 'worker');
+    expect(mine).toHaveLength(1);
+    const ev = envelope(mine[0].body)[2];
     expect(ev).toMatchObject({ logger: 'worker', tags: { side: 'worker', path: '/island/kidstway-dinoisland-v1' }, exception: { values: [{ type: 'TypeError' }] } });
   });
 });
