@@ -431,7 +431,7 @@ def ranking_page():
     </div>
 <ol class="rk-list" id="rk" aria-live="polite"><li class="rk-empty" style="display:block;border:0;background:none">Đang tải bảng xếp hạng…</li></ol>
     <div class="rk-me" id="rkme" hidden></div>
-    <p class="rk-note">Chỉ hiện biệt danh do game đặt, không hiện tên thật hay mã của bé.</p>
+    <p class="rk-note">Hiện tên bé đặt trong game, không hiện mã của bé.</p>
   </div>
 </section>
 {final_cta()}

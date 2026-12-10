@@ -371,10 +371,10 @@ const NICK = ['Nấm','Bơ','Mít','Xoài','Kem','Sóc','Thỏ','Gấu','Mây','
 const NADJ = ['Cute','Xinh','Vui','Ngầu','Nhí','Mini','Pro'];
 const NEMO = ['🥳','🦖','🌟','🍀','🌈','🐣','🍓','🎈','🐼','🦕'];
 const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
-// Chỉ hiện biệt danh do game đặt; tên khác (có thể là tên thật) đổi thành biệt danh cố định theo mã băm
+// Hiện tên bé đã đặt (theo quyết định của chủ sản phẩm); chưa có tên thì dùng biệt danh cố định theo mã băm
 function alias(name, h) {
-  const n = String(name || '').trim(), p = n.split(' ');
-  if (p.length === 3 && NICK.includes(p[0]) && NADJ.includes(p[1]) && NEMO.includes(p[2])) return n;
+  const n = String(name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  if (n) return n;
   const x = parseInt(h.slice(0, 8), 16);
   return NICK[x % NICK.length] + ' ' + NADJ[(x >>> 5) % NADJ.length] + ' ' + NEMO[(x >>> 9) % NEMO.length];  // >>> giữ số dương
 }
