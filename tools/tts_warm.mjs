@@ -1,3 +1,4 @@
+// (chạy lại tạo sẵn sau lần bị huỷ ngày 10/12)
 // Tạo sẵn tiếng đọc cho các câu trong dino/tts-list.txt (máy chủ lưu lại, lần sau phát ngay).
 // Workers AI miễn phí chỉ đủ khoảng 7.000 ký tự mỗi ngày, nên mỗi lần chạy chỉ tạo tối đa MAX_CHARS ký tự mới
 // và dừng ngay khi máy chủ báo lỗi liên tục (thường là hết lượt miễn phí trong ngày). GitHub chạy lại mỗi ngày.
