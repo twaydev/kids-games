@@ -35,6 +35,9 @@ jobs:
             grep -qi 'audio/mpeg' /tmp/h.txt || cat /tmp/a.mp3
           done
       - name: Tạo sẵn tiếng đọc cho mọi câu (dino/tts-list.txt)
-        if: github.event_name != 'push'   # chỉ chạy lúc 3 giờ sáng hoặc khi bấm tay, để ban ngày còn lượt AI cho bé
+        # chạy lúc 3 giờ sáng, khi bấm tay, hoặc khi commit có chữ [warm] (khi đó tạo hết danh sách)
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[warm]')
+        env:
+          MAX_CHARS: ${{ contains(github.event.head_commit.message, '[warm]') && '200000' || '5000' }}
         continue-on-error: true
         run: node tools/tts_warm.mjs
