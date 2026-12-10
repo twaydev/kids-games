@@ -4,9 +4,9 @@ Ba tầng, chạy hoàn toàn trên máy (không cần mạng, không gọi AI t
 
 | Lệnh (trong `tests/`) | Kiểm tra gì | Thời gian |
 | --- | --- | --- |
-| `npm run test:data` | Dữ liệu câu hỏi (`dino/bank.js`, `dino/questions.js`): đúng dạng, đáp án không trùng câu sai, gợi ý không lộ đáp án, đủ từ cho mỗi bộ, ký tự đọc được, `dino/tts-list.txt` đủ câu | < 1 giây |
+| `npm run test:data` | Dữ liệu câu hỏi (`dino/bank.js`, `dino/questions.js`): đúng dạng, đáp án không trùng câu sai, gợi ý không lộ đáp án, đủ từ cho mỗi bộ, ký tự đọc được, `dino/tts-list.txt` đủ câu; logic cắt từ `index.html`: bảng hình của bài nghe, lịch sự kiện Giáng sinh/Tết, nhiệm vụ ngày, chuỗi ngày học | < 1 giây |
 | `npm run test:worker` | `cloud/worker.js` chạy trong Miniflare với Durable Object thật: lưu đảo/hồ sơ, giới hạn ghi, CORS, relay WebSocket, `/tts`, `/stt` (AI giả), giới hạn theo IP, trần chi phí AI, `/log` và gửi tiếp sang Sentry | ~3 giây |
-| `npm run test:e2e` | Game thật trong Chromium (Playwright): trang chủ, 10 chương, trả lời câu hỏi, chia đôi màn hình, lưu/chơi tiếp, đảo chung 2 máy, đảo riêng, PWA khi mất mạng, micro chấm phát âm | ~2–3 phút |
+| `npm run test:e2e` | Game thật trong Chromium (Playwright): trang chủ, 10 chương, trả lời câu hỏi, chia đôi màn hình, lưu/chơi tiếp, đảo chung 2 máy, đảo riêng, PWA khi mất mạng, micro chấm phát âm, nhiệm vụ ngày + chuỗi ngày, sự kiện Giáng sinh/Tết, linh vật | ~3 phút |
 
 ## Cài đặt
 
@@ -20,6 +20,7 @@ npm test                         # chạy cả ba
 ## Cách e2e chạy offline
 - `playwright.config.mjs` tự bật 2 máy chủ: `e2e/server.mjs` (phục vụ thư mục gốc, giả lập `cleanUrls` của Vercel) và `wrangler dev --local` chạy `cloud/worker.js` (cấu hình `e2e/wrangler.e2e.toml`, không có AI).
 - `e2e/fixtures.mjs` chặn mọi máy chủ bên ngoài: three.js và peerjs lấy từ `node_modules`, `sync.tway.dev` chuyển về Worker trên máy (WebSocket được nối từ Node), `/tts` trả 404 để game dùng giọng của máy, `/stt` trả kết quả giả. Test hỏng nếu trang có lỗi JS hoặc hiện `#errbox`.
+- Sự kiện theo mùa phụ thuộc ngày thật nên mọi trang `/dino` được thêm `?event=none` (trừ khi test tự ghi `?event=xmas|tet`). Mọi câu đọc bằng giọng máy được ghi vào `window.__said`, nhờ đó test giải được bài nghe có hình.
 - Đồ hoạ để mức "Thấp" (`localStorage.dinoQm`) cho nhanh. Chromium vẽ WebGL bằng CPU nên mỗi thao tác mất 1–3 giây; các test chờ theo trạng thái game, không chờ theo giây.
 - Biến môi trường: `PW_CHROMIUM` (đường dẫn Chromium có sẵn), `E2E_WORKERS`, `E2E_WEB_PORT` (4173), `E2E_SYNC_PORT` (8788).
 - Test hỏng thì xem trace: `npx playwright show-trace test-results/<test>/trace.zip`.

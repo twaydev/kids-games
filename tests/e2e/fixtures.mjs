@@ -28,6 +28,20 @@ export function sttFrom(text) {
 export async function prepContext(context, opts = {}) {
   // Low graphics (the game's own "Đồ họa: Thấp" setting): pixel ratio 1, small shadow map, less grass.
   // SwiftShader renders on the CPU, so this keeps the game loop and every click fast.
+  // Sự kiện theo mùa phụ thuộc ngày thật (Giáng sinh từ 15/12, Tết theo âm lịch): mặc định tắt bằng ?event=none
+  // để test không đổi hành vi theo ngày chạy. Test sự kiện tự mở trang với ?event=xmas|tet.
+  // Ghi lại mọi câu được đọc to (giọng máy, vì /tts trả 404) vào window.__said: bài nghe có hình chỉ đọc, không hiện chữ.
+  await context.addInitScript(() => {
+    try {
+      const u = new URL(location.href);
+      if (u.pathname.startsWith('/dino') && !u.searchParams.has('event')) {
+        const q = new URLSearchParams([['event', 'none'], ...u.searchParams]);
+        history.replaceState(history.state, '', u.pathname + '?' + q + u.hash);
+      }
+    } catch (e) {}
+    window.__said = [];
+    try { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = ut => { window.__said.push(String(ut && ut.text || '')); return sp(ut); }; } catch (e) {}
+  });
   if (opts.lowGfx !== false) await context.addInitScript(() => { try { if (!localStorage.getItem('dinoQm')) localStorage.setItem('dinoQm', 'low'); } catch (e) {} });
   await context.route(/^https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/, r =>
     r.fulfill({ body: THREE, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
