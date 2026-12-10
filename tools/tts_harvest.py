@@ -17,8 +17,9 @@ for(const lv of lvs){const L=LV[lv];
   (L.SPK||[]).forEach(add);(WIN[lv]||[]).forEach(add)}
 for(const c in THEMES)for(const lv in THEMES[c])(THEMES[c][lv]||[]).forEach(([w,d])=>{add(w);add(d);add(w+'. '+d)});
 try{PH.forEach(p=>add(p[0]))}catch(e){}
+try{if(EVN)EVN.words.forEach(([w,d])=>{add(w);add(d);add(w+'. '+d)})}catch(e){}
 try{Object.values(PARCEL).forEach(a=>a.forEach(add))}catch(e){}
-const take=q=>{if(!q)return;add(q.say);add(q.listen);add(q.passage?q.passage+' '+q.q:String(q.q||'').replace('___','blank'))};
+const take=q=>{if(!q)return;add(q.say);add(q.listen);const qq=String(q.q||'');if(!/[À-ỹ]/.test(qq))add(q.passage?q.passage+' '+qq:qq.replace('___','blank'))};
 for(const lv of lvs){const p={lv};
   for(let i=0;i<600;i++){for(const f of [()=>makeReview(p),()=>makeRoutineQ(p),()=>makeWindQ(p),()=>makeCountQ(p),()=>makeOrderQ(p),()=>makeFlyQ(p)]){try{take(f())}catch(e){}}}
   try{Object.keys(ISL).forEach(k=>{for(let i=0;i<20;i++)try{take(makeFlyQ(p,k))}catch(e){}})}catch(e){}
@@ -34,10 +35,14 @@ async def main():
         if THREE: await pg.route("**/three.min.js", lambda r: r.fulfill(path=THREE, content_type="application/javascript"))
         # Phần lớn dữ liệu nằm trong phạm vi script của game: gài một hàm eval vào vòng lặp để đọc được
         html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
-        await pg.route("**/index.html", lambda r: r.fulfill(body=html, content_type="text/html; charset=utf-8"))
+        await pg.route("**/dino/index.html*", lambda r: r.fulfill(body=html, content_type="text/html; charset=utf-8"))
         await pg.add_init_script("navigator.serviceWorker&&Object.defineProperty(navigator,'serviceWorker',{get:()=>undefined})")
-        await pg.goto(f"http://127.0.0.1:{srv.server_port}/dino/index.html"); await pg.wait_for_function("!!window.__e", polling=500, timeout=30000)
-        L = await pg.evaluate("window.__e('('+" + repr(JS) + "+')()')"); await b.close()
+        L = set()
+        # Chạy thường, rồi bật từng sự kiện (Giáng sinh, Tết) để lấy thêm từ của sự kiện
+        for ev in ('none', 'xmas', 'tet'):
+            await pg.goto(f"http://127.0.0.1:{srv.server_port}/dino/index.html?event={ev}"); await pg.wait_for_function("!!window.__e", polling=500, timeout=30000)
+            L |= set(await pg.evaluate("window.__e('('+" + repr(JS) + "+')()')"))
+        L = sorted(L); await b.close()
     open(os.path.join(ROOT, 'tts-list.txt'), 'w').write('\n'.join(L) + '\n')
     print(len(L), 'câu,', sum(len(x) for x in L), 'ký tự')
 asyncio.run(main())

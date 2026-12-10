@@ -7,14 +7,19 @@ A clever grey sea animal. It can jump out of the water.
 A family lives in this.
 A farm animal. It gives us milk.
 A girl can wear this to a party. It's a top and a skirt in one.
+A happy song we sing at Christmas.
 A hot forest with lots of trees, monkeys and snakes.
 A long green animal with a big mouth and lots of teeth.
 A long hole that goes under a mountain or a river.
+A long sock. Santa puts presents in it.
 A mountain that can send out fire and hot rock.
 A mouse is this. It isn't big.
 A piece of land with water all around it.
+A red light that hangs in the street at Tet.
 A sea animal with eight long arms.
+A small tree with lots of little orange fruits.
 A snake is this. It isn't short.
+A square cake with rice and beans. People make it for Tet.
 A very big grey animal with a long nose.
 A very hot, dry place with lots of sand.
 A very small animal with six legs, like a beetle or an ant.
@@ -58,12 +63,13 @@ Can you ride a bike?
 Can you swim?
 Cars drive along this in the town.
 Cars, keys and coins are made of this hard material.
-Ch m c c t theo ng th t l m c u.
-Ch m theo th t trong ng y, t s ng n t i.
-Ch n c u ng khinh kh c u c t c nh:
 Chickens give us this. It can be white or brown.
+Children get this in red envelopes at Tet.
 Children go here to learn.
 Children make this from snow.
+Children wear these on the first day of Tet.
+Christmas tree
+Christmas tree. You put lights and a star on this tree in December.
 Could you help me carry this heavy rucksack, please?
 Could you tell me the way to the post office?
 Could you wait for me, please?
@@ -180,6 +186,8 @@ Grandpa is in the garden. He's sitting under a tree. A cat is sleeping next to h
 Grandpa used to live in the countryside, but now he lives in the city.
 Grapes can be this colour.
 Grass and frogs are this colour.
+Happy New Year
+Happy New Year. We say this on the first day of the year.
 Have you blank been to Ha Long Bay?
 Have you ever been to Ha Long Bay?
 Have you ever been to a museum?
@@ -192,6 +200,7 @@ He blank like broccoli.
 He didn't blank his breakfast this morning.
 He didn't eat his breakfast this morning.
 He doesn't like broccoli.
+He has a red coat and a white beard. He brings presents.
 He has got two blank.
 He has got two feet.
 He isn't old blank to drive a car.
@@ -295,9 +304,11 @@ It flies in the sky and takes people to other countries.
 It flies in the sky on a windy day. You hold its string.
 It flies. It has got long blades that go round on top.
 It flies. Its long blades go round on top.
+It gives light. It is made of wax.
 It goes on the sea.
 It goes on the water.
 It goes over a river so you can cross it.
+It goes up and bangs with bright colours in the sky.
 It grows on your head. It can be long or short.
 It has got four sides, all the same.
 It has got four wheels. Dad drives it.
@@ -323,6 +334,7 @@ It might rain later, so take an umbrella.
 It might snow in the mountains tonight.
 It moves the clouds and your kite.
 It moves the trees and it can blow your hat away.
+It rings: ding dong!
 It shines in the night sky. The sun is one of these.
 It shines in the sky at night.
 It shows all the days, weeks and months of the year.
@@ -539,6 +551,7 @@ Mix red and blue to get this colour.
 Mix red and white to get this colour.
 Mum, can I blank some ice cream, please?
 Mum, can I have some ice cream, please?
+Mum, dad, grandparents and children together.
 My brother blank milk every morning.
 My brother blank ride a bike when he was four.
 My brother can run faster than me.
@@ -563,21 +576,24 @@ My sister is as tall as my mum now.
 My sister is blank tall as my mum now.
 My sister is ten years old.
 Nam wanted to be a pirate for the school party. His mum made him a black hat and he drew a moustache on his face. What did Nam draw on his face?
-Nghe g i r i ch n t ng.
-Nghe v ch n t b n nghe th y.
 No, thanks.
 Nobody knows exactly blank the dinosaurs disappeared.
 Nobody knows exactly why the dinosaurs disappeared.
 On Saturday morning, Lucy's family had a picnic by the lake. They ate sandwiches and drank milkshakes. In the afternoon it rained, so they went home early. Why did they go home early?
 Over here!
 Paul's family went to the jungle on holiday. They saw parrots, monkeys and a big snake. Paul's favourite animal was the parrot because it was green and yellow. Why did Paul like the parrot?
+People dance under a big lion with drums.
 People make things like cars here.
 People make things like cars or chocolate in this building.
 Peter took the train to the city. The journey was two hours long. First he read a book about planets, and then he fell asleep. What did Peter do first on the train?
 Peter's family lives in a flat on the tenth floor. Every morning they take the lift down, but on Saturdays Peter walks down the stairs. How does Peter go down on Saturdays?
+Pink flowers on a tree at Tet.
 Planes take off and land here.
 Police officers work here.
 Put on your coat, please.
+Santa Claus
+Santa Claus. He has a red coat and a white beard. He brings presents.
+Santa rides in this on the snow.
 Sara wants to be an astronaut. Every night she looks at the stars through her telescope. Her favourite planet is Saturn because it has beautiful rings. Why does Sara like Saturn?
 Sara wants to be an engineer when she grows up. She has already built a small robot from old boxes and a broken radio. Next month she is going to show it at the school science fair. What is Sara going to do next month?
 Saturday and Sunday.
@@ -794,6 +810,7 @@ They are playing football in the park.
 They are small and round, green or purple, and they grow together.
 They blank playing football in the park.
 Thick cloud near the ground. You can't see very far.
+This animal has big horns. It pulls Santa's sleigh.
 This bag is blank than that one.
 This bag is heavier than that one.
 This describes a box or bottle with nothing inside.
@@ -903,6 +920,7 @@ We haven't got blank oranges.
 We must be quiet in the library.
 We must wear a coat today. It's very cold.
 We saw a rainbow after the rain.
+We say this on the first day of the year.
 We went to the circus and saw a funny clown.
 We were hungry, blank we made some sandwiches.
 We were hungry, so we made some sandwiches.
@@ -945,6 +963,7 @@ Who is that? blank my grandma.
 Why are you happy? Because it's my birthday!
 Why are you happy? blank it's my birthday!
 Windows are made of this.
+Yellow flowers that people buy at Tet.
 Yes!
 Yesterday I fell over and hurt my knee.
 Yesterday I fell over on the ice.
@@ -995,6 +1014,7 @@ You feel this when you want a drink.
 You feel this when you want to eat.
 You fill this with air for a party.
 You find it on the beach. A small sea animal lived in it.
+You give this to a friend. It is in a box with pretty paper.
 You go down snowy mountains on these.
 You go here to catch a plane.
 You go here to eat a meal that someone cooks for you.
@@ -1012,6 +1032,7 @@ You look in this to see your face.
 You look out of this. It's made of glass.
 You look up the meaning of words in this book.
 You make sandwiches with this.
+You make this man from snow in winter.
 You must be quiet in the library.
 You must be this in a library. Don't make a noise!
 You must not swim in the river.
@@ -1023,6 +1044,7 @@ You play here next to the sea.
 You play here. There are trees and grass.
 You play here. There are trees, grass and swings.
 You put a letter inside this before you send it.
+You put lights and a star on this tree in December.
 You put this on food. It's black or grey and hot.
 You put this on pasta or meat. It's often red.
 You put this on your bed to keep warm.
@@ -1077,6 +1099,7 @@ You wear this over your T-shirt when it's cold.
 You wear this over your clothes in winter.
 You wear this round your neck when it's cold.
 You wear this when you go swimming.
+You write a message on this and send it to a friend.
 You write about your day in this book.
 You write about your day in this small book.
 You write and draw with this.
@@ -1085,6 +1108,7 @@ You'd better take a jacket. It's cold outside.
 You've got lots of these in your mouth. You brush them.
 Your family watches TV in this room.
 Your food goes here after you eat it.
+Your mum's and dad's parents.
 Your teacher gives you this to do at home.
 a quarter of an hour
 a quarter of an hour. It's fifteen minutes.
@@ -1099,6 +1123,8 @@ ambulance
 ambulance. This takes sick people to hospital very quickly.
 apple
 apple. It's a red or green fruit.
+apricot blossom
+apricot blossom. Yellow flowers that people buy at Tet.
 artist
 artist. This person paints or draws pictures as a job.
 astronaut
@@ -1139,6 +1165,8 @@ bedroom
 bedroom. You sleep in this room.
 bee
 bee. It's small, yellow and black. It makes honey.
+bell
+bell. It rings: ding dong!
 big
 big. An elephant is this. It isn't small.
 bike
@@ -1202,9 +1230,15 @@ calendar. It shows all the days, weeks and months of the year.
 calendar. It shows the days, weeks and months of the year.
 camel
 camel. An animal with a hump. It can walk in the desert for days.
+candle
+candle. It gives light. It is made of wax.
 car
 car. It has got four wheels. Dad drives it.
 car. It has got four wheels. People drive it.
+card
+card. You write a message on this and send it to a friend.
+carol
+carol. A happy song we sing at Christmas.
 carrot
 carrot. It's a long orange vegetable.
 carrot. It's a long orange vegetable. Rabbits love it.
@@ -1331,6 +1365,8 @@ eye. You see with these.
 factory
 factory. People make things like cars here.
 factory. People make things like cars or chocolate in this building.
+family
+family. Mum, dad, grandparents and children together.
 famous
 famous. This describes a person everyone knows, who is often on TV.
 farm
@@ -1342,6 +1378,8 @@ fire station
 fire station. Fire engines are kept here.
 firefighter
 firefighter. This person puts out fires and drives a big red fire engine.
+firework
+firework. It goes up and bangs with bright colours in the sky.
 fish
 fish. It lives in water and it can swim.
 flour
@@ -1383,6 +1421,8 @@ goat
 goat. It's a farm animal with a beard and two horns.
 gold
 gold. It's a yellow metal. It's very expensive.
+grandparents
+grandparents. Your mum's and dad's parents.
 grapes
 grapes. They are small and round, green or purple, and they grow together.
 green
@@ -1463,10 +1503,14 @@ kite
 kite. It flies in the sky on a windy day. You hold its string.
 kitten
 kitten. It's a baby cat.
+kumquat tree
+kumquat tree. A small tree with lots of little orange fruits.
 lake
 lake. It's water with land all around it.
 lamp
 lamp. You turn this on to see when it's dark.
+lantern
+lantern. A red light that hangs in the street at Tet.
 laptop
 laptop. It's a small computer you can carry with you.
 leaf
@@ -1484,6 +1528,8 @@ light. The sun gives us this.
 lightning
 lightning. It's a bright flash of light in the sky during a storm.
 lion
+lion dance
+lion dance. People dance under a big lion with drums.
 lion. It's a big yellow cat. It lives in Africa and it roars.
 lion. It's a big yellow cat. It roars.
 living room
@@ -1497,6 +1543,8 @@ lorry
 lorry. It's a very big car that carries things.
 loud
 loud. This is the opposite of quiet.
+lucky money
+lucky money. Children get this in red envelopes at Tet.
 lunch
 lunch. You eat this in the middle of the day.
 mango
@@ -1545,6 +1593,8 @@ nest
 nest. Birds build this to put their eggs in.
 never
 never. This means 'not at any time'.
+new clothes
+new clothes. Children wear these on the first day of Tet.
 newspaper
 newspaper. You read the news in this. It's printed every day.
 noodles
@@ -1578,6 +1628,8 @@ passenger. This person travels in a bus or plane but doesn't drive it.
 passenger. This person travels in a car, bus or plane but doesn't drive it.
 path
 path. It's a narrow way through a forest or a park.
+peach blossom
+peach blossom. Pink flowers on a tree at Tet.
 pear
 pear. It's a green fruit. It's round at the bottom and thin at the top.
 pencil
@@ -1621,6 +1673,8 @@ post office. You go here to send letters and parcels.
 post office. You send letters and parcels from here.
 potato
 potato. It's a vegetable. We make chips from it.
+present
+present. You give this to a friend. It is in a box with pretty paper.
 price
 price. This tells you how much something costs.
 puppy
@@ -1637,9 +1691,13 @@ rainbow. It has got seven colours. You often see it after rain.
 rainbow. It has got seven colours. You see it after rain.
 red
 red. Apples and strawberries are often this colour.
+reindeer
+reindeer. This animal has big horns. It pulls Santa's sleigh.
 restaurant
 restaurant. You go here to eat a meal that someone cooks for you.
 rice
+rice cake
+rice cake. A square cake with rice and beans. People make it for Tet.
 rice. It's small and white. Lots of people eat it every day.
 river
 river. It's long water that goes to the sea.
@@ -1718,6 +1776,8 @@ sky
 sky. It's blue in the day. Birds fly in it.
 skyscraper
 skyscraper. A very, very tall building in a big city.
+sleigh
+sleigh. Santa rides in this on the snow.
 small
 small. A mouse is this. It isn't big.
 snail
@@ -1730,6 +1790,7 @@ snowboard
 snowboard. You stand on this to go down snowy mountains.
 snowman
 snowman. Children make this from snow.
+snowman. You make this man from snow in winter.
 socks
 socks. You wear these on your feet under your shoes.
 sofa
@@ -1758,6 +1819,8 @@ star. It shines in the sky at night.
 star. It's a shape with five points.
 station
 station. You wait for the train here.
+stocking
+stocking. A long sock. Santa puts presents in it.
 stomach
 stomach. Your food goes here after you eat it.
 storm
