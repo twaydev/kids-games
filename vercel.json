@@ -27,7 +27,12 @@
   "redirects": [
     {
       "source": "/articles/article-1",
-      "destination": "/articles/shampoo-tieng-anh-cho-be",
+      "destination": "/articles/shampoo-la-gi",
+      "permanent": true
+    },
+    {
+      "source": "/articles/shampoo-tieng-anh-cho-be",
+      "destination": "/articles/shampoo-la-gi",
       "permanent": true
     }
   ]

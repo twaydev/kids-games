@@ -21,12 +21,14 @@ LVN = {'starters': 'Starters', 'movers': 'Movers', 'flyers': 'Flyers'}
 TAGS = '#ĐảoKhủngLong #TiếngAnhTrẻEm #HọcTiếngAnh #Cambridge{LV}'
 
 # Mẫu lời đăng cho bài "Từ mới cùng Mầm". {W} từ, {E} hình, {D} câu mô tả, {LV} cấp độ, {URL} link chơi
+NGHIA = json.load(open(os.path.join(HERE, 'nghia.json'), encoding='utf-8'))
+
 WORD_CAPTIONS = [
-    "🌱 Từ mới hôm nay cùng Mầm: {W} {E}\n\n“{D}”\n\nBố mẹ đọc câu trên cho bé nghe rồi hỏi: “Đây là gì nhỉ?” Bé trả lời được là đã nhớ từ rồi đó!\n\n🎮 Chơi và nghe Mầm đọc: {URL}\n\n{TAGS}",
-    "{E} {W}: từ tiếng Anh cấp {LV} của hôm nay.\n\nGợi ý cho bé: {D}\n\nThử thách nhỏ: bé đọc to “{W}” 3 lần, rồi vào Đảo Khủng Long để Mầm chấm phát âm nhé! 🎤\n\n👉 {URL}\n\n{TAGS}",
-    "Mầm vừa học được một từ mới và muốn đố cả nhà 🦕\n\n{E} {W}\n“{D}”\n\nBé nhà mình đã biết từ này chưa? Bình luận cho Mầm biết nhé!\n\n🎮 {URL}\n\n{TAGS}",
-    "Mỗi ngày một từ, cả năm là 365 từ 🌟\n\nHôm nay: {W} {E}\n{D}\n\nMẹo cho bố mẹ: khi nói từ này, cho bé chỉ vào hình hoặc đồ vật thật, bé sẽ nhớ lâu hơn.\n\n👉 Học tiếp cùng khủng long: {URL}\n\n{TAGS}",
-    "Đố bé: “{D}” 🤔\n\nĐáp án: {W} {E}\n\nBé đoán đúng chưa? Vào đảo trả lời thêm câu hỏi để khủng long được ăn no nhé!\n\n🎮 {URL}\n\n{TAGS}",
+    "🌱 Từ mới hôm nay cùng Mầm: {W} {E} ({VI})\n\n“{D}”\n\nBố mẹ đọc câu trên cho bé nghe rồi hỏi: “Đây là gì nhỉ?” Bé trả lời được là đã nhớ từ rồi đó!\n\n🎮 Chơi và nghe Mầm đọc: {URL}\n\n{TAGS}",
+    "{E} {W} nghĩa là “{VI}”: từ tiếng Anh cấp {LV} của hôm nay.\n\nGợi ý cho bé: {D}\n\nThử thách nhỏ: bé đọc to “{W}” 3 lần, rồi vào Đảo Khủng Long để Mầm chấm phát âm nhé! 🎤\n\n👉 {URL}\n\n{TAGS}",
+    "Mầm vừa học được một từ mới và muốn đố cả nhà 🦕\n\n{E} {W} ({VI})\n“{D}”\n\nBé nhà mình đã biết từ này chưa? Bình luận cho Mầm biết nhé!\n\n🎮 {URL}\n\n{TAGS}",
+    "Mỗi ngày một từ, cả năm là 365 từ 🌟\n\nHôm nay: {W} {E} ({VI})\n{D}\n\nMẹo cho bố mẹ: khi nói từ này, cho bé chỉ vào hình hoặc đồ vật thật, bé sẽ nhớ lâu hơn.\n\n👉 Học tiếp cùng khủng long: {URL}\n\n{TAGS}",
+    "Đố bé: “{D}” 🤔\n\nĐáp án: {W} {E} ({VI})\n\nBé đoán đúng chưa? Vào đảo trả lời thêm câu hỏi để khủng long được ăn no nhé!\n\n🎮 {URL}\n\n{TAGS}",
 ]
 SAY = ['Bé đọc theo Mầm nhé: {W}!', 'Nói to cùng Mầm nào: {W}!', 'Hôm nay mình học từ {W} nha!', 'Bé nói được từ {W} không?']
 
@@ -85,11 +87,13 @@ async def main():
             tag = 'Từ ' + data['evName'] + ' cùng Mầm'
         else:
             cand = data['pool'][lv]
+        cand = [c for c in cand if c[0].lower() in NGHIA]  # chỉ chọn từ đã có nghĩa tiếng Việt
         fresh = [c for c in cand if c[0].lower() not in recent] or cand
         fresh.sort(key=lambda c: h(a.date + c[0]))
         w, d, e = fresh[0]
         tags = TAGS.replace('#Cambridge{LV}', {'xmas': '#GiángSinh', 'tet': '#Tết'}[data['event']]) if data['event'] else TAGS.replace('{LV}', LVN[lv])
-        fill = lambda s: s.replace('{W}', w).replace('{E}', e).replace('{D}', d).replace('{LV}', LVN[lv]).replace('{URL}', URL).replace('{TAGS}', tags)
+        vi = NGHIA[w.lower()]
+        fill = lambda s: s.replace('{VI}', vi).replace('{W}', w).replace('{E}', e).replace('{D}', d).replace('{LV}', LVN[lv]).replace('{URL}', URL).replace('{TAGS}', tags)
         caption = fill(WORD_CAPTIONS[h(a.date + 'cap') % len(WORD_CAPTIONS)])
         say = fill(SAY[h(a.date + 'say') % len(SAY)])
 
@@ -99,7 +103,7 @@ async def main():
         quiz = allpics[:3]
         out = os.path.join(a.out, a.date, a.type)
         os.makedirs(out, exist_ok=True)
-        post = {'date': a.date, 'type': a.type, 'event': data['event'], 'level': lv, 'word': w, 'pic': e, 'desc': d,
+        post = {'date': a.date, 'type': a.type, 'event': data['event'], 'level': lv, 'word': w, 'pic': e, 'desc': d, 'vi': vi,
                 'say': say, 'tag': tag, 'quizPics': quiz, 'caption': caption, 'link': URL, 'files': {}}
         mascot = '../../dino/img/' + ('mascot-' + data['event'] + '.svg' if data['event'] else 'mascot.svg')
         for fmt, hh, name in (('square', 1080, 'image.png'), ('story', 1920, 'story.png')):

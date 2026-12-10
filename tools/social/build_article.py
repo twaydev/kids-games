@@ -1,4 +1,4 @@
-"""Đưa bài vừa tạo (out/<ngày>/word) lên trang: articles/<slug>/ (vd /articles/shampoo-tieng-anh-cho-be),
+"""Đưa bài vừa tạo (out/<ngày>/word) lên trang: articles/<slug>/ (vd /articles/shampoo-la-gi),
 cập nhật trang danh sách /articles, sitemap.xml và chuyển hướng 301 cho đường dẫn cũ (vercel.json).
 Mỗi ngày chỉ một bài: nếu ngày đó đã có bài thì bỏ qua.
 Chạy:  python3 tools/social/build_article.py out/2026-12-10/word"""
@@ -22,10 +22,25 @@ def slugify(t):
     return re.sub(r'[^a-z0-9]+', '-', t).strip('-')
 
 
-def new_slug(word, items):
-    """Slug giàu từ khoá, không trùng: shampoo-tieng-anh-cho-be, christmas-tree-tieng-anh-cho-be-2 ..."""
-    base = slugify(word) + '-tieng-anh-cho-be'
-    taken = {x.get('slug') for x in items}
+NGHIA = json.load(open(os.path.join(HERE, 'nghia.json'), encoding='utf-8'))
+
+
+def vi(a):
+    return a.get('vi') or NGHIA.get(a['word'].lower(), '')
+
+
+def cap(w):
+    return w[:1].upper() + w[1:]
+
+
+def slug_base(word):
+    return slugify(word) + '-la-gi'   # khớp cách phụ huynh tìm: "shampoo là gì"
+
+
+def new_slug(word, items, me=None):
+    """Slug theo từ khoá tìm kiếm, không trùng: shampoo-la-gi, christmas-tree-la-gi-2 ..."""
+    base = slug_base(word)
+    taken = {x.get('slug') for x in items if x is not me}
     s, k = base, 2
     while s in taken:
         s, k = f'{base}-{k}', k + 1
@@ -66,7 +81,8 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .word .pic{width:120px;height:120px;border-radius:28px;background:#e9f7df;display:grid;place-items:center;font-size:70px;line-height:1}
 .word b{display:block;font-size:clamp(34px,5vw,48px);font-weight:900;color:#1f6b14;line-height:1.05}
 .word p{color:var(--muted);font-size:19px;margin-top:6px}
-.word .btn{margin-top:14px}
+.word .btn{margin-top:14px}.word .vi{display:inline-block;margin-top:6px;background:var(--sun);color:#3a2a00;font-weight:900;font-size:18px;border-radius:999px;padding:2px 14px}.word small{font-size:14.5px}
+.head .ans{font-size:20px;color:var(--ink)}.head .ans b{color:var(--leaf2)}
 .qz{background:#fff;border:2px solid var(--line);border-radius:24px;padding:24px 26px;max-width:720px}
 .qz h3{font-size:22px;margin-bottom:6px}.qz>p{color:var(--muted);margin-bottom:16px}
 .qopts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -136,8 +152,9 @@ def vi_date(d):
 
 
 def card_list(items):
-    return ''.join(f'<a class="ch" href="{path(x)}"><img src="{murl(x, "image")}" alt="Thẻ từ tiếng Anh {E(x["word"])} cho bé" loading="lazy" width="540" height="540">'
-                   f'<div><small>Bài #{x["n"]} · {E(vi_date(x["date"]))}</small><b>{E(x["word"])} {E(x["pic"])}</b></div></a>' for x in items)
+    return ''.join(f'<a class="ch" href="{path(x)}"><img src="{murl(x, "image")}" alt="{E(cap(x["word"]))} là gì – thẻ từ tiếng Anh cho bé" loading="lazy" width="540" height="540">'
+                   f'<div><small>Bài #{x["n"]} · {E(vi_date(x["date"]))}</small><b>{E(cap(x["word"]))} là gì? {E(x["pic"])}</b>'
+                   f'<span>{E(vi(x))}</span></div></a>' for x in items)
 
 
 def iso(d):
@@ -186,12 +203,15 @@ def page(a, items):
     nxt = items[i + 1] if i + 1 < len(items) else None
     url = SITE + path(a)
     W, Ei, LVN = a['word'], a['pic'], a['levelName']
-    title = f'Từ tiếng Anh “{W}” cho bé ({LVN}): video, phát âm, câu đố | Đảo Khủng Long'
-    desc = f'Học từ tiếng Anh “{W}” cùng Mầm: {a["desc"]} Video 16 giây, nghe phát âm chuẩn và câu đố hình cho bé.'
+    V = vi(a)
+    title = f'{cap(W)} là gì? Nghĩa tiếng Việt, phát âm và video cho bé | Đảo Khủng Long'
+    desc = (f'{cap(W)} là gì? {cap(W)} nghĩa là {V}. ' if V else f'{cap(W)} là gì? ') + f'Bé học từ tiếng Anh “{W}” cùng Mầm: video 16 giây, phát âm chuẩn và câu đố hình.'
     if len(desc) > 158:
         desc = desc[:155].rsplit(' ', 1)[0] + '…'
     lead_t = EV_LEAD.get(a.get('event') or '') or LEADS[int(a['n']) % len(LEADS)]
     lead = E(lead_t.replace('{W}', W).replace('{E}', Ei))
+    if V:
+        lead = E(f'“{W}” nghĩa là {V}. ') + lead
     img, story = SITE + murl(a, 'image'), SITE + murl(a, 'story')
     say = (f'<audio id="au" src="{murl(a, "audio")}" preload="none"></audio>'
            f'<button class="btn ghost" type="button" data-say>{SPK_SVG}Nghe Mầm đọc</button>') if a.get('audio') else ''
@@ -204,23 +224,23 @@ def page(a, items):
 <div class="agrid">{card_list(others)}</div></div></section>""") if others else ''
     pn = (f'<a href="{path(prev)}" rel="prev">← {E(prev["word"])}</a>' if prev else '<span></span>') + (f'<a href="{path(nxt)}" rel="next">{E(nxt["word"])} →</a>' if nxt else '<span></span>')
     org = {'@type': 'Organization', 'name': 'Đảo Khủng Long', 'url': SITE + '/', 'logo': SITE + '/dino/icons/icon-512.png'}
-    data = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': f'Từ tiếng Anh “{W}” cho bé', 'description': desc, 'image': [img],
+    data = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': f'{cap(W)} là gì?', 'description': desc, 'image': [img],
              'datePublished': iso(a['date']), 'dateModified': iso(a['date']), 'inLanguage': 'vi', 'author': org, 'publisher': org,
-             'mainEntityOfPage': url, 'about': {'@type': 'DefinedTerm', 'name': W, 'description': a['desc'], 'inDefinedTermSet': 'Cambridge ' + LVN},
+             'mainEntityOfPage': url, 'about': {'@type': 'DefinedTerm', 'name': W, 'description': (V + ' – ' if V else '') + a['desc'], 'inDefinedTermSet': 'Cambridge ' + LVN},
              'educationalLevel': LVN, 'learningResourceType': 'Bài học từ vựng'},
             {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
                 {'@type': 'ListItem', 'position': 1, 'name': 'Trang chủ', 'item': SITE + '/'},
                 {'@type': 'ListItem', 'position': 2, 'name': 'Bài học mỗi ngày', 'item': SITE + '/articles'},
-                {'@type': 'ListItem', 'position': 3, 'name': f'Từ tiếng Anh “{W}”', 'item': url}]}]
+                {'@type': 'ListItem', 'position': 3, 'name': f'{cap(W)} là gì?', 'item': url}]}]
     if a.get('video'):
-        data.append({'@context': 'https://schema.org', '@type': 'VideoObject', 'name': f'Học từ tiếng Anh “{W}” cùng Mầm', 'description': desc,
+        data.append({'@context': 'https://schema.org', '@type': 'VideoObject', 'name': f'{cap(W)} là gì? Học từ tiếng Anh “{W}” cùng Mầm', 'description': desc,
                      'thumbnailUrl': [story, img], 'uploadDate': iso(a['date']), 'duration': DUR, 'contentUrl': SITE + murl(a, 'video'), 'inLanguage': 'vi'})
     extra = (f'\n<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">'
              f'<meta property="og:image:alt" content="Thẻ từ tiếng Anh {E(W)} cho bé">'
              f'<meta property="article:published_time" content="{iso(a["date"])}">'
              + (f'<meta property="og:video" content="{SITE + murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
              + ''.join(ld(x) for x in data))
-    share = share_bar(url, f'Bé nhà mình học từ tiếng Anh “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!')
+    share = share_bar(url, f'{cap(W)} là gì? Bé nhà mình học từ “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!')
     body = f"""{header}
 
 <main id="main">
@@ -229,7 +249,7 @@ def page(a, items):
     <div class="box">
       <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a> › <a href="/articles">Bài học mỗi ngày</a> › Bài #{a['n']} · <time datetime="{a['date']}">{E(vi_date(a['date']))}</time></nav>
       <span class="tag"><b>{E(LVN)}</b>{E(a['tag'])}</span>
-      <h1 id="h1">Từ tiếng Anh hôm nay: <span>{E(W)}</span> {E(Ei)}</h1>
+      <h1 id="h1"><span>{E(cap(W))}</span> là gì? {E(Ei)}</h1>
       <p class="lead">{lead}</p>
       <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a></div>
       {share}
@@ -240,8 +260,8 @@ def page(a, items):
 
 <section aria-labelledby="h-word">
   <div class="wrap">
-    <div class="head"><h2 id="h-word">“{E(W)}” nghĩa là gì?</h2><p>Câu gợi ý tiếng Anh giống hệt câu bé gặp trong game.</p></div>
-    <div class="word"><div class="pic" aria-hidden="true">{E(Ei)}</div><div><b lang="en">{E(W)}</b><p lang="en">“{E(a['desc'])}”</p></div></div>
+    <div class="head"><h2 id="h-word">{E(cap(W))} nghĩa là gì trong tiếng Việt?</h2>{f'<p class="ans">“{E(W)}” nghĩa là <b>{E(V)}</b>.</p>' if V else ''}</div>
+    <div class="word"><div class="pic" aria-hidden="true">{E(Ei)}</div><div><b lang="en">{E(W)}</b>{f'<span class="vi">{E(V)}</span>' if V else ''}<p><span lang="en">“{E(a['desc'])}”</span><br><small>Câu gợi ý tiếng Anh bé gặp trong game.</small></p></div></div>
     <div class="qz" style="margin-top:22px"><h2 id="h-quiz" style="font-size:22px">Đố bé: “{E(W)}” là hình nào?</h2><p>Bé tự chọn nhé, bố mẹ đừng nhắc!</p>
       <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div>
       <p style="margin-top:14px;font-weight:800;color:var(--deep)">Bé làm đúng rồi? Gửi câu đố này cho bạn của bé nhé!</p>{share}</div>
@@ -270,7 +290,7 @@ def listing(items):
     img = SITE + murl(latest, 'image') if latest else f'{SITE}/assets/og2.jpg'
     desc = 'Mỗi ngày một từ tiếng Anh cho bé: video, phát âm chuẩn và câu đố hình, theo từ vựng Cambridge Starters, Movers, Flyers.'
     data = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Bài học tiếng Anh mỗi ngày cho bé', 'url': SITE + '/articles', 'inLanguage': 'vi',
-            'mainEntity': {'@type': 'ItemList', 'itemListElement': [{'@type': 'ListItem', 'position': k + 1, 'url': SITE + path(x), 'name': f'Từ tiếng Anh “{x["word"]}”'}
+            'mainEntity': {'@type': 'ItemList', 'itemListElement': [{'@type': 'ListItem', 'position': k + 1, 'url': SITE + path(x), 'name': f'{cap(x["word"])} là gì?'}
                                                                   for k, x in enumerate(reversed(items))]}}
     body = f"""{header}
 
@@ -323,20 +343,27 @@ def redirects(items):
 
 
 def migrate(items):
-    """Bài tạo theo kiểu cũ (articles/article-N, file image.jpg...) -> thư mục và tên file theo slug. Chạy nhiều lần vẫn an toàn."""
+    """Đưa bài về đúng kiểu đường dẫn hiện tại (vd article-1, shampoo-tieng-anh-cho-be -> shampoo-la-gi).
+    Đổi tên thư mục và file, ghi đường dẫn cũ để chuyển hướng 301. Chạy nhiều lần vẫn an toàn."""
     for x in items:
-        if x.get('slug'):
+        base = slug_base(x['word'])
+        cur = x.get('slug')
+        if cur and (cur == base or re.fullmatch(re.escape(base) + r'-\d+', cur)):
             continue
-        old_dir = os.path.join(ART, f'article-{x["n"]}')
-        x['slug'] = new_slug(x['word'], items)
-        x.setdefault('old', []).append(f'/articles/article-{x["n"]}')
+        old_dir = os.path.join(ART, cur) if cur else os.path.join(ART, f'article-{x["n"]}')
+        oldx = dict(x) if cur else None
+        olds = {k: fname(oldx, k) for k in ('image', 'story', 'audio', 'video')} if cur else \
+            {'image': 'image.jpg', 'story': 'story.jpg', 'audio': 'audio.mp3', 'video': 'video.mp4'}
+        x.setdefault('old', []).append(f'/articles/{cur}' if cur else f'/articles/article-{x["n"]}')
+        x['slug'] = new_slug(x['word'], items, me=x)
         new_dir = os.path.join(ART, x['slug'])
         os.rename(old_dir, new_dir)
-        for k, f in (('image', 'image.jpg'), ('story', 'story.jpg'), ('audio', 'audio.mp3'), ('video', 'video.mp4')):
+        for k, f in olds.items():
             if os.path.exists(os.path.join(new_dir, f)):
                 os.rename(os.path.join(new_dir, f), os.path.join(new_dir, fname(x, k)))
         a = json.load(open(os.path.join(new_dir, 'article.json')))
         a['slug'] = x['slug']
+        a.setdefault('vi', NGHIA.get(x['word'].lower(), ''))
         json.dump(a, open(os.path.join(new_dir, 'article.json'), 'w'), ensure_ascii=False, indent=1)
         print('Đổi', x['old'][-1], '->', path(x))
 
@@ -372,7 +399,7 @@ def main():
     n = (max(x['n'] for x in items) + 1) if items else 1
     a = {'n': n, 'slug': new_slug(post['word'], items), 'date': post['date'], 'type': post['type'], 'event': post.get('event'), 'level': post['level'],
          'levelName': {'xmas': 'Giáng sinh', 'tet': 'Tết'}.get(post.get('event') or '', post['level'].capitalize()),
-         'tag': post.get('tag', 'Từ mới cùng Mầm'), 'word': post['word'], 'pic': post['pic'], 'desc': post['desc'], 'caption': post['caption'],
+         'tag': post.get('tag', 'Từ mới cùng Mầm'), 'word': post['word'], 'vi': post.get('vi') or NGHIA.get(post['word'].lower(), ''), 'pic': post['pic'], 'desc': post['desc'], 'caption': post['caption'],
          'audio': bool(post['files'].get('audio')), 'video': bool(post['files'].get('video'))}
     d = os.path.join(ART, a['slug'])
     os.makedirs(d, exist_ok=True)
@@ -386,7 +413,7 @@ def main():
     random.Random(post['date']).shuffle(quiz)
     a['quiz'] = quiz
     json.dump(a, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
-    items.append({k: a[k] for k in ('n', 'slug', 'date', 'word', 'pic', 'level', 'event')})
+    items.append({k: a[k] for k in ('n', 'slug', 'date', 'word', 'vi', 'pic', 'level', 'event')})
     json.dump(items, open(idx_p, 'w'), ensure_ascii=False, indent=1)
     print('Đã thêm', path(a), post['word'])
     rebuild()
