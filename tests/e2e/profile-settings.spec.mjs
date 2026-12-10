@@ -331,3 +331,29 @@ test('online options: connection mode (Internet / cùng wifi) persists across re
   await expect(page.locator('#optTxt')).toHaveText('Đảo chung · qua Internet');
   expect(await page.evaluate(() => localStorage.getItem('dinoNet'))).toBe('cf');
 });
+
+test('profile upload refused (429: server allows one write per 10 s): the game sends it again after reload, stars reach the cloud', async ({ page }) => {
+  test.setTimeout(SLOW ? 600_000 : 240_000);
+  let blocking = true, refused = 0;
+  // Máy chủ thật trả 429 khi hai lần ghi hồ sơ cách nhau dưới 10 giây. Ở đây từ chối mọi lần ghi cho tới khi về trang đầu.
+  await page.route(/\/player\/[\w%-]+$/, route => {
+    if (route.request().method() === 'PUT' && blocking) { refused++; return route.fulfill({ status: 429, body: 'slow down' }); }
+    return route.fallback();
+  });
+  await openGame(page);
+  const code = await kidCode(page);
+  await page.click('#goLocal');
+  await startLocal(page, { players: 1 });
+  const { pn, s } = await openSolvable(page);
+  await page.keyboard.press(`Digit${s.idx + 1}`);
+  await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
+  await expect.poll(async () => +(await page.locator('#taS').textContent())).toBeGreaterThan(0);
+  const stars = +(await page.locator('#taS').textContent());
+  await goHomeConfirmed(page); // game lưu và gửi hồ sơ, bị từ chối
+  expect(refused).toBeGreaterThan(0);
+  expect(await cloudProf(code)).toBeNull();
+  blocking = false;
+  // Mở lại trang đầu: hồ sơ chưa gửi được (cờ dinoProfDirty) được gửi lại.
+  await expect.poll(async () => (await cloudProf(code))?.stars, { timeout: ciT(45_000) }).toBe(stars);
+  await expect.poll(() => page.evaluate(c => localStorage.getItem('dinoProfDirty:' + c), code)).toBeNull();
+});
