@@ -28,7 +28,16 @@ new_sqlite_classes = ["Relay"]
 # Binding đổi tên (STORE, LINK) để Cloudflare cho phép xoá lớp cũ.
 # v3: xoá sạch dữ liệu cũ. Xoá hai lớp cũ (mất toàn bộ đảo đã lưu, hồ sơ sao lưu và kết nối đang mở)
 # rồi tạo hai lớp mới trống. Muốn xoá sạch lần nữa: thêm migration v4 tương tự với tên lớp mới khác.
+[[durable_objects.bindings]]
+name = "TTS"
+class_name = "TtsStore"
+
 [[migrations]]
 tag = "v3"
 deleted_classes = ["Island", "Relay"]
 new_sqlite_classes = ["IslandStore", "IslandRelay"]
+
+# v4: kho tiếng đọc dùng chung (file mp3 đã tạo)
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["TtsStore"]

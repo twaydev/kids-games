@@ -14,6 +14,20 @@ const PLAYER_ID = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const LIMIT = { island: 64_000, player: 8_000 };
 const MIN_GAP_MS = 10_000;
 
+
+// Kho tiếng đọc dùng chung toàn cầu: bộ nhớ đệm Cloudflare chỉ nằm ở từng trung tâm dữ liệu,
+// nên file mp3 đã tạo được cất vào đây để mọi nơi (và bước tạo sẵn từ GitHub) dùng lại.
+export class TtsStore {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(req) {
+    const k = new URL(req.url).searchParams.get('k') || '';
+    if (!k || k.length > 400) return new Response('bad key', { status: 400 });
+    if (req.method === 'PUT') { await this.ctx.storage.put('a:' + k, new Uint8Array(await req.arrayBuffer())); return new Response('ok') }
+    const v = await this.ctx.storage.get('a:' + k);
+    return v ? new Response(v, { headers: { 'content-type': 'audio/mpeg' } }) : new Response('miss', { status: 404 });
+  }
+}
+
 export class IslandStore {
   constructor(ctx) { this.ctx = ctx; this.last = 0; this.cache = undefined; }
   async load() {
@@ -149,6 +163,10 @@ export default {
       const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=4' + (sp ? '&s=' + sp : ''));
       const cache = caches.default;
       let res = await cache.match(key);
+      const tstore = env.TTS ? env.TTS.get(env.TTS.idFromName('tts-v1'), { locationHint: 'apac' }) : null, tk = key.url.split('?')[1];
+      if (!res && tstore) {
+        try { const r = await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk)); if (r.ok) { res = new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': 'store', 'cache-control': 'public, max-age=31536000, immutable' } }); await cache.put(key, res.clone()); } } catch (e) { }
+      }
       if (!res) {
         const errs = [];
         const tries = [];
@@ -177,6 +195,7 @@ export default {
           try { const b = await fn(); if (b && b.length > 500) { bin = b; eng = name; break } errs.push(name + ': empty') } catch (e) { errs.push(name + ': ' + (e && e.message || e)) }
         }
         if (!bin) return reply('tts failed | ' + (tries.length ? errs.join(' | ') : 'no AI binding'), 502);
+        if (tstore) { try { await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk), { method: 'PUT', body: bin }) } catch (e) { } }
         res = new Response(bin, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': eng, 'cache-control': 'public, max-age=31536000, immutable' } });
         await cache.put(key, res.clone());
       }

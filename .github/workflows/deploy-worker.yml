@@ -4,7 +4,7 @@ name: Deploy Worker
 on:
   push:
     branches: [main]
-    paths: ['cloud/**', '.github/workflows/deploy-worker.yml']
+    paths: ['cloud/**', 'dino/tts-list.txt', 'tools/tts_warm.mjs', '.github/workflows/deploy-worker.yml']
   workflow_dispatch:
 jobs:
   deploy:
@@ -26,3 +26,5 @@ jobs:
             echo "== $t: $(head -1 /tmp/h.txt | tr -d '\r') engine=$(grep -i '^x-tts-engine' /tmp/h.txt | tr -d '\r') bytes=$(stat -c%s /tmp/a.mp3)"
             grep -qi 'audio/mpeg' /tmp/h.txt || cat /tmp/a.mp3
           done
+      - name: Tạo sẵn tiếng đọc cho mọi câu (dino/tts-list.txt)
+        run: node tools/tts_warm.mjs
