@@ -1,5 +1,6 @@
 # Mỗi sáng tự tạo một bài học "Từ mới cùng Mầm" (ảnh, ảnh dọc, tiếng Mầm đọc, video 16 giây) từ dữ liệu trong game
-# và đăng lên trang tại kids.tway.dev/articles/article-<số>. Không cần người soạn hay duyệt.
+# và đăng lên trang tại kids.tway.dev/articles/<từ>-la-gi; ảnh, tiếng, video lưu trên R2 (dino-media.tway.dev).
+# Không cần người soạn hay duyệt.
 # Mỗi ngày chỉ một bài: chạy lại trong cùng ngày thì bỏ qua.
 name: Social post
 on:
@@ -49,14 +50,18 @@ jobs:
           .venv/bin/python tools/social/make_post.py --date "$D" --out out --state articles/used.json
           .venv/bin/python tools/social/make_video.py "out/$D/word"
           .venv/bin/python tools/social/build_article.py "out/$D/word"
+      - name: Đẩy ảnh, tiếng, video lên R2 (dino-media.tway.dev)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash tools/social/push_media.sh
       - name: Đăng lên trang (đẩy vào main, Vercel tự triển khai)
-        if: steps.chk.outputs.skip != '1'
         env:
           D: ${{ steps.chk.outputs.d }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add articles sitemap.xml robots.txt vercel.json
+          git add -A articles sitemap.xml robots.txt vercel.json
           git diff --cached --quiet && { echo "Không có gì mới"; exit 0; }
           git commit -q -m "Bài học mỗi ngày: $D"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done

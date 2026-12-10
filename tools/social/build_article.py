@@ -56,8 +56,16 @@ def fname(x, kind):
     return {'image': x['slug'] + '.jpg', 'story': x['slug'] + '-doc.jpg', 'audio': x['slug'] + '.mp3', 'video': x['slug'] + '.mp4'}[kind]
 
 
+MEDIA = os.environ.get('MEDIA_BASE', 'https://dino-media.tway.dev')  # ảnh, tiếng, video nằm trên R2 (bucket dino-social)
+
+
+def mkey(x, kind):
+    """Khoá của file trên R2 (và vị trí tạm trong thư mục bài trước khi đẩy lên)."""
+    return f"articles/{x['slug']}/{fname(x, kind)}"
+
+
 def murl(x, kind):
-    return f"{path(x)}/{fname(x, kind)}"
+    return f"{MEDIA}/{mkey(x, kind)}"
 
 # Khung trang lấy nguyên từ trang chủ (index.html): CSS, header, footer. Bài chỉ thay phần nội dung.
 def shell():
@@ -212,7 +220,7 @@ def page(a, items):
     lead = E(lead_t.replace('{W}', W).replace('{E}', Ei))
     if V:
         lead = E(f'“{W}” nghĩa là {V}. ') + lead
-    img, story = SITE + murl(a, 'image'), SITE + murl(a, 'story')
+    img, story = murl(a, 'image'), murl(a, 'story')
     say = (f'<audio id="au" src="{murl(a, "audio")}" preload="none"></audio>'
            f'<button class="btn ghost" type="button" data-say>{SPK_SVG}Nghe Mầm đọc</button>') if a.get('audio') else ''
     vid = (f'<div class="vid"><div class="vphone"><video controls playsinline preload="metadata" poster="{murl(a, "story")}" src="{murl(a, "video")}" '
@@ -234,11 +242,11 @@ def page(a, items):
                 {'@type': 'ListItem', 'position': 3, 'name': f'{cap(W)} là gì?', 'item': url}]}]
     if a.get('video'):
         data.append({'@context': 'https://schema.org', '@type': 'VideoObject', 'name': f'{cap(W)} là gì? Học từ tiếng Anh “{W}” cùng Mầm', 'description': desc,
-                     'thumbnailUrl': [story, img], 'uploadDate': iso(a['date']), 'duration': DUR, 'contentUrl': SITE + murl(a, 'video'), 'inLanguage': 'vi'})
+                     'thumbnailUrl': [story, img], 'uploadDate': iso(a['date']), 'duration': DUR, 'contentUrl': murl(a, 'video'), 'inLanguage': 'vi'})
     extra = (f'\n<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">'
              f'<meta property="og:image:alt" content="Thẻ từ tiếng Anh {E(W)} cho bé">'
              f'<meta property="article:published_time" content="{iso(a["date"])}">'
-             + (f'<meta property="og:video" content="{SITE + murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
+             + (f'<meta property="og:video" content="{murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
              + ''.join(ld(x) for x in data))
     share = share_bar(url, f'{cap(W)} là gì? Bé nhà mình học từ “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!')
     body = f"""{header}
@@ -287,7 +295,7 @@ const sb=document.querySelector('[data-say]');if(sb)sb.addEventListener('click',
 def listing(items):
     css, header, footer = shell()
     latest = items[-1] if items else None
-    img = SITE + murl(latest, 'image') if latest else f'{SITE}/assets/og2.jpg'
+    img = murl(latest, 'image') if latest else f'{SITE}/assets/og2.jpg'
     desc = 'Mỗi ngày một từ tiếng Anh cho bé: video, phát âm chuẩn và câu đố hình, theo từ vựng Cambridge Starters, Movers, Flyers.'
     data = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Bài học tiếng Anh mỗi ngày cho bé', 'url': SITE + '/articles', 'inLanguage': 'vi',
             'mainEntity': {'@type': 'ItemList', 'itemListElement': [{'@type': 'ListItem', 'position': k + 1, 'url': SITE + path(x), 'name': f'{cap(x["word"])} là gì?'}
