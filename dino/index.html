@@ -2691,6 +2691,10 @@ function micBtn(pn){const b=pn.q('micB');if(!b||!pn.spk)return;b.className='mic 
 function showHeard(pn){const h=pn.q('heard');if(!h||!pn.spk)return;if(pn.spk.marks)return markHeard(pn);h.textContent=(pn.spk.final+' '+pn.spk.partial).trim()||'…'}
 /* ===== Chấm phát âm: ghi âm trên máy, máy chủ (Deepgram Nova-3) nghe từng từ, so với câu mẫu ===== */
 const STTU='https://sync.tway.dev/stt';
+function micErrMsg(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
+  if(n==='NotFoundError')return 'Không tìm thấy micro trên máy này.';if(n==='NotReadableError')return 'Micro đang bị ứng dụng khác dùng (ví dụ đang gọi điện). Tắt ứng dụng đó rồi thử lại.';return 'Không bật được micro ('+(n||'lỗi')+'). Thử lại nhé.'}
+async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await navigator.mediaDevices.getUserMedia({audio:true});throw e}}
+
 function canRec(){try{return !!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}catch(e){return false}}
 function recType(){const c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];for(const t of c)try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return ''}
 async function recMic(pn){const s=pn.spk,fb=pn.q('fb');
@@ -2698,8 +2702,8 @@ async function recMic(pn){const s=pn.spk,fb=pn.q('fb');
   if(s.busyChk)return;
   if(micPn&&micPn!==pn){fb.className='fb no';fb.textContent='Micro đang được bạn kia dùng. Chờ chút hoặc chọn "Không dùng micro".';return}
   micPn=pn;fb.textContent='';s.marks=null;try{ttsEl().pause();speechSynthesis.cancel()}catch(e){}
-  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){micPn=null;
-    fb.className='fb no';fb.textContent='Không bật được micro. Chuyển sang xếp câu nhé.';setTimeout(()=>{if(pn.spk===s){s.mode='read';renderSpk(pn)}},1300);return}
+  let st;try{st=await getMic()}catch(e){micPn=null;const den=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
+    fb.className='fb no';fb.textContent=micErrMsg(e)+(den?'':' Chuyển sang xếp câu nhé.');if(!den)setTimeout(()=>{if(pn.spk===s){s.mode='read';renderSpk(pn)}},1300);return}
   if(pn.spk!==s){st.getTracks().forEach(t=>t.stop());micPn=null;return}
   const ty=recType(),ch=[];let rec;try{rec=ty?new MediaRecorder(st,{mimeType:ty}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(t=>t.stop());micPn=null;return mic(pn)}
   s.rec=rec;s.live=true;s.final='';s.partial='';micBtn(pn);pn.q('heard').classList.remove('marks');pn.q('heard').textContent='Đang nghe…';const t0=Date.now();
@@ -3034,7 +3038,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').textContent='Đổi bé'},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 11:10';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 11:20';console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();

@@ -124,13 +124,16 @@ function gradeWords(text,heard){const T=text.split(/\s+/).filter(Boolean),tw=T.m
   const marks=T.map(w=>({w,k:'bad'}));let i=0,k=0;
   while(i<n&&k<m){const e=eq(tw[i],H[k].w);if(e&&L[i][k]===L[i+1][k+1]+e){marks[i].k=(e===2&&H[k].c>=.6)?'ok':'warn';i++;k++}else if(L[i+1][k]>=L[i][k+1])i++;else k++}
   let sc=0;marks.forEach((o,x)=>{if(!tw[x])o.k='ok';sc+=o.k==='ok'?1:o.k==='warn'?.6:0});return{marks,score:n?sc/n:0}}
+function micErrMsg(e){const n=e&&e.name||'';if(n==='NotAllowedError'||n==='SecurityError')return 'Micro đang bị chặn. Trên iPhone: bấm nút "aA" (hoặc biểu tượng trang) cạnh địa chỉ → Cài đặt trang web → Micrô → Cho phép, rồi thử lại. Nếu mở từ màn hình chính: Cài đặt → Safari → Micrô → Hỏi.';
+  if(n==='NotFoundError')return 'Không tìm thấy micro trên máy này.';if(n==='NotReadableError')return 'Micro đang bị ứng dụng khác dùng (ví dụ đang gọi điện). Tắt ứng dụng đó rồi thử lại.';return 'Không bật được micro ('+(n||'lỗi')+'). Thử lại nhé.'}
+async function getMic(){try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await navigator.mediaDevices.getUserMedia({audio:true});throw e}}
 let REC=null;
 function resBox(btn){const it=btn.closest('.item');let r=it.querySelector('.recres');if(!r){r=document.createElement('div');r.className='recres';it.appendChild(r)}return r}
 async function recTry(btn){
   if(REC){const same=REC.btn===btn;if(REC.rec.state==='recording')REC.rec.stop();if(same)return}
   if(btn.classList.contains('busy'))return;
   const text=btn.dataset.rec,box=resBox(btn);try{speechSynthesis.cancel()}catch(e){}try{document.querySelectorAll('audio').forEach(a=>a.pause())}catch(e){}
-  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){box.className='recres err';box.textContent='Không bật được micro. Kiểm tra quyền micro của trình duyệt nhé.';return}
+  let st;try{st=await getMic()}catch(e){box.className='recres err';box.textContent=micErrMsg(e);console.warn('mic',e&&e.name,e&&e.message);return}
   const ty=recType(),ch=[];let rec;try{rec=ty?new MediaRecorder(st,{mimeType:ty}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(t=>t.stop());box.className='recres err';box.textContent='Máy này chưa ghi âm được.';return}
   REC={rec,btn};btn.classList.add('live');box.className='recres';box.innerHTML='<span class="hint">Đang nghe… đọc to rồi bấm lại nút micro để dừng</span>';const t0=Date.now();
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
