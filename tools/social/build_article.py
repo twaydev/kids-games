@@ -111,6 +111,7 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .share.mini{gap:8px;margin-top:16px}.share.mini>span{font-size:14px;margin-right:2px}
 .share.mini a,.share.mini button{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}.share.mini i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 button.btn{font-family:inherit}
+.faq-s{padding:34px 0!important}.faq-s .head{margin-bottom:14px}.faq-s h2{font-size:clamp(22px,2.6vw,28px)}.faq-s .faq{grid-template-columns:1fr;max-width:860px!important}
 /* Bài học: gọn trong một màn hình */
 .ahero.art{padding:26px 0 30px!important}
 .ahero.art .wrap{grid-template-columns:minmax(0,1fr) 280px;gap:44px;align-items:center}
