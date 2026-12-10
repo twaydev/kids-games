@@ -18,7 +18,7 @@ test('game home screen loads', async ({ page }) => {
 test('landing page loads', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle(/Đảo Khủng Long/);
-  await expect(page.locator('a[href*="dino"]').first()).toBeVisible();
+  await expect(page.locator('a[href*="dino"]:visible').first()).toBeVisible(); // header mới ẩn bớt link trên màn hẹp
 });
 
 test('progress page (/dino/progress, cleanUrls) loads', async ({ page }) => {
