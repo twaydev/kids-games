@@ -87,26 +87,27 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           path: art/
-      - name: Ghép video vào bài và dựng trang
-        run: |
-          python3 -m venv .venv && .venv/bin/pip install -q pillow
-          mkdir -p out && cp -r art/posts/* out/
-          for v in art/video-*; do D=${v#art/video-}; cp "$v/video.mp4" "$v/post.json" "out/$D/word/"; done
-          cp out/used.json articles/used.json
-          for D in $(ls -d out/20*/ | xargs -n1 basename | sort); do
-            if [ -f "out/$D/word/video.mp4" ]; then .venv/bin/python tools/social/build_article.py "out/$D/word"; else echo "Ngày $D thiếu video, bỏ qua"; fi
-          done
-      - name: Đẩy ảnh, tiếng, video lên R2
+      - name: Dựng trang, đẩy lên R2 và main (thử lại trên bản main mới nhất nếu bị trùng)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: bash tools/social/push_media.sh
-      - name: Đăng lên trang
         run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q pillow
+          mkdir -p /tmp/out && cp -r art/posts/* /tmp/out/
+          for v in art/video-*; do D=${v#art/video-}; cp "$v/video.mp4" "$v/post.json" "/tmp/out/$D/word/"; done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A articles sitemap.xml robots.txt vercel.json llms.txt
-          git diff --cached --quiet && { echo "Không có gì mới"; exit 0; }
-          git commit -q -m "Bài học mỗi ngày: tạo bù $(ls -d out/20*/ | wc -l) bài"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          for i in 1 2 3 4; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/out/used.json articles/used.json
+            for D in $(ls -d /tmp/out/20*/ | xargs -n1 basename | sort); do
+              if [ -f "/tmp/out/$D/word/video.mp4" ]; then /tmp/venv/bin/python tools/social/build_article.py "/tmp/out/$D/word"; else echo "Ngày $D thiếu video, bỏ qua"; fi
+            done
+            bash tools/social/push_media.sh
+            git add -A articles sitemap.xml robots.txt vercel.json llms.txt
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Bài học mỗi ngày: tạo bù $(ls -d /tmp/out/20*/ | wc -l) bài"
+            git push -q origin HEAD:main && exit 0
+            sleep 15
+          done
           exit 1
