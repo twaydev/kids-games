@@ -32,5 +32,5 @@ jobs:
           [ -f report.md ] || exit 0
           T="Báo cáo lỗi và tốc độ hằng ngày"
           N=$(gh issue list --state open --search "\"$T\" in:title" --json number -q '.[0].number')
-          if [ -z "$N" ]; then gh issue create --title "$T" --body "Mỗi ngày một bình luận: số lần mở game, thời gian tải và các lỗi gặp phải (không có thông tin của bé)."; N=$(gh issue list --state open --search "\"$T\" in:title" --json number -q '.[0].number'); fi
+          if [ -z "$N" ]; then N=$(gh issue create --title "$T" --body "Mỗi ngày một bình luận: số lần mở game, thời gian tải và các lỗi gặp phải (không có thông tin của bé)." | grep -o '[0-9]*$'); fi
           gh issue comment "$N" --body-file report.md
