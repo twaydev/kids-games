@@ -107,6 +107,10 @@ ART_CSS = """/* ===== Bài học mỗi ngày ===== */
 .share a,.share button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:12px;border:0;font:inherit;font-weight:900;font-size:14.5px;text-decoration:none;cursor:pointer;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.15)}
 .share svg{width:18px;height:18px}.share .fb{background:#1877f2}.share .ms{background:#0084ff}.share .zl{background:#0068ff}.share .cp{background:#fff;color:var(--deep);border:2px solid var(--line);box-shadow:0 3px 0 #dfe8d5}.share .nt{background:var(--deep)}
 .share .ms,.share .nt{display:none}.can-share .share .nt{display:inline-flex}.is-mobile .share .ms{display:inline-flex}
+.share i{font-style:normal}.share .z{font-size:15px;font-weight:900}
+.share.mini{gap:8px;margin-top:16px}.share.mini>span{font-size:14px;margin-right:2px}
+.share.mini a,.share.mini button{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}.share.mini i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button.btn{font-family:inherit}
 .shareNote{min-height:20px;margin-top:6px;font-size:14px;font-weight:800;color:var(--leaf2)}
 @media(max-width:860px){.ahero{padding:16px 0 28px!important}.ahero .wrap{grid-template-columns:1fr;gap:22px}.ahero .vid{order:-1}.ahero .cta .btn{flex:1 1 200px}}
 @media(max-width:560px){.qopts button{font-size:32px;padding:10px 0}.word b{font-size:30px}}"""
@@ -182,16 +186,16 @@ LINK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 
 SHARE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3" stroke="currentColor" stroke-width="2"/></svg>'
 
 
-def share_bar(url, text, label='Chia sẻ cho bạn bè:'):
+def share_bar(url, text, label='Chia sẻ cho bạn bè:', mini=False):
     """Nút chia sẻ: Facebook, Messenger (điện thoại), Zalo, chép link, và nút chia sẻ của máy (điện thoại)."""
     from urllib.parse import quote
     u = quote(url, safe='')
-    return (f'<div class="share" data-url="{E(url)}" data-text="{E(text)}"><span>{E(label)}</span>'
-            f'<a class="fb" href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener" aria-label="Chia sẻ lên Facebook">{FB_SVG}Facebook</a>'
-            f'<a class="ms" href="fb-messenger://share/?link={u}" aria-label="Gửi qua Messenger">{MS_SVG}Messenger</a>'
-            f'<button class="zl" type="button" data-zalo aria-label="Gửi qua Zalo"><b style="font-size:15px">Z</b>Zalo</button>'
-            f'<button class="cp" type="button" data-copy aria-label="Chép đường dẫn">{LINK_SVG}Chép link</button>'
-            f'<button class="nt" type="button" data-native aria-label="Chia sẻ">{SHARE_SVG}Khác…</button></div>'
+    return (f'<div class="share{" mini" if mini else ""}" data-url="{E(url)}" data-text="{E(text)}"><span>{E(label)}</span>'
+            f'<a class="fb" href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener" aria-label="Chia sẻ lên Facebook" title="Facebook">{FB_SVG}<i>Facebook</i></a>'
+            f'<a class="ms" href="fb-messenger://share/?link={u}" aria-label="Gửi qua Messenger" title="Messenger">{MS_SVG}<i>Messenger</i></a>'
+            f'<button class="zl" type="button" data-zalo aria-label="Gửi qua Zalo" title="Zalo"><b class="z">Z</b><i>Zalo</i></button>'
+            f'<button class="cp" type="button" data-copy aria-label="Chép đường dẫn" title="Chép link">{LINK_SVG}<i>Chép link</i></button>'
+            f'<button class="nt" type="button" data-native aria-label="Chia sẻ" title="Chia sẻ khác">{SHARE_SVG}<i>Khác…</i></button></div>'
             '<div class="shareNote" aria-live="polite"></div>')
 
 
@@ -251,7 +255,7 @@ def page(a, items):
              f'<meta property="article:published_time" content="{iso(a["date"])}">'
              + (f'<meta property="og:video" content="{murl(a, "video")}"><meta property="og:video:type" content="video/mp4">' if a.get('video') else '')
              + ''.join(ld(x) for x in data))
-    share = share_bar(url, f'{cap(W)} là gì? Bé nhà mình học từ “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!')
+    share = share_bar(url, f'{cap(W)} là gì? Bé nhà mình học từ “{W}” {Ei} cùng Mầm: video, phát âm và câu đố. Cho bé thử nhé!', 'Chia sẻ:', mini=True)
     share_q = share_bar(url, f'Đố bé: “{W}” là hình nào? Vào làm câu đố cùng Mầm nhé!', 'Gửi câu đố cho bạn của bé:')
     body = f"""{header}
 
@@ -321,7 +325,7 @@ def listing(items):
       <span class="tag"><b>Mỗi ngày</b>Bài mới lúc 5 giờ sáng</span>
       <h1 id="h1">Bài học tiếng Anh mỗi ngày <span>cùng Mầm</span></h1>
       <p class="lead" style="max-width:720px">Mỗi ngày một từ tiếng Anh cho bé: video 16 giây, tiếng Mầm đọc và câu đố hình. Ba phút để bố mẹ học cùng con.</p>
-      {share_bar(SITE + '/articles', 'Mỗi ngày một từ tiếng Anh cho bé cùng Mầm: video, phát âm và câu đố. Miễn phí!')}
+      {share_bar(SITE + '/articles', 'Mỗi ngày một từ tiếng Anh cho bé cùng Mầm: video, phát âm và câu đố. Miễn phí!', 'Chia sẻ:', mini=True)}
     </div>
   </div>
 </section>
