@@ -146,13 +146,34 @@ export default {
     const okOrigin = ALLOW.test(origin);
     const cors = {
       'Access-Control-Allow-Origin': okOrigin ? origin : 'https://kids.tway.dev',
-      'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS',
+      'Access-Control-Allow-Methods': 'GET,PUT,POST,OPTIONS',
       'Access-Control-Allow-Headers': 'content-type',
       'Vary': 'Origin',
     };
     const reply = (body, status) => new Response(body, { status, headers: cors });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     // Giọng đọc tiếng Anh (Workers AI MeloTTS), lưu đệm ở biên: iPhone phát <audio> ổn định hơn speechSynthesis
+    // Chấm phát âm: nhận đoạn ghi âm (tối đa ~30 giây), Deepgram Nova-3 nghe và trả về từng từ kèm độ chắc chắn.
+    // Không lưu ghi âm. Chỉ nhận từ trang của game.
+    if (new URL(req.url).pathname === '/stt') {
+      if (req.method !== 'POST') return reply('method', 405);
+      if (!okOrigin) return reply('forbidden', 403);
+      if (!env.AI) return reply('no ai', 503);
+      const ct = (req.headers.get('content-type') || '').split(';')[0].trim();
+      if (!/^audio\/(mp4|webm|ogg|mpeg|wav|x-m4a|aac)$/.test(ct)) return reply('bad type', 415);
+      const buf = await req.arrayBuffer();
+      if (buf.byteLength < 800) return reply('too short', 400);
+      if (buf.byteLength > 900000) return reply('too long', 413);
+      let out;
+      try {
+        out = await env.AI.run('@cf/deepgram/nova-3', { audio: { body: new Response(buf).body, contentType: ct }, language: 'en', punctuate: false, smart_format: false, numerals: false });
+      } catch (e) { return reply('stt failed | ' + (e && e.message || e), 502); }
+      const r = out && (out.results || (out.result && out.result.results)) || {};
+      const alt = (((r.channels || [])[0] || {}).alternatives || [])[0] || {};
+      const words = (alt.words || []).map(w => ({ w: String(w.word || ''), c: Math.round((+w.confidence || 0) * 100) / 100 }));
+      const h = new Headers(cors); h.set('content-type', 'application/json'); h.set('cache-control', 'no-store');
+      return new Response(JSON.stringify({ text: alt.transcript || '', words }), { headers: h });
+    }
     if (new URL(req.url).pathname === '/tts') {
       const u = new URL(req.url), t = (u.searchParams.get('t') || '').replace(/\s+/g, ' ').trim();
       if (!t || t.length > 220 || !/^[A-Za-z0-9 .,!?'"’:;()\-]+$/.test(t)) return reply('bad text', 400);
