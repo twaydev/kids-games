@@ -397,10 +397,17 @@ def rebuild():
     idx_p = os.path.join(ART, 'index.json')
     items = json.load(open(idx_p))
     migrate(items)
+    # Xếp theo ngày và đánh số lại (bài bù cho ngày cũ vẫn nằm đúng chỗ)
+    items.sort(key=lambda x: x['date'])
+    for k, x in enumerate(items, 1):
+        x['n'] = k
     json.dump(items, open(idx_p, 'w'), ensure_ascii=False, indent=1)
     for x in items:
         d = os.path.join(ART, x['slug'])
         ax = json.load(open(os.path.join(d, 'article.json')))
+        if ax.get('n') != x['n']:
+            ax['n'] = x['n']
+            json.dump(ax, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
         open(os.path.join(d, 'index.html'), 'w').write(page(ax, items))
     open(os.path.join(ART, 'index.html'), 'w').write(listing(items))
     sitemap(items)

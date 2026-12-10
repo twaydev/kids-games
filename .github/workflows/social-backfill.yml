@@ -1,0 +1,110 @@
+# Tạo bù bài học cho nhiều ngày cùng lúc (danh sách ngày trong tools/social/backfill.txt).
+# 1) Soạn bài cho từng ngày lần lượt (để không trùng từ), 2) quay video song song,
+# 3) đưa lên trang, đẩy ảnh, tiếng, video lên R2 rồi đẩy vào main. Ngày đã có bài thì bỏ qua.
+name: Social backfill
+on:
+  push:
+    branches: [main]
+    paths: ['tools/social/backfill.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: social-post
+  cancel-in-progress: false
+jobs:
+  posts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      dates: ${{ steps.d.outputs.dates }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Chọn các ngày chưa có bài
+        id: d
+        run: |
+          DATES=$(grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' tools/social/backfill.txt | while read -r D; do
+            grep -q "\"date\": \"$D\"" articles/index.json 2>/dev/null || echo "$D"; done | sort -u)
+          echo "Sẽ tạo: $DATES"
+          echo "dates=$(printf '%s\n' $DATES | python3 -c 'import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')" >> "$GITHUB_OUTPUT"
+          echo "$DATES" > dates.txt
+      - name: Cài công cụ
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-color-emoji
+          python3 -m venv .venv
+          .venv/bin/pip install -q playwright==1.63.0 pillow
+          .venv/bin/playwright install --with-deps chromium
+      - name: Soạn bài, vẽ ảnh, lấy tiếng (lần lượt từng ngày)
+        run: |
+          for D in $(cat dates.txt); do .venv/bin/python tools/social/make_post.py --date "$D" --out out --state articles/used.json; done
+          cp articles/used.json out/used.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: posts
+          path: out/
+          retention-days: 3
+  video:
+    needs: posts
+    if: needs.posts.outputs.dates != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        date: ${{ fromJSON(needs.posts.outputs.dates) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: posts
+          path: out/
+      - name: Cài công cụ
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-color-emoji ffmpeg
+          python3 -m venv .venv
+          .venv/bin/pip install -q playwright==1.63.0
+          .venv/bin/playwright install --with-deps chromium
+      - name: Quay video
+        run: .venv/bin/python tools/social/make_video.py "out/${{ matrix.date }}/word"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: video-${{ matrix.date }}
+          path: |
+            out/${{ matrix.date }}/word/video.mp4
+            out/${{ matrix.date }}/word/post.json
+          retention-days: 3
+  publish:
+    needs: [posts, video]
+    if: always() && needs.posts.outputs.dates != '[]' && needs.posts.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: art/
+      - name: Ghép video vào bài và dựng trang
+        run: |
+          python3 -m venv .venv && .venv/bin/pip install -q pillow
+          mkdir -p out && cp -r art/posts/* out/
+          for v in art/video-*; do D=${v#art/video-}; cp "$v/video.mp4" "$v/post.json" "out/$D/word/"; done
+          cp out/used.json articles/used.json
+          for D in $(ls -d out/20*/ | xargs -n1 basename | sort); do
+            if [ -f "out/$D/word/video.mp4" ]; then .venv/bin/python tools/social/build_article.py "out/$D/word"; else echo "Ngày $D thiếu video, bỏ qua"; fi
+          done
+      - name: Đẩy ảnh, tiếng, video lên R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash tools/social/push_media.sh
+      - name: Đăng lên trang
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A articles sitemap.xml robots.txt vercel.json
+          git diff --cached --quiet && { echo "Không có gì mới"; exit 0; }
+          git commit -q -m "Bài học mỗi ngày: tạo bù $(ls -d out/20*/ | wc -l) bài"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          exit 1

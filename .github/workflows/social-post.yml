@@ -13,7 +13,7 @@ on:
         required: false
   push:
     branches: [main]
-    paths: ['tools/social/**', '.github/workflows/social-post.yml']
+    paths: ['tools/social/**', '!tools/social/backfill.txt', '.github/workflows/social-post.yml']
 permissions:
   contents: write   # để đẩy bài mới vào thư mục articles/
 concurrency:
