@@ -74,6 +74,9 @@ export class TtsStore {
         }
         L.perf.n = (L.perf.n || 0) + 1;
         if (u.searchParams.get('s') === '1' && (L.sperf || 0) < SENTRY_PERF_DAY) { L.sperf = (L.sperf || 0) + 1; fwd = true; }
+      } else if (o.type === 'metrics') {
+        L.mets = (L.mets || 0) + 1;
+        if (u.searchParams.get('s') === '1' && (L.smet || 0) < SENTRY_METRIC_DAY) { L.smet = (L.smet || 0) + 1; fwd = true; }
       } else if (o.type === 'log') {
         // Log của game: chỉ đếm, nội dung gửi thẳng sang Sentry (nếu có) trong trần mỗi ngày
         L.logs = (L.logs || 0) + 1;
@@ -224,6 +227,9 @@ async function toBytes(o) {
 const SENTRY_PER_ERR = 3, SENTRY_DAY = 150; // 150/ngày x 31 = 4.650 < 5.000 lỗi/tháng
 // Hiệu năng (span, 5 triệu/tháng) và log (5 GB/tháng) còn rộng: trần theo ngày chỉ để chặn lúc bị spam
 const SENTRY_PERF_DAY = 5000, SENTRY_LOG_DAY = 5000;
+// Metric (Application Metrics, 5 GB/tháng ≈ hàng chục triệu số đo): mỗi gói của game tối đa 40 số đo
+const SENTRY_METRIC_DAY = 10000, METRIC_TYPES = ['counter', 'gauge', 'distribution'];
+const METRIC_UNITS = ['', 'none', 'millisecond', 'second', 'minute', 'byte', 'percent', 'ratio'];
 const WORKER_SAMPLE = 0.1; // 10% request /tts, /stt, /island, /player được ghi thành transaction
 // Che mã đảo riêng (-p-XXXXXX) và mã bé (XXXX-XXXX) trước khi gửi bất cứ thứ gì sang Sentry
 export const scrub = x => String(x == null ? '' : x).replace(/-p-[A-HJ-NP-Z2-9]{6}\b/g, '-p-******').replace(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, '****-****');
@@ -298,16 +304,31 @@ export function requestTransaction({ method, path, status, start, end, tags = {}
   };
 }
 
-// Một dòng log theo định dạng log của Sentry (giá trị thuộc tính chỉ là chuỗi, số, true/false)
-export function logItem(level, body, attrs = {}, { environment = 'production', release } = {}) {
+// Thuộc tính kèm log/metric (giá trị chỉ là chuỗi, số, true/false)
+function attributes(attrs, { environment = 'production', release } = {}) {
   const A = { 'sentry.environment': { value: environment, type: 'string' } };
   if (release) A['sentry.release'] = { value: release, type: 'string' };
-  for (const [k, v] of Object.entries(attrs).slice(0, 12)) {
+  for (const [k, v] of Object.entries(attrs && typeof attrs === 'object' ? attrs : {}).slice(0, 12)) {
     if (!/^[\w.]{1,40}$/.test(k)) continue;
     if (typeof v === 'boolean') A[k] = { value: v, type: 'boolean' };
     else if (typeof v === 'number' && Number.isFinite(v)) A[k] = Number.isInteger(v) ? { value: v, type: 'integer' } : { value: v, type: 'double' };
     else if (typeof v === 'string') A[k] = { value: scrub(v.slice(0, 200)), type: 'string' };
   }
+  return A;
+}
+
+// Một số đo theo định dạng Application Metrics của Sentry; sai dạng thì trả null
+export function metricItem(type, name, value, unit = '', attrs = {}, opts = {}) {
+  if (!METRIC_TYPES.includes(type) || !/^[a-z][a-z0-9_.]{0,59}$/.test(String(name)) || typeof value !== 'number' || !Number.isFinite(value)) return null;
+  const m = { timestamp: Date.now() / 1000, trace_id: hex(16), type, name, value, attributes: attributes(attrs, opts) };
+  if (unit && METRIC_UNITS.includes(unit)) m.unit = unit;
+  return m;
+}
+export const metricsToSentry = (env, items) => items.length ? sendEnvelope(env, [[{ type: 'trace_metric', item_count: items.length, content_type: 'application/vnd.sentry.items.trace-metric+json' }, { items }]]) : Promise.resolve(false);
+
+// Một dòng log theo định dạng log của Sentry
+export function logItem(level, body, attrs = {}, { environment = 'production', release } = {}) {
+  const A = attributes(attrs, { environment, release });
   const lv = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'].includes(level) ? level : 'info';
   return { timestamp: Date.now() / 1000, trace_id: hex(16), level: lv, body: scrub(String(body || '').slice(0, 500)), attributes: A };
 }
@@ -333,12 +354,17 @@ export default {
   // Lỗi bất ngờ của Worker: báo sang Sentry (nếu có SENTRY_DSN) rồi trả 500 như trước
   async fetch(req, env, ctx) {
     // tel: log trong request này, gửi một lần ở cuối (cùng transaction nếu request được lấy mẫu)
-    const tel = { logs: [], tags: {} }, start = Date.now(), path = new URL(req.url).pathname;
+    const tel = { logs: [], metrics: [], tags: {} }, start = Date.now(), path = new URL(req.url).pathname;
+    const route = '/' + (path.split('/')[1] || '');
     const flush = status => {
       if (!env.SENTRY_DSN || !ctx?.waitUntil) return;
       const items = [];
       const logs = tel.logs.filter(() => workerBudget()); // trần log trong mỗi isolate
       if (logs.length) items.push([{ type: 'log', item_count: logs.length, content_type: 'application/vnd.sentry.items.log+json' }, { items: logs }]);
+      // Thời gian xử lý mọi request /tts, /stt, /island, /player (không lấy mẫu) + các số đo trong request
+      if (/^\/(tts|stt|island|player)$/.test(route) && req.method !== 'OPTIONS') tel.metrics.push(metricItem('distribution', 'http.server.duration', Date.now() - start, 'millisecond', { route, method: req.method, status: status, side: 'worker' }));
+      const mets = tel.metrics.filter(m => m && metricBudget());
+      if (mets.length) items.push([{ type: 'trace_metric', item_count: mets.length, content_type: 'application/vnd.sentry.items.trace-metric+json' }, { items: mets }]);
       if (/^\/(tts|stt|island|player)(\/|$)/.test(path) && req.method !== 'OPTIONS' && Math.random() < WORKER_SAMPLE) {
         const tr = requestTransaction({ method: req.method, path, status, start, end: Date.now(), tags: tel.tags });
         items.push([{ type: 'transaction' }, tr]);
@@ -361,6 +387,9 @@ const workerErrs = new Map();
 // Mỗi isolate gửi tối đa 120 dòng log mỗi phút
 let wMin = 0, wN = 0;
 const workerBudget = () => { const m = Math.floor(Date.now() / 60000); if (m !== wMin) { wMin = m; wN = 0; } return ++wN <= 120; };
+// ... và tối đa 600 số đo mỗi phút
+let mMin = 0, mN = 0;
+const metricBudget = () => { const m = Math.floor(Date.now() / 60000); if (m !== mMin) { mMin = m; mN = 0; } return ++mN <= 600; };
 
 
 // ===== Bảng xếp hạng =====
@@ -392,6 +421,7 @@ const app = {
   async fetch(req, env, ctx, tel) {
     // Ghi log: vẫn in ra console của Cloudflare như trước, đồng thời gửi sang Sentry ở cuối request
     const log = (level, msg, attrs = {}) => { console.log(msg, JSON.stringify(attrs)); if (tel) tel.logs.push(logItem(level, msg, { side: 'worker', ...attrs })); };
+    const metric = (type, name, value, unit, attrs = {}) => { if (tel && env.SENTRY_DSN) tel.metrics.push(metricItem(type, name, value, unit, { side: 'worker', ...attrs })); };
     const origin = req.headers.get('origin') || '';
     const okOrigin = ALLOW.test(origin);
     const cors = {
@@ -404,10 +434,17 @@ const app = {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     // Giới hạn số lần gọi theo IP (Cloudflare Rate Limiting). Thiếu binding thì bỏ qua.
-    const limited = async (rl, k) => { try { return rl ? !(await rl.limit({ key: k })).success : false } catch { return false } };
+    const limited = async (rl, k) => { let hit = false; try { hit = rl ? !(await rl.limit({ key: k })).success : false } catch { } if (hit) metric('counter', 'http.rate_limited', 1, '', { kind: k.split(':')[0] }); return hit };
     const store = () => env.TTS ? env.TTS.get(env.TTS.idFromName('tts-v1'), { locationHint: 'apac' }) : null;
     // Trừ vào trần chi phí trong ngày; lỗi kho thì cho qua để không làm hỏng game
-    const budget = async (kind, n) => { const st = store(); if (!st) return true; try { return (await st.fetch('https://tts/budget?kind=' + kind + '&n=' + Math.ceil(n))).ok } catch { return true } };
+    const budget = async (kind, n) => {
+      const st = store(); if (!st) return true;
+      try {
+        const r = await st.fetch('https://tts/budget?kind=' + kind + '&n=' + Math.ceil(n));
+        try { const b = await r.json(); if (b.cap) metric('gauge', 'ai.budget_used', Math.round(1000 * b.used / b.cap) / 10, 'percent', { kind }); } catch { }
+        return r.ok;
+      } catch { return true }
+    };
     // Giọng đọc tiếng Anh (Workers AI MeloTTS), lưu đệm ở biên: iPhone phát <audio> ổn định hơn speechSynthesis
     // Chấm phát âm: nhận đoạn ghi âm (tối đa ~30 giây), Deepgram Nova-3 nghe và trả về từng từ kèm độ chắc chắn.
     // Không lưu ghi âm. Chỉ nhận từ trang của game.
@@ -423,13 +460,15 @@ const app = {
       if (buf.byteLength > STT_MAX) return reply('too long', 413);
       // Ước tính thời lượng từ dung lượng (~24 kB/giây là mức cao của ghi âm trên điện thoại)
       if (!(await budget('stt', Math.max(3, buf.byteLength / 24000)))) { log('warn', 'stt: chạm trần chi phí trong ngày'); return reply('daily limit', 429); }
-      let out;
+      let out; const s0 = Date.now();
+      metric('distribution', 'stt.audio_size', buf.byteLength, 'byte');
       try {
         out = await env.AI.run('@cf/deepgram/nova-3', { audio: { body: new Response(buf).body, contentType: ct }, language: 'en', punctuate: false, smart_format: false, numerals: false });
       } catch (e) { log('error', 'stt error: ' + (e && e.message || e)); return reply('stt failed', 502); }
       const r = out && (out.results || (out.result && out.result.results)) || {};
       const alt = (((r.channels || [])[0] || {}).alternatives || [])[0] || {};
       const words = (alt.words || []).map(w => ({ w: String(w.word || ''), c: Math.round((+w.confidence || 0) * 100) / 100 }));
+      metric('distribution', 'stt.duration', Date.now() - s0, 'millisecond', { words: words.length > 0 });
       const h = new Headers(cors); h.set('content-type', 'application/json'); h.set('cache-control', 'no-store');
       return new Response(JSON.stringify({ text: alt.transcript || '', words }), { headers: h });
     }
@@ -442,10 +481,10 @@ const app = {
       const sp = AV.includes(u.searchParams.get('s')) ? u.searchParams.get('s') : '';
       const key = new Request('https://sync.tway.dev/tts?t=' + encodeURIComponent(t.toLowerCase()) + '&v=4' + (sp ? '&s=' + sp : ''));
       const cache = caches.default;
-      let res = await cache.match(key);
+      let res = await cache.match(key), src = res ? 'edge' : '';
       const tstore = store(), tk = key.url.split('?')[1];
       if (!res && tstore) {
-        try { const r = await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk)); if (r.ok) { res = new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': 'store', 'cache-control': 'public, max-age=31536000, immutable' } }); await cache.put(key, res.clone()); } } catch (e) { }
+        try { const r = await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk)); if (r.ok) { res = new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': 'store', 'cache-control': 'public, max-age=31536000, immutable' } }); src = 'store'; await cache.put(key, res.clone()); } } catch (e) { }
       }
       if (!res) {
         // Câu chưa có sẵn: chỉ tạo mới cho trang của game, có giới hạn theo IP và trần trong ngày
@@ -479,12 +518,16 @@ const app = {
           try { const b = await fn(); if (b && b.length > 500) { bin = b; eng = name; break } errs.push(name + ': empty') } catch (e) { errs.push(name + ': ' + (e && e.message || e)) }
         }
         if (!bin) { log('error', 'tts error: ' + errs.join(' | '), { chars: t.length }); return reply('tts failed', 502); }
+        src = 'new';
+        metric('distribution', 'tts.generate', Date.now() - t0, 'millisecond', { engine: eng });
+        metric('counter', 'tts.chars', t.length, '', { engine: eng });
         log(errs.length ? 'warn' : 'info', 'tts: tạo giọng mới bằng ' + eng, { engine: eng, chars: t.length, ms: Date.now() - t0, ...(errs.length ? { fallback: errs.join(' | ') } : {}) });
         if (tel) tel.tags.engine = eng;
         if (tstore) { try { await tstore.fetch('https://tts/?k=' + encodeURIComponent(tk), { method: 'PUT', body: bin }) } catch (e) { } }
         res = new Response(bin, { headers: { 'content-type': 'audio/mpeg', 'x-tts-engine': eng, 'cache-control': 'public, max-age=31536000, immutable' } });
         await cache.put(key, res.clone());
       }
+      metric('counter', 'tts.requests', 1, '', { source: src });
       const h = new Headers(res.headers); for (const [k, v] of Object.entries(cors)) h.set(k, v); h.set('Access-Control-Allow-Origin', '*'); h.set('Access-Control-Expose-Headers', 'x-tts-engine');
       return new Response(res.body, { status: 200, headers: h });
     }
@@ -500,6 +543,12 @@ const app = {
         const environment = envName(origin);
         if (o && o.type === 'err') ctx?.waitUntil?.(toSentry(env, sentryEvent(o, { side: 'game', environment })));
         else if (o && o.type === 'perf') ctx?.waitUntil?.(toSentry(env, perfTransaction(o, { environment })));
+        else if (o && o.type === 'metrics' && Array.isArray(o.items)) {
+          const opts = { environment, release: o.build ? 'dino@' + String(o.build).slice(0, 20) : undefined };
+          const base = { side: 'game', device: o.mob ? 'mobile' : 'desktop', ua: String(o.ua || '').slice(0, 40) };
+          const items = o.items.slice(0, 40).map(m => m && metricItem(m.t, m.n, m.v, m.u, { ...(m.a && typeof m.a === 'object' ? m.a : {}), ...base }, opts)).filter(Boolean);
+          ctx?.waitUntil?.(metricsToSentry(env, items));
+        }
         else if (o && o.type === 'log') {
           const a = o.a && typeof o.a === 'object' ? o.a : {};
           ctx?.waitUntil?.(logsToSentry(env, [logItem(o.lv, o.msg, { ...a, side: 'game', ua: String(o.ua || '').slice(0, 40) }, { environment, release: o.build ? 'dino@' + String(o.build).slice(0, 20) : undefined })]));

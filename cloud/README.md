@@ -66,6 +66,9 @@ và lỗi bất ngờ của chính Worker cũng được báo sang Sentry. Khôn
   Worker ghi 10% request `/tts`, `/stt`, `/island`, `/player` thành transaction (thời gian, mã trả về, giọng đọc đã dùng).
 - **Log:** Worker gửi các dòng log (lỗi/đổi giọng đọc TTS, lỗi STT, chạm trần chi phí); game gửi sự kiện quan trọng qua `window.__log(mức, nội dung, {thuộc tính})`
   (mất kết nối đảo, phải dùng giọng của máy), tối đa 20 dòng mỗi lần mở trang. Xem ở mục Logs của Sentry.
+- **Metric (Application Metrics, 5 GB/tháng):** Worker ghi `http.server.duration` (mọi request `/tts`, `/stt`, `/island`, `/player`), `tts.requests` (nguồn: edge/store/new), `tts.generate`, `tts.chars`,
+  `ai.budget_used` (% trần AI trong ngày), `http.rate_limited`, `stt.duration`, `stt.audio_size`. Game gửi qua `window.__metric(kiểu, tên, giá trị, đơn vị, {thuộc tính})`:
+  `game.fps`, `session.length`, `online.connect`, `online.disconnect`, `online.connect_failed`, `tts.device_voice` (gom 30 số đo/gói, tối đa 120 mỗi lần mở trang; Worker tối đa 600/phút mỗi isolate; 10.000 gói/ngày).
 - Trần mỗi ngày cho hiệu năng và log: 5.000 mỗi loại (đếm trong Durable Object); log của Worker tối đa 120 dòng/phút mỗi isolate. Mã đảo riêng và mã bé được che (`-p-******`, `****-****`).
 - Bỏ secret `SENTRY_DSN` (`npx wrangler secret delete SENTRY_DSN`) là tắt.
 
