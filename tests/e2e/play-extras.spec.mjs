@@ -3,6 +3,8 @@
 // hoặc mạng rớt giữa chừng.
 import { test, expect, SYNC_PORT, watchErrors, assertClean } from './fixtures.mjs';
 import { openGame, startLocal, quickStartLocal, openQuestion, solve } from './helpers.mjs';
+// Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
+const ciT = ms => (process.env.CI ? 2 * ms : ms);
 
 const ORIGIN = `http://localhost:${+(process.env.E2E_WEB_PORT || 4173)}`;
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -17,7 +19,7 @@ async function openSolvable(page, tries = 6) {
     await page.keyboard.press('Digit1');
     await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
     if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
-    await expect(pn).toBeHidden({ timeout: 30_000 });
+    await expect(pn).toBeHidden({ timeout: ciT(30_000) });
   }
   throw new Error('no solvable question after ' + tries + ' tries');
 }
@@ -61,9 +63,9 @@ async function netSwitch(context) {
 
 async function joinDao(page, code) {
   await page.goto('/dino/?dao=' + code);
-  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: ciT(30_000) });
   await page.click('#mo');
-  await expect(page.locator('#start')).toBeHidden({ timeout: 40_000 });
+  await expect(page.locator('#start')).toBeHidden({ timeout: ciT(40_000) });
   await expect(page.locator('#lvl')).toHaveText(/Online/);
   await expect(page.locator('#taP')).toBeVisible();
 }
@@ -87,13 +89,13 @@ test('thanh trên khi chơi: độ no giảm dần, trả lời đúng thì no l
   const before = await pct(f), stars0 = +(await page.locator('#taS').textContent());
   await page.keyboard.press(`Digit${s.idx + 1}`);
   await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
-  await expect(pn).toBeHidden({ timeout: 20_000 });
+  await expect(pn).toBeHidden({ timeout: ciT(20_000) });
   await expect.poll(() => pct(f)).toBeGreaterThan(before + 5);
   await expect.poll(async () => +(await page.locator('#taS').textContent())).toBeGreaterThan(stars0);
 
   // Rồi khủng long đói dần theo thời gian
   const f1 = await pct(f);
-  await expect.poll(() => pct(f), { timeout: 30_000 }).toBeLessThan(f1 - 0.5);
+  await expect.poll(() => pct(f), { timeout: ciT(30_000) }).toBeLessThan(f1 - 0.5);
 
   // Chạm vào thanh độ no: lời nhắn cho biết đang no bao nhiêu
   await page.click('#taFood');
@@ -178,7 +180,7 @@ test('chương 4: đồng hồ làng chạy, việc dân làng nhờ có giờ v
   await expect(vm).toBeVisible();
   const r0 = await vm.getAttribute('transform');
   expect(r0).toMatch(/^rotate\(\d+(\.\d+)? 22 22\)$/);
-  await expect.poll(() => vm.getAttribute('transform'), { timeout: 20_000 }).not.toBe(r0);
+  await expect.poll(() => vm.getAttribute('transform'), { timeout: ciT(20_000) }).not.toBe(r0);
 
   // Việc cần làm: câu tiếng Anh có giờ, bấm "Nghe" thì đọc to đúng câu đó.
   // Việc đổi mỗi 2 tiếng trong làng (1 phút thật) nên đọc chữ và bấm cùng một lúc.
@@ -232,12 +234,12 @@ test('nút "Nói" trên đảo online: mở bảng câu nói, nhớ đã xem; b�
   // Bạn thứ hai (máy khác, chưa từng mở) nói "Hello!": nút của A báo có tin (chấm đỏ)
   const b = await newPlayer();
   await joinDao(b, code);
-  await expect(a.locator('#taPn')).toHaveText('2/10', { timeout: 30_000 });
+  await expect(a.locator('#taPn')).toHaveText('2/10', { timeout: ciT(30_000) });
   await expect(b.locator('#socB')).toHaveClass(/\bnew\b/);
   await expect(soc).not.toHaveClass(/\bping\b/);
   await b.click('#socB');
   await b.locator('#socBody .sP', { hasText: 'Hello!' }).click();
-  await expect(soc).toHaveClass(/\bping\b/, { timeout: 30_000 });
+  await expect(soc).toHaveClass(/\bping\b/, { timeout: ciT(30_000) });
 
   // A đóng trang rồi mở lại (cùng máy) và vào đảo: nút không còn vòng sáng "mới"
   await assertClean(a);
@@ -254,10 +256,10 @@ test('máy chủ đảo không tới được: báo lỗi rõ, thử lại đư�
   const net = await netSwitch(context);
   const code = daoCode();
   await page.goto('/dino/?dao=' + code);
-  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: ciT(30_000) });
   net.set('close');
   await page.click('#mo');
-  await expect(page.locator('#netMsg')).toHaveText('Chưa vào được đảo (network). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.', { timeout: 30_000 });
+  await expect(page.locator('#netMsg')).toHaveText('Chưa vào được đảo (network). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.', { timeout: ciT(30_000) });
   await expect(page.locator('#busy')).toBeHidden();
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#scrOnline')).toBeVisible();
@@ -265,13 +267,13 @@ test('máy chủ đảo không tới được: báo lỗi rõ, thử lại đư�
 
   // Thử lại khi vẫn mất mạng: vẫn báo, không kẹt
   await page.click('#mo');
-  await expect(page.locator('#netMsg')).toHaveText(/^Chưa vào được đảo/, { timeout: 30_000 });
+  await expect(page.locator('#netMsg')).toHaveText(/^Chưa vào được đảo/, { timeout: ciT(30_000) });
   await expect(page.locator('#busy')).toBeHidden();
 
   // Có mạng lại: bấm Vào đảo là vào
   net.set('up');
   await page.click('#mo');
-  await expect(page.locator('#start')).toBeHidden({ timeout: 40_000 });
+  await expect(page.locator('#start')).toBeHidden({ timeout: ciT(40_000) });
   await expect(page.locator('#lvl')).toHaveText(/Online/);
   await expect(page.locator('#taPn')).toHaveText('1/10');
   await expect(page.locator('#netMsg')).toHaveText('');
@@ -287,9 +289,9 @@ test('máy chủ không trả lời: màn chờ hiện nút Hủy, bấm thì v�
   await expect(page.locator('#busyTxt')).toHaveText('Đang tìm đảo của các bạn…');
   await expect(page.locator('#busyX')).toBeHidden();
   // Sau 12 giây không vào được: hiện nút Hủy
-  await expect(page.locator('#busyX')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#busyX')).toBeVisible({ timeout: ciT(30_000) });
   await page.click('#busyX');
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#busy')).toBeHidden();
   // Không có mạng vẫn chơi một máy bình thường
@@ -306,8 +308,8 @@ test('mất mạng giữa ván online: báo đang nối lại, vẫn ở trong �
   const tries0 = net.tries;
 
   await net.down('close');
-  await expect(a.locator('#toast0')).toHaveText('Mạng chập chờn, đang nối lại…', { timeout: 30_000 });
-  await expect.poll(() => net.tries, { timeout: 30_000 }).toBeGreaterThan(tries0); // có thử nối lại
+  await expect(a.locator('#toast0')).toHaveText('Mạng chập chờn, đang nối lại…', { timeout: ciT(30_000) });
+  await expect.poll(() => net.tries, { timeout: ciT(30_000) }).toBeGreaterThan(tries0); // có thử nối lại
   // Vẫn ở trong đảo, không văng ra màn đầu, không màn chờ che game, vẫn đi lại được
   await expect(a.locator('#start')).toBeHidden();
   await expect(a.locator('#busy')).toBeHidden();
@@ -322,12 +324,12 @@ test('mất mạng giữa ván online rồi có mạng lại: tự nối lại, 
   await joinDao(a, code);
   await expect.poll(() => net.open).toBeGreaterThan(0);
   await net.down('close');
-  await expect(a.locator('#toast0')).toHaveText('Mạng chập chờn, đang nối lại…', { timeout: 30_000 });
+  await expect(a.locator('#toast0')).toHaveText('Mạng chập chờn, đang nối lại…', { timeout: ciT(30_000) });
   await a.waitForTimeout(3000); // mất mạng vài giây
   await net.up();
   await expect.poll(() => net.open, { timeout: process.env.CI ? 60_000 : 25_000 }).toBeGreaterThan(0);
   const b = await newPlayer();
   await joinDao(b, code);
-  await expect(b.locator('#taPn')).toHaveText('2/10', { timeout: 30_000 });
-  await expect(a.locator('#taPn')).toHaveText('2/10', { timeout: 30_000 });
+  await expect(b.locator('#taPn')).toHaveText('2/10', { timeout: ciT(30_000) });
+  await expect(a.locator('#taPn')).toHaveText('2/10', { timeout: ciT(30_000) });
 });

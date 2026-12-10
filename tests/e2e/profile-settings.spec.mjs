@@ -2,6 +2,8 @@
 // và các cài đặt: đồ họa, âm thanh, cấp độ, cách kết nối, hộp xác nhận của menu ⋯.
 import { test, expect, SYNC_PORT } from './fixtures.mjs';
 import { openGame, startLocal, quickStartLocal, openSolvable, frames } from './helpers.mjs';
+// Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
+const ciT = ms => (process.env.CI ? 2 * ms : ms);
 
 const SLOW = !!process.env.CI;
 // Mỗi cú bấm trong game 3D (vẽ WebGL bằng CPU) mất vài giây khi máy bận; máy CI còn chậm hơn.
@@ -30,9 +32,9 @@ async function goHomeConfirmed(page) {
   await menu(page, 'goHome');
   await expect(page.locator('#cfmOv')).toBeVisible();
   await page.click('#cfmOk');
-  await expect(page.locator('#start')).toBeVisible({ timeout: 40_000 });
+  await expect(page.locator('#start')).toBeVisible({ timeout: ciT(40_000) });
   await expect(page.locator('#scrHome')).toBeVisible();
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
 }
 
 /** "Đổi bé" -> nhập mã -> Enter. */
@@ -75,7 +77,7 @@ test('kid card: auto name and code, rename + level + look persist across reload 
 
   // Tải lại: cùng bé, cùng mã, cùng tên/cấp/loài/màu.
   await page.reload();
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
   await expect(page.locator('#kcName')).toHaveText('Na Na');
   await expect(page.locator('#kcCode')).toHaveText(code);
   await page.click('#goLocal');
@@ -143,11 +145,11 @@ test('kid code round-trip: stars earned on one device come back on another devic
   const { pn, s } = await openSolvable(a);
   await a.keyboard.press(`Digit${s.idx + 1}`);
   await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
-  await expect(pn).toBeHidden({ timeout: 20_000 });
+  await expect(pn).toBeHidden({ timeout: ciT(20_000) });
   await expect.poll(async () => +(await a.locator('#taS').textContent())).toBeGreaterThan(0);
   const starsA = +(await a.locator('#taS').textContent());
   await goHomeConfirmed(a);
-  await expect.poll(async () => (await cloudProf(codeA))?.stars, { timeout: 20_000 }).toBe(starsA);
+  await expect.poll(async () => (await cloudProf(codeA))?.stars, { timeout: ciT(20_000) }).toBe(starsA);
   expect(await cloudProf(codeA)).toMatchObject({ v: 1, code: codeA, name: 'Tí Đô', kind: 'tri' });
 
   // --- Máy B (trình duyệt khác, localStorage trống): nhập mã của Tí Đô (chữ thường, không gạch).
@@ -187,7 +189,7 @@ test('switching between two kids by code: each kid keeps their own name, level a
     await startLocal(p, { players: 1 });
     await expect(p.locator('#taN')).toHaveText(name);
     await goHomeConfirmed(p);
-    await expect.poll(async () => (await cloudProf(code))?.name, { timeout: 20_000 }).toBe(name);
+    await expect.poll(async () => (await cloudProf(code))?.name, { timeout: ciT(20_000) }).toBe(name);
     return code;
   };
   const b = await newPlayer();
@@ -288,8 +290,8 @@ test('menu: graphics quality persists across "Tải lại màn chơi", sound tog
   await page.click('#cfmOk');
   await expect(page.locator('#busy')).toBeVisible();
   await page.waitForURL(/\/dino\//);
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
+  await expect(page.locator('#start')).toBeHidden({ timeout: ciT(30_000) });
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
   await page.click('#more');
   await expect(page.locator('#qlt .lb')).toHaveText('Đồ họa: Cao');
@@ -312,8 +314,8 @@ test('online options: connection mode (Internet / cùng wifi) persists across re
 
   // Đổi sang "Cùng wifi": game tải lại thẳng vào màn chơi nhiều máy, tuỳ chọn mở sẵn.
   await page.click('#netSeg button[data-n="lan"]');
-  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: ciT(30_000) });
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
   await expect(page.locator('#optTxt')).toHaveText('Đảo chung · cùng wifi');
   await expect(page.locator('#optBox')).toBeVisible();
   await expect(page.locator('#netSeg button.on')).toHaveAttribute('data-n', 'lan');
@@ -328,8 +330,8 @@ test('online options: connection mode (Internet / cùng wifi) persists across re
 
   // Đổi về Internet.
   await page.click('#netSeg button[data-n="cf"]');
-  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: ciT(30_000) });
+  await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
   await expect(page.locator('#optTxt')).toHaveText('Đảo chung · qua Internet');
   expect(await page.evaluate(() => localStorage.getItem('dinoNet'))).toBe('cf');
 });

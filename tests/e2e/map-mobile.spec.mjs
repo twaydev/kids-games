@@ -3,6 +3,8 @@
 import { test, expect } from './fixtures.mjs';
 import { devices } from '@playwright/test';
 import { openGame, solve, frames, panel } from './helpers.mjs';
+// Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
+const ciT = ms => (process.env.CI ? 2 * ms : ms);
 
 const CI = !!process.env.CI;
 
@@ -177,8 +179,8 @@ test.describe('map screen', () => {
     // Another open chapter: the game reloads into ?ch=3 and lands on the local setup screen.
     await openMap(page);
     await openSheet(page, 3);
-    await Promise.all([page.waitForURL(/[?&]ch=3\b/, { timeout: 30_000 }), tapAt(page, '#shLocal')]);
-    await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
+    await Promise.all([page.waitForURL(/[?&]ch=3\b/, { timeout: ciT(30_000) }), tapAt(page, '#shLocal')]);
+    await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
     await expect(page.locator('#scrLocal')).toBeVisible();
     await expect(page.locator('#curCh')).toContainText(`Chương 3 · ${names[2]}`);
     // Reached through the map (not a hand-typed ?ch=), so the lock state is the real one.
@@ -294,7 +296,7 @@ test.describe('phone (touch)', () => {
         await t.tap(pn.locator('.opts button').first());
         await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
         if (await pn.locator('.next').isVisible()) await t.tap(pn.locator('.next'));
-        await expect(pn).toBeHidden({ timeout: 30_000 });
+        await expect(pn).toBeHidden({ timeout: ciT(30_000) });
         continue;
       }
       const stars = +(await page.locator('#taS').textContent());
@@ -302,7 +304,7 @@ test.describe('phone (touch)', () => {
       await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
       await expect(pn.locator('.opts button').nth(sol.idx)).toHaveClass(/\bok\b/);
       if (await pn.locator('.next').isVisible()) await t.tap(pn.locator('.next'));
-      await expect(pn).toBeHidden({ timeout: 30_000 });
+      await expect(pn).toBeHidden({ timeout: ciT(30_000) });
       await expect.poll(async () => +(await page.locator('#taS').textContent())).toBeGreaterThan(stars);
       solved = sol;
     }
