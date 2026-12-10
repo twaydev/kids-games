@@ -183,8 +183,10 @@ for (const r of REDIRECTS) {
 
 test('trang chủ: menu "Bài học mỗi ngày" mở /articles', async ({ page }) => {
   await page.goto('/');
-  const link = page.locator('header.nav a', { hasText: 'Bài học mỗi ngày' });
+  // link trên thanh đầu trang (menu điện thoại #mnav cũng có một link, đang ẩn)
+  const link = page.locator('header.nav a.artl', { hasText: 'Bài học mỗi ngày' });
   await expect(link).toHaveCount(1);
+  await expect(page.locator('#mnav a[href="/articles"]')).toHaveCount(1);
   await expect(link).toHaveAttribute('href', '/articles');
   await link.click();
   await expect(page).toHaveURL(/\/articles$/);
