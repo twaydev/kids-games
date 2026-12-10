@@ -12,39 +12,84 @@ PLAY = '/dino/?src=article'
 DOW = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật']
 E = html.escape
 
-CSS = """:root{--deep:#173a2a;--leaf:#5fb53f;--leaf2:#4a9a30;--sun:#ffd23f;--cream:#fffdf5;--ink:#1c2a1e;--muted:#4f6352;--line:#e3ead9;--coral:#e8603f}
-*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:500 17px/1.6 Nunito,system-ui,sans-serif}
-a{color:#1f6fb5}.wrap{max-width:760px;margin:0 auto;padding:0 18px}
-.nav{background:#fff;border-bottom:1px solid var(--line)}.nav .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--deep);font-weight:900;font-size:19px;white-space:nowrap}.brand img{width:40px;height:40px;border-radius:10px}
-.nav .sp{flex:1}.nav .l{font-weight:800;color:var(--deep);text-decoration:none;white-space:nowrap}
-@media(max-width:460px){.brand .bt{display:none}}
-.btn{display:inline-block;background:var(--leaf);color:#fff;font-weight:900;text-decoration:none;padding:12px 22px;border-radius:999px;box-shadow:0 4px 0 var(--leaf2)}
-.meta{color:var(--muted);font-size:14px;margin:22px 0 4px}h1{font-size:30px;line-height:1.2;margin:4px 0 16px;color:var(--deep)}
-.vid{display:block;width:100%;max-width:420px;margin:0 auto 20px;border-radius:22px;background:#e9f7df;aspect-ratio:9/16}
-.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;margin:18px 0}
-.card .pic{font-size:84px;line-height:1.1}.card .w{font-size:44px;font-weight:900;color:#1f6b14}.card .d{color:var(--muted);font-size:19px}
-.say{margin-top:12px;background:#eef7ff;border:0;border-radius:999px;padding:10px 18px;font:800 16px Nunito,sans-serif;color:#1f5f8a;cursor:pointer}
-.txt p{margin:0 0 12px}.quiz{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;margin:22px 0}
-.quiz h2{font-size:20px;margin:0 0 10px;color:var(--deep)}.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.opts button{font-size:46px;padding:12px;border:0;border-radius:18px;background:#f3f6ee;cursor:pointer}.opts button.ok{background:#bdf0a8}.opts button.no{background:#ffd2c9}
-.fb{min-height:26px;margin-top:10px;font-weight:800}.cta{text-align:center;margin:26px 0}
-.pn{display:flex;justify-content:space-between;gap:10px;margin:26px 0 40px;font-weight:800}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:18px 0 40px}
-.it{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:var(--ink)}
-.it img{width:100%;display:block;aspect-ratio:1}.it div{padding:10px 12px}.it b{display:block;font-size:17px;color:var(--deep)}.it small{color:var(--muted)}
-footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:14px}"""
+# Khung trang lấy nguyên từ trang chủ (index.html): CSS, header, footer. Bài chỉ thay phần nội dung.
+def shell():
+    h = open(os.path.join(REPO, 'index.html'), encoding='utf-8').read()
+    css = h[h.index('<style>') + 7:h.index('</style>')]
+    header = h[h.index('<header class="nav">'):h.index('</header>') + 9]
+    footer = h[h.index('<footer>'):h.index('</footer>') + 9]
+    return css, header, footer
 
-HEAD = """<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title><meta name="description" content="{desc}"><link rel="canonical" href="{url}">
-<meta property="og:type" content="{ogt}"><meta property="og:url" content="{url}"><meta property="og:title" content="{title}">
-<meta property="og:description" content="{desc}"><meta property="og:image" content="{img}"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/dino/icons/icon-192.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800;900&display=swap" rel="stylesheet"><style>{css}</style></head><body>
-<header class="nav"><div class="wrap"><a class="brand" href="/"><img src="/dino/icons/icon-192.png" alt="Đảo Khủng Long"><span class="bt">Đảo Khủng Long</span></a><span class="sp"></span>
-<a class="l" href="/articles">Bài học mỗi ngày</a><a class="btn" href="{play}">Chơi</a></div></header><main class="wrap">"""
-FOOT = """</main><footer><div class="wrap">© Đảo Khủng Long · <a href="/">Trang chủ</a> · <a href="/articles">Bài học mỗi ngày</a> · <a href="/dino/">Vào game</a><br>
-Bài được tạo tự động mỗi ngày từ kho từ vựng của game. Cambridge, Starters, Movers và Flyers là tên các kỳ thi của Cambridge English; trang này không liên kết với Cambridge.</div></footer></body></html>"""
+
+ART_CSS = """/* ===== Bài học mỗi ngày ===== */
+.ahero{background:linear-gradient(180deg,var(--cream),#eef8e6);padding:34px 0 46px!important}
+.ahero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.ahero h1{font-size:clamp(34px,4.8vw,54px);margin:14px 0}.ahero h1 span{color:var(--leaf2)}
+.ahero .lead{font-size:19px;color:var(--muted);margin-bottom:24px}
+.ahero .cta{display:flex;flex-wrap:wrap;gap:12px}
+.vphone{width:min(300px,80%);margin:0 auto;border-radius:36px;border:10px solid #18241b;overflow:hidden;box-shadow:0 22px 44px rgba(23,58,42,.25);background:#e9f7df}
+.vphone video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
+.crumb{font-size:14.5px;font-weight:800;color:var(--muted);margin-bottom:10px}.crumb a{color:var(--leaf2);text-decoration:none}
+.word{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:24px;padding:24px 26px}
+.word .pic{width:120px;height:120px;border-radius:28px;background:#e9f7df;display:grid;place-items:center;font-size:70px;line-height:1}
+.word b{display:block;font-size:clamp(34px,5vw,48px);font-weight:900;color:#1f6b14;line-height:1.05}
+.word p{color:var(--muted);font-size:19px;margin-top:6px}
+.word .btn{margin-top:14px}
+.qz{background:#fff;border:2px solid var(--line);border-radius:24px;padding:24px 26px;max-width:720px}
+.qz h3{font-size:22px;margin-bottom:6px}.qz>p{color:var(--muted);margin-bottom:16px}
+.qopts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.qopts button{font-size:54px;line-height:1;padding:18px 0;border:2px solid var(--line);border-radius:20px;background:#f7faf2;cursor:pointer;box-shadow:0 4px 0 #dfe8d5;transition:transform .1s}
+.qopts button:active{transform:translateY(2px)}.qopts button.ok{background:#bdf0a8;border-color:#79c35a}.qopts button.no{background:#ffd2c9;border-color:#e58d7c}
+.qfb{min-height:28px;margin-top:14px;font-weight:900;color:var(--deep)}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.agrid .ch{text-decoration:none}.agrid .ch img{aspect-ratio:1}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:26px;font-weight:900}.pn a{color:var(--leaf2);text-decoration:none}
+@media(max-width:860px){.ahero{padding:16px 0 28px!important}.ahero .wrap{grid-template-columns:1fr;gap:22px}.ahero .vid{order:-1}.ahero .cta .btn{flex:1 1 200px}}
+@media(max-width:560px){.word{grid-template-columns:1fr;text-align:center;justify-items:center}.qopts{grid-template-columns:repeat(2,1fr)}}"""
+
+PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'
+SPK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+
+LEADS = [
+    'Hôm nay Mầm giới thiệu từ “{W}” {E}. Xem video 16 giây, nghe Mầm đọc rồi cùng bé làm câu đố nhỏ cuối bài nhé.',
+    'Một từ mới, ba phút học cùng con: “{W}” {E}. Bố mẹ mở video cho bé xem, cùng đọc theo Mầm, rồi để bé tự giải câu đố.',
+    'Bé đã biết từ “{W}” {E} chưa? Bài hôm nay có video, tiếng đọc chuẩn và câu đố hình để bé nhớ từ ngay.',
+]
+EV_LEAD = {'xmas': 'Mùa Giáng sinh trên Đảo Khủng Long! Hôm nay Mầm dạy bé từ “{W}” {E}. Xem video, nghe Mầm đọc rồi cùng làm câu đố nhé.',
+           'tet': 'Tết đến trên Đảo Khủng Long! Hôm nay Mầm dạy bé từ “{W}” {E}. Xem video, nghe Mầm đọc rồi cùng làm câu đố nhé.'}
+
+
+def head(title, desc, url, img, ogt, css, extra=''):
+    return f"""<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{E(title)}</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="{ogt}"><meta property="og:url" content="{url}"><meta property="og:title" content="{E(title)}">
+<meta property="og:description" content="{E(desc)}"><meta property="og:image" content="{img}"><meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#173a2a">
+<link rel="icon" type="image/png" sizes="32x32" href="/dino/icons/favicon-32.png"><link rel="apple-touch-icon" href="/dino/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">{extra}
+<style>{css}
+{ART_CSS}</style>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+"""
+
+
+def final_cta():
+    return f"""<section class="final" aria-labelledby="h-final">
+  <div class="wrap">
+    <h2 id="h-final">Học tiếp cùng Mầm trên đảo</h2>
+    <p>Mỗi câu trả lời đúng giúp khủng long của bé lớn lên. Mở là chơi, không cần đăng ký.</p>
+    <a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi ngay</a>
+  </div>
+</section>"""
 
 
 def vi_date(d):
@@ -53,57 +98,125 @@ def vi_date(d):
     return f'{DOW[x.weekday()]}, {x.day}/{x.month}/{x.year}'
 
 
-def body_text(caption):
-    """Lời đăng mạng xã hội -> đoạn văn cho trang (bỏ link và hashtag)."""
-    out = []
-    for para in caption.split('\n\n'):
-        p = para.strip()
-        if not p or p.startswith('#') or 'kids.tway.dev' in p:
-            continue
-        out.append('<p>' + '<br>'.join(E(x) for x in p.split('\n')) + '</p>')
-    return '\n'.join(out)
+def card_list(items):
+    return ''.join(f'<a class="ch" href="/articles/article-{x["n"]}"><img src="/articles/article-{x["n"]}/image.jpg" alt="Thẻ từ {E(x["word"])}" loading="lazy" width="540" height="540">'
+                   f'<div><small>Bài #{x["n"]} · {E(vi_date(x["date"]))}</small><b>{E(x["word"])} {E(x["pic"])}</b></div></a>' for x in items)
 
 
-def page(a, prev, nxt):
-    title = f"{a['tag']}: {a['word']} {a['pic']}"
-    url = f"{SITE}/articles/article-{a['n']}"
-    desc = f"{a['word']}: {a['desc']} Bài học tiếng Anh ngắn cho bé cùng Mầm, kèm video, tiếng đọc và câu đố."
-    opts = ''.join(f'<button type="button" data-ok="{1 if o == a["pic"] else 0}" aria-label="Chọn {E(o)}">{E(o)}</button>' for o in a['quiz'])
-    pn = (f'<a href="/articles/article-{prev}">← Bài trước</a>' if prev else '<span></span>') + (f'<a href="/articles/article-{nxt}">Bài sau →</a>' if nxt else '<span></span>')
+def page(a, items):
+    css, header, footer = shell()
+    i = [y['n'] for y in items].index(a['n'])
+    prev = items[i - 1]['n'] if i > 0 else None
+    nxt = items[i + 1]['n'] if i + 1 < len(items) else None
     base = f"/articles/article-{a['n']}/"  # đường dẫn tuyệt đối: trang được phục vụ ở /articles/article-N (không có / cuối)
-    vid = (f'<video class="vid" controls playsinline preload="metadata" poster="{base}story.jpg" src="{base}video.mp4"></video>') if a.get('video') else ''
-    au = f'<audio id="au" src="{base}audio.mp3" preload="none"></audio><button class="say" type="button" onclick="document.getElementById(\'au\').play()">🔊 Nghe Mầm đọc</button>' if a.get('audio') else ''
-    return (HEAD.format(title=E(title + ' · Đảo Khủng Long'), desc=E(desc), url=url, ogt='article', img=f'{url}/image.jpg', css=CSS, play=PLAY) + f"""
-<p class="meta">Bài #{a['n']} · {E(vi_date(a['date']))} · {E(a['levelName'])}</p>
-<h1>{E(title)}</h1>
-{vid}
-<div class="card"><div class="pic">{E(a['pic'])}</div><div class="w">{E(a['word'])}</div><div class="d">{E(a['desc'])}</div>{au}</div>
-<div class="txt">{body_text(a['caption'])}</div>
-<div class="quiz"><h2>Đố bé: “{E(a['word'])}” là hình nào?</h2><div class="opts" id="opts">{opts}</div><div class="fb" id="fb" aria-live="polite"></div></div>
-<div class="cta"><a class="btn" href="{PLAY}">🎮 Chơi cùng Mầm trên Đảo Khủng Long</a></div>
-<nav class="pn">{pn}</nav>
-<script>document.getElementById('opts').addEventListener('click',e=>{{const b=e.target.closest('button');if(!b)return;const ok=b.dataset.ok==='1';b.classList.add(ok?'ok':'no');
-document.getElementById('fb').textContent=ok?'Giỏi quá! Đúng rồi 🎉':'Chưa đúng, bé thử lại nhé!'}});</script>""" + FOOT)
+    url = f"{SITE}/articles/article-{a['n']}"
+    W, Ei = a['word'], a['pic']
+    title = f"{a['tag']}: {W} {Ei} · Đảo Khủng Long"
+    desc = f"Bé học từ tiếng Anh “{W}” ({a['desc']}) cùng Mầm: video 16 giây, tiếng đọc chuẩn và câu đố hình. Bài học mỗi ngày của Đảo Khủng Long."
+    lead_t = EV_LEAD.get(a.get('event') or '') or LEADS[int(a['n']) % len(LEADS)]
+    lead = E(lead_t.replace('{W}', W).replace('{E}', Ei))
+    lvtag = E(a['levelName'])
+    say = (f'<audio id="au" src="{base}audio.mp3" preload="none"></audio>'
+           f'<button class="btn ghost" type="button" data-say>{SPK_SVG}Nghe Mầm đọc</button>') if a.get('audio') else ''
+    vid = (f'<div class="vid"><div class="vphone"><video controls playsinline preload="metadata" poster="{base}story.jpg" src="{base}video.mp4" '
+           f'aria-label="Video 16 giây: khủng long trên đảo, câu hỏi nghe chọn hình và thẻ từ {E(W)}"></video></div></div>') if a.get('video') else \
+        f'<div class="vid"><img src="{base}image.jpg" alt="Thẻ từ {E(W)}" style="border-radius:28px;border:5px solid #fff;box-shadow:0 22px 50px rgba(23,58,42,.2)"></div>'
+    opts = ''.join(f'<button type="button" data-ok="{1 if o == Ei else 0}" aria-label="Chọn hình {E(o)}">{E(o)}</button>' for o in a['quiz'])
+    others = [x for x in reversed(items) if x['n'] != a['n']][:6]
+    more = (f"""<section class="alt" aria-labelledby="h-more"><div class="wrap"><div class="head"><h2 id="h-more">Các bài trước</h2><p>Mỗi ngày một từ mới. <a href="/articles" style="color:var(--leaf2);font-weight:900;text-decoration:none">Xem tất cả →</a></p></div>
+<div class="agrid">{card_list(others)}</div></div></section>""") if others else ''
+    pn = (f'<a href="/articles/article-{prev}">← Bài trước</a>' if prev else '<span></span>') + (f'<a href="/articles/article-{nxt}">Bài sau →</a>' if nxt else '<span></span>')
+    body = f"""{header}
+
+<main id="main">
+<section class="ahero" aria-labelledby="h1">
+  <div class="wrap">
+    <div class="box">
+      <p class="crumb"><a href="/articles">Bài học mỗi ngày</a> · Bài #{a['n']} · {E(vi_date(a['date']))}</p>
+      <span class="tag"><b>{lvtag}</b>{E(a['tag'])}</span>
+      <h1 id="h1">Từ hôm nay: <span>{E(W)}</span> {E(Ei)}</h1>
+      <p class="lead">{lead}</p>
+      <div class="cta">{say}<a class="btn go" href="{PLAY}">{PLAY_SVG}Chơi cùng Mầm</a></div>
+    </div>
+    {vid}
+  </div>
+</section>
+
+<section aria-labelledby="h-word">
+  <div class="wrap">
+    <div class="head"><h2 id="h-word">Từ mới</h2><p>Câu gợi ý tiếng Anh giống hệt câu bé gặp trong game.</p></div>
+    <div class="word"><div class="pic" aria-hidden="true">{E(Ei)}</div><div><b>{E(W)}</b><p>“{E(a['desc'])}”</p></div></div>
+  </div>
+</section>
+
+<section class="alt" aria-labelledby="h-steps">
+  <div class="wrap">
+    <div class="head"><h2 id="h-steps">Cùng bé luyện trong 3 phút</h2></div>
+    <div class="steps">
+      <div class="step"><h3>Nghe và đọc theo</h3><p>Bấm “Nghe Mầm đọc”, cho bé nhắc lại “{E(W)}” ba lần, mỗi lần to hơn một chút.</p></div>
+      <div class="step"><h3>Hiểu nghĩa</h3><p>Đọc câu gợi ý “{E(a['desc'])}” rồi hỏi bé: “What is it?”. Bé chỉ vào hình hoặc đồ vật thật là đúng.</p></div>
+      <div class="step"><h3>Nói cùng Mầm</h3><p>Vào game, tìm Mầm trên đảo và bấm “Giúp Mầm đọc”. Mầm chấm phát âm và tặng sao cho bé.</p></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-quiz">
+  <div class="wrap">
+    <div class="qz"><h3 id="h-quiz">Đố bé: “{E(W)}” là hình nào?</h3><p>Bé tự chọn nhé, bố mẹ đừng nhắc!</p>
+      <div class="qopts" id="opts">{opts}</div><div class="qfb" id="fb" aria-live="polite"></div></div>
+    <nav class="pn" aria-label="Chuyển bài">{pn}</nav>
+  </div>
+</section>
+{more}
+{final_cta()}
+</main>
+
+{footer}
+<script>
+document.getElementById('opts').addEventListener('click',e=>{{const b=e.target.closest('button');if(!b)return;const ok=b.dataset.ok==='1';
+  b.classList.add(ok?'ok':'no');document.getElementById('fb').textContent=ok?'Giỏi quá! Đúng rồi 🎉':'Chưa đúng, bé thử lại nhé!'}});
+const sb=document.querySelector('[data-say]');if(sb)sb.addEventListener('click',()=>{{const a=document.getElementById('au');a.currentTime=0;a.play()}});
+</script>
+</body>
+</html>"""
+    return head(title, desc, url, f'{url}/image.jpg', 'article', css) + body
 
 
 def listing(items):
-    cards = ''.join(f'<a class="it" href="/articles/article-{a["n"]}"><img src="/articles/article-{a["n"]}/image.jpg" alt="{E(a["word"])}" loading="lazy">'
-                    f'<div><b>{E(a["word"])} {E(a["pic"])}</b><small>Bài #{a["n"]} · {E(vi_date(a["date"]))}</small></div></a>' for a in reversed(items))
+    css, header, footer = shell()
     latest = items[-1] if items else None
-    img = f'{SITE}/articles/article-{latest["n"]}/image.jpg' if latest else f'{SITE}/dino/icons/icon-512.png'
-    return (HEAD.format(title='Bài học mỗi ngày cùng Mầm · Đảo Khủng Long', desc='Mỗi ngày một từ tiếng Anh cho bé: video, tiếng đọc và câu đố cùng Mầm, tạo từ kho từ vựng Cambridge Starters, Movers, Flyers của Đảo Khủng Long.',
-                        url=f'{SITE}/articles', ogt='website', img=img, css=CSS, play=PLAY) +
-            f'<h1 style="margin-top:24px">Bài học mỗi ngày cùng Mầm</h1><p>Mỗi ngày một từ tiếng Anh ngắn gọn: video, tiếng Mầm đọc và câu đố nhỏ để bố mẹ học cùng bé.</p><div class="grid">{cards}</div>' + FOOT)
+    img = f'{SITE}/articles/article-{latest["n"]}/image.jpg' if latest else f'{SITE}/assets/og2.jpg'
+    desc = 'Mỗi ngày một từ tiếng Anh cho bé: video, tiếng Mầm đọc và câu đố hình, theo từ vựng Cambridge Starters, Movers, Flyers của Đảo Khủng Long.'
+    body = f"""{header}
+
+<main id="main">
+<section class="ahero" aria-labelledby="h1">
+  <div class="wrap" style="grid-template-columns:1fr">
+    <div class="box">
+      <span class="tag"><b>Mỗi ngày</b>Bài mới lúc 5 giờ sáng</span>
+      <h1 id="h1">Bài học mỗi ngày <span>cùng Mầm</span></h1>
+      <p class="lead" style="max-width:720px">Mỗi ngày một từ tiếng Anh ngắn gọn: video 16 giây, tiếng Mầm đọc và câu đố hình. Ba phút để bố mẹ học cùng bé.</p>
+    </div>
+  </div>
+</section>
+<section aria-label="Danh sách bài học" style="padding-top:12px">
+  <div class="wrap"><div class="agrid">{card_list(list(reversed(items)))}</div></div>
+</section>
+{final_cta()}
+</main>
+
+{footer}
+</body>
+</html>"""
+    return head('Bài học mỗi ngày cùng Mầm · Đảo Khủng Long', desc, f'{SITE}/articles', img, 'website', css) + body
 
 
 def rebuild():
-    """Viết lại mọi trang từ article.json (khi đổi khuôn trang)."""
+    """Viết lại mọi trang (khi đổi khuôn trang hoặc trang chủ đổi header, footer)."""
     items = json.load(open(os.path.join(ART, 'index.json')))
-    for i, x in enumerate(items):
+    for x in items:
         ax = json.load(open(os.path.join(ART, f'article-{x["n"]}', 'article.json')))
-        prev = items[i - 1]['n'] if i > 0 else None
-        nxt = items[i + 1]['n'] if i + 1 < len(items) else None
-        open(os.path.join(ART, f'article-{x["n"]}', 'index.html'), 'w').write(page(ax, prev, nxt))
+        open(os.path.join(ART, f'article-{x["n"]}', 'index.html'), 'w').write(page(ax, items))
     open(os.path.join(ART, 'index.html'), 'w').write(listing(items))
     print('Đã viết lại', len(items), 'trang')
 
@@ -138,15 +251,9 @@ def main():
     json.dump(a, open(os.path.join(d, 'article.json'), 'w'), ensure_ascii=False, indent=1)
     items.append({k: a[k] for k in ('n', 'date', 'word', 'pic', 'level', 'event')})
     json.dump(items, open(idx_p, 'w'), ensure_ascii=False, indent=1)
-    # Viết lại trang của bài mới và bài liền trước (để có link "Bài sau")
-    for x in items[-2:]:
-        ax = json.load(open(os.path.join(ART, f'article-{x["n"]}', 'article.json')))
-        i = [y['n'] for y in items].index(x['n'])
-        prev = items[i - 1]['n'] if i > 0 else None
-        nxt = items[i + 1]['n'] if i + 1 < len(items) else None
-        open(os.path.join(ART, f'article-{x["n"]}', 'index.html'), 'w').write(page(ax, prev, nxt))
-    open(os.path.join(ART, 'index.html'), 'w').write(listing(items))
     print('Đã thêm', f'/articles/article-{n}', post['word'])
+    # Viết lại mọi trang: thêm link sang bài mới và giữ header, footer khớp trang chủ
+    rebuild()
 
 
 main()
