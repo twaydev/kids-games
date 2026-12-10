@@ -70,8 +70,9 @@ def page(a, prev, nxt):
     desc = f"{a['word']}: {a['desc']} Bài học tiếng Anh ngắn cho bé cùng Mầm, kèm video, tiếng đọc và câu đố."
     opts = ''.join(f'<button type="button" data-ok="{1 if o == a["pic"] else 0}" aria-label="Chọn {E(o)}">{E(o)}</button>' for o in a['quiz'])
     pn = (f'<a href="/articles/article-{prev}">← Bài trước</a>' if prev else '<span></span>') + (f'<a href="/articles/article-{nxt}">Bài sau →</a>' if nxt else '<span></span>')
-    vid = (f'<video class="vid" controls playsinline preload="metadata" poster="story.jpg" src="video.mp4"></video>') if a.get('video') else ''
-    au = '<audio id="au" src="audio.mp3" preload="none"></audio><button class="say" type="button" onclick="document.getElementById(\'au\').play()">🔊 Nghe Mầm đọc</button>' if a.get('audio') else ''
+    base = f"/articles/article-{a['n']}/"  # đường dẫn tuyệt đối: trang được phục vụ ở /articles/article-N (không có / cuối)
+    vid = (f'<video class="vid" controls playsinline preload="metadata" poster="{base}story.jpg" src="{base}video.mp4"></video>') if a.get('video') else ''
+    au = f'<audio id="au" src="{base}audio.mp3" preload="none"></audio><button class="say" type="button" onclick="document.getElementById(\'au\').play()">🔊 Nghe Mầm đọc</button>' if a.get('audio') else ''
     return (HEAD.format(title=E(title + ' · Đảo Khủng Long'), desc=E(desc), url=url, ogt='article', img=f'{url}/image.jpg', css=CSS, play=PLAY) + f"""
 <p class="meta">Bài #{a['n']} · {E(vi_date(a['date']))} · {E(a['levelName'])}</p>
 <h1>{E(title)}</h1>
@@ -95,7 +96,21 @@ def listing(items):
             f'<h1 style="margin-top:24px">Bài học mỗi ngày cùng Mầm</h1><p>Mỗi ngày một từ tiếng Anh ngắn gọn: video, tiếng Mầm đọc và câu đố nhỏ để bố mẹ học cùng bé.</p><div class="grid">{cards}</div>' + FOOT)
 
 
+def rebuild():
+    """Viết lại mọi trang từ article.json (khi đổi khuôn trang)."""
+    items = json.load(open(os.path.join(ART, 'index.json')))
+    for i, x in enumerate(items):
+        ax = json.load(open(os.path.join(ART, f'article-{x["n"]}', 'article.json')))
+        prev = items[i - 1]['n'] if i > 0 else None
+        nxt = items[i + 1]['n'] if i + 1 < len(items) else None
+        open(os.path.join(ART, f'article-{x["n"]}', 'index.html'), 'w').write(page(ax, prev, nxt))
+    open(os.path.join(ART, 'index.html'), 'w').write(listing(items))
+    print('Đã viết lại', len(items), 'trang')
+
+
 def main():
+    if sys.argv[1] == '--rebuild':
+        return rebuild()
     src = sys.argv[1]
     post = json.load(open(os.path.join(src, 'post.json')))
     os.makedirs(ART, exist_ok=True)
