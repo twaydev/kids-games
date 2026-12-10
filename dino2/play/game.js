@@ -273,6 +273,18 @@ if(SKY){scene.fog.color.set(0xf3e6f2);scene.fog.near=70;scene.fog.far=230;const 
 if(SNOW){scene.fog.color.set(0xe6eef5);scene.fog.near=50;scene.fog.far=140;sky.material.uniforms.mid.value.set(0xd6e6f3);sky.material.uniforms.bot.value.set(0xeef4f8);sky.material.uniforms.top.value.set(0x6fa3d6)}
 if(JUNGLE){scene.fog.near=45;scene.fog.far=125}
 if(BEACH){scene.fog.color.set(0xd8eff4);sky.material.uniforms.mid.value.set(0xbfe7f6);sky.material.uniforms.bot.value.set(0xe4f5f6)}
+/* v2: three.js 0.180 tính ánh sáng theo đơn vị vật lý. Chương đã đổi sang hình v2 dùng số của dino2/src/render/look.js
+   (style-cartoon: đèn chính, đèn trời, viền sáng, IBL từ bầu trời); chương còn hình v1 nhân cường độ cũ với π cho sáng như r128. */
+const V2CH=!!(window.V2&&V2.ch.includes(CH));
+if(V2CH){const L=V2.LOOK,K=L.lights,U=sky.material.uniforms;R.toneMappingExposure=L.toneMapping.exposure;
+  sun.color.set(K.key.color);sun.intensity=K.key.intensity;HEMI.color.set(K.fill.sky);HEMI.groundColor.set(K.fill.ground);HEMI.intensity=K.fill.intensity;
+  {const e=K.key.elevationDeg*Math.PI/180,a=K.key.azimuthDeg*Math.PI/180;SUNDIR.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a))}
+  {const e=K.rim.elevationDeg*Math.PI/180,a=K.rim.azimuthDeg*Math.PI/180,rim=new THREE.DirectionalLight(K.rim.color,K.rim.intensity);rim.position.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a));scene.add(rim)}
+  U.top.value.set(L.sky.zenith);U.bot.value.set(L.sky.horizon);U.mid.value.set(L.sky.zenith).lerp(new THREE.Color(L.sky.horizon),.55);scene.fog.color.set(L.fog.color);
+  try{const pm=new THREE.PMREMGenerator(R),env=new THREE.Scene(),sk=sky.clone();sk.material=sky.material.clone();env.add(sk);
+    const gr=new THREE.Mesh(new THREE.CircleGeometry(300,16),new THREE.MeshBasicMaterial({color:0x7fbf62}));gr.rotation.x=-Math.PI/2;gr.position.y=-2;env.add(gr);
+    scene.environment=pm.fromScene(env,.04,.1,1000).texture;scene.environmentIntensity=L.environmentIntensity;pm.dispose()}catch(e){}}
+else{sun.intensity*=Math.PI;HEMI.intensity*=Math.PI}
 
 /* Chương 9: các đảo nhỏ bay quanh đảo chính */
 const ISL=SKY?[{x:0,z:0,r:61,n:''},{x:62,z:62,r:13,n:'moon island'},{x:-62,z:62,r:13,n:'star island'},{x:-62,z:-62,r:13,n:'rainbow island'},{x:62,z:-62,r:13,n:'sun island'}]:[];
@@ -1150,7 +1162,7 @@ if(CAVE){torchL=[0,1].map(()=>{const l=new THREE.PointLight(0xffc27a,1.6,26,1.5)
 function flagVis(i,fx){if(CAVE){const v=pilV[i];if(!v)return;v.cs.forEach(m=>m.material.emissiveIntensity=1.3);v.gl.material.opacity=.75;if(fx){const L=PIL[i];FX.sparkle(L.x,hAt(L.x,L.z)+2,L.z)}}
   if(SKY){const s=skyStars[i];if(s){s.visible=false;if(fx){const I=ISL[i+1];FX.sparkle(I.x,hAt(I.x,I.z)+1,I.z)}}}}
 function caveTick(dt){const loc=NET.role?[P[NET.me]]:P.filter(p=>!p.off);torchL.forEach((l,k)=>{const p=loc[k];if(!p){l.visible=false;return}l.visible=true;if(p.torch==null)p.torch=1;
-  if(!has(p,'lamp')&&!p.busy)p.torch=Math.max(0,p.torch-dt/70);else if(has(p,'lamp'))p.torch=1;const t=p.torch,g=p.d.g.position;l.position.set(g.x,g.y+3,g.z);l.intensity=.35+1.5*t+.08*Math.sin(tSec*13);l.distance=9+20*t});
+  if(!has(p,'lamp')&&!p.busy)p.torch=Math.max(0,p.torch-dt/70);else if(has(p,'lamp'))p.torch=1;const t=p.torch,g=p.d.g.position;l.position.set(g.x,g.y+3,g.z);l.intensity=(.35+1.5*t+.08*Math.sin(tSec*13))*Math.PI;l.distance=9+20*t});
   pilV.forEach((v,i)=>{if(FLG[i])v.gl.material.opacity=.6+.15*Math.sin(tSec*2+i)})}
 function crySvg(cl){const W=260,H=120;let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-height:130px;display:block">';cl.forEach((o,k)=>{const x=35+k*63,h=o.h*20,c='#'+new THREE.Color(CRY[o.c]).getHexString();
   s+='<polygon points="'+(x-16)+','+(H-8)+' '+(x+16)+','+(H-8)+' '+(x+9)+','+(H-8-h*.75)+' '+x+','+(H-8-h)+' '+(x-9)+','+(H-8-h*.75)+'" fill="'+c+'" stroke="#2a2640" stroke-width="2"/>'});return s+'<line x1="8" y1="'+(H-7)+'" x2="'+(W-8)+'" y2="'+(H-7)+'" stroke="#2a2640" stroke-width="3"/></svg>'}
@@ -2161,14 +2173,14 @@ async function claimCode(i,raw,m){const code=normCode(raw);m.classList.remove('b
   LS.set('dinoProf:'+code,d);Object.assign(PL[i],{code,name:nameFix(d.name||PL[i].name).trim(),lv:LV[d.lv]?d.lv:PL[i].lv,kind:KINDS[d.kind]?d.kind:PL[i].kind,col:COLS[d.col]?d.col:PL[i].col});plSave();lvSync();
   m.textContent='Đã lấy lại hồ sơ của '+(d.name||'bé')+(d.stars?' ('+d.stars+' sao)':'')+'.';SFX.init();SFX.good();try{mapSum()}catch(e){}return true}
 const PV={R:null,scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1.2,.1,100),d:[null,null],key:['',''],t:0,acc:0};
-{const s=PV.scene;s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05));const l=new THREE.DirectionalLight(0xfff3d6,1.3);l.position.set(3,7,5);s.add(l);
+{const s=PV.scene;s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);s.add(l);
  const gd=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x8fcf63,roughness:1}));gd.rotation.x=-Math.PI/2;s.add(gd);
  for(let k=0;k<26;k++){const a=k*2.4,r=1.6+(k%5)*.35,b=new THREE.Mesh(new THREE.ConeGeometry(.05,.35,3),new THREE.MeshStandardMaterial({color:0x4f9a35,roughness:1}));b.position.set(Math.cos(a)*r,.17,Math.sin(a)*r);s.add(b)}}
 /* Ảnh nhỏ của từng loài theo màu đang chọn, để bé nhìn hình mà chọn */
 const KT={c:{},S:null,cam:new THREE.PerspectiveCamera(32,4/3,.1,100)};
 function kindThumb(kind,col){const key=kind+':'+col;if(KT.c[key])return KT.c[key];
   if(!PV.R){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=1.05}catch(e){PV.R=false}}
-  if(!PV.R)return'';if(!KT.S){KT.S=new THREE.Scene();KT.S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.1));const l=new THREE.DirectionalLight(0xfff3d6,1.3);l.position.set(3,7,5);KT.S.add(l)}
+  if(!PV.R)return'';if(!KT.S){KT.S=new THREE.Scene();KT.S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.1*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);KT.S.add(l)}
   const d=makeDino(...COLS[col],'kt'+col,kind);d.g.rotation.y=.75;KT.S.add(d.g);const h=d.tagY;KT.cam.position.set(h*.95,h*.62,h*1.5+1.4);KT.cam.lookAt(0,h*.38,0);
   const sz=PV.R.getSize(new THREE.Vector2());PV.R.setSize(200,150,false);PV.R.render(KT.S,KT.cam);const url=PV.R.domElement.toDataURL('image/png');PV.R.setSize(sz.x,sz.y,false);KT.S.remove(d.g);
   return KT.c[key]=url}
