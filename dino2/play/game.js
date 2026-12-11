@@ -1718,11 +1718,11 @@ function coopGot(slot,ok){const c=NET.coop;if(!c)return;if(slot===c.a)c.ra=ok;el
   NET.coop=null;const win=c.ra&&c.rb;deliver(c.a,{t:'coopRes',win});deliver(c.b,{t:'coopRes',win});world(win?'bigwin':'bigfail',c.b,c.a)}
 function coopResult(win){if(win)feed(P[NET.me],50,20)}
 const r2=v=>Math.round(v*100)/100;
-function meMsg(){const p=P[NET.me],g=p.d.g;return{pc:p.parcel||'',t:'me',from:NET.me,code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,x:r2(g.position.x),z:r2(g.position.z),ry:r2(g.rotation.y),v:r2(Math.hypot(p.vx,p.vz)),food:Math.round(p.food),stars:p.stars,busy:p.busy?1:0,items:p.items,roar:p.roarN||0}}
+function meMsg(){const p=P[NET.me],g=p.d.g;return{pc:p.parcel||'',t:'me',from:NET.me,code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,x:r2(g.position.x),z:r2(g.position.z),ry:r2(g.rotation.y),v:r2(Math.hypot(p.vx,p.vz)),food:Math.round(p.food),stars:p.stars,busy:p.busy?1:0,items:p.items,ir:p.ir||'',roar:p.roarN||0}}
 function applyMe(m){const s=m.from;if(s==null||s===NET.me||s>=MAXP)return;if(NET.gone&&NET.gone.s===s&&m.code===NET.gone.code&&performance.now()-NET.gone.t<10000)return;const p=ensurePlayer(s),fresh=p.off,id=m.code||m.name||'';
   if(id&&p.who&&p.who!==id){p.items=[];p.kind=null;p.restored=false;babies.forEach(b=>{if(b.par===p)b.par=null});setLook(p,m.kind||'rex',COLS[m.col]?m.col:p.col);p.tag=null}if(id)p.who=id;
   if(p.off){p.off=false;p.d.g.visible=true;p.d.g.position.set(m.x,hAt(m.x,m.z),m.z);p.roarN=m.roar||0}
-  p.net=m;p.seen=performance.now();p.food=m.food;p.stars=m.stars;p.busy=!!m.busy;
+  p.net=m;p.seen=performance.now();p.food=m.food;p.stars=m.stars;p.busy=!!m.busy;p.ir=m.ir||'';
   if(m.kind&&(m.kind!==p.kind||m.col!==p.col)&&setLook(p,m.kind,m.col))p.tag=null;
   (m.items||[]).forEach(id=>{if(!has(p,id)){p.items.push(id);equip(p.d,id)}});
   if((m.roar||0)>(p.roarN||0)){p.roarN=m.roar;roarFx(p)}
@@ -1807,7 +1807,7 @@ function socTick(dt){const r=!!NET.role;if(r!==socRole){socRole=r;$('#socB').hid
 
 /* ---------- Đồng bộ ảnh chụp đảo với Cloudflare ---------- */
 NET.store=new Map();
-function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.code||p.name,{code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,items:p.items.slice(),food:Math.round(p.food)}));
+function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.code||p.name,{code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,items:p.items.slice(),food:Math.round(p.food),ir:p.ir||''}));
   return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),chief:(P[NET.hostSlot]||{}).name||'',eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({pn:b.pname||(b.par&&b.par.name)||'',pc:b.pc||'',kind:b.kind||(b.par&&b.par.kind),col:b.col??(b.par&&b.par.col),s:r2(b.s)})),
     bush:bushes.map(b=>b.has?1:0),chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z)],
     players:[...NET.store.values()].slice(-60)}}
@@ -1822,7 +1822,8 @@ function applySnap(s,full){if(!s)return;if((s.ch||1)!==CH)full=false;if(full&&s.
   (s.bush||[]).forEach((h,i)=>{const b=bushes[i];if(b){b.has=!!h;b.br.visible=!!h;if(!h)b.t=10}});
   (s.chest||[]).forEach(([x,z,on],i)=>{const c=chests[i];if(!c)return;c.g.position.set(x,hAt(x,z),z);c.on=!!on;c.g.visible=!!on;c.lid.rotation.x=0;if(!on)c.t=15});
   if(s.big)big.g.position.set(s.big[0],hAt(s.big[0],s.big[1]),s.big[1]);
-  if(!babies.length)(s.babies||[]).forEach(b=>{const e=eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;const q=e.m.position;
+  // Bé lưu trước bản sửa 11/12/2026 không có trường pc và bị ghi sai loài/màu (theo người đang dắt): bỏ đi, trứng còn nguyên để nở lại
+  if(!babies.length)(s.babies||[]).filter(b=>b&&'pc' in b).forEach(b=>{const e=eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;const q=e.m.position;
     const d=v2Baby(makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind));d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
     const bb={d,par:null,pname:b.pn||'',pc:b.pc||'',kind:b.kind,col:COLS[b.col]?b.col:0,s:b.s||.35,egg:e};bb.par=P.find(p=>!p.off&&isMom(bb,p))||null;babies.push(bb)})}
 /* Bé khủng long chỉ theo đúng mẹ: so mã của bé chủ (tên trùng nhau rất hay gặp), không có mã mới so tên.
@@ -1918,20 +1919,17 @@ function migrate(){if(NET.migrating)return;NET.migrating=true;const old=NET.host
   else{toast(oldName+' đã rời đảo. '+((P[next]||{}).name||'Bạn khác')+' là chúa đảo mới, đang kết nối lại…');setChief(next);setTimeout(()=>rejoin(0),2500)}}
 function becomeHost(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;
   const peer=mkPeer(ROOM);
-  peer.on('open',()=>{clearTimeout(NET.reHost);NET.reHostN=0;NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
+  peer.on('open',()=>{NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
     bushes.forEach(b=>{if(!b.has)b.t=10});chests.forEach(c=>{if(!c.on)c.t=15});
     const stale=!NET.wsAt||performance.now()-NET.wsAt>5000;pullSnap().then(s=>applySnap(s,stale));SFX.good()});
   peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
-  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}
-    /* Mất mạng khi đang giữ đảo: thử lại mãi, giãn dần tới 15 giây, cho tới khi vào lại được (hoặc có sự kiện 'online' thì thử ngay) */
-    else if(NET.role==='host'&&NET.peer!==peer){try{peer.destroy()}catch(x){}clearTimeout(NET.reHost);NET.reHostN=(NET.reHostN||0)+1;NET.reHost=setTimeout(()=>becomeHost(n),Math.min(15000,1000*2**NET.reHostN))}})}
-addEventListener('online',()=>{if(NET.role!=='host'||NETMODE==='lan'||(NET.peer&&!NET.peer.dead&&NET.peer.opened))return;clearTimeout(NET.reHost);NET.reHostN=0;becomeHost(0)});
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}})}
 function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=mkPeer();NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json',metadata:{slot:NET.me,back:1}});
     conn.on('open',()=>{ok=true;guestWire(conn)});
     setTimeout(()=>{if(ok)return;peer.destroy();if(n<6)rejoin(n+1);else{toast('Chúa đảo mới chưa vào được, bạn sẽ giữ đảo.');becomeHost(0)}},4000)});
   peer.on('error',e=>{if(e.type==='peer-unavailable'&&!ok){peer.destroy();if(n<6)setTimeout(()=>rejoin(n+1),1500);else becomeHost(0)}})}
-function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);babies.forEach(b=>{if(b.par===np)b.par=null});np.items=[];np.kind=null;np.who=o.code||o.name;np.code=o.code;np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
+function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);babies.forEach(b=>{if(b.par===np)b.par=null});np.items=[];np.kind=null;np.ir=o.ir;np.who=o.code||o.name;np.code=o.code;np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
   o.items.forEach(id=>{if(!has(np,id)){np.items.push(id);equip(np.d,id)}});np.d.g.position.copy(o.d.g.position);np.d.g.rotation.y=o.d.g.rotation.y;
   babies.forEach(b=>{if(b.par===o)b.par=np});o.off=true;o.d.g.visible=false;np.off=false;np.d.g.visible=true;NET.me=ns;np.tag=null;setTag(np);bagHud(np)}
 function goOnline(role){netBusy(false);NET.role=role;
@@ -2254,22 +2252,20 @@ function newCode(){const a=new Uint8Array(8);try{crypto.getRandomValues(a)}catch
 const normCode=c=>{const x=(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return x.length===8?x.slice(0,4)+'-'+x.slice(4):''};
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const PROF_URL=c=>'https://sync.tway.dev/player/'+encodeURIComponent(c);
-function profOf(p){return{v:1,t:Date.now(),st:statSum(statOf(p.code)),bd:badgesOf(p.code),sk:streakOf(p.code),dq:dailyOf(p.code),code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,food:Math.round(p.food),items:p.items.slice()}}
+function profOf(p){return{v:1,t:Date.now(),st:statSum(statOf(p.code)),bd:badgesOf(p.code),sk:streakOf(p.code),dq:dailyOf(p.code),code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,food:Math.round(p.food),items:p.items.slice(),ir:p.ir||''}}
 function saveProf(p,cloud){if(!p||!p.code)return;const d=profOf(p);LS.set('dinoProf:'+p.code,d);
-  const cs=JSON.stringify([d.items,d.stars,d.name,d.kind,d.col,d.lv,d.bd,d.st&&d.st.n,d.sk,d.dq]);if(cloud&&cs!==p.cloudSig){p.cloudSig=cs;putProf(p.code,d)}}
-/* Gửi hồ sơ lên mạng. Máy chủ từ chối ghi 2 lần trong 10 giây (429): khi đó thử lại sau 11 giây với bản mới nhất trong máy.
-   Cờ dinoProfDirty giữ lại hồ sơ chưa gửi được (tải lại trang, mất mạng) để lần mở game sau gửi tiếp. */
-function putProf(code,d){LS.set('dinoProfDirty:'+code,1);
-  fetch(PROF_URL(code),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:true}).then(r=>{if(r.ok)LS.del('dinoProfDirty:'+code);
-    else if(r.status===429){clearTimeout(putProf[code]);putProf[code]=setTimeout(()=>{const x=LS.get('dinoProf:'+code);if(x)putProf(code,x)},11000)}}).catch(()=>{})}
-setTimeout(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('dinoProfDirty:')){const c=k.slice(14),x=LS.get('dinoProf:'+c);if(x)putProf(c,x)}}}catch(e){}},3000);
+  const cs=JSON.stringify([d.items,d.stars,d.name,d.kind,d.col,d.lv,d.bd,d.st&&d.st.n,d.sk,d.dq]);if(cloud&&cs!==p.cloudSig){p.cloudSig=cs;
+    fetch(PROF_URL(p.code),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:true}).catch(()=>{})}}
 /* Tự định dạng mã khi gõ: viết hoa, bỏ ký tự lạ, thêm gạch sau 4 ký tự */
 function codeFmt(el,n){if(!el||el.dataset.fmt)return;el.dataset.fmt=1;el.setAttribute('autocapitalize','characters');el.setAttribute('inputmode','text');el.maxLength=n+1;
   el.addEventListener('input',()=>{const x=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,n),v=x.length>4?x.slice(0,4)+'-'+x.slice(4):x;if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(e){}}})}
 async function fetchProf(code){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(PROF_URL(code),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
 function restoreStats(p,d){if(!d)return false;try{const ls=streakOf(p.code);if(d.sk&&d.sk.last&&(d.sk.last>ls.last||(d.sk.last===ls.last&&d.sk.n>ls.n)))LS.set('dinoStreak:'+p.code,d.sk);
     const lq=dailyOf(p.code);if(d.dq&&d.dq.d===lq.d){const sum=q=>q.q.reduce((a,x)=>a+x.c,0);if(sum(d.dq)>sum(lq))LS.set('dinoDaily:'+p.code,d.dq)}}catch(e){}if(d.st&&d.st.n>(statOf(p.code).n||0))statSave(p.code,statFromSum(d.st));if(d.bd&&d.bd.length){const b=badgesOf(p.code);d.bd.forEach(x=>{if(!b.includes(x))b.push(x)});b.sort((x,y)=>x-y);LS.set('dinoBadges:'+p.code,b)}p.stars=Math.max(p.stars,d.stars||0);if(d.food)p.food=d.food;
+  if(d.ir&&d.ir!==(p.ir||'')){itemsClear(p);p.ir=d.ir}else if(d.ir)p.ir=d.ir;
   (d.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);equip(p.d,id)}});bagHud(p);return(d.stars||0)>0||(d.items||[]).length>0}
+/* Túi đồ bị làm trống theo lệnh dọn của máy chủ (đồ bị lẫn giữa các bé trên đảo chung trước 11/12/2026): gỡ cả đồ đang đeo */
+function itemsClear(p){if(!p.items.length)return;p.items=[];const k=p.kind,c=p.col;p.kind=null;setLook(p,k,c);setTag(p);bagHud(p)}
 /* Đảo của chế độ một máy */
 const saveKey=s=>'dinoSave:'+(s?'solo':'duo')+(CH>1?':c'+CH:'');
 function localWorld(){return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],sd:[P[0].seed||0,P[1].seed||0],pl:plots.map(x=>x.st),fl:FLG.slice(),won,eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({ei:eggs.indexOf(b.egg),pi:b.par?b.par.i:0,kind:b.kind||(b.par&&b.par.kind),col:b.col??(b.par&&b.par.col),s:r2(b.s)})),
@@ -2366,7 +2362,8 @@ function setLook(p,kind,col){kind=KINDS[kind]?kind:'rex';col=COLS[col]?col:p.i%C
   const old=p.d.g;if(p.tag){old.remove(p.tag);p.tag=null}const d=makeDino(...COLS[col],'p'+p.i+'c'+col,kind);d.g.position.copy(old.position);d.g.rotation.y=old.rotation.y;d.g.visible=old.visible;
   scene.remove(old);scene.add(d.g);p.d=d;p.kind=kind;p.col=col;p.hex=p.css=HEX[col];p.items.forEach(id=>equip(d,id));return true}
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;p.code=PL[row].code;setLook(p,PL[row].kind,PL[row].col);setTag(p);
-  if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900)}
+  if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900);
+  if(p.code)fetchProf(p.code).then(d=>{if(d&&d.ir&&d.ir!==(p.ir||'')){restoreStats(p,d);saveProf(p,false)}})}
 const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=1;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
@@ -2376,7 +2373,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='11/12 12:30';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='11/12 13:50';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
