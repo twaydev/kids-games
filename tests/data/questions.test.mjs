@@ -1,5 +1,6 @@
 // Kiểm tra dữ liệu câu hỏi: dino/bank.js + dino/questions.js (đã ghép như index.html)
 import { test } from 'node:test';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { load, read, norm, LEVELS, KINDS } from './load.mjs';
 
@@ -124,15 +125,13 @@ test('SPK: câu chuỗi gọn gàng, không trùng', () => {
   check(errs, 'SPK lỗi');
 });
 
-test('THEME: chương là số 1..10 có trong CHS của index.html, cấp hợp lệ', () => {
-  const html = read('index.html') + '\n' + read('game.js');
-  const chs = html.match(/const CHS=\{([\s\S]*?)\},MAXCH=(\d+)/);
-  assert.ok(chs, 'không tìm thấy CHS trong index.html');
-  const max = +chs[2];
+test('THEME: chương là số có trong dino/chapters.js, cấp hợp lệ', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(read('chapters.js'), ctx);
+  const CHS = ctx.DINO_CHAPTERS;
   for (const [c, o] of Object.entries(THEMES)) {
     assert.match(c, /^\d+$/, 'khoá chương phải là số');
-    assert.ok(+c >= 1 && +c <= max, `chương ${c} ngoài 1..${max}`);
-    assert.ok(new RegExp(`(^|[{,\\n])${c}:\\{n:`).test(chs[1]), `chương ${c} không có trong CHS`);
+    assert.ok(CHS[c], `chương ${c} không có trong chapters.js`);
     for (const lv of Object.keys(o)) assert.ok(LEVELS.includes(lv), `THEME[${c}].${lv}`);
   }
 });

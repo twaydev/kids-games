@@ -299,7 +299,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <p class="note" id="daoPubTxt" style="margin:0 0 6px">Ai vào trước giữ đảo, người sau tự vào chung. Tối đa 10 người, có thể gặp bạn lạ.</p>
       </div>
       <div class="daoBox" id="daoPri" hidden>
-        <div class="daoRow"><input id="daoIn" maxlength="7" placeholder="Nhập mã, ví dụ 7KQ2-F3" autocomplete="off" spellcheck="false" aria-label="Mã đảo riêng"><button type="button" class="ghost" id="daoNewB">Tạo đảo mới</button></div>
+        <div class="daoRow"><input id="daoIn" maxlength="8" placeholder="Nhập mã, ví dụ 7KQ2-F3A" autocomplete="off" spellcheck="false" aria-label="Mã đảo riêng"><button type="button" class="ghost" id="daoNewB">Tạo đảo mới</button></div>
         <p class="daoInfo" id="daoInfo"></p>
         <div class="daoCfg" id="daoCfg" hidden>
           <b>Tạo đảo riêng cho lớp hoặc nhóm bạn</b>
@@ -1064,6 +1064,7 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 <script>/* bấm nút khi đảo chưa dựng xong: thẻ đang tải rung nhẹ để bé biết phải chờ */document.addEventListener('click',function f(e){var l=document.getElementById('load');if(!l){document.removeEventListener('click',f,true);return}if(e.target.closest('button,a,[role=button]')){l.classList.remove('nudge');void l.offsetWidth;l.classList.add('nudge');l.querySelector('b').textContent='Chờ chút nhé, đảo sắp xong!'}},true);
 /* quá 25 giây vẫn chưa xong (mạng rớt): cho bé nút tải lại */setTimeout(function(){var l=document.getElementById('load');if(!l)return;l.querySelector('b').textContent='Mạng hơi chậm…';var r=document.createElement('button');r.className='ldRe';r.textContent='Tải lại';r.onclick=function(){location.reload()};l.appendChild(r)},25000)</script>
 
+<script src="chapters.js"></script>
 <script src="questions.js"></script>
 <script src="bank.js"></script>
 <script>
@@ -1080,7 +1081,10 @@ window.V2=V2;
 // game.js nạp sau khi trang đã qua DOMContentLoaded: gọi ngay các hàm chờ sự kiện đó, như khi còn là script trong trang
 const add=window.addEventListener.bind(window);
 window.addEventListener=(t,f,o)=>t==='DOMContentLoaded'&&document.readyState!=='loading'?queueMicrotask(()=>f(new Event(t))):add(t,f,o);
-const s=document.createElement('script');s.src='game.js';s.async=false;document.body.appendChild(s);
+// Code riêng của chương đang mở (dino/ch/chN.js, chỉ chương có mod trong chapters.js): nạp ngay trước game.js, đúng thứ tự
+const load=src=>{const s=document.createElement('script');s.src=src;s.async=false;document.body.appendChild(s)};
+{const n=window.dinoChOf?dinoChOf():1;if(window.DINO_CHAPTERS&&DINO_CHAPTERS[n]&&DINO_CHAPTERS[n].mod)load('ch/ch'+n+'.js')}
+load('game.js');
 </script>
 <script>
 /* PWA: cài lên màn hình chính, lưu sẵn để mở nhanh và chơi được khi mất mạng */

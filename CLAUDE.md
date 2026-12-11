@@ -13,6 +13,11 @@ bất cứ thứ gì về hình 3D.
 `dino/3d/src/` và `dino/3d/lib/skill/` (qua `window.V2`, `dino/3d/src/v1bridge.js`). Thư mục `dino2/` cũ đã bỏ. Thêm module 3D mới thì phải thêm vào
 danh sách `V2MODS` của `dino/sw.js` (và tăng số phiên bản `V`) để chơi được khi mất mạng.
 
+**Chương:** tên, mục tiêu, huy hiệu, thông tin bản đồ của mọi chương nằm ở `dino/chapters.js` (game, progress, words,
+sw cùng đọc). Code riêng của chương đặt ở `dino/ch/chN.js` (`mod: 1`), chỉ tải khi mở chương đó; cách viết và các móc
+xem `dino/ch/README.md`. Chương mới viết thẳng vào `dino/ch/`, không thêm nhánh `if(CH===N)` vào `game.js`.
+Worker nhận đảo chung tới chương `MAXCH_PUB` (30) trong `cloud/worker.js`: vượt số đó thì tăng lên.
+
 Tóm tắt:
 
 1. **Skill là hướng dẫn mỹ thuật và quy trình kiểm tra, không phải thư viện chạy.** Không import gì từ thư

@@ -10,8 +10,8 @@ const ciT = ms => (process.env.CI ? 2 * ms * V2X : ms);
 
 const ORIGIN = `http://localhost:${+(process.env.E2E_WEB_PORT || 4173)}`;
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-/** Mã đảo riêng mới cho mỗi test (4 ký tự ngẫu nhiên + "SA" = mọi cấp, mọi chương, tối đa 10 bạn): không đụng đảo chung của online.spec. */
-const daoCode = () => Array.from({ length: 4 }, () => ABC[Math.floor(Math.random() * 32)]).join('') + 'SA';
+/** Mã đảo riêng mới cho mỗi test (4 ký tự ngẫu nhiên + "ABA" = mọi cấp, mọi chương, tối đa 10 bạn): không đụng đảo chung của online.spec. */
+const daoCode = () => Array.from({ length: 4 }, () => ABC[Math.floor(Math.random() * 32)]).join('') + 'ABA';
 /** Như openSolvable() của helpers nhưng chờ lâu hơn: file này chạy nhiều trang 3D song song. */
 async function openSolvable(page, tries = 6) {
   for (let i = 0; i < tries; i++) {

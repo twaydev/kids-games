@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><script src="epoch.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="vi"><head><meta charset="utf-8"><script src="epoch.js"></script><script src="chapters.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#173a2a">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -71,10 +71,10 @@ h1{margin:0;font-size:26px;font-weight:900;color:var(--deep);letter-spacing:-.01
 <script>
 const $=s=>document.querySelector(s);
 const SFX={click(){},init(){}};
-const MAXCH=10,LK='starters';
+const MAXCH=window.DINO_MAXCH,LK='starters';
 const LV={starters:{name:'Starters'},movers:{name:'Movers'},flyers:{name:'Flyers'}};
-const CHS={"1": {"n": "Đồng cỏ Khởi đầu"}, "2": {"n": "Bãi biển San hô"}, "3": {"n": "Rừng rậm Kho báu"}, "4": {"n": "Làng Nấm"}, "5": {"n": "Thung lũng Trái cây"}, "6": {"n": "Núi Tuyết"}, "7": {"n": "Thị trấn Khủng long"}, "8": {"n": "Hang Pha lê"}, "9": {"n": "Đảo Bay trên mây"}, "10": {"n": "Núi Lửa"}};
-const BADGE=['','Người nuôi khủng long','Đôi tai vàng','Thợ săn kho báu','Bạn của làng','Bàn tay xanh','Kiến trúc sư băng','Người đưa thư nhanh nhất','Ngọn đuốc sáng','Nhà du hành mây','Người hùng Đảo Khủng Long'];
+const CHS=window.DINO_CHAPTERS;
+const BADGE=['',...Object.keys(CHS).map(n=>CHS[n].badge)];
 function badgesOf(code){try{return JSON.parse(localStorage.getItem('dinoBadges:'+code)||'[]')}catch(e){return[]}}
 /* Đọc tiếng Anh: chọn giọng Anh có sẵn trên máy. Safari iPhone bỏ qua câu nếu gọi cancel() ngay trước speak(), nên chỉ dừng khi đang đọc rồi chờ một nhịp */
 /* Giọng đọc: phát file mp3 từ máy chủ (Cloudflare) bằng <audio> vì iPhone hay không đọc speechSynthesis; lỗi thì quay về giọng của máy */

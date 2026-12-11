@@ -101,9 +101,9 @@ describe('Worker crash → Sentry', () => {
 
 describe('scrub', () => {
   it('hides private island codes and player codes', () => {
-    expect(scrub('room kidstway-dinoisland-v2-p-ABCDEF and /player/AB12-CD34 ok')).toBe('room kidstway-dinoisland-v2-p-****** and /player/****-**** ok');
+    expect(scrub('room kidstway-dinoisland-v2-p-ABCDEFG and /player/AB12-CD34 ok')).toBe('room kidstway-dinoisland-v2-p-******* and /player/****-**** ok');
     expect(sentryEvent({ msg: 'Error: bad AB12-CD34' }).exception.values[0].value).toBe('bad ****-****');
-    expect(logItem('info', 'x -p-ABCDEF', { room: 'r-p-ABCDEF' }).attributes.room.value).toBe('r-p-******');
+    expect(logItem('info', 'x -p-ABCDEFG', { room: 'r-p-ABCDEFG' }).attributes.room.value).toBe('r-p-*******');
   });
 });
 

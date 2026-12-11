@@ -1,8 +1,8 @@
 // Flow 2: every chapter starts in local single-player mode and renders without errors.
 import { test, expect } from './fixtures.mjs';
-import { quickStartLocal, frames, goMode } from './helpers.mjs';
+import { quickStartLocal, frames, goMode, MAXCH } from './helpers.mjs';
 
-for (let ch = 1; ch <= 10; ch++) {
+for (let ch = 1; ch <= MAXCH; ch++) {
   test(`chapter ${ch} starts (1 player)`, async ({ page }) => {
     // ?ch=N opened directly (not via in-game navigation) is allowed even when the chapter is not unlocked yet.
     await quickStartLocal(page, ch, 1);

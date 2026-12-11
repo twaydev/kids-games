@@ -5,14 +5,17 @@
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v80';
+const V='dino-v81';
+/* Danh sách chương (dino/chapters.js): lấy số chương để lưu sẵn ảnh, và các file code riêng của chương (mod) */
+importScripts('/dino/chapters.js');
+const CHN=Object.keys(self.DINO_CHAPTERS||{}),CHMODS=CHN.filter(n=>self.DINO_CHAPTERS[n].mod).map(n=>'/dino/ch/ch'+n+'.js');
 const PAGES=['/dino/','/dino/progress','/dino/words'];
 /* Bản v2: logic game ở /dino/game.js, phần 3D là module ES trong /dino/3d (three 0.180 để sẵn, không CDN) */
 const V2MODS=['vendor/three.module.min.js','vendor/three.core.min.js','vendor/addons/BufferGeometryUtils.js','src/v1bridge.js','src/render/look.js','src/render/bake.js','src/render/detail.js','src/dinos/skin.js',
   'src/world/kitdecor.js','src/world/chapterdecor.js','lib/skill/kit-core.js','lib/skill/kit-walk.js','lib/skill/nature/tree-round.js','lib/skill/nature/tree-conifer.js','lib/skill/nature/rock-cluster.js'].map(f=>'/dino/3d/'+f);
-const CORE=['/dino/game.js','/dino/epoch.js','/fonts/nunito-latin-800-normal.woff2','/fonts/nunito-vietnamese-800-normal.woff2','/fonts/nunito-latin-900-normal.woff2','/fonts/nunito-vietnamese-900-normal.woff2',...V2MODS,'/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
+const CORE=['/dino/game.js','/dino/chapters.js',...CHMODS,'/dino/epoch.js','/fonts/nunito-latin-800-normal.woff2','/fonts/nunito-vietnamese-800-normal.woff2','/fonts/nunito-latin-900-normal.woff2','/fonts/nunito-vietnamese-900-normal.woff2',...V2MODS,'/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
 const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
-const IMGS=[1,2,3,4,5,6,7,8,9,10].map(n=>'/dino/img/ch'+n+'.jpg');
+const IMGS=CHN.map(n=>'/dino/img/ch'+n+'.jpg');
 const LIB_HOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);
   await Promise.all([...PAGES,...CORE,...IMGS].map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));

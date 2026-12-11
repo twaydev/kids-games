@@ -1,0 +1,41 @@
+/* Danh sách chương của Đảo Khủng Long: MỘT chỗ duy nhất cho tên, mục tiêu, thông tin bản đồ, huy hiệu.
+   Dùng chung cho game (game.js), trang tiến độ (progress.html), trang từ vựng (words.html) và service worker (sw.js).
+
+   Thêm chương mới: thêm một mục vào CHAPTERS (số chương nối tiếp), ảnh img/chN.jpg. Chương có code riêng thì đặt
+   mod: 1 và viết dino/ch/chN.js, đăng ký bằng DinoCh(N, G => ({ ...móc })). File chương chỉ được tải khi mở đúng
+   chương đó (index.html nạp nó ngay trước game.js); sw.js tự lưu sẵn mọi file chương có mod: 1.
+   Các móc (hook) game.js gọi và cổng G: xem dino/ch/README.md.
+
+   Mỗi mục:
+     n      tên chương              end   câu khi xong chương     gl  tên mục tiêu     goal/goalOn  số mục tiêu (1 máy / online)
+     beach, jungle, ...             cờ cách chơi cũ của chương 2–10, game.js đọc (sẽ bỏ dần khi tách từng chương ra dino/ch/)
+     mod    1 = có file dino/ch/chN.js
+     cert   chữ trên giấy khen khi xong chương này (không có = không phát giấy khen)
+     badge  tên huy hiệu            info  thông tin trên bản đồ: c màu, how các bước, sk kỹ năng, rw phần thưởng */
+(function (W) {
+  const CHAPTERS = {
+    1: { n: "Đồng cỏ Khởi đầu", end: "Cả nhà khủng long đã lớn!", badge: "Người nuôi khủng long", info: {c: "#5cb85c",how: ["Bắt mồi, hái quả, uống nước: trả lời đúng câu tiếng Anh", "Tìm tổ trứng, đọc to một câu để ấp trứng", "Nuôi khủng long con lớn lên"],sk: "Từ vựng, ngữ pháp, đọc, nói",rw: "Huy hiệu Người nuôi khủng long"} },
+    2: { n: "Bãi biển San hô", beach: true, listen: true, goal: 10, goalOn: 10, gl: "Vỏ sò", end: "Lâu đài cát đã xong!", badge: "Đôi tai vàng", info: {c: "#3fa9d9",how: ["Bắt mồi bằng cách nghe rồi chọn từ", "Nhặt 10 vỏ sò để xây lâu đài cát", "Thủy triều lên: cả đội trả lời đúng 3 câu"],sk: "Nghe, màu sắc, động vật biển",rw: "Phao bơi"} },
+    3: { n: "Rừng rậm Kho báu", jungle: true, goal: 3, goalOn: 5, gl: "Kho báu", end: "Tìm được hết kho báu!", badge: "Thợ săn kho báu", info: {c: "#2e8b57",how: ["Đọc bản đồ kho báu bằng tiếng Anh", "Đi tới đúng chỗ (behind, next to, under…) rồi bấm Đào", "Tìm đủ 3 kho báu"],sk: "Đọc chỉ dẫn, giới từ vị trí",rw: "Mũ thám hiểm"} },
+    4: { n: "Làng Nấm", village: true, goal: 5, goalOn: 8, gl: "Việc làng", end: "Nhà nấm của khủng long con đã xong!", badge: "Bạn của làng", info: {c: "#d9534f",how: ["Đọc việc dân làng nhờ", "Nhìn đồng hồ, làm đúng chỗ, đúng giờ", "Xong 5 việc để dựng nhà nấm"],sk: "Giờ giấc, việc hằng ngày",rw: "Đồng hồ đeo tay"} },
+    5: { n: "Thung lũng Trái cây", fruit: true, goal: 4, goalOn: 6, gl: "Giỏ quả", end: "Đủ trái cây cho bữa tiệc!", badge: "Bàn tay xanh", info: {c: "#f0a030",how: ["Ra chợ trả lời đúng để mua hạt giống", "Gieo hạt, tưới cây bằng câu đúng, đuổi chim", "Thu hoạch 4 giỏ quả cho bữa tiệc"],sk: "Đếm, some/any, giá tiền",rw: "Giỏ trái cây"} },
+    6: { n: "Núi Tuyết", snow: true, goal: 6, goalOn: 10, gl: "Nhà băng", end: "Nhà băng xây xong trước bão!", badge: "Kiến trúc sư băng", info: {c: "#5aaee0",how: ["Xếp chữ thành câu đúng để đẽo khối băng", "Xây xong nhà băng trước bão tuyết", "Trời lạnh: đứng gần lửa trại để sưởi"],sk: "Viết câu, quần áo, thời tiết",rw: "Áo len"} },
+    7: { n: "Thị trấn Khủng long", town: true, goal: 5, goalOn: 8, gl: "Bưu kiện", end: "Giao hết bưu kiện rồi!", badge: "Người đưa thư nhanh nhất", info: {c: "#8e6ac8",how: ["Lấy bưu kiện ở post office", "Đọc địa chỉ: tên nơi, nghề nghiệp, vị trí", "Giao đúng nhà 5 bưu kiện"],sk: "Nơi chốn, nghề nghiệp, chỉ đường",rw: "Mũ bưu tá"} },
+    8: { n: "Hang Pha lê", cave: true, goal: 5, goalOn: 5, gl: "Cột pha lê", end: "Cả hang sáng rực rồi!", badge: "Ngọn đuốc sáng", info: {c: "#6a4fb3",how: ["Hang tối: trả lời đúng để giữ đuốc sáng", "Nhìn hình, so sánh các viên pha lê", "Thắp sáng 5 cột pha lê"],sk: "So sánh hơn, nhất",rw: "Đèn đội đầu"} },
+    9: { n: "Đảo Bay trên mây", sky: true, goal: 4, goalOn: 4, gl: "Mảnh sao", end: "Đài quan sát sao đã sáng!", badge: "Nhà du hành mây", info: {c: "#ff7ab6",how: ["Chọn câu đúng để khinh khí cầu cất cánh", "Bay tới 4 đảo nhỏ, lấy mảnh sao", "Gió đổi chiều: chọn đúng hướng"],sk: "Kế hoạch, tương lai, phương hướng",rw: "Đôi cánh giấy"} },
+    10: { n: "Núi Lửa", lava: true, goal: 6, goalOn: 10, gl: "Tường đá", end: "Cả đội đã thắng Rồng lửa!", badge: "Người hùng Đảo Khủng Long", cert: "đã hoàn thành cả 10 chương và cùng cả đội đánh bại Rồng lửa", info: {c: "#e8552f",how: ["Trả lời câu ôn tập để xây tường đá", "Cả đội đấu Rồng lửa 3 vòng: Từ vựng, Nghe, Xếp câu", "Nhận giấy khen người hùng"],sk: "Ôn tập tất cả",rw: "Vương miện lửa + giấy khen"} }
+  };
+  W.DINO_CHAPTERS = CHAPTERS;
+  W.DINO_MAXCH = Object.keys(CHAPTERS).length;
+  /* Áo choàng siêu nhân: thưởng khi có đủ huy hiệu các chương 1..CAPE (giữ lời hứa "hoàn thành cả 10 chương" khi có thêm chương) */
+  W.DINO_CAPE = 10;
+
+  /* Đăng ký code riêng của chương: dino/ch/chN.js gọi DinoCh(N, G => ({...})). */
+  W.DinoCh = (n, factory) => { (W.DCH = W.DCH || {})[n] = factory; };
+
+  /* Chương đang mở theo ?ch= (đúng như game.js đọc). Đảo riêng khóa chương thì game.js tự chuyển trang sau. */
+  W.dinoChOf = () => {
+    try { const u = +new URLSearchParams(W.location.search).get('ch'); if (CHAPTERS[u]) return u; } catch (e) {}
+    return 1;
+  };
+})(globalThis);

@@ -1,18 +1,19 @@
 // Phần 3D của /dino/ (three 0.180 qua import map, module ở dino/3d/, không build).
 // Kiểm tra: trang nạp đúng three 0.180 và cầu nối window.V2; mỗi chương giữ ngân sách mức Thấp (dino/3d/docs/3d-rules.md).
 import { test, expect } from './fixtures.mjs';
+import { MAXCH } from './helpers.mjs';
 
 // /dino/ là bản v2: logic game (dino/game.js) chạy trên three.js 0.180 nạp bằng import map, có cầu nối window.V2
 test('/dino/ mở bản v2 trên three.js 0.180', async ({ page }) => {
   await page.goto('/dino/');
   await expect(page.locator('script[type="importmap"]')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => window.THREE && window.THREE.REVISION)).toBe('180');
-  await expect.poll(() => page.evaluate(() => !!window.V2 && window.V2.ch.length)).toBe(10);
+  await expect.poll(() => page.evaluate(() => !!window.V2 && window.V2.ch.length)).toBe(MAXCH);
 });
 
 // Các chương đã chuyển sang hình v2 (V2.ch trong dino/3d/src/v1bridge.js): đồ họa Thấp phải giữ ngân sách
 // ≤150 draw call, ≤150k tam giác ở góc nhìn mặc định. Chương 1 đo thêm khi đã nở đủ 3 bé (điều kiện thắng chơi 1 người).
-for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+for (let ch = 1; ch <= MAXCH; ch++) {
   test(`/dino/ chương ${ch}: hình v2, giữ ngân sách mức Thấp`, async ({ page }) => {
     await page.goto('/dino/manifest.webmanifest');
     await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });

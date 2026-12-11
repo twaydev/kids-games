@@ -13,9 +13,13 @@ const ALLOW = /^https:\/\/(kids\.tway\.dev|kids-games(-[a-z0-9-]+)?-twaydev\.ver
 // Trần chi phí AI mỗi ngày (giờ UTC) cho cả hệ thống: vượt trần thì ngừng tạo mới, game tự dùng giọng của máy
 const CAP = { tts: 150_000, stt: 300 * 60 }; // tts: ký tự; stt: giây ghi âm (ước tính theo dung lượng)
 const STT_MAX = 320_000; // ~15 giây ghi âm
-const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-c([2-9]|10))?(-p-[A-HJ-NP-Z2-9]{6})?$/; // đảo chung (mỗi chương một đảo: -c2..-c10) hoặc đảo riêng (mã 6 ký tự)
 // Đảo chung của từng chương: chương 1 giữ tên cũ, chương n là ...-cN
-const PUB = 'kidstway-dinoisland-v2', pubRoom = n => PUB + (n > 1 ? '-c' + n : ''), MAXCH_PUB = 10;
+// MAXCH_PUB: số chương tối đa Worker nhận (game có ít chương hơn thì /rooms?n= chỉ đếm đủ số chương của game).
+// Game thêm chương vượt số này thì tăng MAXCH_PUB.
+const PUB = 'kidstway-dinoisland-v2', pubRoom = n => PUB + (n > 1 ? '-c' + n : ''), MAXCH_PUB = 30;
+// Tên đảo: đảo chung của từng chương (chương 1 giữ tên cũ, chương n là -cN, n = 2..MAXCH_PUB) hoặc đảo riêng (mã 7 ký tự)
+const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-c([2-9]|[1-9]\d))?(-p-[A-HJ-NP-Z2-9]{7})?$/;
+const islandOk = id => { if (!ISLAND_ID.test(id)) return false; const m = id.match(/-c(\d+)/); return !m || +m[1] <= MAXCH_PUB; };
 const PLAYER_ID = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const LIMIT = { island: 64_000, player: 8_000 };
 const MIN_GAP_MS = 10_000;
@@ -277,8 +281,8 @@ const SENTRY_PERF_DAY = 5000, SENTRY_LOG_DAY = 5000;
 const SENTRY_METRIC_DAY = 10000, METRIC_TYPES = ['counter', 'gauge', 'distribution'];
 const METRIC_UNITS = ['', 'none', 'millisecond', 'second', 'minute', 'byte', 'percent', 'ratio'];
 const WORKER_SAMPLE = 0.1; // 10% request /tts, /stt, /island, /player được ghi thành transaction
-// Che mã đảo riêng (-p-XXXXXX) và mã bé (XXXX-XXXX) trước khi gửi bất cứ thứ gì sang Sentry
-export const scrub = x => String(x == null ? '' : x).replace(/-p-[A-HJ-NP-Z2-9]{6}\b/g, '-p-******').replace(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, '****-****');
+// Che mã đảo riêng (-p-XXXXXXX) và mã bé (XXXX-XXXX) trước khi gửi bất cứ thứ gì sang Sentry
+export const scrub = x => String(x == null ? '' : x).replace(/-p-[A-HJ-NP-Z2-9]{7}\b/g, '-p-*******').replace(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, '****-****');
 const hex = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); };
 const envName = origin => /\.vercel\.app$/.test(origin) ? 'preview' : /^http:\/\/localhost/.test(origin) ? 'local' : 'production';
 
@@ -616,7 +620,7 @@ const app = {
     if (ws) {
       if (req.headers.get('upgrade') !== 'websocket') return reply('expected websocket', 426);
       if (!okOrigin) return reply('forbidden', 403);
-      if (!ISLAND_ID.test(ws[1])) return reply('not found', 404);
+      if (!islandOk(ws[1])) return reply('not found', 404);
       if (await limited(env.RL_DATA, 'ws:' + ip)) return reply('slow down', 429);
       return env.LINK.get(env.LINK.idFromName(ws[1])).fetch(req);
     }
@@ -661,8 +665,8 @@ const app = {
     if (new URL(req.url).pathname === '/rooms' && req.method === 'GET') {
       // Số bạn đang chơi ở đảo chung của từng chương (bản đồ trong game hiện "3 bạn"), lưu đệm 15 giây
       if (await limited(env.RL_DATA, 'rooms:' + ip)) return reply('slow down', 429);
-      const out = {};
-      await Promise.all([...Array(MAXCH_PUB)].map(async (_, i) => { try { out[i + 1] = +(await (await env.LINK.get(env.LINK.idFromName(pubRoom(i + 1))).fetch(new Request('https://r/', { headers: { 'x-count': '1' } }))).text()) || 0; } catch (e) { out[i + 1] = 0; } }));
+      const out = {}, nCh = Math.max(1, Math.min(MAXCH_PUB, parseInt(new URL(req.url).searchParams.get('n'), 10) || 10));
+      await Promise.all([...Array(nCh)].map(async (_, i) => { try { out[i + 1] = +(await (await env.LINK.get(env.LINK.idFromName(pubRoom(i + 1))).fetch(new Request('https://r/', { headers: { 'x-count': '1' } }))).text()) || 0; } catch (e) { out[i + 1] = 0; } }));
       const h = new Headers(cors); h.set('content-type', 'application/json'); h.set('cache-control', 'public, max-age=15');
       return new Response(JSON.stringify(out), { status: 200, headers: h });
     }
@@ -679,7 +683,7 @@ const app = {
     if (await limited(env.RL_DATA, 'data:' + ip)) return reply('slow down', 429);
     const kind = m[1];
     const id = kind === 'player' ? decodeURIComponent(m[2]).toUpperCase() : m[2];
-    if (!(kind === 'island' ? ISLAND_ID : PLAYER_ID).test(id)) return reply('not found', 404);
+    if (!(kind === 'island' ? islandOk(id) : PLAYER_ID.test(id))) return reply('not found', 404);
     if (req.method === 'PUT') {
       if (!okOrigin) return reply('forbidden', 403);
       const len = Number(req.headers.get('content-length') || 0);

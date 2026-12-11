@@ -56,23 +56,27 @@ describe('island snapshots', () => {
     expect(await (await req('GET', `/island/${island()}`)).json()).toBeNull();
   });
 
-  // Ids built by dino/index.html: 'kidstway-dinoisland-v2' + ('-p-' + 6-char DAO code)
+  // Các ca kiểm tra tên đảo dùng IP riêng để không ăn vào giới hạn 120 lượt/phút của các test khác
+  const IDS_IP = { 'cf-connecting-ip': '10.77.0.1' };
+  // Ids built by dino/game.js: 'kidstway-dinoisland-v2' + ('-cN' chương N của đảo chung | '-p-' + mã đảo riêng 7 ký tự)
   it.each([
     'kidstway-dinoisland-v2', 'kidstway-dinoisland-v0', 'kidstway-dinoisland-v999',
-    'kidstway-dinoisland-v2-p-ABCD23', 'kidstway-dinoisland-v2-p-ZZZZ99', 'kidstway-dinoisland-v2-p-HJKNPQ',
+    'kidstway-dinoisland-v2-p-ABCD23E', 'kidstway-dinoisland-v2-p-ZZZZ999', 'kidstway-dinoisland-v2-p-HJKNPQR',
+    'kidstway-dinoisland-v2-c11', 'kidstway-dinoisland-v2-c20', 'kidstway-dinoisland-v2-c30',
   ])('accepts island id %s', async id => {
-    expect((await req('GET', `/island/${id}`)).status).toBe(200);
+    expect((await req('GET', `/island/${id}`, { headers: IDS_IP })).status).toBe(200);
   });
 
   it.each([
     'random-island', 'kidstway-dinoisland', 'kidstway-dinoisland-v1000', 'kidstway-dinoisland-vx',
     'kidstway-dinoisland-v2-lan', // LAN room name (PeerJS), never stored
-    'kidstway-dinoisland-v2-p-abcd23', 'kidstway-dinoisland-v2-p-ABCD2', 'kidstway-dinoisland-v2-p-ABCD234',
-    'kidstway-dinoisland-v2-p-ABCDI2', 'kidstway-dinoisland-v2-p-ABCDO2', 'kidstway-dinoisland-v2-p-ABCD01',
+    'kidstway-dinoisland-v2-p-abcd23e', 'kidstway-dinoisland-v2-p-ABCD23', 'kidstway-dinoisland-v2-p-ABCD2345', // mã 6 ký tự cũ đã bỏ
+    'kidstway-dinoisland-v2-p-ABCDI23', 'kidstway-dinoisland-v2-p-ABCDO23', 'kidstway-dinoisland-v2-p-ABCD012',
+    'kidstway-dinoisland-v2-c1', 'kidstway-dinoisland-v2-c31', 'kidstway-dinoisland-v2-c02', 'kidstway-dinoisland-v2-c100',
     'KIDSTWAY-DINOISLAND-V2',
   ])('rejects island id %s with 404 (GET and PUT)', async id => {
-    expect((await req('GET', `/island/${id}`)).status).toBe(404);
-    expect((await req('PUT', `/island/${id}`, { body: snap() })).status).toBe(404);
+    expect((await req('GET', `/island/${id}`, { headers: IDS_IP })).status).toBe(404);
+    expect((await req('PUT', `/island/${id}`, { body: snap(), headers: IDS_IP })).status).toBe(404);
   });
 
   it('404s unknown paths and methods', async () => {
@@ -228,10 +232,12 @@ describe('reset toàn bộ dữ liệu (mốc DATA_EPOCH)', () => {
 });
 
 describe('đảo chung theo chương', () => {
-  it('nhận tên đảo của từng chương (-c2..-c10), từ chối chương ngoài 1-10', async () => {
+  it('nhận tên đảo của từng chương (-c2..-c30), từ chối chương ngoài 1-30', async () => {
     expect((await req('PUT', '/island/kidstway-dinoisland-v2-c3', { body: snap({ ch: 3 }) })).status).toBe(200);
     expect((await req('PUT', '/island/kidstway-dinoisland-v2-c10', { body: snap({ ch: 10 }) })).status).toBe(200);
-    expect((await req('PUT', '/island/kidstway-dinoisland-v2-c11', { body: snap({ ch: 11 }) })).status).toBe(404);
+    const ip = { 'cf-connecting-ip': '10.77.0.2' };
+    expect((await req('PUT', '/island/kidstway-dinoisland-v2-c11', { body: snap({ ch: 11 }), headers: ip })).status).toBe(200);
+    expect((await req('PUT', '/island/kidstway-dinoisland-v2-c31', { body: snap({ ch: 31 }), headers: ip })).status).toBe(404);
     expect((await req('PUT', '/island/kidstway-dinoisland-v2-c1', { body: snap() })).status).toBe(404);
   });
   it('/rooms trả số bạn đang ở đảo chung của cả 10 chương', async () => {
@@ -240,5 +246,9 @@ describe('đảo chung theo chương', () => {
     const d = await r.json();
     expect(Object.keys(d).sort((a, b) => a - b)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
     expect(Object.values(d).every(n => Number.isInteger(n) && n >= 0)).toBe(true);
+  });
+  it('/rooms?n= đếm đúng số chương game có, tối đa 30', async () => {
+    expect(Object.keys(await (await req('GET', '/rooms?n=12')).json())).toHaveLength(12);
+    expect(Object.keys(await (await req('GET', '/rooms?n=500')).json())).toHaveLength(30);
   });
 });
