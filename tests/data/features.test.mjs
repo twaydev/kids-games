@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { load, read, norm, LEVELS } from './load.mjs';
 
-const HTML = read('index.html');
+const HTML = read('index.html') + '\n' + read('game.js'); // logic game nằm ở game.js (bản v2), trang ở index.html
 const cut = (re, name) => { const m = HTML.match(re); assert.ok(m, `không tìm thấy ${name} trong index.html`); return m[1]; };
 const PICE = vm.runInNewContext('(' + cut(/const PICE=(\{[\s\S]*?\});\n/, 'PICE') + ')');
 const { LV, THEMES } = load();

@@ -55,7 +55,7 @@ async def open_game(b, base, html, three, ch, event):
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     if three:
         await pg.route('**/three.min.js', lambda r: r.fulfill(path=three, content_type='application/javascript'))
-    await pg.route('**/dino/index.html*', lambda r: r.fulfill(body=html, content_type='text/html; charset=utf-8'))
+    await pg.route('**/dino/game.js*', lambda r: r.fulfill(body=html, content_type='text/javascript; charset=utf-8'))
     await pg.route('https://sync.tway.dev/**', lambda r: r.abort())
     await pg.add_init_script("Object.defineProperty(navigator,'serviceWorker',{get:()=>({register:()=>Promise.resolve(),addEventListener(){},controller:null})});"
                              "try{localStorage.setItem('dinoTour','1')}catch(e){}")
@@ -73,7 +73,7 @@ async def film(post, frames_dir, three):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=REPO))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{srv.server_port}'
-    html = open(os.path.join(REPO, 'dino', 'index.html'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
+    html = open(os.path.join(REPO, 'dino', 'game.js'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
     P_ = plan(post)
     n = 0
     dt = round(1000 / FPS)

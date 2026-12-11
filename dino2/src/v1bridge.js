@@ -1,4 +1,4 @@
-// v1bridge.js - các module 3D của v2 mà game v1 chạy trong dino2/play/ dùng (qua window.V2).
+// v1bridge.js - các module 3D mà game ở /dino/ (dino/game.js, logic gốc của v1) dùng qua window.V2.
 // play/game.js là script thường (không phải module) nên không import được; play/index.html nạp file này
 // rồi gán vào window.V2 trước khi chạy game.js.
 import * as THREE from 'three';

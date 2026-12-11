@@ -26,6 +26,16 @@
   ],
   "redirects": [
     {
+      "source": "/dino2/play",
+      "destination": "/dino/",
+      "permanent": true
+    },
+    {
+      "source": "/dino2/play/:path*",
+      "destination": "/dino/",
+      "permanent": true
+    },
+    {
       "source": "/articles/article-1",
       "destination": "/articles/shampoo-la-gi",
       "permanent": true

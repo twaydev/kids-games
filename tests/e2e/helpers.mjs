@@ -4,8 +4,8 @@ import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-// Bảng từ -> hình của bài nghe có hình (nằm trong block scope của index.html nên đọc thẳng từ file)
-const HTML = fs.readFileSync(new URL('../../dino/index.html', import.meta.url), 'utf8');
+// Bảng từ -> hình của bài nghe có hình (nằm trong block scope của game.js nên đọc thẳng từ file)
+const HTML = fs.readFileSync(new URL('../../dino/game.js', import.meta.url), 'utf8');
 export const PICE = vm.runInNewContext('(' + HTML.match(/const PICE=(\{[\s\S]*?\});\n/)[1] + ')');
 
 export const panel = (page, i = 0) => page.locator('body > .qp').nth(i);
@@ -49,9 +49,22 @@ export async function openQuestion(page, who = 0, { timeout = process.env.CI ? 1
   const [act, dirs] = who === 0 ? ['KeyF', ['KeyW', 'KeyD', 'KeyS', 'KeyA']] : ['KeyL', ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft']];
   const t0 = Date.now();
   let step = 0;
+  let near = t0;
   while (Date.now() - t0 < timeout) {
     await page.keyboard.press(act);
     if (await pn.isVisible()) break;
+    if (Date.now() - near > 20_000) {
+      // Máy CI chậm: đi xoắn ốc 20 s mà chưa gặp gì (khủng long kẹt ở mép đảo, con mồi chạy xa).
+      // Đặt khủng long cạnh con mồi gần nhất rồi bấm tiếp: vẫn đi qua luật act()/findCand() như thật.
+      near = Date.now();
+      const info = await page.evaluate(i => {
+        const H = window.__v2play, g = H.P[i].d.g.position, out = { x: +g.x.toFixed(1), z: +g.z.toFixed(1), paused: H.paused, busy: !!H.P[i].busy };
+        const r = H.prey.filter(r => r.alive).sort((a, b) => Math.hypot(a.g.position.x - g.x, a.g.position.z - g.z) - Math.hypot(b.g.position.x - g.x, b.g.position.z - g.z))[0];
+        if (r) { g.x = r.g.position.x + 1.2; g.z = r.g.position.z; }
+        return out;
+      }, who).catch(e => String(e));
+      console.log('openQuestion: đi xoắn ốc chưa mở được câu hỏi, đặt cạnh con mồi', JSON.stringify(info));
+    }
     const k = dirs[Math.floor(step / 2) % 4];
     // Outward square spiral. Hold the key for a number of rendered frames, not milliseconds:
     // the game caps each frame at 50 ms of game time, so under CPU load real time walks less.

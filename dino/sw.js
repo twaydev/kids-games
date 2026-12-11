@@ -1,12 +1,16 @@
 /* Service worker của Đảo Khủng Long.
    - Trang (HTML): lấy mới từ mạng trước; mất mạng hoặc quá 4 giây thì dùng bản đã lưu, rồi báo khi có bản mới.
+   - Code game (/dino/game.js, module 3D trong /dino2): lấy mới từ mạng, mất mạng thì dùng bản đã lưu.
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v69';
+const V='dino-v70';
 const PAGES=['/dino/','/dino/progress','/dino/words'];
-const CORE=['/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
-const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
+/* Bản v2: logic game ở /dino/game.js, phần 3D là module ES trong /dino2 (three 0.180 để sẵn, không CDN) */
+const V2MODS=['vendor/three.module.min.js','vendor/three.core.min.js','vendor/addons/BufferGeometryUtils.js','src/v1bridge.js','src/render/look.js','src/render/bake.js','src/render/detail.js','src/dinos/skin.js',
+  'src/world/kitdecor.js','src/world/chapterdecor.js','lib/skill/kit-core.js','lib/skill/kit-walk.js','lib/skill/nature/tree-round.js','lib/skill/nature/tree-conifer.js','lib/skill/nature/rock-cluster.js'].map(f=>'/dino2/'+f);
+const CORE=['/dino/game.js',...V2MODS,'/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
+const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
 const IMGS=[1,2,3,4,5,6,7,8,9,10].map(n=>'/dino/img/ch'+n+'.jpg');
 const LIB_HOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);

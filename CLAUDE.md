@@ -4,15 +4,14 @@ Người dùng viết tiếng Việt: trả lời, viết commit, viết chú th
 
 ## Đảo Khủng Long v2 (`/dino2`) và skill 3dviz-pro-max
 
-v2 là game độc lập ở `dino2/`, không sửa `dino/` (v1). Hai bản chỉ dùng chung dữ liệu câu hỏi
-`dino/questions.js`, và v2 chỉ đọc file này. Cách dùng skill
+Cách dùng skill
 [3dviz-pro-max](https://github.com/viettranx/3dviz-pro-max) dưới đây rút ra từ lần review ngày 10/12/2026.
 Quy tắc đầy đủ và lý do nằm ở [dino2/docs/3d-rules.md](dino2/docs/3d-rules.md). Đọc file đó trước khi sửa
 bất cứ thứ gì về hình 3D trong `dino2/`.
 
-**Sửa `dino/index.html` (v1) thì phải đồng bộ sang v2:** chạy `python3 dino2/tools/fork-v1.py --sync` (gộp 3 chiều
-vào `dino2/play/`, giữ phần hình v2), rồi chạy test với `E2E_GAME=v2`. Không đồng bộ thì job CI "E2E v2 đối chiếu v1"
-sẽ đỏ vì test đã theo giao diện v1 mới.
+**`/dino/` là bản v2** (v1 đã bỏ): trang `dino/index.html`, logic game `dino/game.js`, phần 3D là module ES trong
+`dino2/src/` và `dino2/lib/skill/` (qua `window.V2`, `dino2/src/v1bridge.js`). Thêm module 3D mới thì phải thêm vào
+danh sách `V2MODS` của `dino/sw.js` (và tăng số phiên bản `V`) để chơi được khi mất mạng.
 
 Tóm tắt:
 
