@@ -96,22 +96,22 @@ jobs:
           retention-days: 7
   e2e-v2:
     # Đối chiếu v1 → v2: chạy lại toàn bộ test E2E của v1 với E2E_GAME=v2 (fixtures.mjs trả dino2/play/ thay cho /dino/)
-    name: E2E v2 đối chiếu v1 (${{ matrix.shard }}/6)
+    name: E2E v2 đối chiếu v1 (${{ matrix.shard }}/8)
     needs: changes
     if: needs.changes.outputs.v2 == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
       - run: npm ci --legacy-peer-deps
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --shard=${{ matrix.shard }}/6
+      - run: npx playwright test --shard=${{ matrix.shard }}/8
         env: { CI: '1', E2E_GAME: v2 }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()

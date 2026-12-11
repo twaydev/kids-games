@@ -2,12 +2,14 @@
 // và các cài đặt: đồ họa, âm thanh, cấp độ, cách kết nối, hộp xác nhận của menu ⋯.
 import { test, expect, SYNC_PORT } from './fixtures.mjs';
 import { openGame, startLocal, quickStartLocal, openSolvable, frames } from './helpers.mjs';
+// Bản v2 (E2E_GAME=v2) vẽ nặng hơn v1: trên máy CI cho gấp đôi thời gian.
+const V2X = process.env.E2E_GAME === 'v2' && process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
-const ciT = ms => (process.env.CI ? 2 * ms : ms);
+const ciT = ms => (process.env.CI ? 2 * ms * V2X : ms);
 
 const SLOW = !!process.env.CI;
 // Mỗi cú bấm trong game 3D (vẽ WebGL bằng CPU) mất vài giây khi máy bận; máy CI còn chậm hơn.
-test.describe.configure({ timeout: SLOW ? 3 * 180_000 : 180_000 });
+test.describe.configure({ timeout: V2X * (SLOW ? 3 * 180_000 : 180_000) });
 // Mã bé: 8 ký tự trong bảng CODE_AB của game (không có I, L, O, 0, 1), gạch sau 4 ký tự.
 const CODE_RE = /^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/;
 
@@ -130,7 +132,7 @@ test('profile button: short, malformed and unknown codes show an error and keep 
 });
 
 test('kid code round-trip: stars earned on one device come back on another device', async ({ page: a, newPlayer }) => {
-  test.setTimeout(SLOW ? 600_000 : 360_000);
+  test.setTimeout(V2X * (SLOW ? 600_000 : 360_000));
   // --- Máy A: bé "Tí Đô" (Ba sừng) trả lời đúng một câu, rồi về trang đầu (game lưu hồ sơ lên mạng).
   await openGame(a);
   const codeA = await kidCode(a);
@@ -176,7 +178,7 @@ test('kid code round-trip: stars earned on one device come back on another devic
 });
 
 test('switching between two kids by code: each kid keeps their own name, level and dinosaur', async ({ page: a, newPlayer }) => {
-  test.setTimeout(SLOW ? 600_000 : 360_000);
+  test.setTimeout(V2X * (SLOW ? 600_000 : 360_000));
   // Hai bé, mỗi bé chơi ở một máy rồi về trang đầu (hồ sơ được lưu lên mạng).
   const setUp = async (p, name, lv, kind) => {
     await openGame(p);
@@ -336,7 +338,7 @@ test('online options: connection mode (Internet / cùng wifi) persists across re
 });
 
 test('profile upload refused (429: server allows one write per 10 s): the game sends it again after reload, stars reach the cloud', async ({ page }) => {
-  test.setTimeout(SLOW ? 600_000 : 240_000);
+  test.setTimeout(V2X * (SLOW ? 600_000 : 240_000));
   let blocking = true, refused = 0;
   // Máy chủ thật trả 429 khi hai lần ghi hồ sơ cách nhau dưới 10 giây. Ở đây từ chối mọi lần ghi cho tới khi về trang đầu.
   await page.route(/\/player\/[\w%-]+$/, route => {

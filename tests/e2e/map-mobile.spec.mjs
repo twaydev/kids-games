@@ -3,8 +3,10 @@
 import { test, expect } from './fixtures.mjs';
 import { devices } from '@playwright/test';
 import { openGame, solve, frames, panel } from './helpers.mjs';
+// Bản v2 (E2E_GAME=v2) vẽ nặng hơn v1: trên máy CI cho gấp đôi thời gian.
+const V2X = process.env.E2E_GAME === 'v2' && process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
-const ciT = ms => (process.env.CI ? 2 * ms : ms);
+const ciT = ms => (process.env.CI ? 2 * ms * V2X : ms);
 
 const CI = !!process.env.CI;
 
@@ -65,7 +67,7 @@ async function chapterNames(page) {
 }
 
 test.describe('map screen', () => {
-  test.describe.configure({ timeout: CI ? 300_000 : 180_000 }); // the 3D island keeps rendering behind the menus
+  test.describe.configure({ timeout: V2X * (CI ? 300_000 : 180_000) }); // the 3D island keeps rendering behind the menus
   test('fresh player: only chapter 1 is open; sheet shows the chapter, prev/next walk all 10, locked ones cannot start', async ({ page }) => {
     await openGame(page);
     await expect(page.locator('#mapSum')).toHaveText('0/10 huy hiệu · đang mở tới chương 1');
@@ -236,7 +238,7 @@ async function touchOpenQuestion(page, t, { timeout = CI ? 150_000 : 60_000 } = 
 }
 
 test.describe('phone (touch)', () => {
-  test.describe.configure({ timeout: CI ? 3 * 150_000 : 240_000 });
+  test.describe.configure({ timeout: V2X * (CI ? 3 * 150_000 : 240_000) });
   test.use(phone('Pixel 7'));
 
   test('portrait phone: start by tapping, on-screen joystick + action button, answer a question by tap', async ({ page }) => {

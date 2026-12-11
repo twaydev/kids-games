@@ -3,8 +3,10 @@
 // hoặc mạng rớt giữa chừng.
 import { test, expect, SYNC_PORT, watchErrors, assertClean } from './fixtures.mjs';
 import { openGame, startLocal, quickStartLocal, openQuestion, solve } from './helpers.mjs';
+// Bản v2 (E2E_GAME=v2) vẽ nặng hơn v1: trên máy CI cho gấp đôi thời gian.
+const V2X = process.env.E2E_GAME === 'v2' && process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
-const ciT = ms => (process.env.CI ? 2 * ms : ms);
+const ciT = ms => (process.env.CI ? 2 * ms * V2X : ms);
 
 const ORIGIN = `http://localhost:${+(process.env.E2E_WEB_PORT || 4173)}`;
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -70,7 +72,7 @@ async function joinDao(page, code) {
   await expect(page.locator('#taP')).toBeVisible();
 }
 
-test.describe.configure({ timeout: process.env.CI ? 3 * 180_000 : 180_000 }); // online + máy CI chậm
+test.describe.configure({ timeout: V2X * (process.env.CI ? 3 * 180_000 : 180_000) }); // online + máy CI chậm
 
 test('thanh trên khi chơi: độ no giảm dần, trả lời đúng thì no lên và thêm sao, chạm vào độ no thì báo', async ({ page }) => {
   await quickStartLocal(page, 1, 1);
