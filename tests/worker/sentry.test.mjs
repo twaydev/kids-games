@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { env } from 'cloudflare:test';
-import worker, { parseStack, sentryEvent, perfTransaction, logItem, scrub } from '../../cloud/worker.js';
+import worker, { parseStack, sentryEvent, perfTransaction, logItem, metricItem, scrub } from '../../cloud/worker.js';
 import { BASE, O } from './helpers.mjs';
 
 const DSN = 'https://abc123@o1.ingest.de.sentry.io/4500';
@@ -182,6 +182,52 @@ describe('Worker logs → Sentry', () => {
     const sent = spySentry();
     const ai = { run: async () => { throw new Error('model down'); } };
     expect((await call('/tts?t=' + encodeURIComponent('Sentry log test2 ' + Date.now()), {}, { AI: ai })).status).toBe(502);
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe('metricItem', () => {
+  it('builds Sentry application metrics and rejects bad input', () => {
+    const m = metricItem('distribution', 'tts.generate', 812, 'millisecond', { engine: 'aura2' }, { release: 'dino@b1' });
+    expect(m).toMatchObject({ type: 'distribution', name: 'tts.generate', value: 812, unit: 'millisecond', attributes: { engine: { value: 'aura2', type: 'string' }, 'sentry.release': { value: 'dino@b1' } } });
+    expect(m.trace_id).toMatch(/^[0-9a-f]{32}$/);
+    expect(metricItem('counter', 'x', 1, 'parsec').unit).toBeUndefined();
+    expect(metricItem('histogram', 'x', 1)).toBeNull();
+    expect(metricItem('counter', 'Bad Name', 1)).toBeNull();
+    expect(metricItem('counter', 'x', NaN)).toBeNull();
+    expect(metricItem('gauge', 'x', '3')).toBeNull();
+  });
+});
+
+const metricsIn = sent => sent.flatMap(x => { const e = envelope(x.body); const out = []; for (let i = 1; i < e.length; i += 2) if (e[i].type === 'trace_metric') { expect(e[i]).toMatchObject({ item_count: e[i + 1].items.length, content_type: 'application/vnd.sentry.items.trace-metric+json' }); out.push(...e[i + 1].items); } return out; });
+
+describe('metrics → Sentry', () => {
+  it('forwards a game metrics batch, dropping malformed entries', async () => {
+    const sent = spySentry();
+    const items = [{ t: 'distribution', n: 'game.fps', v: 57.5, u: 'none' }, { t: 'counter', n: 'tts.device_voice', v: 1, a: { why: 'timeout' } }, { t: 'bogus', n: 'x', v: 1 }, null];
+    expect((await post({ type: 'metrics', mob: true, items, ua: 'iPad Safari17', build: 'b9' }, { SENTRY_DSN: DSN })).status).toBe(200);
+    const m = metricsIn(sent);
+    expect(m.map(x => [x.type, x.name, x.value])).toEqual([['distribution', 'game.fps', 57.5], ['counter', 'tts.device_voice', 1]]);
+    expect(m[1].attributes).toMatchObject({ why: { value: 'timeout' }, side: { value: 'game' }, device: { value: 'mobile' }, 'sentry.release': { value: 'dino@b9' } });
+  });
+
+  it('records TTS generation, budget and request duration from the Worker', async () => {
+    const sent = spySentry();
+    const ai = { run: async () => new Response(new Uint8Array(1000).fill(3)) };
+    const r = await call('/tts?t=' + encodeURIComponent('Metric test ' + Date.now()), {}, { AI: ai, SENTRY_DSN: DSN });
+    expect(r.status).toBe(200);
+    const m = metricsIn(sent), names = m.map(x => x.name);
+    expect(names).toEqual(expect.arrayContaining(['ai.budget_used', 'tts.generate', 'tts.chars', 'tts.requests', 'http.server.duration']));
+    expect(m.find(x => x.name === 'tts.requests').attributes.source.value).toBe('new');
+    expect(m.find(x => x.name === 'http.server.duration')).toMatchObject({ type: 'distribution', unit: 'millisecond', attributes: { route: { value: '/tts' }, status: { value: 200 } } });
+    expect(m.find(x => x.name === 'ai.budget_used')).toMatchObject({ type: 'gauge', unit: 'percent', attributes: { kind: { value: 'tts' } } });
+  });
+
+  it('sends no metrics without SENTRY_DSN', async () => {
+    const sent = spySentry();
+    const ai = { run: async () => new Response(new Uint8Array(1000).fill(3)) };
+    expect((await call('/tts?t=' + encodeURIComponent('Metric test nodsn ' + Date.now()), {}, { AI: ai })).status).toBe(200);
+    expect((await post({ type: 'metrics', items: [{ t: 'counter', n: 'x', v: 1 }] })).status).toBe(200);
     expect(sent).toHaveLength(0);
   });
 });
