@@ -4,8 +4,8 @@ import { openGame, quickStartLocal, openSolvable } from './helpers.mjs';
 
 const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const code = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
-// Bản v2 (dino2/play) tách từ v1 trước khi thẻ bé được gộp với lời Mầm: phần giao diện này chỉ kiểm tra ở v1
-const V1 = process.env.E2E_GAME !== 'v2';
+// v2 (dino2/play) đã đồng bộ màn đầu mới của v1 (fork-v1.py --sync) nên kiểm tra cả hai bản như nhau
+const V1 = true;
 const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k);
 
 test('trang đầu: thẻ nhiệm vụ ngày, chuỗi ngày và linh vật Mầm', async ({ page }) => {
