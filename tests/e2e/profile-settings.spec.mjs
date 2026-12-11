@@ -305,7 +305,7 @@ test('menu: graphics quality persists across "Tải lại màn chơi", sound tog
 test('online options: connection mode (Internet / cùng wifi) persists across reload', async ({ page }) => {
   await openGame(page);
   await page.click('#goOnline');
-  await expect(page.locator('#optTxt')).toHaveText('Đảo chung · qua Internet');
+  await expect(page.locator('#optTxt')).toHaveText('Đảo chung chương 1 · qua Internet');
   await expect(page.locator('#optBox')).toBeHidden();
   await page.click('#optBtn');
   await expect(page.locator('#optBox')).toBeVisible();
@@ -317,7 +317,7 @@ test('online options: connection mode (Internet / cùng wifi) persists across re
   await page.click('#netSeg button[data-n="lan"]');
   await expect(page.locator('#scrOnline')).toBeVisible({ timeout: ciT(30_000) });
   await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
-  await expect(page.locator('#optTxt')).toHaveText('Đảo chung · cùng wifi');
+  await expect(page.locator('#optTxt')).toHaveText('Đảo chung chương 1 · cùng wifi');
   await expect(page.locator('#optBox')).toBeVisible();
   await expect(page.locator('#netSeg button.on')).toHaveAttribute('data-n', 'lan');
   await expect(page.locator('#netNote')).toContainText('chung một mạng wifi');
@@ -326,14 +326,14 @@ test('online options: connection mode (Internet / cùng wifi) persists across re
   // Mở lại game từ đầu: vẫn nhớ "cùng wifi".
   await openGame(page);
   await page.click('#goOnline');
-  await expect(page.locator('#optTxt')).toHaveText('Đảo chung · cùng wifi');
+  await expect(page.locator('#optTxt')).toHaveText('Đảo chung chương 1 · cùng wifi');
   await expect(page.locator('#optBox')).toBeVisible();
 
   // Đổi về Internet.
   await page.click('#netSeg button[data-n="cf"]');
   await expect(page.locator('#scrOnline')).toBeVisible({ timeout: ciT(30_000) });
   await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
-  await expect(page.locator('#optTxt')).toHaveText('Đảo chung · qua Internet');
+  await expect(page.locator('#optTxt')).toHaveText('Đảo chung chương 1 · qua Internet');
   expect(await page.evaluate(() => localStorage.getItem('dinoNet'))).toBe('cf');
 });
 
