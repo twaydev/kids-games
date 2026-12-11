@@ -9,6 +9,9 @@ const clockAtStart = () => {
   const real = Date.now.bind(Date), base = real();
   window.__dOff = (base % 100000) - 2000;
   Date.now = () => real() - window.__dOff;
+  // Máy CI chậm: đoạn trồng cây có thể dài hơn 80 giây và chạm giờ chim tới (chim mổ quả). Mỗi giây kéo đồng hồ giả
+  // về giây 2 của chu kỳ (chỉ lùi trong khoảng chưa có chim), tới khi test đặt window.__noPin để gọi chim.
+  setInterval(() => { if (window.__noPin) return; const t = (Date.now() / 1000) % 100; if (t > 2 && t < 80) window.__dOff += (t - 2) * 1000; }, 1000);
 };
 const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c5') || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
@@ -60,7 +63,7 @@ test('chương 5 từ file chương: chợ, gieo, tưới, thu hoạch, chơi ti
   expect((await save(page)).pl).toEqual([0, 0, 0, 0, 0, 0]);
 
   // Đàn chim tới (giây 81–100 của chu kỳ): đứng trong vườn, bấm Đuổi chim, trả lời đúng thì +10 sao
-  await page.evaluate(() => { const t = Date.now() / 1000; window.__dOff -= ((85 - t % 100 + 100) % 100) * 1000; });
+  await page.evaluate(() => { window.__noPin = true; const t = Date.now() / 1000; window.__dOff -= ((85 - t % 100 + 100) % 100) * 1000; });
   const stars = await page.evaluate(() => window.__v2play.P[0].stars);
   await act(page, 'Đuổi chim');
   await answerRight(page);
