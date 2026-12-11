@@ -129,3 +129,29 @@ test('bé khủng long của bạn khác không đi theo mình khi vào đảo c
   // Trước đây bé mồ côi bị gán cho người đang chơi: bảng hiện "3 con" cạnh tên mình
   await expect(page.locator('#board .brow.me .kids')).toHaveCount(0);
 });
+
+// Mỗi chương một đảo chung: bé ở chương 2 không bị kéo sang chương của chủ đảo chương 1; bản đồ hiện số bạn từng chương.
+test('đảo chung theo chương: hai bé khác chương ở hai đảo riêng biệt, bản đồ báo số bạn', async ({ page: a, newPlayer }) => {
+  await openGame(a, '?ch=1');
+  await a.click('#goOnline');
+  await expect(a.locator('#optTxt')).toContainText('Đảo chung chương 1');
+  await a.click('#mo');
+  await expect(a.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect(a.locator('#lvl')).toHaveText('Chương 1 · Online');
+
+  const b = await newPlayer();
+  await openGame(b, '?ch=2');
+  await b.click('#goOnline');
+  await expect(b.locator('#optTxt')).toContainText('Đảo chung chương 2');
+  await b.click('#mo');
+  await expect(b.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await b.waitForTimeout(3000);
+  await expect(b.locator('#lvl')).toHaveText('Chương 2 · Online'); // không bị kéo sang chương 1
+  await expect(b.locator('#taPn')).toHaveText('1/10');
+  await expect(a.locator('#taPn')).toHaveText('1/10');
+
+  // Máy chủ đếm đúng số bạn từng đảo chương
+  const rooms = await b.evaluate(() => fetch('https://sync.tway.dev/rooms', { cache: 'no-store' }).then(r => r.json()));
+  expect(rooms['1']).toBeGreaterThanOrEqual(1);
+  expect(rooms['2']).toBeGreaterThanOrEqual(1);
+});

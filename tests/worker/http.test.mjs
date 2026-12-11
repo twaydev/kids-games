@@ -226,3 +226,19 @@ describe('reset toàn bộ dữ liệu (mốc DATA_EPOCH)', () => {
     expect(await runInDurableObject(st, o => o.ctx.storage.get('b:' + 'a'.repeat(24)))).toBeUndefined();
   });
 });
+
+describe('đảo chung theo chương', () => {
+  it('nhận tên đảo của từng chương (-c2..-c10), từ chối chương ngoài 1-10', async () => {
+    expect((await req('PUT', '/island/kidstway-dinoisland-v2-c3', { body: snap({ ch: 3 }) })).status).toBe(200);
+    expect((await req('PUT', '/island/kidstway-dinoisland-v2-c10', { body: snap({ ch: 10 }) })).status).toBe(200);
+    expect((await req('PUT', '/island/kidstway-dinoisland-v2-c11', { body: snap({ ch: 11 }) })).status).toBe(404);
+    expect((await req('PUT', '/island/kidstway-dinoisland-v2-c1', { body: snap() })).status).toBe(404);
+  });
+  it('/rooms trả số bạn đang ở đảo chung của cả 10 chương', async () => {
+    const r = await req('GET', '/rooms');
+    expect(r.status).toBe(200);
+    const d = await r.json();
+    expect(Object.keys(d).sort((a, b) => a - b)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    expect(Object.values(d).every(n => Number.isInteger(n) && n >= 0)).toBe(true);
+  });
+});

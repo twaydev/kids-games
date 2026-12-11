@@ -13,7 +13,9 @@ const ALLOW = /^https:\/\/(kids\.tway\.dev|kids-games(-[a-z0-9-]+)?-twaydev\.ver
 // Trần chi phí AI mỗi ngày (giờ UTC) cho cả hệ thống: vượt trần thì ngừng tạo mới, game tự dùng giọng của máy
 const CAP = { tts: 150_000, stt: 300 * 60 }; // tts: ký tự; stt: giây ghi âm (ước tính theo dung lượng)
 const STT_MAX = 320_000; // ~15 giây ghi âm
-const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-p-[A-HJ-NP-Z2-9]{6})?$/; // đảo chung hoặc đảo riêng (mã 6 ký tự)
+const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-c([2-9]|10))?(-p-[A-HJ-NP-Z2-9]{6})?$/; // đảo chung (mỗi chương một đảo: -c2..-c10) hoặc đảo riêng (mã 6 ký tự)
+// Đảo chung của từng chương: chương 1 giữ tên cũ, chương n là ...-cN
+const PUB = 'kidstway-dinoisland-v2', pubRoom = n => PUB + (n > 1 ? '-c' + n : ''), MAXCH_PUB = 10;
 const PLAYER_ID = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
 const LIMIT = { island: 64_000, player: 8_000 };
 const MIN_GAP_MS = 10_000;
@@ -193,6 +195,8 @@ export class IslandRelay {
     return Math.max(a.t || 0, auto ? auto.getTime() : 0);
   }
   async fetch(req) {
+    // Đếm số bạn đang ở đảo (lệnh nội bộ từ /rooms): chỉ tính kết nối còn sống
+    if (req.headers.get('x-count')) { const now = Date.now(); return new Response(String(this.live().filter(w => now - this.seen(w) < this.staleMs).length)); }
     const id = new URL(req.url).searchParams.get('id') || '';
     if (!PEER_ID.test(id)) return new Response('bad id', { status: 400 });
     const now = Date.now();
@@ -623,7 +627,7 @@ const app = {
       if (!env.LOG_KEY || key.length !== env.LOG_KEY.length || !(await sha(key) === await sha(env.LOG_KEY))) return reply('forbidden', 403);
       const st = store(); if (!st) return reply('no store', 503);
       const codes = new Set();
-      for (const isl of ['kidstway-dinoisland-v2']) {
+      for (const isl of [...Array(MAXCH_PUB)].map((_, i) => pubRoom(i + 1))) {
         try { const r = await env.STORE.get(env.STORE.idFromName(isl)).fetch(new Request('https://s/', { headers: { 'x-kind': 'island' } })); if (r.ok) (JSON.parse(await r.text()).players || []).forEach(x => x && x.code && codes.add(String(x.code).toUpperCase())); } catch (e) { }
       }
       let n = 0;
@@ -653,6 +657,14 @@ const app = {
       }
       try { res.island = await (await env.STORE.get(env.STORE.idFromName(isl)).fetch(new Request('https://s/', { method: 'POST', headers: { 'x-kind': 'island', 'x-items-reset': ir } }))).text(); } catch (e) { }
       return reply(JSON.stringify(res), 200);
+    }
+    if (new URL(req.url).pathname === '/rooms' && req.method === 'GET') {
+      // Số bạn đang chơi ở đảo chung của từng chương (bản đồ trong game hiện "3 bạn"), lưu đệm 15 giây
+      if (await limited(env.RL_DATA, 'rooms:' + ip)) return reply('slow down', 429);
+      const out = {};
+      await Promise.all([...Array(MAXCH_PUB)].map(async (_, i) => { try { out[i + 1] = +(await (await env.LINK.get(env.LINK.idFromName(pubRoom(i + 1))).fetch(new Request('https://r/', { headers: { 'x-count': '1' } }))).text()) || 0; } catch (e) { out[i + 1] = 0; } }));
+      const h = new Headers(cors); h.set('content-type', 'application/json'); h.set('cache-control', 'public, max-age=15');
+      return new Response(JSON.stringify(out), { status: 200, headers: h });
     }
     if (new URL(req.url).pathname === '/board' && req.method === 'GET') {
       if (await limited(env.RL_DATA, 'board:' + ip)) return reply('slow down', 429);

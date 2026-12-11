@@ -6,7 +6,7 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 /* Nối thêm bộ câu trong questions.js (thêm vào cuối nên mã câu cũ không đổi) */
 if(window.QBANK)for(const lv of['starters','movers','flyers']){const q=QBANK[lv];if(q)for(const k of['VOC','GRA','REA','SPK'])if(q[k])LV[lv][k]=LV[lv][k].concat(q[k])}
 const THEMES=(window.QBANK&&QBANK.THEME)||{};
-let LK='flyers';try{LK=localStorage.getItem('dinoLevel')||'flyers'}catch(e){}if(!LV[LK])LK='flyers';
+/* Bé mới (chưa chọn cấp) bắt đầu ở Starters, cấp dễ nhất */let LK='starters';try{LK=localStorage.getItem('dinoLevel')||'starters'}catch(e){}if(!LV[LK])LK='starters';
 let L=LV[LK];
 
 /* ================= Lặp lại ngắt quãng ================= */
@@ -1656,7 +1656,7 @@ function hatchWorld(e,p,quiet){e.done=true;e.m.visible=false;const q=e.m.positio
    'lan' = cùng một mạng wifi, các máy nói chuyện thẳng với nhau bằng WebRTC (PeerJS chỉ dùng để bắt tay lúc đầu). */
 let NETMODE='cf';try{if(localStorage.getItem('dinoNet')==='lan')NETMODE='lan'}catch(e){}
 const SIG=(()=>{try{return sessionStorage.getItem('dinoSig')||'wss://sync.tway.dev'}catch(e){return'wss://sync.tway.dev'}})();
-const MAXP=10,ROOM_BASE='kidstway-dinoisland-v2'+(DAO?'-p-'+DAO.code:''),ROOM=ROOM_BASE+(NETMODE==='lan'?'-lan':''),SYNC_URL='https://sync.tway.dev/island/'+ROOM_BASE;
+const MAXP=10,ROOM_BASE='kidstway-dinoisland-v2'+(DAO?'-p-'+DAO.code:CH>1?'-c'+CH:''),/* đảo chung: mỗi chương một đảo, bé tự chọn chương đã mở */ROOM=ROOM_BASE+(NETMODE==='lan'?'-lan':''),SYNC_URL='https://sync.tway.dev/island/'+ROOM_BASE;
 /* Nhật ký vào đảo (gửi kèm log lên Sentry): mỗi bước một mục "<giây>:<việc>", ví dụ "0.4:host-open 0.5:taken 1.1:join-open 8.1:noack".
    Mã: host/join = mở kết nối giữ đảo / làm khách; open/close<mã đóng>/to = mở được, đóng (mã WebSocket), quá giờ; noack = chúa đảo không trả lời; h/v = trang ẩn/hiện. */
 const NT={t0:0,on:false,n:0,tr:[]};
@@ -1837,7 +1837,7 @@ addEventListener('pagehide',()=>{if(NET.role==='host'&&others())pushSnap(true)})
 
 function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
   if(m.t==='full'){netFail('Đảo đã đủ '+(m.max||10)+' người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
-  else if(m.t==='hello'&&!h){if((m.ch||1)!==CH){if(URLCH||!hop()){chMismatch(m.ch||1);return}saveAll(true);try{NET.peer.destroy()}catch(e){}gotoCh(m.ch||1,{m:'on'});return}if(m.sh>shells){shells=m.sh;castleUpd()}plotsSet(m.pl);flagsSet(m.fl);drSet(m.dr);if(!NET.role){NET.me=m.you;goOnline('guest')}else if(m.you!==NET.me)moveSelf(m.you);
+  else if(m.t==='hello'&&!h){if((m.ch||1)!==CH){if(URLCH||!DAO||!hop()){chMismatch(m.ch||1);return}saveAll(true);try{NET.peer.destroy()}catch(e){}gotoCh(m.ch||1,{m:'on'});return}if(m.sh>shells){shells=m.sh;castleUpd()}plotsSet(m.pl);flagsSet(m.fl);drSet(m.dr);if(!NET.role){NET.me=m.you;goOnline('guest')}else if(m.you!==NET.me)moveSelf(m.you);
     setChief(m.hs??0);(m.players||[]).forEach(applyMe);
     (m.babies||[]).slice(babies.length).forEach(([pi,s,pc,pn,kind,col])=>{const e=eggs.find(z=>!z.done);if(!e)return;const own=pi>=0?ensurePlayer(pi):null;
       hatchWorld(e,own||{name:pn||'',code:pc||'',kind:kind||'rex',col:col||0,i:0},true);const bb=babies[babies.length-1];bb.s=s;if(pc!=null){bb.pc=pc;bb.pname=pn||bb.pname;if(kind)bb.kind=kind;bb.col=col??bb.col}if(!own)bb.par=null});
@@ -1897,7 +1897,7 @@ function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metad
     if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
 function tryHost(){NT.n++;const peer=mkPeer(ROOM);NET.peer=peer;NET.conns=new Map();
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
-    pullSnap().then(s=>{if(!s)return;if(!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
+    pullSnap().then(s=>{if(!s)return;if(DAO&&!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
   peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
 /* Chúa đảo mất kết nối tới máy chủ (đổi mạng, máy ngủ): thử giữ lại đảo, nếu người khác đã giữ thì vào làm khách */
@@ -2208,6 +2208,7 @@ function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTip
   const rw=ITEMS.find(it=>it.rw===CH);if(rw)P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>{if(!has(p,rw.id)){p.items.push(rw.id);equip(p.d,rw.id);bagHud(p)}});if(rw)saveAll(true);
   {const b=$('#nextCh'),m=$('#nextMsg'),lockd=!!(DAO&&DAO.ch&&NET.role),n=lockd?CH:CH+1;b.hidden=m.hidden=true;if(CHS[n]){if(!lockd)unlock(n);b.textContent='Sang chương '+n+': '+CHS[n].n;
     if(!NET.role){b.hidden=false;b.onclick=()=>{saveAll(true);gotoCh(n,{m:'local',n:solo?1:2})}}
+    else if(!DAO){b.hidden=false;b.onclick=()=>{b.disabled=true;saveAll(true);gotoCh(n,{m:'on'})}}
     else if(NET.role==='host'){b.hidden=false;b.textContent=lockd?'Cả đảo chơi lại chương '+n:'Đưa cả đảo sang chương '+n+': '+CHS[n].n;b.onclick=async()=>{b.disabled=true;saveAll(true);send({t:'ch',ch:n});
       let put=null;try{put=fetch(SYNC_URL,{method:'PUT',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({v:1,ep:window.DINO_EPOCH||'',t:Date.now(),ch:n,players:[...NET.store.values()].slice(-60)})}).catch(()=>{})}catch(e){}
       await Promise.race([put,new Promise(r=>setTimeout(r,1200))]);setTimeout(()=>gotoCh(n,{m:'on'}),400)}}
@@ -2425,7 +2426,7 @@ $('#daoMk').onclick=()=>{const code=daoMake(daoLvSel||null,+$('#daoCh').value,+$
 const daoLink=()=>{const d=daoParse($('#daoIn').value);return d?location.origin+location.pathname+'?dao='+d.code:''};
 $('#daoCp').onclick=async e=>{const u=daoLink();try{await navigator.clipboard.writeText(u);e.target.textContent='Đã chép'}catch(x){prompt('Chép đường dẫn này:',u)}setTimeout(()=>e.target.textContent='Chép đường dẫn',2000)};
 $('#daoSh').onclick=()=>{const d=daoParse($('#daoIn').value);if(d)navigator.share({title:'Đảo Khủng Long',text:'Vào đảo riêng '+daoFmt(d.code)+' ('+daoDesc(d)+')',url:daoLink()}).catch(()=>{})};
-function optUi(){const pri=daoKind==='pri',d=pri?daoParse($('#daoIn').value):null;$('#optTxt').textContent=(pri?(d?'Đảo riêng '+daoFmt(d.code):'Đảo riêng'):'Đảo chung')+' · '+(NETMODE==='lan'?'cùng wifi':'qua Internet')}
+function optUi(){const pri=daoKind==='pri',d=pri?daoParse($('#daoIn').value):null;$('#optTxt').textContent=(pri?(d?'Đảo riêng '+daoFmt(d.code):'Đảo riêng'):'Đảo chung chương '+CH)+' · '+(NETMODE==='lan'?'cùng wifi':'qua Internet')}
 function netUi(){document.querySelectorAll('#netSeg button').forEach(b=>b.classList.toggle('on',b.dataset.n===NETMODE));
   $('#netNote').textContent=NETMODE==='lan'?'Các máy phải dùng chung một mạng wifi. Nhanh nhất và không tốn dữ liệu Internet, nhưng wifi trường học hay chặn kết nối giữa các máy.':'Chạy được với mọi mạng: wifi, 4G, wifi trường học. Bạn ở xa nhau cũng chơi chung được.'}
 $('#netSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.n===NETMODE)return;SFX.click();try{localStorage.setItem('dinoNet',b.dataset.n)}catch(x){}
@@ -2652,7 +2653,12 @@ function mapBg(el,sv,df,W,anim){const A=(e,attr,vals,dur,extra)=>{if(!anim)retur
   for(let i=0;i<5;i++){const y=60+i*240+rnd(i,34)*60,c=el('g',{opacity:.85});el('ellipse',{cx:0,cy:0,rx:34,ry:12,fill:'#fff'},c);el('circle',{cx:-12,cy:-8,r:12,fill:'#fff'},c);el('circle',{cx:8,cy:-11,r:15,fill:'#fff'},c);
     const x0=rnd(i,35)*W;c.setAttribute('transform',`translate(${x0} ${y})`);T(c,'translate',`${-60} ${y};${W+60} ${y}`,40+rnd(i,36)*30,{begin:(-rnd(i,37)*60)+'s'})}
   for(let i=0;i<3;i++){const y=330+i*300,bd=el('g',{});el('path',{d:'M0 0 q6 -6 12 0 q6 -6 12 0',stroke:'#3d5340','stroke-width':2,fill:'none',opacity:.6},bd);T(bd,'translate',`${W+30} ${y};${-40} ${y-40}`,22+i*6,{begin:(-i*7)+'s'})}}
-function mapDraw(){const sv=$('#mapSvg'),NS='http://www.w3.org/2000/svg',el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e};sv.innerHTML='';
+/* Số bạn đang ở đảo chung của từng chương (máy chủ đếm kết nối), hỏi lại tối đa mỗi 20 giây */
+const ROOMS={n:{},t:0};
+function roomsLoad(){if(Date.now()-ROOMS.t<20000)return;ROOMS.t=Date.now();fetch('https://sync.tway.dev/rooms',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(!d||typeof d!=='object')return;ROOMS.n=d;
+  if(!$('#scrMap').hidden){if($('#scrMap').classList.contains('det'))roomsSheet();else mapDraw()}}).catch(()=>{})}
+function roomsSheet(){const e=$('#shRoom');if(!e)return;const k=ROOMS.n[mapPick]||0;e.hidden=!(k&&chOpen(mapPick));e.textContent=k+' bạn đang chơi đảo chung chương này'}
+function mapDraw(){roomsLoad();const sv=$('#mapSvg'),NS='http://www.w3.org/2000/svg',el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||sv).appendChild(e);return e};sv.innerHTML='';
   /* Bản đồ phủ kín khung: chiều ngang theo khung, các chặng nằm giữa */
   const ww=$('#mapWrap').clientWidth||360,sc=Math.min(1.35,Math.max(.85,ww/360)),W=Math.max(360,Math.round(ww/sc)),dxm=(W-360)/2;sv.setAttribute('viewBox','0 0 '+W+' 1250');
   const df=el('defs',{});
@@ -2671,11 +2677,12 @@ function mapDraw(){const sv=$('#mapSvg'),NS='http://www.w3.org/2000/svg',el=(t,a
     const lw=CHS[n].n.length*7.1+22,lx=Math.min(350-lw,Math.max(10,x-lw/2));el('rect',{x:lx,y:y+46,width:lw,height:24,rx:12,fill:op?'#fff':'#eef1ea',stroke:op?I.c:'#c8cfc4','stroke-width':2},gN);
     const tl=el('text',{x:lx+lw/2,y:y+63,'text-anchor':'middle','font-size':13,'font-weight':800,fill:op?'#173a2a':'#7a857a'},gN);tl.textContent=CHS[n].n;
     if(n===CH){const m=el('g',{class:'mdino'},gN);el('ellipse',{cx:x+44,cy:y+2,rx:13,ry:9,fill:'#5cb85c'},m);el('circle',{cx:x+55,cy:y-8,r:7,fill:'#5cb85c'},m);el('circle',{cx:x+57,cy:y-10,r:1.8,fill:'#173a2a'},m);el('path',{d:'M'+(x+32)+' '+(y+2)+'l-7 4 7 1z',fill:'#5cb85c'},m)}
+    const k=op&&ROOMS.n[n];if(k){const t=k+' bạn',bw=t.length*7+18;el('rect',{x:x+8,y:y+18,width:bw,height:20,rx:10,fill:'#2f6fd6',stroke:'#fff','stroke-width':2},gN);const tk=el('text',{x:x+8+bw/2,y:y+32,'text-anchor':'middle','font-size':11.5,'font-weight':900,fill:'#fff'},gN);tk.textContent=t}
     const open=()=>{SFX.click();mapSheet(n)};gN.addEventListener('click',open);gN.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})}}
   const w=$('#mapWrap');requestAnimationFrame(()=>{const r=sv.getBoundingClientRect(),k=r.height/1250;w.scrollTop=Math.max(0,mpY(CH)*k-w.clientHeight/2)})}
 function mapSheet(n){mapPick=n;const I=CHINFO[n],op=chOpen(n);$('#shImg').src=chImg(n);$('#shImg').alt='Ảnh chương '+n;$('#shNum').textContent='Chương '+n;$('#shNum').style.background=I.c;$('#shName').textContent=CHS[n].n;
   const ul=$('#shHow');ul.innerHTML='';I.how.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li)});$('#shSkill').textContent=I.sk;$('#shRw').textContent=I.rw;
-  $('#shDone').hidden=!chHas(n);$('#shLock').hidden=op;$('#shLock').textContent='Hoàn thành Chương '+(n-1)+' để mở chương này.';$('#shLocal').disabled=$('#shOnline').disabled=!op;$('#shPrev').disabled=n<=1;$('#shNext').disabled=n>=MAXCH;$('#chSheet').hidden=false;$('#scrMap').classList.add('det');try{$('#start').scrollTop=0;$('#scrMap').scrollIntoView({block:'start'})}catch(e){}}
+  $('#shDone').hidden=!chHas(n);$('#shLock').hidden=op;$('#shLock').textContent='Hoàn thành Chương '+(n-1)+' để mở chương này.';$('#shLocal').disabled=$('#shOnline').disabled=!op;$('#shPrev').disabled=n<=1;$('#shNext').disabled=n>=MAXCH;$('#chSheet').hidden=false;roomsSheet();roomsLoad();$('#scrMap').classList.add('det');try{$('#start').scrollTop=0;$('#scrMap').scrollIntoView({block:'start'})}catch(e){}}
 let mapRz;addEventListener('resize',()=>{clearTimeout(mapRz);mapRz=setTimeout(()=>{if(!$('#scrMap').hidden&&!$('#scrMap').classList.contains('det'))mapDraw()},250)});
 function mapBack(){$('#chSheet').hidden=true;$('#scrMap').classList.remove('det')}
 const mapPlay=mode=>{const n=mapPick;mapBack();if(n===CH)scr(mode);else gotoCh(n,{scr:mode,n:nLocal})};
