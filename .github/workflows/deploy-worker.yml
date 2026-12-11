@@ -73,6 +73,8 @@ jobs:
           [ -z "$LOG_KEY" ] && { echo "Chưa có LOG_KEY"; exit 0; }
           sleep 5
           curl -s -X POST -H "x-log-key: $LOG_KEY" https://sync.tway.dev/board/seed; echo
+          # Làm trống túi đồ của các bé trên đảo chung một lần (đồ bị lẫn trước bản sửa 11/12/2026); cùng dấu thì lần sau không làm gì
+          curl -s -X POST -H "x-log-key: $LOG_KEY" "https://sync.tway.dev/board/items-reset?ir=items-2026-12-11"; echo
       - name: Tạo sẵn tiếng đọc cho mọi câu (dino/tts-list.txt)
         # chạy lúc 3 giờ sáng, khi bấm tay, hoặc khi commit có chữ [warm] (khi đó tạo hết danh sách)
         if: github.event_name != 'push' || contains(github.event.head_commit.message, '[warm]')

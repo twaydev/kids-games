@@ -116,6 +116,17 @@ export class IslandStore {
   }
   async fetch(req) {
     const kind = req.headers.get('x-kind') === 'player' ? 'player' : 'island';
+    // Dọn túi đồ (lệnh nội bộ từ /board/items-reset). Chạy lại cùng dấu thì không làm gì, để không xoá đồ bé kiếm sau đó.
+    const reset = req.headers.get('x-items-reset');
+    if (req.method === 'POST' && reset) {
+      const old = await this.load(); if (!old) return new Response('none');
+      let d; try { d = JSON.parse(old); } catch { return new Response('bad'); }
+      if (!d || typeof d !== 'object') return new Response('none');
+      if (kind === 'player') { if (d.ir === reset) return new Response('same'); d.items = []; d.ir = reset; }
+      else { if (d.iir === reset) return new Response('same'); d.iir = reset; (d.players || []).forEach(x => { if (x && typeof x === 'object') { x.items = []; x.ir = reset; } }); }
+      const out = JSON.stringify(d); await this.ctx.storage.put('snap', out); this.cache = out;
+      return new Response('reset');
+    }
     if (req.method === 'PUT') {
       const text = await req.text();
       if (text.length > LIMIT[kind]) return new Response('too big', { status: 413 });
@@ -123,6 +134,14 @@ export class IslandStore {
       try { data = JSON.parse(text); } catch { return new Response('bad json', { status: 400 }); }
       if (!data || typeof data !== 'object' || data.v !== 1 || typeof data.t !== 'number') return new Response('bad data', { status: 400 });
       const old = await this.load();
+      // Sau lần dọn túi đồ: máy còn giữ đồ cũ (chưa biết dấu dọn) gửi lên thì bỏ phần đồ đó
+      if (old) { try { const o = JSON.parse(old);
+        if (kind === 'player' && o.ir && data.ir !== o.ir) { data.items = []; data.ir = o.ir; }
+        if (kind === 'island' && o.iir) { data.iir = o.iir;
+          // chỉ các bé đã được dọn (có trong ảnh chụp lúc dọn) mà máy chưa biết dấu dọn; bé mới vào đảo giữ đồ như thường
+          const done = new Set((o.players || []).filter(x => x && x.ir === o.iir).map(x => x.code || x.name));
+          (Array.isArray(data.players) ? data.players : []).forEach(x => { if (x && typeof x === 'object' && x.ir !== o.iir && done.has(x.code || x.name)) { x.items = []; x.ir = o.iir; } }); }
+      } catch {} }
       let oldCh = null;
       if (old) { try { oldCh = JSON.parse(old).ch ?? null; } catch {} }
       const chapterChange = kind === 'island' && (data.ch ?? null) !== oldCh;
@@ -607,6 +626,22 @@ const app = {
         } catch (e) { }
       }
       return reply(JSON.stringify({ found: codes.size, added: n }), 200);
+    }
+    if (new URL(req.url).pathname === '/board/items-reset' && req.method === 'POST') {
+      // Làm trống túi đồ của mọi bé trên đảo chung (đồ đã bị lẫn giữa các bé trước bản sửa 11/12/2026).
+      // Chỉ chạy với khoá LOG_KEY; ?ir=<dấu> giữ cho mỗi lần dọn chỉ chạy một lần.
+      const key = req.headers.get('x-log-key') || '';
+      if (!env.LOG_KEY || key.length !== env.LOG_KEY.length || !(await sha(key) === await sha(env.LOG_KEY))) return reply('forbidden', 403);
+      const ir = new URL(req.url).searchParams.get('ir') || '';
+      if (!/^[\w-]{4,40}$/.test(ir)) return reply('bad ir', 400);
+      const isl = 'kidstway-dinoisland-v2', codes = new Set(), res = { players: 0, reset: 0, same: 0 };
+      try { const r = await env.STORE.get(env.STORE.idFromName(isl)).fetch(new Request('https://s/', { headers: { 'x-kind': 'island' } })); if (r.ok) (JSON.parse(await r.text()) || {}).players?.forEach(x => x && x.code && codes.add(String(x.code).toUpperCase())); } catch (e) { }
+      for (const c of codes) {
+        if (!PLAYER_ID.test(c)) continue; res.players++;
+        try { const r = await env.STORE.get(env.STORE.idFromName('player:' + c)).fetch(new Request('https://s/', { method: 'POST', headers: { 'x-kind': 'player', 'x-items-reset': ir } })); const t = await r.text(); if (t === 'reset') res.reset++; else if (t === 'same') res.same++; } catch (e) { }
+      }
+      try { res.island = await (await env.STORE.get(env.STORE.idFromName(isl)).fetch(new Request('https://s/', { method: 'POST', headers: { 'x-kind': 'island', 'x-items-reset': ir } }))).text(); } catch (e) { }
+      return reply(JSON.stringify(res), 200);
     }
     if (new URL(req.url).pathname === '/board' && req.method === 'GET') {
       if (await limited(env.RL_DATA, 'board:' + ip)) return reply('slow down', 429);
