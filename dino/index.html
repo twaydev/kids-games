@@ -2746,7 +2746,8 @@ function applySnap(s,full){if(!s)return;if((s.ch||1)!==CH)full=false;if(full&&s.
   (s.bush||[]).forEach((h,i)=>{const b=bushes[i];if(b){b.has=!!h;b.br.visible=!!h;if(!h)b.t=10}});
   (s.chest||[]).forEach(([x,z,on],i)=>{const c=chests[i];if(!c)return;c.g.position.set(x,hAt(x,z),z);c.on=!!on;c.g.visible=!!on;c.lid.rotation.x=0;if(!on)c.t=15});
   if(s.big)big.g.position.set(s.big[0],hAt(s.big[0],s.big[1]),s.big[1]);
-  if(!babies.length)(s.babies||[]).forEach(b=>{const e=eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;const q=e.m.position;
+  // Bé lưu trước bản sửa 11/12/2026 không có trường pc và bị ghi sai loài/màu (theo người đang dắt): bỏ đi, trứng còn nguyên để nở lại
+  if(!babies.length)(s.babies||[]).filter(b=>b&&'pc' in b).forEach(b=>{const e=eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;const q=e.m.position;
     const d=makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind);d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
     const bb={d,par:null,pname:b.pn||'',pc:b.pc||'',kind:b.kind,col:COLS[b.col]?b.col:0,s:b.s||.35,egg:e};bb.par=P.find(p=>!p.off&&isMom(bb,p))||null;babies.push(bb)})}
 /* Bé khủng long chỉ theo đúng mẹ: so mã của bé chủ (tên trùng nhau rất hay gặp), không có mã mới so tên.
@@ -3272,7 +3273,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='11/12 12:30';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='11/12 13:30';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */

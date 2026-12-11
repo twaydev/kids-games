@@ -108,10 +108,13 @@ test('bé khủng long của bạn khác không đi theo mình khi vào đảo c
   test.skip(process.env.E2E_GAME === 'v2', 'v2 có cách lưu bé riêng');
   const snap = { v: 1, t: Date.now(), ch: 1, sh: 0, eggs: [], players: [],
     babies: [0, 1, 2].map(() => ({ pn: 'Bạn Khác', pc: 'ZZZZ-9999', kind: 'tri', col: 5, s: 0.5 })) };
+  await openGame(page, '?ch=1');
+  // Bé lưu kiểu cũ (không có pc, loài/màu đã bị ghi sai) mang đúng tên mình: phải bị dọn, không theo mình
+  const me = (await page.locator('#kcName').textContent()).replace(/^Chào /, '').replace(/!$/, '');
+  snap.babies.push({ pn: me, kind: 'rex', col: 0, s: 0.5 }, { pn: me, kind: 'rex', col: 0, s: 0.5 });
   await page.route(/^https:\/\/sync\.tway\.dev\/island\//, r => r.request().method() === 'GET'
     ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(snap) })
     : r.fallback());
-  await openGame(page, '?ch=1');
   await page.click('#goOnline');
   // Đảo riêng mới tạo: không đụng đảo công khai mà test khác đang chạy song song
   await page.click('#optBtn');
