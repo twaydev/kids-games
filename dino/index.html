@@ -2574,28 +2574,40 @@ function hatchWorld(e,p,quiet){e.done=true;e.m.visible=false;const q=e.m.positio
 let NETMODE='cf';try{if(localStorage.getItem('dinoNet')==='lan')NETMODE='lan'}catch(e){}
 const SIG=(()=>{try{return sessionStorage.getItem('dinoSig')||'wss://sync.tway.dev'}catch(e){return'wss://sync.tway.dev'}})();
 const MAXP=10,ROOM_BASE='kidstway-dinoisland-v2'+(DAO?'-p-'+DAO.code:''),ROOM=ROOM_BASE+(NETMODE==='lan'?'-lan':''),SYNC_URL='https://sync.tway.dev/island/'+ROOM_BASE;
+/* Nhật ký vào đảo (gửi kèm log lên Sentry): mỗi bước một mục "<giây>:<việc>", ví dụ "0.4:host-open 0.5:taken 1.1:join-open 8.1:noack".
+   Mã: host/join = mở kết nối giữ đảo / làm khách; open/close<mã đóng>/to = mở được, đóng (mã WebSocket), quá giờ; noack = chúa đảo không trả lời; h/v = trang ẩn/hiện. */
+const NT={t0:0,on:false,n:0,tr:[]};
+function ntr(x){if(!NT.on)return;NT.tr.push(((Date.now()-NT.t0)/1000).toFixed(1)+':'+x);while(NT.tr.join(' ').length>190)NT.tr.shift()}
+const ntA=a=>Object.assign({ms:Date.now()-NT.t0,tries:NT.n,trail:NT.tr.join(' '),online:navigator.onLine,hidden:document.hidden,net:(navigator.connection&&navigator.connection.effectiveType)||''},a||{});
+document.addEventListener('visibilitychange',()=>ntr(document.hidden?'h':'v'));
 /* CFPeer: giả lập đúng phần API PeerJS game đang dùng (open/connection/error, connect, send, close, destroy) nhưng đi qua WebSocket tới Durable Object. */
 class CFPeer{
   constructor(id){this.id=id||('g'+Math.random().toString(36).slice(2,10));this.h={};this.conns=new Map();this.dead=false;this.opened=false;
+    this.c0=Date.now();this.tag=id===ROOM?'host':'join';
     let ws;try{ws=new WebSocket(SIG+'/ws/'+ROOM+'?id='+encodeURIComponent(this.id))}catch(e){setTimeout(()=>this.emit('error',{type:'network',message:e.message}));return}this.ws=ws;
     ws.onmessage=e=>{let o;try{o=JSON.parse(e.data)}catch(x){return}this.rx(o)};
-    ws.onclose=()=>{clearInterval(this.hb);const was=this.opened;this.conns.forEach(c=>c._close());this.conns.clear();if(this.dead)return;this.dead=true;
-      const why=this.taken?'unavailable-id':this.full?'server-error':'network';window.__log&&__log(was?'warn':'error',was?'online: mất kết nối tới đảo':'online: không vào được đảo ('+why+')',{why,online:navigator.onLine,secs:this.t0?Math.round((Date.now()-this.t0)/1000):0});
+    /* Máy chủ không trả lời (mạng 4G yếu, Safari treo kết nối): sau 12 giây coi như hỏng, không để màn chờ đứng mãi */
+    this.cto=setTimeout(()=>{if(this.opened||this.dead)return;this.tmo=true;try{ws.close()}catch(e){}ws.onclose({code:0,reason:'timeout',wasClean:false})},12000);
+    ws.onclose=ev=>{clearTimeout(this.cto);clearInterval(this.hb);const was=this.opened;this.conns.forEach(c=>c._close());this.conns.clear();if(this.dead)return;this.dead=true;
+      const why=this.taken?'unavailable-id':this.full?'server-error':this.tmo?'timeout':'network',code=ev&&ev.code||0;
+      ntr(this.tag+(this.tmo?'-to':this.taken?'-taken'+(this.age!=null?Math.round(this.age/1000):''):'-close'+code));
+      /* Đảo đã có chủ (taken) là đường đi bình thường của khách: không ghi lỗi */
+      if(!this.taken&&window.__log)__log(was?'warn':'error',was?'online: mất kết nối tới đảo':'online: không vào được đảo ('+why+')',ntA({why,code,reason:String(ev&&ev.reason||''),as:this.tag,secs:this.t0?Math.round((Date.now()-this.t0)/1000):0,wait:Date.now()-this.c0}));
       if(!was)this.emit('error',{type:why});else this.emit('disconnected')};
     ws.onerror=()=>{}}
   on(ev,fn){(this.h[ev]||(this.h[ev]=[])).push(fn);return this}
   emit(ev,a){(this.h[ev]||[]).forEach(f=>{try{f(a)}catch(e){console.error(e)}})}
   tx(o){try{this.ws&&this.ws.readyState===1&&this.ws.send(JSON.stringify(o))}catch(e){}}
-  rx(o){if(o.op==='open'){this.opened=true;this.t0=Date.now();this.hb=setInterval(()=>{try{this.ws.readyState===1&&this.ws.send('{"op":"ping"}')}catch(e){}},6000);this.emit('open',this.id)}
-    else if(o.op==='taken')this.taken=true;else if(o.op==='roomfull')this.full=true;
+  rx(o){if(o.op==='open'){clearTimeout(this.cto);this.opened=true;this.t0=Date.now();ntr(this.tag+'-open'+(this.t0-this.c0));this.hb=setInterval(()=>{try{this.ws.readyState===1&&this.ws.send('{"op":"ping"}')}catch(e){}},6000);this.emit('open',this.id)}
+    else if(o.op==='taken'){this.taken=true;this.age=o.age}else if(o.op==='roomfull')this.full=true;
     else if(o.op==='conn'){const c=new CFConn(this,o.from,o.cid,o.meta);this.conns.set(o.cid,c);this.emit('connection',c);this.tx({op:'ack',to:o.from,cid:o.cid});setTimeout(()=>c._open())}
     else if(o.op==='ack'){const c=this.conns.get(o.cid);if(c)c._open()}
-    else if(o.op==='nopeer'){const c=this.conns.get(o.cid);if(c){this.conns.delete(o.cid);c.open=false}this.emit('error',{type:'peer-unavailable'})}
+    else if(o.op==='nopeer'){ntr('nopeer');const c=this.conns.get(o.cid);if(c){this.conns.delete(o.cid);c.open=false}this.emit('error',{type:'peer-unavailable'})}
     else if(o.op==='d'){const c=this.conns.get(o.cid);if(c&&c.open)c.emit('data',o.m)}
     else if(o.op==='x'){const c=this.conns.get(o.cid);if(c){this.conns.delete(o.cid);c._close()}}
     else if(o.op==='gone'){this.conns.forEach((c,k)=>{if(c.peer===o.id){this.conns.delete(k);c._close()}})}}
   connect(to,opt){const cid=Math.random().toString(36).slice(2,10),c=new CFConn(this,to,cid,opt&&opt.metadata);this.conns.set(cid,c);this.tx({op:'conn',to,cid,meta:c.metadata});return c}
-  destroy(){if(this.dead)return;this.dead=true;clearInterval(this.hb);this.conns.forEach(c=>c._close());this.conns.clear();try{this.ws&&this.ws.close()}catch(e){}}}
+  destroy(){if(this.dead)return;this.dead=true;clearTimeout(this.cto);clearInterval(this.hb);this.conns.forEach(c=>c._close());this.conns.clear();try{this.ws&&this.ws.close()}catch(e){}}}
 class CFConn{
   constructor(pr,peer,cid,meta){this.pr=pr;this.peer=peer;this.cid=cid;this.metadata=meta;this.open=false;this.h={}}
   on(ev,fn){(this.h[ev]||(this.h[ev]=[])).push(fn);return this}
@@ -2781,7 +2793,7 @@ const netFail=t=>{netBusy(false);$('#netMsg').textContent=t};
 function chMismatch(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;NET.role=null;
   netFail('Đảo chung đang chơi Chương '+n+': '+CHS[n].n+', còn bạn đang mở Chương '+CH+'. ');
   const b=document.createElement('button');b.className='lnk';b.textContent='Vào Chương '+n+' cùng các bạn';b.onclick=()=>{hop();gotoCh(n,{m:'on'})};$('#netMsg').appendChild(b)}
-async function onlineStart(){if(DAO&&DAO.lv&&PL[0].lv!==DAO.lv){PL[0].lv=DAO.lv;lvSync()}netBusy(true,DAO?'Đang tìm đảo riêng '+daoFmt(DAO.code)+'…':'Đang tìm đảo của các bạn…');if(NETMODE==='lan')try{await loadPeer()}catch(e){netFail(e.message);return}tryHost()}
+async function onlineStart(){NT.t0=Date.now();NT.on=true;NT.n=0;NT.tr=[];if(DAO&&DAO.lv&&PL[0].lv!==DAO.lv){PL[0].lv=DAO.lv;lvSync()}netBusy(true,DAO?'Đang tìm đảo riêng '+daoFmt(DAO.code)+'…':'Đang tìm đảo của các bạn…');if(NETMODE==='lan')try{await loadPeer()}catch(e){netFail(e.message);return}tryHost()}
 
 /* ---------- Giữ phòng (chúa đảo) ---------- */
 function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metadata.slot,slot=0;
@@ -2793,7 +2805,7 @@ function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metad
     const players=[meMsg(),...P.filter(p=>!p.off&&p.i!==NET.me&&p.i!==slot&&p.net).map(p=>p.net)];
     conn.send({t:'hello',ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),you:slot,hs:NET.me,players,babies:babies.map(b=>[b.par.i,r2(b.s)])});
     if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
-function tryHost(){const peer=mkPeer(ROOM);NET.peer=peer;NET.conns=new Map();
+function tryHost(){NT.n++;const peer=mkPeer(ROOM);NET.peer=peer;NET.conns=new Map();
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
     pullSnap().then(s=>{if(!s)return;if(!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
   peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
@@ -2804,8 +2816,11 @@ function guestWire(conn){NET.conn=conn;conn.on('data',m=>onNet(m));conn.on('erro
 function tryJoin(){const peer=mkPeer();NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json'});
     conn.on('open',()=>{ok=true;guestWire(conn)});
-    setTimeout(()=>{if(!ok){peer.destroy();netMsg('Mạng hơi chậm, đang thử lại…');setTimeout(tryHost,1500)}},7000)});
-  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!ok){peer.destroy();setTimeout(tryHost,1000)}}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
+    setTimeout(()=>{if(ok||NET.peer!==peer)return;peer.destroy();ntr('noack');
+      /* Chúa đảo không trả lời (máy đó đang ngủ hoặc mất mạng). Máy chủ sẽ cho máy đó nghỉ sau 20 giây im lặng; thử tối đa 4 lần (~40 giây) rồi dừng, không xoay vòng mãi */
+      if(NT.n>=4){window.__log&&__log('error','online: chúa đảo không trả lời, dừng thử',ntA());netFail('Chưa vào được đảo: máy đang giữ đảo không trả lời. Đợi một lát rồi bấm Vào đảo lần nữa nhé.');return}
+      window.__log&&__log('warn','online: chúa đảo không trả lời, thử lại',ntA());netMsg('Mạng hơi chậm, đang thử lại… (lần '+(NT.n+1)+')');setTimeout(tryHost,1500)},7000)});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(!ok){peer.destroy();if(NT.n>=6){netFail('Chưa vào được đảo. Bấm Vào đảo lần nữa nhé.');return}setTimeout(tryHost,1000)}}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
 
 /* ---------- Chúa đảo thoát: chọn người khác và đồng bộ lại ---------- */
 function migrate(){if(NET.migrating)return;NET.migrating=true;const old=NET.hostSlot;const oldName=(P[old]||{}).name||'Chúa đảo';NET.gone={s:old,code:(P[old]||{}).code,t:performance.now()};dropPlayer(old,true);
@@ -2827,7 +2842,8 @@ function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=mkPeer(
 function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
   o.items.forEach(id=>{if(!has(np,id)){np.items.push(id);equip(np.d,id)}});np.d.g.position.copy(o.d.g.position);np.d.g.rotation.y=o.d.g.rotation.y;
   babies.forEach(b=>{if(b.par===o)b.par=np});o.off=true;o.d.g.visible=false;np.off=false;np.d.g.visible=true;NET.me=ns;np.tag=null;setTag(np);bagHud(np)}
-function goOnline(role){netBusy(false);NET.role=role;document.body.classList.add('online');solo=false;const p=ensurePlayer(NET.me);
+function goOnline(role){netBusy(false);NET.role=role;
+  if(NT.on){ntr(role);NT.on=false;const ms=Date.now()-NT.t0;if(NT.n>1||ms>5000)window.__log&&__log('warn','online: vào đảo chậm',ntA({ms,as:role}))}document.body.classList.add('online');solo=false;const p=ensurePlayer(NET.me);
   P.forEach(o=>{if(o.i!==NET.me){o.off=true;o.d.g.visible=false}});p.off=false;p.d.g.visible=true;
   {const a=NET.me/MAXP*Math.PI*2;p.d.g.position.set(Math.cos(a)*5,0,6+Math.sin(a)*5)}p.d.g.position.y=hAt(p.d.g.position.x,p.d.g.position.z);CS[0].T.copy(p.d.g.position);
   $('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · Online';chIntro();applyPlayer(p,0);started=true;
