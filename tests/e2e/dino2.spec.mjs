@@ -81,3 +81,22 @@ for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     }
   });
 }
+
+// Zoom-out hết cỡ khi đã có 3 bé (chương 1, mức Thấp): bé, con mồi, Mầm, rương ở xa đổi sang LOD một mesh (farLod).
+test('dino2/play chương 1: zoom-out hết cỡ với 3 bé vẫn trong ngân sách mức Thấp', async ({ page }) => {
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });
+  await page.goto('/dino2/play/?event=none');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => !!window.__v2play && window.__v2play.V2CH)).toBe(true);
+  await page.evaluate(() => window.__v2play.hatch(3));
+  for (let i = 0; i < 7; i++) await page.click('#zout');
+  await page.waitForTimeout(800);
+  const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const H = window.__v2play, i = H.R.info.render; r({ calls: i.calls, tris: i.triangles, far: H.LODS.filter(l => l.lo.visible).length });
+  }))));
+  console.log('zoom-out 3 bé', JSON.stringify(s));
+  expect(s.far, 'có con vật đang dùng LOD xa').toBeGreaterThan(0);
+  expect(s.calls).toBeLessThanOrEqual(150);
+  expect(s.tris).toBeLessThanOrEqual(150_000);
+});

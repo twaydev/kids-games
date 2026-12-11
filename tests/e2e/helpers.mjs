@@ -109,6 +109,20 @@ export async function solve(page, who = 0) {
 }
 
 /**
+ * Bài nói (ví dụ khi đứng cạnh tổ trứng): test không có micro, nên chọn "Không dùng micro", đọc xong,
+ * rồi xếp lại các từ theo đúng câu mẫu. Xong thì đóng bảng.
+ */
+export async function finishSpeaking(pn) {
+  const text = (await pn.locator('.qtext').textContent()).trim();
+  await pn.locator('.swap').click();
+  await pn.locator('.rd').click();
+  for (const w of text.split(' ')) await pn.locator('.pool .chip').filter({ hasText: new RegExp('^' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first().click();
+  await expect(pn.locator('.next')).toBeVisible({ timeout: 15_000 });
+  await pn.locator('.next').click();
+  await expect(pn).toBeHidden({ timeout: 30_000 });
+}
+
+/**
  * Open questions until one can be solved (player 1 only). solve() covers the question banks and the
  * picture listening questions; anything else (e.g. a new question type) is answered with option 1,
  * dismissed (F), and we try again.
@@ -116,6 +130,7 @@ export async function solve(page, who = 0) {
 export async function openSolvable(page, tries = 6) {
   for (let i = 0; i < tries; i++) {
     const pn = await openQuestion(page);
+    if (await pn.locator('.micB').count()) { await finishSpeaking(pn); continue; }
     const s = await solve(page);
     if (s.idx >= 0) return { pn, s };
     await page.keyboard.press('Digit1');
