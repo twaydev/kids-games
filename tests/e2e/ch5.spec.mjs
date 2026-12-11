@@ -13,6 +13,7 @@ const clockAtStart = () => {
   // về giây 2 của chu kỳ (chỉ lùi trong khoảng chưa có chim), tới khi test đặt window.__noPin để gọi chim.
   setInterval(() => { if (window.__noPin) return; const t = (Date.now() / 1000) % 100; if (t > 2 && t < 80) window.__dOff += (t - 2) * 1000; }, 1000);
 };
+// Game tự lưu mỗi 10 giây thời gian chơi (dt, bị chặn trên mỗi khung): máy CI vẽ chậm thì lâu hơn nhiều, nên chờ tới 90 giây.
 const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c5') || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 
@@ -33,7 +34,7 @@ async function answerRight(page) {
 }
 
 test('chương 5 từ file chương: chợ, gieo, tưới, thu hoạch, chơi tiếp, đuổi chim', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000);
   await page.addInitScript(clockAtStart);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -51,7 +52,7 @@ test('chương 5 từ file chương: chợ, gieo, tưới, thu hoạch, chơi ti
   await act(page, 'Gieo hạt');
   for (let i = 0; i < 3; i++) { await act(page, 'Tưới cây'); await answerRight(page); }
   await expect(page.locator('#actHint')).toContainText('Thu hoạch');
-  await expect.poll(async () => (await save(page)).pl, { timeout: 30_000 }).toEqual([4, 0, 0, 0, 0, 0]);
+  await expect.poll(async () => (await save(page)).pl, { timeout: 90_000 }).toEqual([4, 0, 0, 0, 0, 0]);
   expect((await save(page)).sd[0]).toBe(1);
 
   // Chơi tiếp: ô vườn vẫn đang có quả
@@ -59,7 +60,7 @@ test('chương 5 từ file chương: chợ, gieo, tưới, thu hoạch, chơi ti
   await startLocal(page, { resume: true });
   await goTo(page, -8, 15.5);
   await act(page, 'Thu hoạch');
-  await expect.poll(async () => (await save(page)).sh, { timeout: 30_000 }).toBe(1);
+  await expect.poll(async () => (await save(page)).sh, { timeout: 90_000 }).toBe(1);
   expect((await save(page)).pl).toEqual([0, 0, 0, 0, 0, 0]);
 
   // Đàn chim tới (giây 81–100 của chu kỳ): đứng trong vườn, bấm Đuổi chim, trả lời đúng thì +10 sao
