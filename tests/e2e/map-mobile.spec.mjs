@@ -175,16 +175,17 @@ test.describe('map screen', () => {
     await tapAt(page, '#shLocal');
     await expect(page.locator('#scrLocal')).toBeVisible();
     await expect(page.locator('#scrMap')).toBeHidden();
+    // Quay lại từ màn Một máy: về đúng thẻ chương vừa chọn trên bản đồ
     await tapAt(page, '#scrLocal .back');
-    await expect(page.locator('#scrHome')).toBeVisible();
+    await expect(page.locator('#scrMap')).toBeVisible();
+    await expect(page.locator('#shNum')).toHaveText('Chương 1');
+    await tapAt(page, '#shClose');
 
     // Another open chapter: the game reloads into ?ch=3 and lands on the local setup screen.
-    await openMap(page);
     await openSheet(page, 3);
     await Promise.all([page.waitForURL(/[?&]ch=3\b/, { timeout: ciT(30_000) }), tapAt(page, '#shLocal')]);
     await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
     await expect(page.locator('#scrLocal')).toBeVisible();
-    await expect(page.locator('#curCh')).toContainText(`Chương 3 · ${names[2]}`);
     // Reached through the map (not a hand-typed ?ch=), so the lock state is the real one.
     await expect(page.locator('#mapSum')).toHaveText(/đang mở tới chương 3$/);
     await tapAt(page, '#seg button[data-n="1"]');
@@ -245,7 +246,10 @@ test.describe('phone (touch)', () => {
     const t = await touch(page);
     await openGame(page);
     expect(await page.evaluate(() => matchMedia('(pointer:coarse)').matches)).toBe(true);
-    await t.tap(page.locator('#goLocal'));
+    // Hai nút chế độ nằm trong thẻ chương: Bản đồ -> chương hiện tại -> Một máy
+    await openMap(page);
+    await openSheet(page, 1);
+    await tapAt(page, '#shLocal');
     await expect(page.locator('#scrLocal')).toBeVisible();
     await t.tap(page.locator('#seg button[data-n="1"]'));
     await t.tap(page.locator('#mStart'));

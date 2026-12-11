@@ -1,12 +1,12 @@
 // Flow 7: private island (đảo riêng): create a code, join by link, level/chapter lock, wrong code rejected.
 import { test, expect } from './fixtures.mjs';
-import { openGame } from './helpers.mjs';
+import { openGame, goMode } from './helpers.mjs';
 
 test.describe.configure({ timeout: process.env.CI ? 3 * 180_000 : 180_000 }); // máy CI chậm hơn
 
 test('private island: create, join by link, locks, wrong code', async ({ page: a, newPlayer }) => {
   await openGame(a);
-  await a.click('#goOnline');
+  await goMode(a, 'online');
   await a.click('#optBtn');
   await expect(a.locator('#optBox')).toBeVisible();
   await a.click('#daoSeg button[data-k="pri"]');

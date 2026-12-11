@@ -17,9 +17,29 @@ export async function openGame(page, q = '') {
   await expect(page.locator('#start')).toBeVisible();
 }
 
+/** Màn đầu -> Bản đồ -> thẻ chương đang mở (chương hiện tại) -> "Một máy" (local) hoặc "Nhiều máy" (online).
+ *  Hai nút chế độ chỉ có trong thẻ chương, không còn ở màn đầu. */
+export async function goMode(page, mode = 'local') {
+  await page.click('#goMap');
+  await expect(page.locator('#scrMap')).toBeVisible();
+  await page.locator('#mapSvg g.mnode.cur').click();
+  await expect(page.locator('#chSheet')).toBeVisible();
+  await page.click(mode === 'online' ? '#shOnline' : '#shLocal');
+  await expect(page.locator(mode === 'online' ? '#scrOnline' : '#scrLocal')).toBeVisible();
+}
+
+/** Từ màn Một máy / Nhiều máy (hoặc bản đồ) quay về màn đầu: Quay lại -> thẻ chương -> bản đồ -> màn đầu. */
+export async function backHome(page) {
+  for (let i = 0; i < 4 && await page.locator('#scrHome').isHidden(); i++) {
+    if (await page.locator('#chSheet').isVisible()) await page.click('#shClose');
+    else await page.locator('#start .back:visible').first().click();
+  }
+  await expect(page.locator('#scrHome')).toBeVisible();
+}
+
 /** From the home screen: "Một máy" -> choose 1 or 2 players -> start (or resume). */
 export async function startLocal(page, { players = 1, resume = false } = {}) {
-  if (await page.locator('#scrLocal').isHidden()) await page.click('#goLocal');
+  if (await page.locator('#scrLocal').isHidden()) await goMode(page, 'local');
   await page.click(`#seg button[data-n="${players}"]`);
   await page.click(resume ? '#mResume' : '#mStart');
   await expect(page.locator('#start')).toBeHidden();
