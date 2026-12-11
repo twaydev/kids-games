@@ -45,8 +45,8 @@ async def main(three):
             await pg.route('**/three.min.js', lambda r: r.fulfill(path=three, content_type='application/javascript'))
         await pg.route('https://sync.tway.dev/**', lambda r: r.abort())
         # Mã game nằm trong một khối {...}: mở một cửa eval từ vòng lặp vẽ để gọi makeDino/COLS/KINDS
-        html = open(os.path.join(REPO, 'dino', 'index.html'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
-        await pg.route('**/dino/index.html*', lambda r: r.fulfill(body=html, content_type='text/html; charset=utf-8'))
+        html = open(os.path.join(REPO, 'dino', 'game.js'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
+        await pg.route('**/dino/game.js*', lambda r: r.fulfill(body=html, content_type='text/javascript; charset=utf-8'))
         await pg.goto(f'http://127.0.0.1:{srv.server_port}/dino/index.html')
         await pg.wait_for_function('!!window.__e', timeout=60000)
         r = await pg.evaluate('window.__e(' + json.dumps('(' + JS + ')(' + json.dumps([TW, TH]) + ')') + ')')

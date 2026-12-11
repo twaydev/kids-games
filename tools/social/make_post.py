@@ -65,8 +65,8 @@ async def main():
         pg = await b.new_page()
         if a.three:
             await pg.route('**/three.min.js', lambda r: r.fulfill(path=a.three, content_type='application/javascript'))
-        html = open(os.path.join(REPO, 'dino', 'index.html'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
-        await pg.route('**/dino/index.html*', lambda r: r.fulfill(body=html, content_type='text/html; charset=utf-8'))
+        html = open(os.path.join(REPO, 'dino', 'game.js'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
+        await pg.route('**/dino/game.js*', lambda r: r.fulfill(body=html, content_type='text/javascript; charset=utf-8'))
         await pg.add_init_script("navigator.serviceWorker&&Object.defineProperty(navigator,'serviceWorker',{get:()=>undefined})")
         # Ngày của bài quyết định sự kiện (Giáng sinh, Tết) giống như trong game
         await pg.clock.set_fixed_time(dt.datetime(day.year, day.month, day.day, 12))

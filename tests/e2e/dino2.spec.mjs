@@ -52,21 +52,21 @@ test('dino2: chạm khủng long, trả lời đúng thì được sao, sai thì
   expect(errors).toEqual([]);
 });
 
-// Chạy lại test v1 trên v2: E2E_GAME=v2 npx playwright test ... (fixtures.mjs đổi /dino/ thành dino2/play/index.html)
-test('E2E_GAME=v2: /dino/ mở bản v2 trên three.js 0.180', async ({ page }) => {
-  test.skip(process.env.E2E_GAME !== 'v2', 'chỉ chạy khi đối chiếu v1 trên v2');
+// /dino/ là bản v2: logic game (dino/game.js) chạy trên three.js 0.180 nạp bằng import map, có cầu nối window.V2
+test('/dino/ mở bản v2 trên three.js 0.180', async ({ page }) => {
   await page.goto('/dino/');
   await expect(page.locator('script[type="importmap"]')).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => window.THREE && window.THREE.REVISION)).toBe('180');
+  await expect.poll(() => page.evaluate(() => !!window.V2 && window.V2.ch.length)).toBe(10);
 });
 
 // Các chương đã chuyển sang hình v2 (V2.ch trong dino2/src/v1bridge.js): đồ họa Thấp phải giữ ngân sách
 // ≤150 draw call, ≤150k tam giác ở góc nhìn mặc định. Chương 1 đo thêm khi đã nở đủ 3 bé (điều kiện thắng chơi 1 người).
 for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-  test(`dino2/play chương ${ch}: hình v2, giữ ngân sách mức Thấp`, async ({ page }) => {
+  test(`/dino/ chương ${ch}: hình v2, giữ ngân sách mức Thấp`, async ({ page }) => {
     await page.goto('/dino/manifest.webmanifest');
     await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });
-    await page.goto('/dino2/play/' + (ch > 1 ? `?ch=${ch}` : ''));
+    await page.goto('/dino/' + (ch > 1 ? `?ch=${ch}` : ''));
     await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
     await expect.poll(() => page.evaluate(() => !!window.__v2play && window.__v2play.V2CH)).toBe(true);
     const measure = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -83,10 +83,10 @@ for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
 }
 
 // Zoom-out hết cỡ khi đã có 3 bé (chương 1, mức Thấp): bé, con mồi, Mầm, rương ở xa đổi sang LOD một mesh (farLod).
-test('dino2/play chương 1: zoom-out hết cỡ với 3 bé vẫn trong ngân sách mức Thấp', async ({ page }) => {
+test('/dino/ chương 1: zoom-out hết cỡ với 3 bé vẫn trong ngân sách mức Thấp', async ({ page }) => {
   await page.goto('/dino/manifest.webmanifest');
   await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });
-  await page.goto('/dino2/play/?event=none');
+  await page.goto('/dino/?event=none');
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => !!window.__v2play && window.__v2play.V2CH)).toBe(true);
   await page.evaluate(() => window.__v2play.hatch(3));

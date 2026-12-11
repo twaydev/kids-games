@@ -3,8 +3,8 @@
 import { test, expect } from './fixtures.mjs';
 import { devices } from '@playwright/test';
 import { openGame, solve, frames, panel } from './helpers.mjs';
-// Bản v2 (E2E_GAME=v2) vẽ nặng hơn v1: trên máy CI cho gấp đôi thời gian.
-const V2X = process.env.E2E_GAME === 'v2' && process.env.CI ? 2 : 1;
+// Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
+const V2X = process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
 const ciT = ms => (process.env.CI ? 2 * ms * V2X : ms);
 

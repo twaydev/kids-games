@@ -30,7 +30,7 @@ npm test                         # chạy cả ba
 - Test hỏng thì xem trace: `npx playwright show-trace test-results/<test>/trace.zip`.
 
 ## CI
-- `.github/workflows/test.yml` chạy trên mỗi PR và mỗi lần push lên `main`: dữ liệu + Worker luôn chạy; Python chỉ khi đổi `tools/social`, `articles`, `dino`; E2E (6 máy) chỉ khi đổi game `dino/`, Worker `cloud/` (game gọi nó khi chơi online, lưu đảo) hoặc chính bộ e2e — đổi trang chủ, `vercel.json` hay bài học mỗi ngày không chạy E2E (bài học đã có test dữ liệu và Python). E2E hỏng thì tải báo cáo ở mục Artifacts.
+- `.github/workflows/test.yml` chạy trên mỗi PR và mỗi lần push lên `main`: dữ liệu + Worker luôn chạy; Python chỉ khi đổi `tools/social`, `articles`, `dino`; E2E (8 máy) chỉ khi đổi game `dino/`, Worker `cloud/` (game gọi nó khi chơi online, lưu đảo) hoặc chính bộ e2e — đổi trang chủ, `vercel.json` hay bài học mỗi ngày không chạy E2E (bài học đã có test dữ liệu và Python). E2E hỏng thì tải báo cáo ở mục Artifacts.
 - `.github/workflows/deploy-worker.yml` chạy `test:worker` trước, đạt mới deploy Worker.
 
 ## Lỗi đã biết, đang được test ghi lại

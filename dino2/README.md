@@ -8,6 +8,14 @@ ngữ pháp, cấp Starters/Movers/Flyers, lấy từ ngân hàng câu của v1)
 được sao; sai thì khủng long cúi đầu và hiện đáp án đúng. Sao và cấp độ được lưu trong máy.
 Thêm `?q=low|high` để ép mức hình, `?debug` để hiện số đo.
 
+## Đã chuyển (12/2026): `/dino/` là bản v2, v1 đã bỏ
+
+Game ở `/dino/` giờ là bản v2: `dino/index.html` + `dino/game.js` (logic gốc của v1) chạy trên three.js 0.180
+của `vendor/`, phần hình lấy từ các module ở `src/` và `lib/skill/` qua `window.V2` (`src/v1bridge.js`).
+Code v1 (three r128 từ CDN), thư mục `play/`, công cụ `tools/fork-v1.py` và job CI "E2E v2 đối chiếu v1" đã bỏ;
+`/dino2/play/` chuyển hướng về `/dino/`. Service worker (`dino/sw.js`) lưu sẵn `game.js` và mọi module 3D để
+chơi được khi mất mạng. Phần dưới là lịch sử làm v2.
+
 ## Hướng chốt ngày 10/12/2026: thay v1 từng chương, giữ nguyên luật chơi
 
 v2 sẽ thay v1 lần lượt từng chương, nên mọi luật chơi, vật phẩm và tính năng của v1 phải có ở v2

@@ -125,7 +125,7 @@ test('SPK: câu chuỗi gọn gàng, không trùng', () => {
 });
 
 test('THEME: chương là số 1..10 có trong CHS của index.html, cấp hợp lệ', () => {
-  const html = read('index.html');
+  const html = read('index.html') + '\n' + read('game.js');
   const chs = html.match(/const CHS=\{([\s\S]*?)\},MAXCH=(\d+)/);
   assert.ok(chs, 'không tìm thấy CHS trong index.html');
   const max = +chs[2];

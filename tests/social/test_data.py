@@ -23,11 +23,11 @@ def nghia_pairs():
 
 NGHIA = json.loads(read('tools', 'social', 'nghia.json'))
 WORDS = {k: v for k, v in NGHIA.items() if not k.startswith('_')}
-GAME = read('dino', 'index.html')
+GAME = read('dino', 'game.js')  # logic game (bản v2) nằm ở game.js
 
 
 def pice_keys():
-    """Keys of the game's picture table (const PICE={...}) in dino/index.html."""
+    """Keys of the game's picture table (const PICE={...}) in dino/game.js."""
     s = GAME.index('const PICE={')
     body = GAME[s:GAME.index('};', s)]
     return [a or b for a, b in re.findall(r"(?:[{,\n])\s*(?:'([^']+)'|([A-Za-z][\w-]*))\s*:\s*'", body)]
@@ -76,7 +76,7 @@ class Nghia(unittest.TestCase):
     def test_every_pickable_game_word_has_meaning(self):
         """make_post picks from PICE words found in VOC/THEME lists and silently drops words without a meaning."""
         pice = pice_keys()
-        self.assertGreater(len(pice), 150, 'PICE parser found too few keys; did dino/index.html change shape?')
+        self.assertGreater(len(pice), 150, 'PICE parser found too few keys; did dino/game.js change shape?')
         pickable = [k for k in pice if k.lower() in vocab_words()]
         self.assertGreater(len(pickable), 150)
         missing = [k for k in pickable if k.lower() not in WORDS]
@@ -104,7 +104,7 @@ class Events(unittest.TestCase):
         words = {w.lower() for ws in event_words().values() for w in ws}
         self.assertEqual(sorted(set(ev_pic()) - words), [], 'EV_PIC entries that the game never offers')
 
-    # BUG (data): the Tết word "rice cake" (dino/index.html EVN.words) has no picture in
+    # BUG (data): the Tết word "rice cake" (dino/game.js EVN.words) has no picture in
     # make_post.EV_PIC and no meaning in nghia.json, so it can never be the daily Tết word.
     @unittest.expectedFailure
     def test_every_game_event_word_is_pickable(self):

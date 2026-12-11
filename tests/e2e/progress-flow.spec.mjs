@@ -7,8 +7,8 @@
 // - các test khác: con đã lớn hẳn (0.8) / Rồng lửa đã thua 3 vòng, nên màn kết thúc hiện ngay khi vào lại đảo.
 import { test, expect } from './fixtures.mjs';
 import { openGame, startLocal, openQuestion, solve, panel, frames } from './helpers.mjs';
-// Bản v2 (E2E_GAME=v2) vẽ nặng hơn v1: trên máy CI cho gấp đôi thời gian.
-const V2X = process.env.E2E_GAME === 'v2' && process.env.CI ? 2 : 1;
+// Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
+const V2X = process.env.CI ? 2 : 1;
 
 const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k);
 const players = page => ls(page, 'dinoPl');
