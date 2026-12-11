@@ -2296,20 +2296,25 @@ async function claimCode(i,raw,m){const code=normCode(raw);m.classList.remove('b
   LS.set('dinoProf:'+code,d);Object.assign(PL[i],{code,name:nameFix(d.name||PL[i].name).trim(),lv:LV[d.lv]?d.lv:PL[i].lv,kind:KINDS[d.kind]?d.kind:PL[i].kind,col:COLS[d.col]?d.col:PL[i].col});plSave();lvSync();
   m.textContent='Đã lấy lại hồ sơ của '+(d.name||'bé')+(d.stars?' ('+d.stars+' sao)':'')+'.';SFX.init();SFX.good();try{mapSum()}catch(e){}return true}
 const PV={R:null,scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1.2,.1,100),d:[null,null],key:['',''],t:0,acc:0};
-{const s=PV.scene;s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);s.add(l);
+/* v2: ảnh xem trước ở menu dùng cùng bộ đèn style-cartoon với đảo (LOOK: key ấm + fill trời/đất + rim trắng).
+   Renderer xem trước là context WebGL riêng nên không dùng chung IBL của đảo: cộng phần IBL vào đèn fill. */
+function v2Lights(s){const K=V2.LOOK.lights,dir=(o,L)=>{const e=L.elevationDeg*Math.PI/180,a=L.azimuthDeg*Math.PI/180;o.position.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a)).multiplyScalar(8);s.add(o)};
+  s.add(new THREE.HemisphereLight(K.fill.sky,K.fill.ground,K.fill.intensity+V2.LOOK.environmentIntensity*4));dir(new THREE.DirectionalLight(K.key.color,K.key.intensity),K.key);dir(new THREE.DirectionalLight(K.rim.color,K.rim.intensity*1.6),K.rim)}
+function pvRenderer(){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=V2CH?V2.LOOK.toneMapping.exposure:1.05}catch(e){PV.R=false}}
+{const s=PV.scene;if(V2CH)v2Lights(s);else{s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);s.add(l)}
  const gd=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x8fcf63,roughness:1}));gd.rotation.x=-Math.PI/2;s.add(gd);
  for(let k=0;k<26;k++){const a=k*2.4,r=1.6+(k%5)*.35,b=new THREE.Mesh(new THREE.ConeGeometry(.05,.35,3),new THREE.MeshStandardMaterial({color:0x4f9a35,roughness:1}));b.position.set(Math.cos(a)*r,.17,Math.sin(a)*r);s.add(b)}}
 /* Ảnh nhỏ của từng loài theo màu đang chọn, để bé nhìn hình mà chọn */
 const KT={c:{},S:null,cam:new THREE.PerspectiveCamera(32,4/3,.1,100)};
 function kindThumb(kind,col){const key=kind+':'+col;if(KT.c[key])return KT.c[key];
-  if(!PV.R){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=1.05}catch(e){PV.R=false}}
-  if(!PV.R)return'';if(!KT.S){KT.S=new THREE.Scene();KT.S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.1*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);KT.S.add(l)}
+  if(PV.R===null)pvRenderer();
+  if(!PV.R)return'';if(!KT.S){KT.S=new THREE.Scene();if(V2CH)v2Lights(KT.S);else{KT.S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.1*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);KT.S.add(l)}}
   const d=makeDino(...COLS[col],'kt'+col,kind);d.g.rotation.y=.75;KT.S.add(d.g);const h=d.tagY;KT.cam.position.set(h*.95,h*.62,h*1.5+1.4);KT.cam.lookAt(0,h*.38,0);
   const sz=PV.R.getSize(new THREE.Vector2());PV.R.setSize(200,150,false);PV.R.render(KT.S,KT.cam);const url=PV.R.domElement.toDataURL('image/png');PV.R.setSize(sz.x,sz.y,false);KT.S.remove(d.g);
   return KT.c[key]=url}
 function kindTiles(){[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
 function pvTick(dt){if($('#start').hidden)return;if((pvTick.kt=(pvTick.kt||0)+dt)>.5){pvTick.kt=0;try{kindTiles()}catch(e){}}PV.acc+=dt;if(PV.acc<1/30)return;dt=PV.acc;PV.acc=0;
-  if(!PV.R){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=1.05}catch(e){PV.R=false}}
+  if(PV.R===null)pvRenderer();
   if(!PV.R)return;PV.t+=dt;
   for(const i of[0,1]){const row=$('#pl'+i),cv=row.querySelector('.pv');if(!cv||row.offsetParent===null)continue;
     const key=PL[i].kind+':'+PL[i].col;if(PV.key[i]!==key){if(PV.d[i])PV.scene.remove(PV.d[i].g);const d=makeDino(...COLS[PL[i].col],'pv'+i+'c'+PL[i].col,PL[i].kind);PV.scene.add(d.g);PV.d[i]=d;PV.key[i]=key;d.roar=.9}
