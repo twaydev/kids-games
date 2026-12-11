@@ -7,6 +7,12 @@ import { compactRig } from './render/bake.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dinoSkin } from './dinos/skin.js';
 import { microDetail, waterMat, tick } from './render/detail.js';
+import { KIT_MAT, kitGeometry, kitMesh } from './world/kitdecor.js';
+import { bevelledBox } from '../lib/skill/kit-core.js';
+import { crystalGeo, crystalCluster, frondGeo, mergeGroup } from './world/chapterdecor.js';
+
+// đồ trang trí từ bộ mẫu skill có vân bề mặt như cảnh tĩnh khác
+microDetail(KIT_MAT, { macro: 0.1, micro: 0.1, scale: 3.5 });
 
 /** Vật liệu da khủng long phong cách v2: vảy lục giác + bump, nền trắng nhân với màu của v1.
  *  Màu vẫn nằm ở material.color nên hiệu ứng mệt (xám dần) và đổi màu của v1 vẫn chạy như cũ. */
@@ -49,4 +55,4 @@ function chList() {
   return CH_DONE;
 }
 
-export const V2 = { LOOK, skinMat, compactRig, bakeInto, microDetail, waterMat, tick, ch: chList() };
+export const V2 = { LOOK, skinMat, compactRig, bakeInto, microDetail, waterMat, tick, KIT_MAT, kitGeometry, kitMesh, bevelledBox, crystalGeo, crystalCluster, frondGeo, mergeGroup, ch: chList() };
