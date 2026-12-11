@@ -26,6 +26,13 @@
  addEventListener('unhandledrejection',e=>{const r=e.reason;__logErr('Unhandled: '+(r&&r.message||r),'',0,0,r&&r.stack)});
  /* Ghi log sự kiện quan trọng (mất mạng, lỗi giọng đọc...). Tối đa 20 dòng mỗi lần mở trang, mỗi nội dung tối đa 3 lần. */
  const lc={};let nl=0;window.__log=(lv,msg,a)=>{msg=String(msg||'').slice(0,300);if(!msg||nl>=20||(lc[msg]=(lc[msg]||0)+1)>3)return;nl++;send({type:'log',lv,msg,a:a||{}})};
+ /* Số đo (Application Metrics): gom lại, gửi khi đủ 30 số đo hoặc khi rời trang. Tối đa 120 số đo mỗi lần mở trang. */
+ let MB=[],nm=0;const mflush=()=>{if(MB.length){send({type:'metrics',mob,items:MB});MB=[]}};
+ window.__metric=(t,n,v,u,a)=>{if(nm>=120||typeof v!=='number'||!isFinite(v))return;nm++;MB.push({t,n,v:Math.round(v*100)/100,u:u||'',a:a||{}});if(MB.length>=30)mflush()};
+ const t0=Date.now();let fr=0,fs=performance.now();(function tick(){fr++;requestAnimationFrame(tick)})();
+ setInterval(()=>{const now=performance.now();if(document.visibilityState==='visible'&&now-fs>1000)__metric('distribution','game.fps',fr*1000/(now-fs),'none');fr=0;fs=now},30000);
+ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){__metric('distribution','session.length',(Date.now()-t0)/60000,'minute');mflush()}else{fr=0;fs=performance.now()}});
+ addEventListener('pagehide',mflush);
  /* Web Vitals: FCP, LCP, CLS, INP (trình duyệt nào không có thì bỏ qua) */
  const V={},po=(t,f,o)=>{try{new PerformanceObserver(l=>l.getEntries().forEach(f)).observe(Object.assign({type:t,buffered:true},o||{}))}catch(e){}};
  po('paint',e=>{if(e.name==='first-contentful-paint')V.fcp=Math.round(e.startTime)});po('largest-contentful-paint',e=>{V.lcp=Math.round(e.startTime)});
