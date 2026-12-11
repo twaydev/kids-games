@@ -1954,7 +1954,7 @@ function goOnline(role){netBusy(false);NET.role=role;
 /* ================= Bảng câu hỏi (mỗi người một bảng) ================= */
 const panelFor=p=>PN[LAY.split?p.i:0];
 const keyLbl=(pn,k)=>coarse?'':((LAY.split&&pn.i?['7','8','9','0'][k]:k+1)+'. ');
-function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);pn.q('whoN').textContent=p.name+' - '+LV[p.lv||LK].name+' trả lời';pn.q('kind').textContent=tag;
+function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);{const w=pn.q('whoN'),lv=document.createElement('small');lv.textContent=LV[p.lv||LK].name;w.textContent=p.name;w.append(lv)}pn.q('kind').textContent=tag;
   pn.el.hidden=false;p.busy=true;const fb=pn.q('fb');fb.textContent='';fb.className='fb';pn.q('next').hidden=true}
 function ask(p,q,cb){const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage&&!q.html;if(q.html)pa.innerHTML=q.html;else pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
@@ -2246,7 +2246,7 @@ $('#again').textContent='Về bản đồ';
    đo từng đợt 4 giây, hạ khi 2 đợt liền dưới 22 khung/giây; trang bị ẩn thì không tính. */
 const V2D={t0:0,n:0,cur:0,up:0};
 /* Đồ hoạ: low (Thấp) · high (Cao) · ultra (Rất cao: độ phân giải đầy đủ của màn hình, bóng 2048, không tự hạ) */
-let Q='high',qManual=false;try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra'){Q=v;qManual=true}else if(sessionStorage.getItem('dinoQa')==='low')Q='low'}catch(e){}
+let Q='ultra',qManual=false;/* mặc định Rất cao */try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra'){Q=v;qManual=true}else if(sessionStorage.getItem('dinoQa')==='low')Q='low'}catch(e){}
 let fpsN=0,fpsT=0,autoDone=qManual,fpsBad=0;
 function applyQ(){const ul=Q==='ultra',hi=Q!=='low',dpr=devicePixelRatio||1;R.setPixelRatio(ul?Math.min(dpr,3):hi?Math.min(dpr,LAY.split?1.5:2):1);V2D.cur=0;
   const ms=ul?2048:hi?(coarse?1024:2048):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
@@ -2263,7 +2263,7 @@ function v2Dpr(now){if(Q!=='high'||paused||document.hidden){V2D.t0=0;return}cons
   if(!V2D.t0){V2D.t0=now;V2D.n=0;if(!V2D.cur)V2D.cur=R.getPixelRatio();return}V2D.n++;const el=now-V2D.t0;if(el<2000)return;
   const f=V2D.n*1000/el;V2D.t0=0;let d=V2D.cur;if(f<48&&d>1)d=Math.max(1,d-.25);else if(f>58&&d<mx&&V2D.up<6){d=Math.min(mx,d+.25);V2D.up++}
   if(d!==V2D.cur){V2D.cur=d;R.setPixelRatio(d);layout()}}
-let fps0=0;function watchFps(){if(autoDone||paused||Q!=='high'||document.hidden||tSec<8){fps0=0;return}const now=performance.now();if(!fps0){fps0=now;fpsN=0;fpsT=0;return}
+let fps0=0;function watchFps(){if(autoDone||paused||Q==='low'||document.hidden||tSec<8){fps0=0;return}const now=performance.now();if(!fps0){fps0=now;fpsN=0;fpsT=0;return}
   if(now-fps0-fpsT*1000>500){fps0=0;return}/* khung bị ngắt quãng (chuyển tab, hộp thoại) thì đo lại */
   fpsN++;fpsT=(now-fps0)/1000;if(fpsT>=4){const f=fpsN/fpsT;fps0=0;fpsT=0;
   if(f<22){if(++fpsBad>=2){Q='low';autoDone=true;try{sessionStorage.setItem('dinoQa','low')}catch(e){}applyQ();toast('Máy hơi chậm nên game đã tự giảm đồ họa. Bấm "Đồ họa" để đổi lại.')}}else{fpsBad=0;if(tSec>40)autoDone=true}}}
@@ -2403,7 +2403,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-const BUILD='11/12 18:05';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+const BUILD='11/12 18:15';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
