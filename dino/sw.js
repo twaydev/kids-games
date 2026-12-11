@@ -1,18 +1,19 @@
 /* Service worker của Đảo Khủng Long.
    - Trang (HTML): lấy mới từ mạng trước; mất mạng hoặc quá 4 giây thì dùng bản đã lưu, rồi báo khi có bản mới.
-   - Code game (/dino/game.js, module 3D trong /dino/3d): lấy mới từ mạng, mất mạng thì dùng bản đã lưu.
+   - Code game (/dino/game.js, module 3D trong /dino/3d): lấy mới từ mạng; mất mạng hoặc quá 3 giây thì dùng bản đã lưu.
+   - Phông chữ (/fonts): lưu một lần, dùng mãi.
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v75';
+const V='dino-v76';
 const PAGES=['/dino/','/dino/progress','/dino/words'];
 /* Bản v2: logic game ở /dino/game.js, phần 3D là module ES trong /dino/3d (three 0.180 để sẵn, không CDN) */
 const V2MODS=['vendor/three.module.min.js','vendor/three.core.min.js','vendor/addons/BufferGeometryUtils.js','src/v1bridge.js','src/render/look.js','src/render/bake.js','src/render/detail.js','src/dinos/skin.js',
   'src/world/kitdecor.js','src/world/chapterdecor.js','lib/skill/kit-core.js','lib/skill/kit-walk.js','lib/skill/nature/tree-round.js','lib/skill/nature/tree-conifer.js','lib/skill/nature/rock-cluster.js'].map(f=>'/dino/3d/'+f);
-const CORE=['/dino/game.js','/dino/epoch.js',...V2MODS,'/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
+const CORE=['/dino/game.js','/dino/epoch.js','/fonts/nunito-latin-800-normal.woff2','/fonts/nunito-vietnamese-800-normal.woff2','/fonts/nunito-latin-900-normal.woff2','/fonts/nunito-vietnamese-900-normal.woff2',...V2MODS,'/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
 const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
 const IMGS=[1,2,3,4,5,6,7,8,9,10].map(n=>'/dino/img/ch'+n+'.jpg');
-const LIB_HOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net','fonts.gstatic.com'];
+const LIB_HOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net'];
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);
   await Promise.all([...PAGES,...CORE,...IMGS].map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));
   await Promise.all(LIBS.map(u=>c.add(new Request(u,{mode:'cors'})).catch(()=>{})));
@@ -28,13 +29,17 @@ async function page(req){const c=await caches.open(V),key=pageKey(new URL(req.ur
   const won=await Promise.race([net.then(x=>x.r,()=>null),new Promise(f=>setTimeout(()=>f(null),4000))]);
   if(won)return won;served=true;return cached}
 async function lib(req){const c=await caches.open(V),hit=await c.match(req);if(hit)return hit;const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r}
-async function swr(req){const c=await caches.open(V),hit=await c.match(req);const net=fetch(req).then(r=>{if(r.ok)c.put(req,r.clone());return r});
-  if(hit){net.catch(()=>{});return hit}return net}
-async function fresh(req){const c=await caches.open(V);try{const r=await fetch(req,{cache:'no-cache'});if(r.ok)c.put(req,r.clone());return r}catch(e){const hit=await c.match(req,{ignoreSearch:true});if(hit)return hit;throw e}}
+async function swr(req){const c=await caches.open(V),hit=await c.match(req);const get=()=>fetch(req).then(r=>{if(r.ok)c.put(req,r.clone());return r});
+  const net=get();if(hit){net.catch(()=>{});return hit}
+  /* chưa có bản lưu mà mạng chập chờn: thử lại một lần thay vì hiện ảnh hỏng */
+  return net.catch(()=>new Promise(f=>setTimeout(f,800)).then(get))}
+/* Code game: lấy mới từ mạng, nhưng mạng chậm quá 3 giây mà máy đã có bản lưu thì dùng bản lưu ngay (bản mạng vẫn tải tiếp để lần sau) */
+async function fresh(req){const c=await caches.open(V);const net=fetch(req,{cache:'no-cache'}).then(r=>{if(r.ok)c.put(req,r.clone());return r});
+  const hit=await c.match(req,{ignoreSearch:true});if(!hit)return net;
+  const won=await Promise.race([net.catch(()=>null),new Promise(f=>setTimeout(()=>f(null),3000))]);if(won&&won.ok)return won;net.catch(()=>{});return hit}
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const u=new URL(req.url);
-  if(u.origin===location.origin){if(!u.pathname.startsWith('/dino'))return;
+  if(u.origin===location.origin){if(u.pathname.startsWith('/fonts/'))return e.respondWith(lib(req));/* phông chữ không đổi: lưu một lần */if(!u.pathname.startsWith('/dino'))return;
     if(req.mode==='navigate')return e.respondWith(page(req));
     if(/\.(js|webmanifest)$/.test(u.pathname))return e.respondWith(fresh(req));
     if(/\.(png|jpg|jpeg|webp|svg)$/.test(u.pathname))return e.respondWith(swr(req));return}
-  if(LIB_HOSTS.includes(u.hostname))return e.respondWith(lib(req));
-  if(u.hostname==='fonts.googleapis.com')return e.respondWith(swr(req))});
+  if(LIB_HOSTS.includes(u.hostname))return e.respondWith(lib(req));});
