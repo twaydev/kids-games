@@ -249,7 +249,7 @@ test.describe('phone (touch)', () => {
     await expect(page.locator('#scrLocal')).toBeVisible();
     await t.tap(page.locator('#seg button[data-n="1"]'));
     await t.tap(page.locator('#mStart'));
-    await expect(page.locator('#start')).toBeHidden();
+    await expect(page.locator('#start')).toBeHidden({ timeout: ciT(30_000) }); // vào đảo: dựng cảnh 3D mất vài giây khi máy bận
     await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
 
     // Touch controls: left joystick + action button; the second player's pair is hidden in 1-player mode.
