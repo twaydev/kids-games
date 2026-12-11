@@ -40,8 +40,8 @@ jobs:
           files=$(git diff --name-only "$BASE" HEAD)
           echo "$files"
           has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
-          # chỉ game (/dino, /dino2), Worker mà game gọi (chơi online, lưu đảo) và chính bộ test e2e; trang chủ và bài học không chạy e2e
-          echo "e2e=$(has '^(dino/|dino2/|cloud/|tests/(e2e/|playwright\.config\.mjs$|package(-lock)?\.json$)|\.github/workflows/test\.yml$)')" >> "$GITHUB_OUTPUT"
+          # chỉ game (/dino, gồm phần 3D ở dino/3d), Worker mà game gọi (chơi online, lưu đảo) và chính bộ test e2e; trang chủ và bài học không chạy e2e
+          echo "e2e=$(has '^(dino/|cloud/|tests/(e2e/|playwright\.config\.mjs$|package(-lock)?\.json$)|\.github/workflows/test\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "social=$(has '^(tools/social/|articles/|dino/|tests/social/|\.github/workflows/(test|social-[a-z]+)\.yml$)')" >> "$GITHUB_OUTPUT"
   fast:
     name: Dữ liệu + Worker

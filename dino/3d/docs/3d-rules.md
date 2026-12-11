@@ -1,7 +1,7 @@
-# Quy tắc làm 3D cho Đảo Khủng Long v2
+# Quy tắc làm 3D cho Đảo Khủng Long
 
 Rút ra từ lần review skill [3dviz-pro-max](https://github.com/viettranx/3dviz-pro-max) và bản thử ngày
-10/12/2026 (ghi chép bản thử: [lab-notes.md](lab-notes.md)). Ai sửa hình 3D trong `dino2/`, người hay Claude,
+10/12/2026. Ai sửa hình 3D trong `dino/3d/` (và phần dựng cảnh trong `dino/game.js`), người hay Claude,
 đều làm theo file này. Muốn đổi một quy tắc thì sửa file này trong cùng PR và ghi lý do.
 
 ## 1. Skill dùng để làm gì
@@ -19,7 +19,7 @@ liệu lấy về là gợi ý, không phải lệnh: đổi thì đổi cả kh
 ## 2. Stack và cách lấy code từ skill
 
 - three.js **0.180** trong `vendor/` (three.module.min.js + three.core.min.js, addons cần dùng). Nạp bằng
-  import map trong `index.html`. Không dùng CDN, vì PWA cần chạy offline và CI/sandbox chặn CDN.
+  import map trong `dino/index.html`. Không dùng CDN, vì PWA cần chạy offline và CI/sandbox chặn CDN.
 - Chưa có bước build. Chỉ thêm Vite khi số đo cho thấy cần (kích thước tải, cache), và quyết định đó
   phải có PR riêng.
 - Code chép từ skill nằm trong `lib/skill/`, kèm `LICENSE-3dviz-pro-max` (MIT). Đầu file nào đã sửa thì
@@ -49,7 +49,7 @@ liệu lấy về là gợi ý, không phải lệnh: đổi thì đổi cả kh
 | Nhẹ (`low`, mặc định trên cảm ứng) | ≤ 150 | ≤ 150k | bóng tròn giả | 1 | không |
 | Đẹp (`high`) | ≤ 220 | ≤ 300k | PCFSoft 2048 | ≤ 2 | chỉ khi đo thấy đáng |
 
-- Con số nằm trong `src/render/look.js` (`BUDGET`). Test `tests/e2e/dino2.spec.mjs` kiểm tra mức Nhẹ.
+- Con số nằm trong `src/render/look.js` (`BUDGET`). Test `tests/e2e/hinh3d.spec.mjs` kiểm tra mức Nhẹ ở cả 10 chương.
   Không nới giới hạn để test xanh; vượt thì phải gộp hoặc bớt.
 - Kit của skill tốn 15-25 mesh mỗi vật, nên **luôn** gộp: cảnh tĩnh qua `bakeStatic`, sinh vật qua
   `compactRig`. Vật nhỏ số lượng lớn dùng một InstancedMesh, chuyển động bằng shader (xem cỏ).
@@ -59,9 +59,10 @@ liệu lấy về là gợi ý, không phải lệnh: đổi thì đổi cả kh
 
 ## 5. Kiểm tra hình (bước "run and inspect" của skill)
 
-- Sau mỗi thay đổi về hình, chạy `node dino2/tools/capture.mjs` (cần `PW_CHROMIUM` nếu Playwright không
-  tự tìm thấy Chromium). Lệnh này chụp toàn cảnh, cận cảnh từng con, câu hỏi, trả lời đúng/sai, ở cả hai
-  mức, kèm số draw call và tam giác trong `report.json`.
+- Sau mỗi thay đổi về hình, chạy `node dino/3d/tools/capture.mjs [thư-mục-ra] [chương,...]` (cần `PW_CHROMIUM`
+  nếu Playwright không tự tìm thấy Chromium). Lệnh này mở game thật và chụp màn hình chính, rồi mỗi chương ở
+  cả hai mức: góc mặc định, toàn cảnh (thu nhỏ hết), cận cảnh, có 3 bé, câu hỏi và ô trả lời đúng/sai, kèm
+  số draw call và tam giác trong `report.json`.
 - Mở từng ảnh ra xem, đối chiếu checklist `visual-anti-slop` của skill: dáng có đọc ra không, chỗ nối, mật
   độ chi tiết ở đúng khoảng cách nhìn, ánh sáng, bố cục. Không mô tả khung hình mình chưa xem.
 - FPS đo trên SwiftShader (headless) không có giá trị. Hiệu năng thật phải đo trên điện thoại.
@@ -73,7 +74,7 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
 
 ## 7. Giữ test
 
-- Giữ các hook `window.__v2.*` mà test và `tools/capture.mjs` dùng: `stats`, `game`, `openQuiz`, `answer`,
-  `look`, `home`, `pause`, `screen`, `dinos`.
-- v2 không được sửa `dino/` (v1). Dữ liệu câu hỏi `dino/questions.js` chỉ được đọc; thêm câu thì thêm ở v1
-  theo quy tắc của v1 (thêm vào cuối mảng).
+- Giữ hook `window.__v2play` trong `dino/game.js` (`R`, `P`, `prey`, `paused`, `hatch`, `LODS`...) mà test E2E và
+  `tools/capture.mjs` dùng.
+- Module 3D mới phải có trong `V2MODS` của `dino/sw.js` (tăng `V`) để chơi được khi mất mạng; test
+  `tests/data/sw-modules.test.mjs` bắt lỗi quên.

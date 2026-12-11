@@ -283,7 +283,7 @@ if(SKY){scene.fog.color.set(0xf3e6f2);scene.fog.near=70;scene.fog.far=230;const 
 if(SNOW){scene.fog.color.set(0xe6eef5);scene.fog.near=50;scene.fog.far=140;sky.material.uniforms.mid.value.set(0xd6e6f3);sky.material.uniforms.bot.value.set(0xeef4f8);sky.material.uniforms.top.value.set(0x6fa3d6)}
 if(JUNGLE){scene.fog.near=45;scene.fog.far=125}
 if(BEACH){scene.fog.color.set(0xd8eff4);sky.material.uniforms.mid.value.set(0xbfe7f6);sky.material.uniforms.bot.value.set(0xe4f5f6)}
-/* v2: three.js 0.180 tính ánh sáng theo đơn vị vật lý. Chương đã đổi sang hình v2 dùng số của dino2/src/render/look.js
+/* v2: three.js 0.180 tính ánh sáng theo đơn vị vật lý. Chương đã đổi sang hình v2 dùng số của dino/3d/src/render/look.js
    (style-cartoon: đèn chính, đèn trời, viền sáng, IBL từ bầu trời); chương còn hình v1 nhân cường độ cũ với π cho sáng như r128. */
 const V2CH=!!(window.V2&&V2.ch.includes(CH));
 /* v2: mức Cao giữ đủ mặt cho khối cầu, cây (mượt hơn v1 nhờ gộp mesh); mức Thấp mới giảm mặt. Đọc mức đồ họa sớm như applyQ */

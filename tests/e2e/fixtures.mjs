@@ -1,4 +1,4 @@
-// Shared fixtures: offline network layer (peerjs CDN -> node_modules; three.js 0.180 nằm sẵn trong dino2/vendor, sync.tway.dev -> local wrangler),
+// Shared fixtures: offline network layer (peerjs CDN -> node_modules; three.js 0.180 nằm sẵn trong dino/3d/vendor, sync.tway.dev -> local wrangler),
 // and a guard that fails a test on uncaught page errors or the game's red #errbox.
 import { test as base, expect } from '@playwright/test';
 import fs from 'node:fs';
