@@ -260,6 +260,14 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
           </div>
       </div>
     </div>
+    <div id="scrRank" hidden>
+      <div class="scrTop"><button class="back">← Quay lại</button><h2>Bảng xếp hạng tuần</h2></div>
+      <div class="rkPod" id="rkPod" aria-label="Ba bé dẫn đầu"><div class="p2 emp"><i class="rkDz"></i><b class="nm">Hạng 2</b><span class="v"></span><div class="blk">2</div></div><div class="p1 emp"><i class="rkDz"></i><b class="nm">Hạng 1</b><span class="v"></span><div class="blk">1</div></div><div class="p3 emp"><i class="rkDz"></i><b class="nm">Hạng 3</b><span class="v"></span><div class="blk">3</div></div></div>
+      <div class="rkBar"><div class="rkTabs" role="group" aria-label="Xếp theo"><button type="button" data-t="stars" aria-pressed="true">⭐ Sao</button><button type="button" data-t="streak" aria-pressed="false">🔥 Chuỗi</button><button type="button" data-t="words" aria-pressed="false">📚 Từ</button></div><select id="rkLv" aria-label="Cấp độ"><option value="">Mọi cấp</option><option value="starters">Starters</option><option value="movers">Movers</option><option value="flyers">Flyers</option></select></div>
+      <ol class="rkList" id="rkList" aria-live="polite"></ol>
+      <p class="rkMe" id="rkMe" hidden></p>
+      <p class="note">Mỗi câu đúng được 10 sao, tính từ thứ Hai. Bảng chỉ hiện tên bé đặt, không hiện mã.</p>
+    </div>
     <div id="scrOnline" hidden>
       <div class="scrTop"><button class="back">← Quay lại</button><h2>Chơi nhiều máy</h2></div>
       <div class="optSum"><span id="optTxt"></span><button type="button" class="optBtn" id="optBtn" aria-expanded="false" aria-controls="optBox">Tuỳ chọn<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
@@ -959,6 +967,27 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 .dQ .dIc{font-size:16px}.dQ .dN{font-size:12px;color:#7a6a55;font-weight:700}.dQ .dBar{grid-column:2/4;height:7px;border-radius:4px;background:#f1e6d0;overflow:hidden}
 .dQ .dBar i{display:block;height:100%;background:#7cd35a;border-radius:4px}.dQ.ok .dT{color:#24733a}
 .dFt{font-size:12px;color:#7a6a55;margin:6px 0 0}
+/* Màn Bảng xếp hạng trong game */
+.rkPod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin:8px 0 14px;padding:10px 6px 0;border-radius:20px;background:linear-gradient(#f3faec,#e6f4da)}
+.rkPod>div{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.rkDz{display:block;background:url(/assets/dino-sprite.webp) no-repeat;background-size:1000% 1000%}
+.rkPod .rkDz{width:96px;height:72px;max-width:100%}.rkPod .p1 .rkDz{width:112px;height:84px}
+.rkPod .nm{font-weight:900;color:var(--deep);font-size:14.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px}
+.rkPod .v{font-weight:900;color:#3f7d1f;font-size:13px;min-height:18px}
+.rkPod .blk{width:100%;margin-top:4px;border-radius:14px 14px 0 0;display:grid;place-items:center;font-size:22px;font-weight:900;color:#fff}
+.rkPod .p1 .blk{height:78px;background:linear-gradient(#ffd34d,#f2b51f)}.rkPod .p2 .blk{height:58px;background:linear-gradient(#cfd6dc,#aeb8c1)}.rkPod .p3 .blk{height:44px;background:linear-gradient(#f0b48a,#d98a58)}
+.rkPod .emp .rkDz{background:none;border:2.5px dashed #cfe3c4;border-radius:16px;width:64px;height:56px}.rkPod .emp .nm{color:#7a8b7c;font-weight:800;font-size:13px}
+.rkBar{display:flex;align-items:center;gap:6px;margin:0 0 10px}.rkTabs{display:flex;gap:6px;flex:1;min-width:0}
+.rkTabs button{min-height:36px;padding:0 11px;border-radius:999px;background:#fff;border:2px solid #e3ead9;color:var(--deep);font-weight:800;font-size:13.5px;white-space:nowrap}
+.rkTabs button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
+#rkLv{font:inherit;font-weight:800;font-size:13.5px;border:2px solid #e3ead9;background:#fff;color:var(--deep);border-radius:12px;padding:6px 6px;width:auto;flex:none}
+.rkList{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rkList li{display:grid;grid-template-columns:24px 56px 1fr auto;align-items:center;gap:6px;background:#f7faf2;border:2px solid #e8efdf;border-radius:14px;padding:3px 12px 3px 6px}
+.rkList li>b{text-align:center;color:#6b7b6d;font-size:14px}.rkList .rkDz{width:56px;height:42px}
+.rkList .nm{display:block;font-weight:900;color:var(--deep);font-size:15px;line-height:1.2}.rkList small{display:block;color:#6b7b6d;font-weight:700;font-size:12px}
+.rkList em{font-style:normal;font-weight:900;color:var(--deep);font-size:15px;white-space:nowrap}
+.rkList li.mine{background:#e4f5d8;border-color:#bfe3a8}.rkList li.rkEmp{display:block;background:none;border:0;color:#6b7b6d;font-weight:700;padding:6px 2px}
+.rkMe{margin:10px 0 0;background:#e9f7df;border-radius:12px;padding:9px 12px;font-weight:800;font-size:14.5px;color:#27500a}
 .dRk{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:14px;background:#fff;border:2px solid #f3e3c3;box-shadow:0 3px 0 #ecd9b2;text-decoration:none;color:var(--deep);font-weight:800;font-size:14.5px}
 .dRk i{font-style:normal;font-size:18px}.dRk span{flex:1}.dRk b{font-size:13.5px;color:#9a6a00;white-space:nowrap}
 
