@@ -65,23 +65,23 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: python3 -m unittest discover -s tests/social -v
   e2e:
-    # Chia 4 phần chạy song song trên 4 máy: WebGL vẽ bằng CPU nên một máy chạy hết thì quá chậm
-    name: E2E (Playwright ${{ matrix.shard }}/4)
+    # Chia 8 phần chạy song song trên 8 máy: WebGL vẽ bằng CPU nên một máy chạy hết thì quá chậm
+    name: E2E (Playwright ${{ matrix.shard }}/8)
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
       - run: npm ci --legacy-peer-deps
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - run: npx playwright test --shard=${{ matrix.shard }}/8
         env: { CI: '1' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
