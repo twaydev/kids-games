@@ -296,7 +296,10 @@ test('menu: graphics quality persists across "Tải lại màn chơi", sound tog
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
   await page.click('#more');
   await expect(page.locator('#qlt .lb')).toHaveText('Đồ họa: Cao');
-  // Trở về "Thấp" (cho máy CI đỡ nặng) và vẫn lưu đúng.
+  // Thấp → Cao → Rất cao → Thấp (về "Thấp" cho máy CI đỡ nặng) và vẫn lưu đúng.
+  await page.click('#qlt');
+  await expect(page.locator('#qlt .lb')).toHaveText('Đồ họa: Rất cao');
+  expect(await page.evaluate(() => localStorage.getItem('dinoQm'))).toBe('ultra');
   await page.click('#qlt');
   await expect(page.locator('#qlt .lb')).toHaveText('Đồ họa: Thấp');
   expect(await page.evaluate(() => localStorage.getItem('dinoQm'))).toBe('low');

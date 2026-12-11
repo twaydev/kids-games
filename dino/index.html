@@ -241,7 +241,18 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
 .players.two .lv{flex-basis:100%}
 @media(max-width:720px){.players.two{grid-template-columns:1fr}}
 #end ul{columns:2;padding-left:18px;margin:6px 0}
-#load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;background:#fff;border-radius:12px;padding:4px 12px;font-size:14px}
+/* Thẻ "đang dựng đảo": nổi rõ ở cuối màn, Mầm nhún nhảy và thanh chạy (mất khi game sẵn sàng) */
+#load{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;width:min(92vw,380px);
+  background:#fff;border:3px solid #8fd06b;border-radius:20px;padding:10px 16px 10px 12px;box-shadow:0 10px 30px rgba(23,58,42,.25);animation:ldIn .35s ease-out}
+#load img{width:44px;height:auto;flex:none;animation:ldHop .9s ease-in-out infinite;transform-origin:50% 100%}
+#load div{flex:1;min-width:0}#load b{display:block;font-size:17px;font-weight:900;color:#173a2a;margin-bottom:7px}
+#load i{display:block;height:10px;border-radius:6px;background:#e7f3dd;overflow:hidden}#load span{display:block;height:100%;width:40%;border-radius:6px;background:linear-gradient(90deg,#8fd06b,#3f9b2a);animation:ldBar 1.1s ease-in-out infinite}
+@keyframes ldBar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+@keyframes ldHop{0%,100%{transform:translateY(0)}45%{transform:translateY(-8px) scale(.97,1.03)}70%{transform:translateY(0) scale(1.05,.95)}}
+@keyframes ldIn{from{transform:translate(-50%,20px);opacity:0}}
+#load .ldRe{flex:none;min-height:40px;padding:0 14px;border-radius:12px;background:#ffd94a;border:0;font-weight:900;color:#3a2a00}
+#load.nudge{animation:ldNudge .45s}@keyframes ldNudge{20%,60%{transform:translateX(calc(-50% - 7px))}40%,80%{transform:translateX(calc(-50% + 7px))}}
+@media(prefers-reduced-motion:reduce){#load img,#load span{animation:none}}
 </style>
 <div class="ov" id="start">
   <div class="card">
@@ -962,21 +973,18 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 
 /* Nhiệm vụ ngày & chuỗi ngày học */
 .daily{background:#fffaf0;border:2px solid #f3e3c3;border-radius:18px;padding:10px 12px;margin:0 0 12px}
+.dHd{display:flex;align-items:center;gap:6px;margin:0 0 8px}.dTt{flex:1;min-width:0;font-weight:900;font-size:15px;color:var(--deep);line-height:1.2}.dTt span{color:#7a6a55;margin-left:4px}
+.dTt small{display:block;font-weight:700;font-size:12px;color:#7a6a55;margin-top:2px}
+.dSk{flex:none;font-size:14px;font-weight:900;color:#c2571a;background:#fff;border:1.5px solid #f5c79f;border-radius:999px;padding:4px 10px}.dSk.off{color:#a8957a;border-color:#efdfc4;filter:grayscale(1)}.dSk.sh{padding:4px 7px;border-color:#cfe0f0}
+.dQs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dQ{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 6px;background:#fff;border:1.5px solid #f3e3c3;border-radius:12px;padding:7px 8px 8px}
+.dQ .dIc{font-size:17px;line-height:1}.dQ .dN{font-size:13px;color:#7a6a55;font-weight:900;text-align:right}
+.dQ .dT{grid-column:1/3;font-size:12px;font-weight:700;color:#3d5340;line-height:1.25;min-height:2.5em}
+.dQ .dBar{grid-column:1/3;height:6px;border-radius:4px;background:#f1e6d0;overflow:hidden}.dQ .dBar i{display:block;height:100%;background:#7cd35a;border-radius:4px}
+.dQ.ok{border-color:#bfe3a8;background:#f3fbec}.dQ.ok .dT{color:#24733a}
 .dStk{display:flex;align-items:center;gap:10px;margin-bottom:8px}.dStk b{display:block;font-size:16px}.dStk small{display:block;font-size:12px;color:#7a6a55}
 .dFl{width:40px;height:40px;border-radius:50%;background:#ffe3c4;display:grid;place-items:center;font-size:22px;flex:none}.dFl.off{filter:grayscale(1);opacity:.5}
 .dStk>div{flex:1;min-width:0}.dStk b{line-height:1.25}.dStk small{line-height:1.35;margin-top:1px}
-.dWk{display:flex;align-items:stretch;margin:0 0 10px;background:#fff;border:1.5px solid #f3e3c3;border-radius:14px;padding:7px 6px 5px}
-.dDots{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.dSh{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#4f7fb0;border-left:1.5px dashed #f3e3c3;padding:0 4px 0 8px;margin-left:4px;white-space:nowrap}
-.dSh i{width:24px;height:24px;display:grid;place-items:center;font-style:normal;font-size:16px;line-height:1}
-.dDots span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#a8957a}
-.dDots i{width:24px;height:24px;border-radius:50%;border:2px dashed #f5c79f;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:900;color:#fff;box-sizing:border-box}
-.dDots .on i{background:#ff8a3d;border:2px solid #ff8a3d}.dDots .td{color:#c2571a}.dDots .td i{border:2.5px solid #ff8a3d}.dDots .td.on i{box-shadow:0 0 0 3px #ffe3c4}
-.dHd{font-weight:800;font-size:14px;margin:4px 0 6px;display:flex;justify-content:space-between}.dHd span{color:#7a6a55}
-.dQ{display:grid;grid-template-columns:24px 1fr auto;gap:2px 8px;align-items:center;font-size:14px;margin-bottom:6px}
-.dQ .dIc{font-size:16px}.dQ .dN{font-size:12px;color:#7a6a55;font-weight:700}.dQ .dBar{grid-column:2/4;height:7px;border-radius:4px;background:#f1e6d0;overflow:hidden}
-.dQ .dBar i{display:block;height:100%;background:#7cd35a;border-radius:4px}.dQ.ok .dT{color:#24733a}
-.dFt{font-size:12px;color:#7a6a55;margin:6px 0 0}
 /* Màn Bảng xếp hạng trong game */
 .rkPod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin:8px 0 14px;padding:10px 6px 0;border-radius:20px;background:linear-gradient(#f3faec,#e6f4da)}
 .rkPod>div{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
@@ -998,7 +1006,7 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 .rkList em{font-style:normal;font-weight:900;color:var(--deep);font-size:15px;white-space:nowrap}
 .rkList li.mine{background:#e4f5d8;border-color:#bfe3a8}.rkList li.rkEmp{display:block;background:none;border:0;color:#6b7b6d;font-weight:700;padding:6px 2px}
 .rkMe{margin:10px 0 0;background:#e9f7df;border-radius:12px;padding:9px 12px;font-weight:800;font-size:14.5px;color:#27500a}
-.dRk{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:9px 12px;border-radius:14px;background:#fff;border:2px solid #f3e3c3;box-shadow:0 3px 0 #ecd9b2;text-decoration:none;color:var(--deep);font-weight:800;font-size:14.5px}
+.dRk{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px 12px;border-radius:14px;background:#fff;border:2px solid #f3e3c3;box-shadow:0 3px 0 #ecd9b2;text-decoration:none;color:var(--deep);font-weight:800;font-size:14.5px}
 .dRk i{font-style:normal;font-size:18px}.dRk span{flex:1}.dRk b{font-size:13.5px;color:#9a6a00;white-space:nowrap}
 
 /* Bài nghe có hình */
@@ -1018,7 +1026,9 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 @keyframes masB{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
 #busy .busyM{width:96px;height:auto;animation:masB 1.2s ease-in-out infinite;transform-origin:50% 100%}
 </style>
-<div id="load">Đang tải đảo…</div>
+<div id="load" role="status" aria-live="polite"><img src="img/mascot.svg" alt="" width="44" height="48"><div><b>Mầm đang dựng đảo…</b><i><span></span></i></div></div>
+<script>/* bấm nút khi đảo chưa dựng xong: thẻ đang tải rung nhẹ để bé biết phải chờ */document.addEventListener('click',function f(e){var l=document.getElementById('load');if(!l){document.removeEventListener('click',f,true);return}if(e.target.closest('button,a,[role=button]')){l.classList.remove('nudge');void l.offsetWidth;l.classList.add('nudge');l.querySelector('b').textContent='Chờ chút nhé, đảo sắp xong!'}},true);
+/* quá 25 giây vẫn chưa xong (mạng rớt): cho bé nút tải lại */setTimeout(function(){var l=document.getElementById('load');if(!l)return;l.querySelector('b').textContent='Mạng hơi chậm…';var r=document.createElement('button');r.className='ldRe';r.textContent='Tải lại';r.onclick=function(){location.reload()};l.appendChild(r)},25000)</script>
 
 <script src="questions.js"></script>
 <script src="bank.js"></script>

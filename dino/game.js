@@ -289,7 +289,7 @@ if(BEACH){scene.fog.color.set(0xd8eff4);sky.material.uniforms.mid.value.set(0xbf
    (style-cartoon: đèn chính, đèn trời, viền sáng, IBL từ bầu trời); chương còn hình v1 nhân cường độ cũ với π cho sáng như r128. */
 const V2CH=!!(window.V2&&V2.ch.includes(CH));
 /* v2: mức Cao giữ đủ mặt cho khối cầu, cây (mượt hơn v1 nhờ gộp mesh); mức Thấp mới giảm mặt. Đọc mức đồ họa sớm như applyQ */
-const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low')return v==='high';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
+const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra')return v!=='low';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
 V2LOD=V2CH&&!V2HI;
 if(V2CH){const L=V2.LOOK,K=L.lights,U=sky.material.uniforms;R.toneMappingExposure=L.toneMapping.exposure;
   /* các chương sau chương 1 giữ không khí riêng (màu nắng, trời, sương của v1), chỉ lấy tỉ lệ đèn và IBL của v2 */
@@ -2245,18 +2245,19 @@ $('#again').textContent='Về bản đồ';
    Chưa chọn thì chỉ tự hạ khi máy chậm thật: bỏ qua 8 giây đầu (đang dựng đảo, nạp shader),
    đo từng đợt 4 giây, hạ khi 2 đợt liền dưới 22 khung/giây; trang bị ẩn thì không tính. */
 const V2D={t0:0,n:0,cur:0,up:0};
-let Q='high',qManual=false;try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'){Q=v;qManual=true}else if(sessionStorage.getItem('dinoQa')==='low')Q='low'}catch(e){}
+/* Đồ hoạ: low (Thấp) · high (Cao) · ultra (Rất cao: độ phân giải đầy đủ của màn hình, bóng 2048, không tự hạ) */
+let Q='high',qManual=false;try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra'){Q=v;qManual=true}else if(sessionStorage.getItem('dinoQa')==='low')Q='low'}catch(e){}
 let fpsN=0,fpsT=0,autoDone=qManual,fpsBad=0;
-function applyQ(){const hi=Q==='high',dpr=devicePixelRatio||1;R.setPixelRatio(hi?Math.min(dpr,LAY.split?1.5:2):1);V2D.cur=0;
-  const ms=hi?(coarse?1024:2048):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+function applyQ(){const ul=Q==='ultra',hi=Q!=='low',dpr=devicePixelRatio||1;R.setPixelRatio(ul?Math.min(dpr,3):hi?Math.min(dpr,LAY.split?1.5:2):1);V2D.cur=0;
+  const ms=ul?2048:hi?(coarse?1024:2048):1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(grassIM){grassIM.count=hi?GRASS_N:Math.floor(GRASS_N*(V2CH?.25:.4))}
   lodTick.far=undefined;
   /* v2 mức Thấp: hoa rải ngẫu nhiên nên lấy 35% đầu danh sách vẫn đều khắp đảo */
   if(V2CH&&flowerIM){if(!flowerIM.userData.n)flowerIM.userData.n=flowerIM.count;flowerIM.count=hi?flowerIM.userData.n:Math.floor(flowerIM.userData.n*.35)}
   /* v2: mức Thấp tắt shadow map, bật bóng tròn giả; mức Cao ngược lại */
   if(V2CH&&SHADOWLESS!==!hi){SHADOWLESS=!hi;R.shadowMap.enabled=hi;sun.castShadow=hi;BLOBS.forEach(b=>b.visible=SHADOWLESS);scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)})}
-  $('#qlt .lb').textContent='Đồ họa: '+(hi?'Cao':'Thấp');layout()}
-$('#qlt').onclick=()=>{Q=Q==='high'?'low':'high';autoDone=qManual=true;try{localStorage.setItem('dinoQm',Q);sessionStorage.removeItem('dinoQa')}catch(e){}applyQ();SFX.click()};
+  $('#qlt .lb').textContent='Đồ họa: '+(ul?'Rất cao':hi?'Cao':'Thấp');layout()}
+$('#qlt').onclick=()=>{Q=Q==='low'?'high':Q==='high'?'ultra':'low';autoDone=qManual=true;try{localStorage.setItem('dinoQm',Q);sessionStorage.removeItem('dinoQa')}catch(e){}applyQ();SFX.click()};
 /* v2: mức Cao tự hạ/tăng độ phân giải (DPR) theo tốc độ khung hình để luôn mượt, trước khi phải xuống mức Thấp */
 function v2Dpr(now){if(Q!=='high'||paused||document.hidden){V2D.t0=0;return}const mx=Math.min(devicePixelRatio||1,LAY.split?1.5:2);if(mx<=1)return;
   if(!V2D.t0){V2D.t0=now;V2D.n=0;if(!V2D.cur)V2D.cur=R.getPixelRatio();return}V2D.n++;const el=now-V2D.t0;if(el<2000)return;
@@ -2374,15 +2375,16 @@ lvSync();
   r.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{PL[i].col=+b.dataset.c;plSave();lvSync();SFX.init();SFX.click()})});
 function needNames(n){let ok=true;for(let i=0;i<n;i++){const inp=$('#pl'+i+' input');if(!PL[i].name){inp.classList.add('need');if(ok)inp.focus();ok=false}}
   if(!ok){$('#netMsg').textContent=$('#locMsg').textContent='Nhập tên trước khi vào chơi nhé.'}return ok}
-function makeTag(txt,col,crown){const H=crown?200:128,top=crown?72:0,c=document.createElement('canvas');c.width=512;c.height=H;const g=c.getContext('2d');let fs=60;
+/* Bảng tên: vẽ trên canvas gấp đôi (2×) cho nét trên màn hình điện thoại, màu sRGB (trước bị nhạt, mờ), lọc dị hướng */
+function makeTag(txt,col,crown){const H=crown?200:128,top=crown?72:0,c=document.createElement('canvas');c.width=1024;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);let fs=60;
   do{g.font='900 '+fs+'px "Nunito", system-ui, sans-serif';fs-=2}while(g.measureText(txt).width>440&&fs>30);
   const w=Math.min(500,g.measureText(txt).width+56),x=(512-w)/2,y0=top+14,y1=top+114;g.fillStyle=crown?'rgba(120,80,0,.9)':'rgba(23,58,42,.86)';
   g.beginPath();g.moveTo(x+40,y0);g.arcTo(x+w,y0,x+w,y1,40);g.arcTo(x+w,y1,x,y1,40);g.arcTo(x,y1,x,y0,40);g.arcTo(x,y0,x+w,y0,40);g.fill();
   if(crown){g.fillStyle='#ffc83d';g.strokeStyle='#7a4c00';g.lineWidth=5;g.lineJoin='round';g.beginPath();
     g.moveTo(206,70);g.lineTo(196,18);g.lineTo(228,44);g.lineTo(256,8);g.lineTo(284,44);g.lineTo(316,18);g.lineTo(306,70);g.closePath();g.fill();g.stroke();
     g.fillStyle='#e63946';for(const[cx,cy]of[[256,52],[226,58],[286,58]]){g.beginPath();g.arc(cx,cy,6,0,7);g.fill()}}
-  g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,top+68);const t=new THREE.CanvasTexture(c);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,fog:false,toneMapped:false}));sp.scale.set(3.4,.85*H/128,1);sp.renderOrder=20;return sp}
+  g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,top+68);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,fog:false,toneMapped:false}));sp.scale.set(3.9,.975*H/128,1);sp.renderOrder=20;return sp}
 function setTag(p){if(p.tag){p.d.g.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}const cr=isChief(p);
   p.tag=makeTag(p.name+(p.lv?' - '+LV[p.lv].name:''),p.hex,cr);p.tag.position.y=(p.d.tagY||4.6)+(cr?.3:0);p.d.g.add(p.tag);
 }
@@ -2401,7 +2403,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-const BUILD='11/12 18:00';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+const BUILD='11/12 18:05';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
@@ -2558,7 +2560,7 @@ async function rkShow(){rkDraw();if(RKS.d&&Date.now()-RKS.at<60000)return;let q=
   rkDraw()}
 function dailyRender(){const box=$('#daily');if(!box)return;const k=PL[0];if(!k||!k.code){box.hidden=true;return}box.hidden=false;
   const D=dailyOf(k.code),S=streakOf(k.code),d=today(),alive=S.last&&dayN(d)-dayN(S.last)<=(S.sw===isoWeek(new Date())?1:2),n=alive?S.n:0,doneN=D.q.filter(x=>x.c>=x.n).length;
-  const nextM=[3,7,14,30].find(x=>x>n)||Math.ceil((n+1)/30)*30,dots=[],L=S.last?dayN(S.last):0,T=dayN(d);for(let i=6;i>=0;i--){const x=T-i,on=alive&&x<=L&&x>L-n;const wd=new Date(Date.now()-i*864e5).getDay();dots.push('<span class="'+(on?'on':'')+(i?'':' td')+'"><i>'+(on?'✓':'')+'</i>'+(i?['CN','T2','T3','T4','T5','T6','T7'][wd]:'Nay')+'</span>')}
+  const nextM=[3,7,14,30].find(x=>x>n)||Math.ceil((n+1)/30)*30;
   const MS=EVENT==='xmas'?'img/mascot-xmas.svg':EVENT==='tet'?'img/mascot-tet.svg':'img/mascot.svg',left=3-doneN,nm=k.name||'bạn';
   // Một câu duy nhất của Mầm, gộp lời chào + chuỗi ngày học (không lặp ý ở dòng khác)
   // Câu ngắn của Mầm dưới lời chào trên thẻ bé (tên bé đã nằm ở dòng 'Chào …!')
@@ -2567,9 +2569,11 @@ function dailyRender(){const box=$('#daily');if(!box)return;const k=PL[0];if(!k|
     :!n?(doneN?'Sắp có chuỗi 🔥 đầu tiên rồi!':'Làm 1 nhiệm vụ để mở chuỗi 🔥')
     :doneN?sk+' · còn '+left+' nhiệm vụ nữa thôi!':sk+' · còn '+(nextM-n)+' ngày tới mốc '+nextM;
   const evL=EVENT?'<div class="dEv">'+EVN.ic+' Sự kiện '+EVN.name+': nhặt '+EVN.gift+' trên đảo · '+Math.min(8,LS.get('dinoEv:'+EVENT+':'+k.code)||0)+'/8 để nhận '+ITEMS.find(x=>x.id===EVN.item).n+'</div>':'';
-  box.innerHTML=evL+'<div class="dWk"><div class="dDots" aria-label="7 ngày gần nhất">'+dots.join('')+'</div>'+(S.sw!==isoWeek(new Date())?'<span class="dSh" title="Lỡ 1 ngày vẫn giữ chuỗi (mỗi tuần 1 lần)"><i>🛡️</i>Lá chắn</span>':'')+'</div>'+
-    '<div class="dHd">Nhiệm vụ hôm nay <span>'+doneN+'/3</span></div>'+D.q.map(m=>{const ok=m.c>=m.n;return '<div class="dQ'+(ok?' ok':'')+'"><span class="dIc" aria-hidden="true">'+(ok?'✅':DQ[m.k].ic)+'</span><span class="dT">'+DQ[m.k].t.replace('{n}',m.n)+'</span><span class="dN">'+m.c+'/'+m.n+'</span><span class="dBar"><i style="width:'+Math.round(m.c/m.n*100)+'%"></i></span></div>'}).join('')+
-    '<p class="dFt">'+(D.all?'🎁 Đã nhận rương quà hôm nay':'🎁 Xong cả 3: nhận rương quà')+'</p>'+
+  /* Thẻ gọn: một dòng tiêu đề (chuỗi ngày + lá chắn ở bên phải), 3 nhiệm vụ thành 3 ô ngang, dòng xếp hạng mỏng */
+  const shield=S.sw!==isoWeek(new Date());
+  box.innerHTML=evL+'<div class="dHd"><div class="dTt">Nhiệm vụ hôm nay <span>'+doneN+'/3</span><small>'+(D.all?'🎁 Đã nhận rương quà hôm nay':'🎁 Xong cả 3: nhận rương quà')+'</small></div>'+
+    '<b class="dSk'+(n?'':' off')+'" title="Chuỗi ngày học liền">🔥 '+n+'</b>'+(shield?'<b class="dSk sh" title="Lá chắn: lỡ 1 ngày vẫn giữ chuỗi (mỗi tuần 1 lần)">🛡️</b>':'')+'</div>'+
+    '<div class="dQs">'+D.q.map(m=>{const ok=m.c>=m.n;return '<div class="dQ'+(ok?' ok':'')+'"><span class="dIc" aria-hidden="true">'+(ok?'✅':DQ[m.k].ic)+'</span><span class="dN">'+m.c+'/'+m.n+'</span><span class="dT">'+DQ[m.k].t.replace('{n}',m.n)+'</span><span class="dBar"><i style="width:'+Math.round(m.c/m.n*100)+'%"></i></span></div>'}).join('')+'</div>'+
     '<a class="dRk" href="/xep-hang" onclick="event.preventDefault();scr(\'scrRank\')"><i aria-hidden="true">🏆</i><span id="dRkT">'+rkText(k.code)+'</span><b>Xem ›</b></a>';const kt=$('#kcTip');if(kt)kt.textContent=tip;rkLoad(k.code);const km=$('#kcMas');if(km&&km.getAttribute('src')!==MS)km.src=MS}
 const mastered=st=>Object.values(st.it||{}).filter(v=>v[3]&&v[1]>=2&&v[1]>v[2]).length;
 const weakOf=st=>Object.entries(st.it||{}).filter(([k,v])=>v[2]>0&&(!v[3]||v[2]>=v[1])).sort((a,b)=>(b[1][2]-b[1][1])-(a[1][2]-a[1][1])||b[1][4]-a[1][4]).map(([k,v])=>({id:k,label:v[0],bad:v[2],ok:v[1]}));
