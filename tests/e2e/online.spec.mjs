@@ -102,3 +102,28 @@ test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async (
   // "taken" is the normal path for a guest, never reported as an error
   expect(logs.filter(l => l.lv === 'error'), JSON.stringify(logs)).toEqual([]);
 });
+
+// Bé khủng long nở trên đảo chung nhớ đúng mẹ (theo mã). Mẹ chưa vào đảo thì bé đứng chờ, không đi theo bé khác.
+test('bé khủng long của bạn khác không đi theo mình khi vào đảo chung', async ({ page }) => {
+  test.skip(process.env.E2E_GAME === 'v2', 'v2 có cách lưu bé riêng');
+  const snap = { v: 1, t: Date.now(), ch: 1, sh: 0, eggs: [], players: [],
+    babies: [0, 1, 2].map(() => ({ pn: 'Bạn Khác', pc: 'ZZZZ-9999', kind: 'tri', col: 5, s: 0.5 })) };
+  await page.route(/^https:\/\/sync\.tway\.dev\/island\//, r => r.request().method() === 'GET'
+    ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(snap) })
+    : r.fallback());
+  await openGame(page, '?ch=1');
+  await page.click('#goOnline');
+  // Đảo riêng mới tạo: không đụng đảo công khai mà test khác đang chạy song song
+  await page.click('#optBtn');
+  await page.click('#daoSeg button[data-k="pri"]');
+  await page.click('#daoNewB');
+  await page.selectOption('#daoCh', '1');
+  await page.click('#daoMk');
+  await expect(page.locator('#daoOut')).toBeVisible();
+  await page.click('#mo');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 40_000 });
+  await expect(page.locator('#board .brow.me')).toBeAttached({ timeout: 30_000 });
+  await page.waitForTimeout(3000); // ảnh chụp đảo đã nạp xong
+  // Trước đây bé mồ côi bị gán cho người đang chơi: bảng hiện "3 con" cạnh tên mình
+  await expect(page.locator('#board .brow.me .kids')).toHaveCount(0);
+});
