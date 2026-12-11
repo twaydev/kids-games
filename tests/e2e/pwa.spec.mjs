@@ -6,7 +6,7 @@ test.use({ serviceWorkers: 'allow' });
 test('service worker caches the game; reload offline still opens it', async ({ page, context }) => {
   await page.goto('/dino/');
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
-  // Installed + activated, with the page, data scripts and three.js in the cache.
+  // Installed + activated, with the page, game code, data scripts, three.js 0.180 and the 3D modules in the cache.
   await page.waitForFunction(async () => {
     const r = await navigator.serviceWorker.getRegistration();
     if (!r || !r.active || r.active.state !== 'activated') return false;
@@ -14,7 +14,7 @@ test('service worker caches the game; reload offline still opens it', async ({ p
     const v = keys.find(k => k.startsWith('dino-'));
     if (!v) return false;
     const c = await caches.open(v);
-    const need = [location.origin + '/dino/', '/dino/questions.js', '/dino/bank.js', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+    const need = [location.origin + '/dino/', '/dino/game.js', '/dino/questions.js', '/dino/bank.js', '/dino2/vendor/three.module.min.js', '/dino2/src/v1bridge.js', '/dino2/lib/skill/nature/tree-round.js'];
     for (const u of need) if (!(await c.match(u))) return false;
     return true;
   }, null, { timeout: 30_000, polling: 500 });
@@ -25,7 +25,8 @@ test('service worker caches the game; reload offline still opens it', async ({ p
   await page.reload();
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator('#scrHome')).toBeVisible();
-  expect(await page.evaluate(() => typeof THREE === 'object' && THREE.REVISION)).toBe('128');
+  expect(await page.evaluate(() => typeof THREE === 'object' && THREE.REVISION)).toBe('180');
+  await expect.poll(() => page.evaluate(() => !!window.V2)).toBe(true);
   // The game itself starts offline.
   await page.click('#goLocal');
   await page.click('#mStart');

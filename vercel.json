@@ -34,6 +34,16 @@
       "source": "/articles/shampoo-tieng-anh-cho-be",
       "destination": "/articles/shampoo-la-gi",
       "permanent": true
+    },
+    {
+      "source": "/dino2/play",
+      "destination": "/dino/",
+      "permanent": true
+    },
+    {
+      "source": "/dino2/play/:path*",
+      "destination": "/dino/",
+      "permanent": true
     }
   ],
   "rewrites": [

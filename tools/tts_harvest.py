@@ -34,8 +34,8 @@ async def main():
         b = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl"]); pg = await b.new_page()
         if THREE: await pg.route("**/three.min.js", lambda r: r.fulfill(path=THREE, content_type="application/javascript"))
         # Phần lớn dữ liệu nằm trong phạm vi script của game: gài một hàm eval vào vòng lặp để đọc được
-        html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
-        await pg.route("**/dino/index.html*", lambda r: r.fulfill(body=html, content_type="text/html; charset=utf-8"))
+        html = open(os.path.join(ROOT, 'game.js'), encoding='utf-8').read().replace('function loop(now){', 'function loop(now){window.__e=s=>eval(s);', 1)
+        await pg.route("**/dino/game.js*", lambda r: r.fulfill(body=html, content_type="text/javascript; charset=utf-8"))
         await pg.add_init_script("navigator.serviceWorker&&Object.defineProperty(navigator,'serviceWorker',{get:()=>undefined})")
         L = set()
         # Chạy thường, rồi bật từng sự kiện (Giáng sinh, Tết) để lấy thêm từ của sự kiện

@@ -4,8 +4,8 @@ import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-// Bảng từ -> hình của bài nghe có hình (nằm trong block scope của index.html nên đọc thẳng từ file)
-const HTML = fs.readFileSync(new URL('../../dino/index.html', import.meta.url), 'utf8');
+// Bảng từ -> hình của bài nghe có hình (nằm trong block scope của game.js nên đọc thẳng từ file)
+const HTML = fs.readFileSync(new URL('../../dino/game.js', import.meta.url), 'utf8');
 export const PICE = vm.runInNewContext('(' + HTML.match(/const PICE=(\{[\s\S]*?\});\n/)[1] + ')');
 
 export const panel = (page, i = 0) => page.locator('body > .qp').nth(i);
