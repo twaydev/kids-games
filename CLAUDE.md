@@ -10,6 +10,10 @@ v2 là game độc lập ở `dino2/`, không sửa `dino/` (v1). Hai bản ch�
 Quy tắc đầy đủ và lý do nằm ở [dino2/docs/3d-rules.md](dino2/docs/3d-rules.md). Đọc file đó trước khi sửa
 bất cứ thứ gì về hình 3D trong `dino2/`.
 
+**Sửa `dino/index.html` (v1) thì phải đồng bộ sang v2:** chạy `python3 dino2/tools/fork-v1.py --sync` (gộp 3 chiều
+vào `dino2/play/`, giữ phần hình v2), rồi chạy test với `E2E_GAME=v2`. Không đồng bộ thì job CI "E2E v2 đối chiếu v1"
+sẽ đỏ vì test đã theo giao diện v1 mới.
+
 Tóm tắt:
 
 1. **Skill là hướng dẫn mỹ thuật và quy trình kiểm tra, không phải thư viện chạy.** Không import gì từ thư

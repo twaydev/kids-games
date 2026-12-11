@@ -60,22 +60,24 @@ test('E2E_GAME=v2: /dino/ mở bản v2 trên three.js 0.180', async ({ page }) 
   await expect.poll(() => page.evaluate(() => window.THREE && window.THREE.REVISION)).toBe('180');
 });
 
-// Chương 1 của bản fork (dino2/play/): đồ họa Thấp phải giữ ngân sách ≤150 draw call, ≤150k tam giác
-// ở góc nhìn mặc định, kể cả khi đã nở đủ 3 bé (điều kiện thắng chơi 1 người).
-test('dino2/play chương 1: giữ ngân sách mức Thấp, kể cả khi có 3 bé', async ({ page }) => {
-  await page.goto('/dino/manifest.webmanifest');
-  await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });
-  await page.goto('/dino2/play/');
-  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => page.evaluate(() => !!window.__v2play && window.__v2play.V2CH)).toBe(true);
-  const measure = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
-    const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles });
-  }))));
-  for (const n of [0, 3]) {
-    if (n) await page.evaluate(k => window.__v2play.hatch(k), n);
-    await page.waitForTimeout(500);
-    const s = await measure();
-    expect(s.calls, `draw call với ${n} bé`).toBeLessThanOrEqual(150);
-    expect(s.tris, `tam giác với ${n} bé`).toBeLessThanOrEqual(150_000);
-  }
-});
+// Các chương đã chuyển sang hình v2 (V2.ch trong dino2/src/v1bridge.js): đồ họa Thấp phải giữ ngân sách
+// ≤150 draw call, ≤150k tam giác ở góc nhìn mặc định. Chương 1 đo thêm khi đã nở đủ 3 bé (điều kiện thắng chơi 1 người).
+for (const ch of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+  test(`dino2/play chương ${ch}: hình v2, giữ ngân sách mức Thấp`, async ({ page }) => {
+    await page.goto('/dino/manifest.webmanifest');
+    await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });
+    await page.goto('/dino2/play/' + (ch > 1 ? `?ch=${ch}` : ''));
+    await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+    await expect.poll(() => page.evaluate(() => !!window.__v2play && window.__v2play.V2CH)).toBe(true);
+    const measure = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles });
+    }))));
+    for (const n of ch === 1 ? [0, 3] : [0]) {
+      if (n) await page.evaluate(k => window.__v2play.hatch(k), n);
+      await page.waitForTimeout(500);
+      const s = await measure();
+      expect(s.calls, `draw call với ${n} bé`).toBeLessThanOrEqual(150);
+      expect(s.tris, `tam giác với ${n} bé`).toBeLessThanOrEqual(150_000);
+    }
+  });
+}
