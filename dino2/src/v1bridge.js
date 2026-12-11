@@ -3,7 +3,7 @@
 // rồi gán vào window.V2 trước khi chạy game.js.
 import * as THREE from 'three';
 import { LOOK } from './render/look.js';
-import { compactRig } from './render/bake.js';
+import { compactRig, farLod } from './render/bake.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dinoSkin } from './dinos/skin.js';
 import { microDetail, waterMat, tick } from './render/detail.js';
@@ -55,4 +55,4 @@ function chList() {
   return CH_DONE;
 }
 
-export const V2 = { LOOK, skinMat, compactRig, bakeInto, microDetail, waterMat, tick, KIT_MAT, kitGeometry, kitMesh, bevelledBox, crystalGeo, crystalCluster, frondGeo, mergeGroup, ch: chList() };
+export const V2 = { LOOK, skinMat, compactRig, farLod, bakeInto, microDetail, waterMat, tick, KIT_MAT, kitGeometry, kitMesh, bevelledBox, crystalGeo, crystalCluster, frondGeo, mergeGroup, ch: chList() };

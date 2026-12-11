@@ -42,7 +42,8 @@ export function frondGeo(len, width, seg = 8) {
   return g;
 }
 
-/** Gộp mọi mesh con của một Group (vật liệu giống nhau) thành một mesh duy nhất trong Group đó. */
+/** Gộp mọi mesh con của một Group thành một mesh duy nhất trong Group đó. Nếu material dùng màu đỉnh thì
+ *  màu của từng mesh được ghi vào màu đỉnh, nên các mesh khác màu vẫn gộp được. */
 export function mergeGroup(group, material) {
   group.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), parts = [];
@@ -50,6 +51,11 @@ export function mergeGroup(group, material) {
     if (!o.isMesh) return;
     const g = clean(o.geometry.clone());
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (material.vertexColors) { // vật liệu màu đỉnh: giữ màu riêng của từng mesh (vd. 6 dải cầu vồng)
+      const c = o.material.color, n = g.attributes.position.count, col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
     parts.push(g);
   });
   if (!parts.length) return group;
