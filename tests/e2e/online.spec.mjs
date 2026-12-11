@@ -70,11 +70,23 @@ test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async (
     msg: (document.querySelector('#netMsg') || {}).textContent, busy: !(document.querySelector('#busy') || {}).hidden, logs: window.__logs })).catch(e => String(e));
   console.log('[sleep-host] A joined', JSON.stringify(await state(a)));
 
+  // Thứ tự cố định, không phụ thuộc tốc độ máy: A còn thức (vẫn ping) tới lúc B mở kết nối đầu tiên, nên B
+  // chắc chắn gặp "đảo đã có chủ"; lời xin vào (conn) của B chỉ được gửi sau khi A đã ngủ.
   const b = await newPlayer();
-  await b.addInitScript(() => { window.__logs = []; window.__log = (lv, msg, at) => window.__logs.push({ lv, msg, at }); });
+  await b.exposeBinding('__bFirstWs', async () => {
+    await a.evaluate(() => { window.__sleep = true; });
+    await b.evaluate(() => window.__aAsleep());
+  });
+  await b.addInitScript(() => {
+    window.__logs = []; window.__log = (lv, msg, at) => window.__logs.push({ lv, msg, at });
+    const asleep = new Promise(r => { window.__aAsleep = r; });
+    const W = window.WebSocket; let first = true;
+    window.WebSocket = class extends W {
+      constructor(...x) { super(...x); if (first) { first = false; window.__bFirstWs(); } }
+      send(d) { if (String(d).includes('"op":"conn"')) asleep.then(() => super.send(d)); else super.send(d); }
+    };
+  });
   await toOnline(b);
-  // A ngủ ngay trước khi B bấm Vào đảo (máy CI tải game chậm: ngủ sớm hơn thì A đã quá 20 s trước khi B kịp vào)
-  await a.evaluate(() => { window.__sleep = true; });
   // chờ máy chủ cho A nghỉ (20 s) + vài lần thử lại, máy CI chậm
   const t0 = Date.now();
   await joinPublic(b, true, 120_000).catch(async e => { console.log('[sleep-host] B failed', JSON.stringify(await state(b))); throw e; });
