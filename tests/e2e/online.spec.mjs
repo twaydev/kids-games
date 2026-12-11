@@ -1,10 +1,10 @@
 // Flow 6: online shared island through the WebSocket relay (local wrangler Worker).
 import { test, expect, assertClean } from './fixtures.mjs';
-import { openGame } from './helpers.mjs';
+import { openGame, goMode } from './helpers.mjs';
 
 async function toOnline(page) {
   await openGame(page);
-  await page.click('#goOnline');
+  await goMode(page, 'online');
   await expect(page.locator('#scrOnline')).toBeVisible();
 }
 async function joinPublic(page, ready = false, timeout = 30_000) {
@@ -114,7 +114,7 @@ test('bé khủng long của bạn khác không đi theo mình khi vào đảo c
   await page.route(/^https:\/\/sync\.tway\.dev\/island\//, r => r.request().method() === 'GET'
     ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(snap) })
     : r.fallback());
-  await page.click('#goOnline');
+  await goMode(page, 'online');
   // Đảo riêng mới tạo: không đụng đảo công khai mà test khác đang chạy song song
   await page.click('#optBtn');
   await page.click('#daoSeg button[data-k="pri"]');
@@ -133,7 +133,7 @@ test('bé khủng long của bạn khác không đi theo mình khi vào đảo c
 // Mỗi chương một đảo chung: bé ở chương 2 không bị kéo sang chương của chủ đảo chương 1; bản đồ hiện số bạn từng chương.
 test('đảo chung theo chương: hai bé khác chương ở hai đảo riêng biệt, bản đồ báo số bạn', async ({ page: a, newPlayer }) => {
   await openGame(a, '?ch=1');
-  await a.click('#goOnline');
+  await goMode(a, 'online');
   await expect(a.locator('#optTxt')).toContainText('Đảo chung chương 1');
   await a.click('#mo');
   await expect(a.locator('#start')).toBeHidden({ timeout: 30_000 });
@@ -141,7 +141,7 @@ test('đảo chung theo chương: hai bé khác chương ở hai đảo riêng b
 
   const b = await newPlayer();
   await openGame(b, '?ch=2');
-  await b.click('#goOnline');
+  await goMode(b, 'online');
   await expect(b.locator('#optTxt')).toContainText('Đảo chung chương 2');
   await b.click('#mo');
   await expect(b.locator('#start')).toBeHidden({ timeout: 30_000 });

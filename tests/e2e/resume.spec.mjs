@@ -1,10 +1,10 @@
 // Flow 5: the local island is autosaved; after a reload "Chơi tiếp" resumes it.
 import { test, expect } from './fixtures.mjs';
-import { openGame, startLocal, frames } from './helpers.mjs';
+import { openGame, startLocal, frames, goMode } from './helpers.mjs';
 
 test('autosave then reload offers and resumes "Chơi tiếp"', async ({ page }) => {
   await openGame(page);
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await expect(page.locator('#mResume')).toBeHidden();
   await expect(page.locator('#mStart')).toHaveText('Bắt đầu');
   await startLocal(page, { players: 1 });
@@ -21,7 +21,7 @@ test('autosave then reload offers and resumes "Chơi tiếp"', async ({ page }) 
   // (the dino may still have been sliding). "Chơi tiếp" resumes whatever is stored now: compare against that.
   const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('dinoSave:solo')));
   expect(stored.t).toBeGreaterThanOrEqual(saved.t);
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await expect(page.locator('#mResume')).toBeVisible();
   await expect(page.locator('#mResume')).toContainText('Chơi tiếp');
   await expect(page.locator('#mStart')).toHaveText('Chơi mới (đảo mới)');

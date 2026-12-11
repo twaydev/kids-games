@@ -6,7 +6,7 @@
 // - chương 1: khủng long con gần lớn (s 0.75). Trả lời đúng một câu cho ăn (+0.06, tối đa 0.8) là đủ lớn -> thắng thật.
 // - các test khác: con đã lớn hẳn (0.8) / Rồng lửa đã thua 3 vòng, nên màn kết thúc hiện ngay khi vào lại đảo.
 import { test, expect } from './fixtures.mjs';
-import { openGame, startLocal, openQuestion, solve, panel, frames } from './helpers.mjs';
+import { openGame, startLocal, openQuestion, solve, panel, frames, goMode } from './helpers.mjs';
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 
@@ -243,7 +243,7 @@ test('chương 10: thắng Rồng lửa -> phần thưởng, không còn chươn
 
 test('hai người một máy: màn kết thúc ghi sao và huy hiệu mới cho cả hai bé', async ({ page }) => {
   await openGame(page);
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await page.click('#seg button[data-n="2"]');
   // 2 người một máy cần 4 khủng long con lớn
   await seedSave(page, { key: 'dinoSave:duo', babies: [[0, 0.8], [1, 0.8], [0, 0.8], [1, 0.8]] });

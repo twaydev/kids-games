@@ -2,7 +2,7 @@
 // đồng hồ + việc dân làng (chương 4), nút "Nói" (nhớ đã xem), và chơi online khi máy chủ đảo không tới được
 // hoặc mạng rớt giữa chừng.
 import { test, expect, SYNC_PORT, watchErrors, assertClean } from './fixtures.mjs';
-import { openGame, startLocal, quickStartLocal, openQuestion, solve } from './helpers.mjs';
+import { openGame, startLocal, quickStartLocal, openQuestion, solve, goMode, backHome } from './helpers.mjs';
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
@@ -285,7 +285,7 @@ test('máy chủ không trả lời: sau 12 giây màn chờ tự đóng, báo l
   const net = await netSwitch(context);
   net.set('hang');
   await openGame(page);
-  await page.click('#goOnline');
+  await goMode(page, 'online');
   await page.click('#mo');
   await expect(page.locator('#busy')).toBeVisible();
   await expect(page.locator('#busyTxt')).toHaveText('Đang tìm đảo của các bạn…');
@@ -295,8 +295,8 @@ test('máy chủ không trả lời: sau 12 giây màn chờ tự đóng, báo l
   await expect(page.locator('#scrOnline')).toBeVisible();
   await expect(page.locator('#mo')).toBeEnabled();
   // Không có mạng vẫn chơi một máy bình thường
-  await page.click('#scrOnline .back');
-  await page.click('#goLocal');
+  await backHome(page);
+  await goMode(page, 'local');
   await startLocal(page, { players: 1 });
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
   await expect(page.locator('#socB')).toBeHidden();

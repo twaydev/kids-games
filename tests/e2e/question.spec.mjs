@@ -40,3 +40,26 @@ test('correct answer (keyboard) and wrong answer (mouse) give feedback and updat
   expect(+(await page.locator('#taS').textContent())).toBe(stars2);
   expect(await stats(page)).toMatchObject({ n: st1.n + 1, ok: st1.ok });
 });
+
+// Bảng câu hỏi hiện ra thì tự đọc câu hỏi tiếng Anh (không cần bấm "Nghe câu hỏi"); câu hướng dẫn tiếng Việt thì không đọc.
+test('tự đọc câu hỏi tiếng Anh khi bảng câu hỏi hiện ra', async ({ page }) => {
+  await quickStartLocal(page, 1, 1);
+  const VI = /[ăâđêôơưạảãàáậầấẩẫằắẳẵặèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
+  let checked = 0;
+  for (let i = 0; i < 8 && !checked; i++) {
+    await page.evaluate(() => { window.__said.length = 0; });
+    const { pn, s } = await openSolvable(page);
+    const q = (await pn.locator('.qtext').textContent()).trim();
+    const listenQ = (await pn.locator('.listen').textContent()).includes('Nghe lại');
+    if (q && !VI.test(q) && !(await pn.locator('.opts.ord').count()) && !listenQ) {
+      await expect.poll(() => page.evaluate(() => window.__said.join(' | ')), { timeout: 5000 }).toContain(q.replace(/_{2,}/g, 'blank'));
+      checked++;
+    } else if (VI.test(q) && !listenQ) {
+      await page.waitForTimeout(800);
+      expect(await page.evaluate(() => window.__said.join(' | '))).not.toContain(q);
+    }
+    await pn.locator('.opts button').nth(s.idx).click();
+    await expect(pn).toBeHidden({ timeout: 20_000 });
+  }
+  expect(checked).toBe(1);
+});

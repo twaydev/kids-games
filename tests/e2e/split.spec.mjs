@@ -1,12 +1,12 @@
 // Flow 4: two players on one screen: two question panels, separate controls and answer keys.
 import { test, expect } from './fixtures.mjs';
-import { openGame, startLocal, openQuestion, solve, panel } from './helpers.mjs';
+import { openGame, startLocal, openQuestion, solve, panel, goMode } from './helpers.mjs';
 
 test.describe.configure({ timeout: process.env.CI ? 3 * 150_000 : 150_000 }); // máy CI chậm hơn
 
 test('split screen: each player has a panel and own keys', async ({ page }) => {
   await openGame(page);
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await page.click('#seg button[data-n="2"]');
   await expect(page.locator('#pl1')).toBeVisible();
   await expect(page.locator('#keys2')).toHaveJSProperty('hidden', false); // inside a collapsed <details>

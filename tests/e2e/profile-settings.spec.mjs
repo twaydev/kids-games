@@ -1,7 +1,7 @@
 // Flow: thẻ bé ở trang đầu (lời chào có tên, nút hồ sơ mở mã khôi phục và ô đổi bé), lấy lại hồ sơ bằng mã qua Worker /player,
 // và các cài đặt: đồ họa, âm thanh, cấp độ, cách kết nối, hộp xác nhận của menu ⋯.
 import { test, expect, SYNC_PORT } from './fixtures.mjs';
-import { openGame, startLocal, quickStartLocal, openSolvable, frames } from './helpers.mjs';
+import { openGame, startLocal, quickStartLocal, openSolvable, frames, goMode, backHome } from './helpers.mjs';
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
@@ -60,7 +60,7 @@ test('kid card: auto name and code, rename + level + look persist across reload 
   expect((await savedPl(page))[0]).toMatchObject({ code, name: name0 });
 
   // Đổi tên ở màn "Một máy": tên dài bị cắt còn 10 ký tự, thẻ bé ở trang đầu đổi theo.
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   const nm = page.locator('#pl0 input.nm');
   await nm.fill('Bánh Bao Nhỏ Xinh');
   await expect(nm).toHaveValue('Bánh Bao N');
@@ -73,7 +73,7 @@ test('kid card: auto name and code, rename + level + look persist across reload 
   await page.locator('#pl0 .kinds button[data-k="tri"]').click();
   await page.locator('#pl0 .sw button[data-c="2"]').click();
   await expect(page.locator('#pl0 .lv button[data-l="movers"]')).toHaveClass(/\bon\b/);
-  await page.click('#scrLocal .back');
+  await backHome(page);
   await expect(page.locator('#kcName')).toHaveText('Chào Na Na!');
 
   // Tải lại: cùng bé, cùng mã, cùng tên/cấp/loài/màu.
@@ -81,7 +81,7 @@ test('kid card: auto name and code, rename + level + look persist across reload 
   await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
   await expect(page.locator('#kcName')).toHaveText('Chào Na Na!');
   await expect(page.locator('#kcCode')).toHaveText(code);
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await expect(nm).toHaveValue('Na Na');
   await expect(page.locator('#pl0 .lv button.on')).toHaveAttribute('data-l', 'movers');
   await expect(page.locator('#pl0 .kinds button.on')).toHaveAttribute('data-k', 'tri');
@@ -136,7 +136,7 @@ test('kid code round-trip: stars earned on one device come back on another devic
   // --- Máy A: bé "Tí Đô" (Ba sừng) trả lời đúng một câu, rồi về trang đầu (game lưu hồ sơ lên mạng).
   await openGame(a);
   const codeA = await kidCode(a);
-  await a.click('#goLocal');
+  await goMode(a, 'local');
   await a.locator('#pl0 input.nm').fill('Tí Đô');
   await a.locator('#pl0 .kinds button[data-k="tri"]').click();
   await startLocal(a, { players: 1 });
@@ -169,7 +169,7 @@ test('kid code round-trip: stars earned on one device come back on another devic
   await expect(b.locator('#kcSw')).toHaveAttribute('aria-expanded', 'false');
   expect((await savedPl(b))[0]).toMatchObject({ code: codeA, name: 'Tí Đô', kind: 'tri' });
   // Vào chơi ở máy B: vẫn là Ba sừng, sao cũ còn nguyên, game chào đúng tên.
-  await b.click('#goLocal');
+  await goMode(b, 'local');
   await expect(b.locator('#pl0 .kinds button.on')).toHaveAttribute('data-k', 'tri');
   await startLocal(b, { players: 1 });
   await expect(b.locator('#taN')).toHaveText('Tí Đô');
@@ -183,7 +183,7 @@ test('switching between two kids by code: each kid keeps their own name, level a
   const setUp = async (p, name, lv, kind) => {
     await openGame(p);
     const code = await kidCode(p);
-    await p.click('#goLocal');
+    await goMode(p, 'local');
     await p.locator('#pl0 input.nm').fill(name);
     await p.locator(`#pl0 .lv button[data-l="${lv}"]`).click();
     await p.locator(`#pl0 .kinds button[data-k="${kind}"]`).click();
@@ -202,18 +202,18 @@ test('switching between two kids by code: each kid keeps their own name, level a
   await expect(a.locator('#kcName')).toHaveText('Chào Bin!');
   await expect(a.locator('#kcCode')).toHaveText(codeB);
   await expect(a.locator('#kcIn')).toBeHidden();
-  await a.click('#goLocal');
+  await goMode(a, 'local');
   await expect(a.locator('#pl0 input.nm')).toHaveValue('Bin');
   await expect(a.locator('#pl0 .lv button.on')).toHaveAttribute('data-l', 'flyers');
   await expect(a.locator('#pl0 .kinds button.on')).toHaveAttribute('data-k', 'raptor');
 
   // Rồi đổi lại bé Su Su: mọi thứ của Su Su quay về, không lẫn với Bin.
-  await a.click('#scrLocal .back');
+  await backHome(a);
   await claim(a, codeA);
   await expect(a.locator('#kcMsg')).toHaveText('Đã lấy lại hồ sơ của Su Su.');
   await expect(a.locator('#kcName')).toHaveText('Chào Su Su!');
   await expect(a.locator('#kcCode')).toHaveText(codeA);
-  await a.click('#goLocal');
+  await goMode(a, 'local');
   await expect(a.locator('#pl0 input.nm')).toHaveValue('Su Su');
   await expect(a.locator('#pl0 .lv button.on')).toHaveAttribute('data-l', 'starters');
   await expect(a.locator('#pl0 .kinds button.on')).toHaveAttribute('data-k', 'long');
@@ -260,7 +260,7 @@ test('menu confirm dialog: "Quay lại", Escape and the backdrop cancel; "Về n
   // 4) "Về ngay": về trang đầu, đảo đã được lưu nên có "Chơi tiếp".
   await goHomeConfirmed(page);
   expect(await page.evaluate(() => !!localStorage.getItem('dinoSave:solo'))).toBe(true);
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await page.click('#seg button[data-n="1"]');
   await expect(page.locator('#mResume')).toBeVisible();
   await expect(page.locator('#mResume')).toContainText('Chơi tiếp');
@@ -304,7 +304,7 @@ test('menu: graphics quality persists across "Tải lại màn chơi", sound tog
 
 test('online options: connection mode (Internet / cùng wifi) persists across reload', async ({ page }) => {
   await openGame(page);
-  await page.click('#goOnline');
+  await goMode(page, 'online');
   await expect(page.locator('#optTxt')).toHaveText('Đảo chung chương 1 · qua Internet');
   await expect(page.locator('#optBox')).toBeHidden();
   await page.click('#optBtn');
@@ -325,7 +325,7 @@ test('online options: connection mode (Internet / cùng wifi) persists across re
 
   // Mở lại game từ đầu: vẫn nhớ "cùng wifi".
   await openGame(page);
-  await page.click('#goOnline');
+  await goMode(page, 'online');
   await expect(page.locator('#optTxt')).toHaveText('Đảo chung chương 1 · cùng wifi');
   await expect(page.locator('#optBox')).toBeVisible();
 
@@ -347,7 +347,7 @@ test('profile upload refused (429: server allows one write per 10 s): the game s
   });
   await openGame(page);
   const code = await kidCode(page);
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await startLocal(page, { players: 1 });
   const { pn, s } = await openSolvable(page);
   await page.keyboard.press(`Digit${s.idx + 1}`);

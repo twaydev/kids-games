@@ -1,6 +1,6 @@
 // Flow 2: every chapter starts in local single-player mode and renders without errors.
 import { test, expect } from './fixtures.mjs';
-import { quickStartLocal, frames } from './helpers.mjs';
+import { quickStartLocal, frames, goMode } from './helpers.mjs';
 
 for (let ch = 1; ch <= 10; ch++) {
   test(`chapter ${ch} starts (1 player)`, async ({ page }) => {
@@ -20,7 +20,7 @@ for (let ch = 1; ch <= 10; ch++) {
 test('locked chapter cannot be picked from the chapter strip', async ({ page }) => {
   await page.goto('/dino/');
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 30_000 });
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   // Fresh player: only chapter 1 is unlocked.
   await expect(page.locator('#chPick .chRow button').nth(0)).toBeEnabled();
   await expect(page.locator('#chPick .chRow button').nth(1)).toBeDisabled();

@@ -4,7 +4,7 @@
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v74';
+const V='dino-v75';
 const PAGES=['/dino/','/dino/progress','/dino/words'];
 /* Bản v2: logic game ở /dino/game.js, phần 3D là module ES trong /dino/3d (three 0.180 để sẵn, không CDN) */
 const V2MODS=['vendor/three.module.min.js','vendor/three.core.min.js','vendor/addons/BufferGeometryUtils.js','src/v1bridge.js','src/render/look.js','src/render/bake.js','src/render/detail.js','src/dinos/skin.js',

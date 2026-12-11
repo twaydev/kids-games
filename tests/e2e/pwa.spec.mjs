@@ -1,5 +1,6 @@
 // Flow 8: PWA service worker installs and the game opens again while offline.
 import { test, expect } from './fixtures.mjs';
+import { goMode } from './helpers.mjs';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -28,7 +29,7 @@ test('service worker caches the game; reload offline still opens it', async ({ p
   expect(await page.evaluate(() => typeof THREE === 'object' && THREE.REVISION)).toBe('180');
   await expect.poll(() => page.evaluate(() => !!window.V2)).toBe(true);
   // The game itself starts offline.
-  await page.click('#goLocal');
+  await goMode(page, 'local');
   await page.click('#mStart');
   await expect(page.locator('#start')).toBeHidden();
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
