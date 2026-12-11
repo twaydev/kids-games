@@ -2354,7 +2354,7 @@ function kindThumb(kind,col){const key=kind+':'+col;if(KT.c[key])return KT.c[key
   const d=makeDino(...COLS[col],'kt'+col,kind);d.g.rotation.y=.75;KT.S.add(d.g);const h=d.tagY;KT.cam.position.set(h*.95,h*.62,h*1.5+1.4);KT.cam.lookAt(0,h*.38,0);
   const sz=PV.R.getSize(new THREE.Vector2());PV.R.setSize(200,150,false);PV.R.render(KT.S,KT.cam);const url=PV.R.domElement.toDataURL('image/png');PV.R.setSize(sz.x,sz.y,false);KT.S.remove(d.g);
   return KT.c[key]=url}
-function kindTiles(){[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
+function kindTiles(){{const im=$('#kcDino'),k=PL[0];if(im&&im.offsetParent!==null||im&&im.hidden){const u=kindThumb(k.kind,k.col);if(u&&im.src!==u){im.src=u;im.hidden=false}}}[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
 function pvTick(dt){if($('#start').hidden)return;if((pvTick.kt=(pvTick.kt||0)+dt)>.5){pvTick.kt=0;try{kindTiles()}catch(e){}}PV.acc+=dt;if(PV.acc<1/30)return;dt=PV.acc;PV.acc=0;
   if(PV.R===null)pvRenderer();
   if(!PV.R)return;PV.t+=dt;
@@ -2369,7 +2369,8 @@ document.querySelectorAll('#scrHome h1').forEach(h=>{const t=h.textContent;h.tex
 const lvSync=()=>{[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').value=PL[i].name||'';r.querySelectorAll('.lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===PL[i].lv));
   r.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===PL[i].kind));r.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',+b.dataset.c===PL[i].col));
   r.querySelector('.dot').style.background='#'+new THREE.Color(COLS[PL[i].col][0]).getHexString();const cv=r.querySelector('.code .cv');if(cv)cv.textContent=PL[i].code;const bg=r.querySelector('.code .bdg');if(bg)bg.innerHTML=badgeRow(PL[i].code)});kcSync()};
-function kcSync(){setTimeout(()=>{try{dailyRender();window.__perfMark&&__perfMark('home')}catch(e){}},0);const k=PL[0];$('#kcName').textContent='Chào '+(k.name||'bé')+'!';$('#kcWho').textContent=k.name||'bé';$('#kcCode').textContent=k.code}
+function kcSync(){setTimeout(()=>{try{dailyRender();window.__perfMark&&__perfMark('home')}catch(e){}},0);const k=PL[0];$('#kcName').textContent='Chào '+(k.name||'bé')+'!';$('#kcWho').textContent=k.name||'bé';$('#kcCode').textContent=k.code;
+  /* nút Đổi: hình khủng long hiện tại của bé */const im=$('#kcDino');if(im){const u=(()=>{try{return kindThumb(k.kind,k.col)}catch(e){return''}})();if(u){im.src=u;im.hidden=false}else im.hidden=true}}
 lvSync();
 [0,1].forEach(i=>{const r=$('#pl'+i),inp=r.querySelector('input');inp.addEventListener('input',()=>{const v=nameFix(inp.value);if(v!==inp.value)inp.value=v;PL[i].name=v.trim();inp.classList.remove('need');plSave();kcSync()});
   inp.addEventListener('keydown',e=>e.stopPropagation());
@@ -2402,14 +2403,14 @@ function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row]
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
 const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=1;
-function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
+function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank','scrKid'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal'||id==='scrKid';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
 $('#kcSw').onclick=()=>{const b=$('#kcIn');b.hidden=!b.hidden;$('#kcSw').setAttribute('aria-expanded',!b.hidden);if(!b.hidden)$('#kcInp').focus()};
 codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .ci').forEach(x=>codeFmt(x,8));
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-const BUILD='11/12 19:30';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+const BUILD='11/12 19:45';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
@@ -2436,6 +2437,10 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
 }$('#goProg').onclick=()=>{try{saveAll&&saveAll(false)}catch(e){}busyShow('Đang mở tiến độ học…');location.href='progress'};
 document.querySelectorAll('a[href="words"]').forEach(a=>a.addEventListener('click',()=>busyShow('Đang mở kho từ vựng…')));
 document.querySelectorAll('#start .back').forEach(b=>b.onclick=()=>scr('scrHome'));
+/* Màn Tên và khủng long (nút Đổi trên thẻ bé): đổi tên, cấp, khủng long, màu; lưu ngay mỗi lần chọn, nút Chơi ngay dùng luôn */
+$('#kcEd').onclick=()=>scr('scrKid');
+const kidDone=()=>{if(!needNames(1))return;plSave();kcSync();try{playNowSync()}catch(e){}scr('scrHome')};
+$('#kdOk').onclick=kidDone;$('#scrKid .back').onclick=kidDone;
 /* Màn Một máy / Nhiều máy mở từ thẻ chương trên bản đồ: Quay lại về đúng thẻ chương đó */
 ['#scrOnline .back','#scrLocal .back'].forEach(q=>{const b=$(q);if(b)b.onclick=()=>{scr('scrMap');mapSheet(CH)}});
 const segSync=()=>{document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',+b.dataset.n===nLocal));const two=nLocal===2&&!$('#scrLocal').hidden;$('#plWrap').classList.toggle('two',two);$('#start .card').classList.toggle('wide',two);$('#pl1').hidden=nLocal===1;$('#keys1').hidden=nLocal!==1;$('#keys2').hidden=nLocal===1;

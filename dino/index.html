@@ -262,7 +262,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
     <div id="scrHome">
       <div class="homeHd"><img class="homeIc" src="icons/icon-192.png" alt="" width="64" height="64"><div><h1>Đảo Khủng Long</h1><p class="homeSub">Học tiếng Anh cùng khủng long</p></div></div>
       <p class="lead">Các chú khủng long cùng săn mồi, kiếm ăn và nuôi con. Muốn làm gì cũng phải trả lời đúng tiếng Anh.</p>
-      <div class="kidCard" id="kidCard"><img class="kcMas" id="kcMas" src="img/mascot.svg" alt="Mầm" width="46" height="50"><div class="kcN"><b id="kcName">Chào bé!</b><small id="kcTip">Chọn khủng long rồi vào đảo chơi nhé!</small></div><button type="button" class="kcSw" id="kcSw" aria-expanded="false" aria-controls="kcIn" aria-label="Hồ sơ bé: mã và đổi bé"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 18.5c1.3-2.3 3.3-3.4 5.5-3.4s4.2 1.1 5.5 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="kidCard" id="kidCard"><img class="kcMas" id="kcMas" src="img/mascot.svg" alt="Mầm" width="46" height="50"><div class="kcN"><b id="kcName">Chào bé!</b><small id="kcTip">Chọn khủng long rồi vào đảo chơi nhé!</small></div><button type="button" class="kcEd" id="kcEd" aria-label="Đổi tên và khủng long"><img id="kcDino" alt="" width="34" height="34" hidden><span>Đổi</span></button><button type="button" class="kcSw" id="kcSw" aria-expanded="false" aria-controls="kcIn" aria-label="Hồ sơ bé: mã và đổi bé"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 18.5c1.3-2.3 3.3-3.4 5.5-3.4s4.2 1.1 5.5 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <div class="kcIn" id="kcIn" hidden><div class="kcMe"><span>Mã của <b id="kcWho">bé</b></span><code id="kcCode"></code><button type="button" class="kcCp" id="kcCp" aria-label="Chép mã">Chép</button></div><p>Ghi lại mã để chơi tiếp ở máy khác. Đã có mã? Nhập vào để lấy lại sao, đồ vật và tiến độ.</p><div class="kcRow"><input id="kcInp" maxlength="9" placeholder="VD: 7F3A-K9QD" autocomplete="off" spellcheck="false"><button type="button" class="go" id="kcGet">Lấy lại</button></div><small id="kcMsg"></small></div></div>
       <div class="daily" id="daily" hidden></div>
       <div class="homeArt"><img src="img/home.jpg" alt="" decoding="async"><button type="button" class="playNow" id="playNow"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Chơi ngay</b><small id="pnSub">Chương 1 · Chơi online</small></button></div>
@@ -317,6 +317,11 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <details class="howto"><summary>Cách điều khiển</summary><div class="keys"><table class="ktab"><tbody><tr><th>Đi</th><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="or">/</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></td></tr><tr><th>Hành động</th><td><kbd>F</kbd><span class="or">/</span><kbd>Space</kbd></td></tr><tr><th>Trả lời</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></td></tr><tr><th>Xoay camera</th><td><kbd>Q</kbd><kbd>E</kbd><span class="or">· kéo chuột</span></td></tr><tr><th>Toàn cảnh</th><td><kbd>V</kbd><span class="or">· lăn chuột để zoom</span></td></tr></tbody></table><p class="kfoot">Điện thoại: xoay ngang, dùng cần điều khiển góc trái và nút hành động.</p></div></details>
       <button class="go big" id="mo">Vào đảo</button>
       <p class="note" id="netMsg"></p>
+    </div>
+    <div id="scrKid" hidden>
+      <div class="scrTop"><button class="back">← Quay lại</button><h2>Tên và khủng long của bé</h2></div>
+      <div class="slot0"></div>
+      <button type="button" class="go kdOk" id="kdOk">Xong, lưu lại</button>
     </div>
     <div id="scrLocal" hidden>
       <div class="scrTop"><button class="back">← Quay lại</button><h2>Chơi trên một máy</h2></div>
@@ -777,10 +782,16 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 @media(max-width:420px){.who2 .lv button{padding:2px 8px!important;font-size:13.5px!important}.who2 .ctl>.dot{display:none}.players.two .who2 .ctl>.dot{display:block}}
 
 /* Thẻ bé ở trang đầu: tên, mã, đổi bé */
-.kidCard{display:grid;grid-template-columns:46px 1fr auto;gap:4px 10px;align-items:center;background:#fffaf0;border:2px solid #f3e3c3;border-radius:18px;padding:8px 10px 8px 8px;margin:0 0 12px}
+.kidCard{display:grid;grid-template-columns:46px 1fr auto auto;gap:4px 10px;align-items:center;background:#fffaf0;border:2px solid #f3e3c3;border-radius:18px;padding:8px 10px 8px 8px;margin:0 0 12px}
 .kcMas{width:46px;height:auto;animation:masB 2.6s ease-in-out infinite;transform-origin:50% 100%}
 .kcN{min-width:0}.kcN b{display:block;color:var(--deep);font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kcN small{display:block;color:#7a6a55;font-weight:700;font-size:13.5px;line-height:1.35}
+.kcEd{height:42px;min-height:42px;padding:0 10px 0 4px;display:flex;align-items:center;gap:2px;border-radius:13px;background:#fff;border:2px solid #f0dfbd;box-shadow:0 3px 0 #ecd9b2;color:var(--deep);font-weight:900;font-size:14px;flex:none}
+.kcEd img{width:34px;height:34px;object-fit:contain}.kcEd img[hidden]+span{padding-left:6px}
+.kcEd{position:relative}
+@media(max-width:640px){.kcEd{width:42px;padding:0;justify-content:center}.kcEd span{display:none}.kcEd img[hidden]+span{display:inline;padding:0;font-size:12px}
+ .kcEd:has(img:not([hidden]))::after{content:"✎";position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;background:var(--sun);color:var(--deep);font-size:11px;line-height:18px;text-align:center;font-weight:900;box-shadow:0 1px 0 rgba(0,0,0,.2)}}/* điện thoại: chỉ hình khủng long + bút chì, nhường chỗ cho tên bé */
+#scrKid .kdOk{width:100%;min-height:52px;font-size:18px;margin-top:12px;border-radius:16px}
 .kcSw{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:13px;background:#fff;border:2px solid #f0dfbd;box-shadow:0 3px 0 #ecd9b2;color:var(--deep)}.kcSw svg{width:24px;height:24px}
 .kcSw[aria-expanded=true]{background:var(--deep);border-color:var(--deep);color:#fff;box-shadow:none}
 .kcMe{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:13.5px;color:#3d5340;font-weight:700}.kcMe code{font:900 17px "Nunito",system-ui;letter-spacing:.06em;color:var(--deep)}
