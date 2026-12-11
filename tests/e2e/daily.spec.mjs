@@ -18,6 +18,13 @@ test('trang đầu: thẻ nhiệm vụ ngày, chuỗi ngày và linh vật Mầm
     await expect(page.locator('#kcName')).toHaveText(/^Chào .+!$/);
     await expect(page.locator('#kcTip')).toHaveText('Làm 1 nhiệm vụ để mở chuỗi 🔥');
     await expect(box.locator('.dRk')).toHaveAttribute('href', '/xep-hang');
+    // Bấm ô xếp hạng: mở màn Bảng xếp hạng ngay trong game (không rời sang trang chủ), Quay lại về trang đầu
+    await box.locator('.dRk').click();
+    await expect(page.locator('#scrRank')).toBeVisible();
+    await expect(page).not.toHaveURL(/xep-hang/);
+    await expect(page.locator('#rkPod > div')).toHaveCount(3);
+    await page.locator('#scrRank .back').click();
+    await expect(page.locator('#scrHome')).toBeVisible();
   }
   await expect(box.locator('.dEv')).toHaveCount(0); // không có sự kiện (?event=none)
   await expect(box.locator('.dHd span')).toHaveText('0/3');
