@@ -279,7 +279,7 @@ test('máy chủ đảo không tới được: báo lỗi rõ, thử lại đư�
   await expect(page.locator('#netMsg')).toHaveText('');
 });
 
-test('máy chủ không trả lời: màn chờ hiện nút Hủy, bấm thì về màn đầu và vẫn chơi một máy được', async ({ page, context }) => {
+test('máy chủ không trả lời: sau 12 giây màn chờ tự đóng, báo lỗi rõ, vẫn chơi một máy được', async ({ page, context }) => {
   const net = await netSwitch(context);
   net.set('hang');
   await openGame(page);
@@ -287,14 +287,14 @@ test('máy chủ không trả lời: màn chờ hiện nút Hủy, bấm thì v�
   await page.click('#mo');
   await expect(page.locator('#busy')).toBeVisible();
   await expect(page.locator('#busyTxt')).toHaveText('Đang tìm đảo của các bạn…');
-  await expect(page.locator('#busyX')).toBeHidden();
-  // Sau 12 giây không vào được: hiện nút Hủy
-  await expect(page.locator('#busyX')).toBeVisible({ timeout: ciT(30_000) });
-  await page.click('#busyX');
-  await expect(page.locator('#load')).toHaveCount(0, { timeout: ciT(30_000) });
-  await expect(page.locator('#start')).toBeVisible();
-  await expect(page.locator('#busy')).toBeHidden();
+  // Kết nối treo quá 12 giây thì game tự bỏ (CFPeer hết giờ), đóng màn chờ và báo lỗi ở màn Online.
+  await expect(page.locator('#busy')).toBeHidden({ timeout: ciT(30_000) });
+  await expect(page.locator('#netMsg')).toHaveText(/^Chưa vào được đảo .*Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé\.$/);
+  await expect(page.locator('#scrOnline')).toBeVisible();
+  await expect(page.locator('#mo')).toBeEnabled();
   // Không có mạng vẫn chơi một máy bình thường
+  await page.click('#scrOnline .back');
+  await page.click('#goLocal');
   await startLocal(page, { players: 1 });
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
   await expect(page.locator('#socB')).toBeHidden();
@@ -319,8 +319,6 @@ test('mất mạng giữa ván online: báo đang nối lại, vẫn ở trong �
 
 // Chúa đảo mất mạng vài giây: becomeHost thử lại (giãn dần) và nghe sự kiện 'online', nên tự giữ lại đảo.
 test('mất mạng giữa ván online rồi có mạng lại: tự nối lại, bạn mới vào thấy chúa đảo', async ({ page: a, context, newPlayer }) => {
-  // v2 chưa đồng bộ bản sửa becomeHost (thử lại khi mất mạng) của v1; đồng bộ xong thì bỏ dòng này.
-  test.skip(process.env.E2E_GAME === 'v2', 'v2 chưa có bản sửa nối lại của chúa đảo');
   const net = await netSwitch(context);
   const code = daoCode();
   await joinDao(a, code);

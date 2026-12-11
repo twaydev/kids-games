@@ -6,9 +6,6 @@ import { openGame, startLocal, quickStartLocal, openSolvable, frames } from './h
 const ciT = ms => (process.env.CI ? 2 * ms : ms);
 
 const SLOW = !!process.env.CI;
-// v2 (dino2/play) chưa đồng bộ thẻ bé mới (lời chào Mầm, nút hồ sơ) và bản sửa gửi lại hồ sơ sau 429 của v1.
-// Đồng bộ xong (dino2/tools/fork-v1.py --sync) thì bỏ dòng này.
-test.skip(process.env.E2E_GAME === 'v2', 'v2 chưa có thẻ bé mới của v1');
 // Mỗi cú bấm trong game 3D (vẽ WebGL bằng CPU) mất vài giây khi máy bận; máy CI còn chậm hơn.
 test.describe.configure({ timeout: SLOW ? 3 * 180_000 : 180_000 });
 // Mã bé: 8 ký tự trong bảng CODE_AB của game (không có I, L, O, 0, 1), gạch sau 4 ký tự.

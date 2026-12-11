@@ -1866,11 +1866,14 @@ function migrate(){if(NET.migrating)return;NET.migrating=true;const old=NET.host
   else{toast(oldName+' đã rời đảo. '+((P[next]||{}).name||'Bạn khác')+' là chúa đảo mới, đang kết nối lại…');setChief(next);setTimeout(()=>rejoin(0),2500)}}
 function becomeHost(n){try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=null;
   const peer=mkPeer(ROOM);
-  peer.on('open',()=>{NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
+  peer.on('open',()=>{clearTimeout(NET.reHost);NET.reHostN=0;NET.peer=peer;NET.role='host';NET.conns=new Map();NET.migrating=false;setChief(NET.me);
     bushes.forEach(b=>{if(!b.has)b.t=10});chests.forEach(c=>{if(!c.on)c.t=15});
     const stale=!NET.wsAt||performance.now()-NET.wsAt>5000;pullSnap().then(s=>applySnap(s,stale));SFX.good()});
   peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
-  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}})}
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();if(n<12)setTimeout(()=>becomeHost(n+1),1500);else rejoin(0)}
+    /* Mất mạng khi đang giữ đảo: thử lại mãi, giãn dần tới 15 giây, cho tới khi vào lại được (hoặc có sự kiện 'online' thì thử ngay) */
+    else if(NET.role==='host'&&NET.peer!==peer){try{peer.destroy()}catch(x){}clearTimeout(NET.reHost);NET.reHostN=(NET.reHostN||0)+1;NET.reHost=setTimeout(()=>becomeHost(n),Math.min(15000,1000*2**NET.reHostN))}})}
+addEventListener('online',()=>{if(NET.role!=='host'||NETMODE==='lan'||(NET.peer&&!NET.peer.dead&&NET.peer.opened))return;clearTimeout(NET.reHost);NET.reHostN=0;becomeHost(0)});
 function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=mkPeer();NET.peer=peer;let ok=false;
   peer.on('open',()=>{const conn=peer.connect(ROOM,{reliable:true,serialization:'json',metadata:{slot:NET.me,back:1}});
     conn.on('open',()=>{ok=true;guestWire(conn)});
@@ -2197,8 +2200,13 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e)
 const PROF_URL=c=>'https://sync.tway.dev/player/'+encodeURIComponent(c);
 function profOf(p){return{v:1,t:Date.now(),st:statSum(statOf(p.code)),bd:badgesOf(p.code),sk:streakOf(p.code),dq:dailyOf(p.code),code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,food:Math.round(p.food),items:p.items.slice()}}
 function saveProf(p,cloud){if(!p||!p.code)return;const d=profOf(p);LS.set('dinoProf:'+p.code,d);
-  const cs=JSON.stringify([d.items,d.stars,d.name,d.kind,d.col,d.lv,d.bd,d.st&&d.st.n,d.sk,d.dq]);if(cloud&&cs!==p.cloudSig){p.cloudSig=cs;
-    fetch(PROF_URL(p.code),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:true}).catch(()=>{})}}
+  const cs=JSON.stringify([d.items,d.stars,d.name,d.kind,d.col,d.lv,d.bd,d.st&&d.st.n,d.sk,d.dq]);if(cloud&&cs!==p.cloudSig){p.cloudSig=cs;putProf(p.code,d)}}
+/* Gửi hồ sơ lên mạng. Máy chủ từ chối ghi 2 lần trong 10 giây (429): khi đó thử lại sau 11 giây với bản mới nhất trong máy.
+   Cờ dinoProfDirty giữ lại hồ sơ chưa gửi được (tải lại trang, mất mạng) để lần mở game sau gửi tiếp. */
+function putProf(code,d){LS.set('dinoProfDirty:'+code,1);
+  fetch(PROF_URL(code),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:true}).then(r=>{if(r.ok)LS.del('dinoProfDirty:'+code);
+    else if(r.status===429){clearTimeout(putProf[code]);putProf[code]=setTimeout(()=>{const x=LS.get('dinoProf:'+code);if(x)putProf(code,x)},11000)}}).catch(()=>{})}
+setTimeout(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('dinoProfDirty:')){const c=k.slice(14),x=LS.get('dinoProf:'+c);if(x)putProf(c,x)}}}catch(e){}},3000);
 /* Tự định dạng mã khi gõ: viết hoa, bỏ ký tự lạ, thêm gạch sau 4 ký tự */
 function codeFmt(el,n){if(!el||el.dataset.fmt)return;el.dataset.fmt=1;el.setAttribute('autocapitalize','characters');el.setAttribute('inputmode','text');el.maxLength=n+1;
   el.addEventListener('input',()=>{const x=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,n),v=x.length>4?x.slice(0,4)+'-'+x.slice(4):x;if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(e){}}})}
