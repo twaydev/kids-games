@@ -21,6 +21,9 @@ const MIN_GAP_MS = 10_000;
 
 // Kho tiếng đọc dùng chung toàn cầu: bộ nhớ đệm Cloudflare chỉ nằm ở từng trung tâm dữ liệu,
 // nên file mp3 đã tạo được cất vào đây để mọi nơi (và bước tạo sẵn từ GitHub) dùng lại.
+// Mốc dữ liệu game (khớp với E trong dino/epoch.js). Đổi giá trị là reset toàn bộ: đảo, hồ sơ bé, bảng xếp hạng
+// cũ coi như không có (xoá dần khi có người đọc tới), và dữ liệu không mang mốc này bị từ chối (máy chưa cập nhật game).
+const DATA_EPOCH = '2026-12-11';
 export class TtsStore {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(req) {
@@ -30,7 +33,7 @@ export class TtsStore {
       let o; try { o = await req.json(); } catch { return new Response('bad', { status: 400 }); }
       if (!/^[0-9a-f]{24}$/.test(o.h || '')) return new Response('bad', { status: 400 });
       await this.ctx.storage.put('b:' + o.h, { a: String(o.a).slice(0, 24), k: String(o.k || '').slice(0, 10), c: Math.max(0, Math.min(99, parseInt(o.c, 10) || 0)), lv: String(o.lv || '').slice(0, 10),
-        wk: String(o.wk || ''), ws: Math.max(0, Math.min(+o.ws || 0, 21000)), sk: Math.max(0, Math.min(+o.sk || 0, 3650)), ms: Math.max(0, Math.min(+o.ms || 0, 5000)), t: Date.now() });
+        wk: String(o.wk || ''), ws: Math.max(0, Math.min(+o.ws || 0, 21000)), sk: Math.max(0, Math.min(+o.sk || 0, 3650)), ms: Math.max(0, Math.min(+o.ms || 0, 5000)), t: Date.now(), ep: String(o.ep || '') });
       this.board = null;
       return new Response('ok');
     }
@@ -38,8 +41,10 @@ export class TtsStore {
       // Top 50 theo sao tuần, chuỗi ngày học, số từ đã thuộc; tính lại tối đa mỗi phút
       const wk = weekKey(), now = Date.now();
       if (!this.board || this.board.wk !== wk || now - this.board.t > 60000) {
-        const all = [...(await this.ctx.storage.list({ prefix: 'b:' })).entries()]
-          .filter(([, v]) => now - v.t < 90 * 86400000).map(([k, v]) => ({ h: k.slice(2), ...v, ws: v.wk === wk ? v.ws : 0 }));
+        const ent = [...(await this.ctx.storage.list({ prefix: 'b:' })).entries()];
+        const old = ent.filter(([, v]) => v.ep !== DATA_EPOCH).map(([k]) => k);
+        for (let i = 0; i < old.length; i += 128) await this.ctx.storage.delete(old.slice(i, i + 128)); // bản ghi trước lần reset
+        const all = ent.filter(([, v]) => v.ep === DATA_EPOCH && now - v.t < 90 * 86400000).map(([k, v]) => ({ h: k.slice(2), ...v, ws: v.wk === wk ? v.ws : 0 }));
         const top = (f) => all.filter(x => x[f] > 0).sort((a, b) => b[f] - a[f] || a.t - b.t);
         this.board = { wk, t: now, lists: { stars: top('ws'), streak: top('sk'), words: top('ms') } };
       }
@@ -111,7 +116,12 @@ export class TtsStore {
 export class IslandStore {
   constructor(ctx) { this.ctx = ctx; this.last = 0; this.cache = undefined; }
   async load() {
-    if (this.cache === undefined) this.cache = (await this.ctx.storage.get('snap')) || null;
+    if (this.cache === undefined) {
+      let v = (await this.ctx.storage.get('snap')) || null;
+      // dữ liệu trước lần reset (khác mốc): xoá luôn
+      if (v) { let ep = null; try { ep = JSON.parse(v).ep; } catch {} if (ep !== DATA_EPOCH) { await this.ctx.storage.delete('snap'); v = null; } }
+      this.cache = v;
+    }
     return this.cache;
   }
   async fetch(req) {
@@ -133,6 +143,7 @@ export class IslandStore {
       let data;
       try { data = JSON.parse(text); } catch { return new Response('bad json', { status: 400 }); }
       if (!data || typeof data !== 'object' || data.v !== 1 || typeof data.t !== 'number') return new Response('bad data', { status: 400 });
+      if (data.ep !== DATA_EPOCH) return new Response('old data', { status: 409 }); // máy còn bản game trước lần reset
       const old = await this.load();
       // Sau lần dọn túi đồ: máy còn giữ đồ cũ (chưa biết dấu dọn) gửi lên thì bỏ phần đồ đó
       if (old) { try { const o = JSON.parse(old);
@@ -444,7 +455,7 @@ async function boardEntry(body) {
   // Sao tuần = số câu trả lời đúng từ thứ Hai × 10 (tối đa 300 câu/ngày để chặn số ảo)
   let ok = 0; for (const [day, v] of Object.entries(st.d || {})) if (day >= wk && day <= vnDay()) ok += Math.min(300, Math.max(0, +(v && v[1]) || 0));
   const sk = d.sk && d.sk.last && (Date.now() - Date.parse(d.sk.last + 'T00:00:00+07:00')) < 2 * 86400000 ? (+d.sk.n || 0) : 0;
-  return { h, a: alias(d.name, h), k: d.kind, c: Math.max(0, Math.min(99, parseInt(d.col, 10) || 0)), lv: d.lv, wk, ws: ok * 10, sk, ms: +st.ms || 0 };
+  return { h, ep: d.ep, a: alias(d.name, h), k: d.kind, c: Math.max(0, Math.min(99, parseInt(d.col, 10) || 0)), lv: d.lv, wk, ws: ok * 10, sk, ms: +st.ms || 0 };
 }
 
 // Xử lý chính (giữ nguyên như trước khi có Sentry)

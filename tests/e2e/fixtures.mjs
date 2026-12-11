@@ -11,6 +11,8 @@ export const SYNC_PORT = +(process.env.E2E_SYNC_PORT || 8788);
 const SYNC_HTTP = `http://127.0.0.1:${SYNC_PORT}`;
 const SYNC_WS = `ws://127.0.0.1:${SYNC_PORT}`;
 const ORIGIN = `http://localhost:${+(process.env.E2E_WEB_PORT || 4173)}`;
+// Mốc dữ liệu hiện tại của game (dino/epoch.js)
+const EPOCH = fs.readFileSync(path.resolve(HERE, '../../dino/epoch.js'), 'utf8').match(/var E='([^']+)'/)[1];
 
 const PEER = fs.readFileSync(path.join(NM, 'peerjs/dist/peerjs.min.js'));
 
@@ -41,6 +43,8 @@ export async function prepContext(context, opts = {}) {
     window.__said = [];
     try { const sp = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = ut => { window.__said.push(String(ut && ut.text || '')); return sp(ut); }; } catch (e) {}
   });
+  // Máy test coi như đã qua lần reset dữ liệu (dino/epoch.js), để các khoá test đặt sẵn không bị xoá ở lần mở đầu
+  await context.addInitScript(e => { try { if (!localStorage.getItem('dinoEpoch')) localStorage.setItem('dinoEpoch', e); } catch (x) {} }, EPOCH);
   if (opts.lowGfx !== false) await context.addInitScript(() => { try { if (!localStorage.getItem('dinoQm')) localStorage.setItem('dinoQm', 'low'); } catch (e) {} });
   await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/peerjs@1\.5\.5\/dist\/peerjs\.min\.js/, r =>
     r.fulfill({ body: PEER, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { env, runInDurableObject } from 'cloudflare:test';
 import worker from '../../cloud/worker.js';
-import { BASE, O } from './helpers.mjs';
+import { BASE, O, EP } from './helpers.mjs';
 
 let ipN = 1;
 const call = (url, init = {}, over = {}) => worker.fetch(new Request(BASE + url, { ...init, headers: { origin: O, 'cf-connecting-ip': '10.9.0.' + (ipN++ % 250), ...(init.headers || {}) } }), { ...env, ...over }, { waitUntil() {} });
@@ -11,12 +11,12 @@ const get = async url => (await call(url)).json();
 const ISL = 'kidstway-dinoisland-v2';
 const gap = name => runInDurableObject(env.STORE.get(env.STORE.idFromName(name)), o => { o.last = 0; });
 const reset = (ir, key = 'secret-key') => call('/board/items-reset?ir=' + ir, { method: 'POST', headers: { 'x-log-key': key } }, { LOG_KEY: 'secret-key' });
-const prof = (code, items, ir) => ({ v: 1, t: Date.now(), code, name: 'Bé ' + code, kind: 'rex', col: 0, stars: 5, items, ...(ir ? { ir } : {}) });
+const prof = (code, items, ir) => ({ v: 1, ep: EP, t: Date.now(), code, name: 'Bé ' + code, kind: 'rex', col: 0, stars: 5, items, ...(ir ? { ir } : {}) });
 
 describe('items-reset', () => {
   it('làm trống túi đồ một lần theo dấu; máy cũ gửi đồ cũ lên thì bị bỏ; đồ kiếm sau dọn được giữ', async () => {
     await put('/player/AAAA-1111', prof('AAAA-1111', ['hat', 'crown']));
-    await put('/island/' + ISL, { v: 1, t: Date.now(), ch: 1, players: [{ code: 'AAAA-1111', name: 'Bé A', items: ['hat', 'crown'] }] });
+    await put('/island/' + ISL, { v: 1, ep: EP, t: Date.now(), ch: 1, players: [{ code: 'AAAA-1111', name: 'Bé A', items: ['hat', 'crown'] }] });
 
     expect((await reset('items-test', 'sai-khoa')).status).toBe(403);
     const r = await (await reset('items-test')).json();
@@ -37,7 +37,7 @@ describe('items-reset', () => {
 
     // Ảnh chụp đảo: bé đã dọn mà máy chủ đảo chưa biết dấu thì bỏ đồ; bé mới vào đảo giữ đồ
     await gap(ISL);
-    await put('/island/' + ISL, { v: 1, t: Date.now(), ch: 1, players: [{ code: 'AAAA-1111', items: ['hat'] }, { code: 'BBBB-2222', items: ['scarf'] }] });
+    await put('/island/' + ISL, { v: 1, ep: EP, t: Date.now(), ch: 1, players: [{ code: 'AAAA-1111', items: ['hat'] }, { code: 'BBBB-2222', items: ['scarf'] }] });
     const pl = (await get('/island/' + ISL)).players;
     expect(pl[0]).toMatchObject({ code: 'AAAA-1111', items: [] });
     expect(pl[1]).toMatchObject({ code: 'BBBB-2222', items: ['scarf'] });

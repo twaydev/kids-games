@@ -510,6 +510,7 @@ def ranking_page():
 </main>
 
 {footer}
+<script src="/dino/epoch.js"></script>
 <script>
 (()=>{{const KN={json.dumps({'rex':'Bạo chúa','tri':'Ba sừng','long':'Cổ dài','steg':'Phiến lưng','anky':'Giáp chùy','raptor':'Móng vuốt','spino':'Gai buồm','pachy':'Đầu cứng','para':'Mào kèn','ptero':'Thằn lằn bay'}, ensure_ascii=False)},LN={{starters:'Starters',movers:'Movers',flyers:'Flyers'}},UN={{stars:' ★',streak:' ngày',words:' từ'}};
 let D=null,T='stars',L='',ME=null;const el=document.getElementById('rk'),me=document.getElementById('rkme');

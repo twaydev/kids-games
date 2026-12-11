@@ -1,8 +1,8 @@
 import { describe, it, test, expect } from 'vitest';
 import { env, runInDurableObject } from 'cloudflare:test';
-import { req, island, O } from './helpers.mjs';
+import { req, island, O, EP } from './helpers.mjs';
 
-const snap = (o = {}) => ({ v: 1, t: Date.now(), ch: 1, ...o });
+const snap = (o = {}) => ({ v: 1, ep: EP, t: Date.now(), ch: 1, ...o });
 
 describe('CORS / Origin allow-list', () => {
   const ok = ['https://kids.tway.dev', 'https://kids-games-twaydev.vercel.app', 'https://kids-games-git-my-branch-twaydev.vercel.app', 'http://localhost', 'http://localhost:5173'];
@@ -108,7 +108,7 @@ describe('island snapshots', () => {
 
 describe('player profiles', () => {
   it('PUT then GET round-trips; code is case-insensitive', async () => {
-    const body = { v: 1, t: 1, name: 'Bin', stars: 5 };
+    const body = { v: 1, ep: EP, t: 1, name: 'Bin', stars: 5 };
     expect((await req('PUT', '/player/ab12-cd34', { body })).status).toBe(200);
     expect(await (await req('GET', '/player/AB12-CD34')).json()).toMatchObject(body);
   });
@@ -123,14 +123,14 @@ describe('player profiles', () => {
   });
 
   it('rejects profiles over 8 KB with 413', async () => {
-    const r = await req('PUT', '/player/BIGG-0001', { body: { v: 1, t: 1, x: 'a'.repeat(8_000) } });
+    const r = await req('PUT', '/player/BIGG-0001', { body: { v: 1, ep: EP, t: 1, x: 'a'.repeat(8_000) } });
     expect(r.status).toBe(413);
   });
 
   it('rate-limits writes to 1 per 10 s (no chapter exemption for players)', async () => {
     const p = '/player/RATE-0001';
-    expect((await req('PUT', p, { body: { v: 1, t: 1, ch: 1 } })).status).toBe(200);
-    const r = await req('PUT', p, { body: { v: 1, t: 2, ch: 2 } });
+    expect((await req('PUT', p, { body: { v: 1, ep: EP, t: 1, ch: 1 } })).status).toBe(200);
+    const r = await req('PUT', p, { body: { v: 1, ep: EP, t: 2, ch: 2 } });
     expect(r.status).toBe(429);
     expect(await r.text()).toBe('slow down');
   });
@@ -189,7 +189,7 @@ describe('island write rate limit', () => {
 describe('board', () => {
   it('keeps the chosen dino kind and colour from PUT /player on the leaderboard', async () => {
     const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-    const body = { v: 1, t: Date.now(), code: 'CL0R-4321', name: 'Màu Test', lv: 'movers', kind: 'tri', col: 4, st: { d: { [today]: [5, 3] }, ms: 0 } };
+    const body = { v: 1, ep: EP, t: Date.now(), code: 'CL0R-4321', name: 'Màu Test', lv: 'movers', kind: 'tri', col: 4, st: { d: { [today]: [5, 3] }, ms: 0 } };
     expect((await req('PUT', '/player/CL0R-4321', { body })).status).toBe(200);
     let row;
     for (let i = 0; i < 40 && !row; i++) {
@@ -198,5 +198,31 @@ describe('board', () => {
       row = (b.stars || []).find(x => x.a === 'Màu Test');
     }
     expect(row).toMatchObject({ k: 'tri', c: 4, lv: 'movers', v: 30 });
+  });
+});
+
+describe('reset toàn bộ dữ liệu (mốc DATA_EPOCH)', () => {
+  it('dữ liệu không mang mốc mới (máy chưa cập nhật game) bị từ chối 409, không ghi đè', async () => {
+    const id = island();
+    expect((await req('PUT', `/island/${id}`, { body: { v: 1, t: 1, ch: 1 } })).status).toBe(409);
+    expect((await req('PUT', `/island/${id}`, { body: { v: 1, ep: 'cu', t: 1, ch: 1 } })).status).toBe(409);
+    expect(await (await req('GET', `/island/${id}`)).json()).toBeNull();
+    expect((await req('PUT', '/player/EPOC-0001', { body: { v: 1, t: 1, name: 'Cũ' } })).status).toBe(409);
+    expect(await (await req('GET', '/player/EPOC-0001')).json()).toBeNull();
+  });
+
+  it('dữ liệu đã lưu từ trước lần reset coi như không có và bị xoá khi đọc tới', async () => {
+    const id = island();
+    await runInDurableObject(env.STORE.get(env.STORE.idFromName(id)), async o => { await o.ctx.storage.put('snap', JSON.stringify({ v: 1, t: 1, ch: 3 })); o.cache = undefined; });
+    expect(await (await req('GET', `/island/${id}`)).json()).toBeNull();
+    expect(await runInDurableObject(env.STORE.get(env.STORE.idFromName(id)), o => o.ctx.storage.get('snap'))).toBeUndefined();
+  });
+
+  it('bảng xếp hạng bỏ và xoá bản ghi trước lần reset', async () => {
+    const st = env.TTS.get(env.TTS.idFromName('tts-v1'));
+    await runInDurableObject(st, async o => { await o.ctx.storage.put('b:' + 'a'.repeat(24), { a: 'Bé Cũ', k: 'rex', c: 0, lv: 'starters', wk: '2000-01-01', ws: 0, sk: 9, ms: 50, t: Date.now() }); o.board = null; });
+    const b = await (await req('GET', '/board')).json();
+    expect(JSON.stringify(b)).not.toContain('Bé Cũ');
+    expect(await runInDurableObject(st, o => o.ctx.storage.get('b:' + 'a'.repeat(24)))).toBeUndefined();
   });
 });

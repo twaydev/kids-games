@@ -2,6 +2,8 @@ import { SELF } from 'cloudflare:test';
 
 export const BASE = 'https://sync.tway.dev';
 export const O = 'https://kids.tway.dev';
+// Mốc dữ liệu (khớp DATA_EPOCH trong cloud/worker.js): dữ liệu gửi lên phải mang mốc này
+export const EP = '2026-12-11';
 
 // Fresh valid island id per call so Durable Object state never leaks between tests.
 let n = 100;
