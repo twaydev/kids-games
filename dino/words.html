@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><script src="epoch.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="vi"><head><meta charset="utf-8"><script src="epoch.js"></script><script src="chapters.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#173a2a">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -157,7 +157,7 @@ async function recTry(btn){
 <script>
 const $=s=>document.querySelector(s);
 const LVS=['starters','movers','flyers'],LVN={starters:'Starters',movers:'Movers',flyers:'Flyers'};
-const CHN={1:'Đồng cỏ Khởi đầu',2:'Bãi biển San hô',3:'Rừng rậm Kho báu',4:'Làng Nấm',5:'Thung lũng Trái cây',6:'Núi Tuyết',7:'Thị trấn Khủng long',8:'Hang Pha lê',9:'Đảo Bay trên mây',10:'Núi Lửa'};
+const CHN=Object.fromEntries(Object.entries(window.DINO_CHAPTERS).map(([n,c])=>[n,c.n]));
 const QB=window.QBANK||{},TH=QB.THEME||{};
 /* Gộp giống trong game: bộ gốc (bank.js) rồi nối thêm questions.js */
 const D={};LVS.forEach(lv=>{D[lv]={};['VOC','GRA','REA','SPK'].forEach(k=>{const base=(LV[lv]&&LV[lv][k])||[],add=(QB[lv]&&QB[lv][k])||[];D[lv][k]=base.map((x,i)=>({x,i,src:'gốc'})).concat(add.map((x,i)=>({x,i:base.length+i,src:'bổ sung'})))})});

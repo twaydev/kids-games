@@ -13,8 +13,8 @@ test('private island: create, join by link, locks, wrong code', async ({ page: a
   await expect(a.locator('#daoPri')).toBeVisible();
 
   // Wrong code: shown as invalid and "Vào đảo" refuses it.
-  await a.fill('#daoIn', 'AAAA99');
-  await expect(a.locator('#daoIn')).toHaveValue('AAAA-99');
+  await a.fill('#daoIn', 'AAAA999');
+  await expect(a.locator('#daoIn')).toHaveValue('AAAA-999');
   await expect(a.locator('#daoInfo')).toHaveClass(/\bbad\b/);
   await expect(a.locator('#daoInfo')).toHaveText(/Mã chưa đúng/);
   await a.click('#mo');
@@ -31,7 +31,7 @@ test('private island: create, join by link, locks, wrong code', async ({ page: a
   await a.click('#daoMk');
   await expect(a.locator('#daoOut')).toBeVisible();
   const code = (await a.locator('#daoCode').textContent()).trim();
-  expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$/);
+  expect(code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{3}$/);
   await expect(a.locator('#daoOutD')).toHaveText('chỉ Starters · chỉ chương 2 · tối đa 3 bạn');
   // Level lock applies to the player card right away.
   await expect(a.locator('#pl0 .lv button[data-l="starters"]')).toBeEnabled();

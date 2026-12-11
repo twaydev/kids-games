@@ -45,11 +45,12 @@ function bakeInto(parent) {
 }
 
 /** Các chương đã đổi sang hình v2. Thử chương khác: ?v2ch=2,3 hoặc ?v2ch=all (chỉ để phát triển). */
-const CH_DONE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// Mọi chương trong dino/chapters.js đều dùng hình v2 (chương mới làm thẳng bằng v2).
+const CH_DONE = Object.keys(globalThis.DINO_CHAPTERS || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 }).map(Number);
 function chList() {
   try {
     const q = new URLSearchParams(location.search).get('v2ch');
-    if (q === 'all') return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    if (q === 'all') return CH_DONE;
     if (q) return q.split(',').map(Number).filter(Boolean);
   } catch (e) {}
   return CH_DONE;

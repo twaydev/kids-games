@@ -16,7 +16,7 @@ describe('relay WebSocket /ws/:island', () => {
   });
 
   it('accepts private island rooms', async () => {
-    const c = await connect('kidstway-dinoisland-v2-p-ABCD23', 'host1');
+    const c = await connect('kidstway-dinoisland-v2-p-ABCD23E', 'host1');
     expect(await c.next()).toEqual({ op: 'open', id: 'host1' });
     c.close();
   });

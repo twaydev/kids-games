@@ -2,7 +2,7 @@
 // Everything is driven like a child would: taps/clicks on what is on screen, progress read from the screen.
 import { test, expect } from './fixtures.mjs';
 import { devices } from '@playwright/test';
-import { openGame, solve, frames, panel } from './helpers.mjs';
+import { openGame, solve, frames, panel, MAXCH } from './helpers.mjs';
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
@@ -73,7 +73,7 @@ test.describe('map screen', () => {
     await expect(page.locator('#mapSum')).toHaveText('0/10 huy hiệu · đang mở tới chương 1');
     await openMap(page);
     const names = await chapterNames(page);
-    expect(new Set(names).size).toBe(10);
+    expect(new Set(names).size).toBe(MAXCH);
     await expect(page.locator('#mapSvg g.mnode.lock')).toHaveCount(9);
     await expect(node(page, 1)).not.toHaveClass(/\block\b/);
     await expect(node(page, 1)).toHaveClass(/\bcur\b/); // the little dinosaur stands on the current chapter

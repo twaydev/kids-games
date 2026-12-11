@@ -4,7 +4,7 @@ Ba tầng, chạy hoàn toàn trên máy (không cần mạng, không gọi AI t
 
 | Lệnh (trong `tests/`) | Kiểm tra gì | Thời gian |
 | --- | --- | --- |
-| `npm run test:data` | Dữ liệu câu hỏi (`dino/bank.js`, `dino/questions.js`): đúng dạng, đáp án không trùng câu sai, gợi ý không lộ đáp án, đủ từ cho mỗi bộ, ký tự đọc được, `dino/tts-list.txt` đủ câu; logic cắt từ `index.html`: bảng hình của bài nghe, lịch sự kiện Giáng sinh/Tết, nhiệm vụ ngày, chuỗi ngày học | < 1 giây |
+| `npm run test:data` | Danh sách chương `dino/chapters.js` (đủ thông tin, có ảnh, file `dino/ch/chN.js` khớp `mod`); dữ liệu câu hỏi (`dino/bank.js`, `dino/questions.js`): đúng dạng, đáp án không trùng câu sai, gợi ý không lộ đáp án, đủ từ cho mỗi bộ, ký tự đọc được, `dino/tts-list.txt` đủ câu; logic cắt từ `index.html`: bảng hình của bài nghe, lịch sự kiện Giáng sinh/Tết, nhiệm vụ ngày, chuỗi ngày học | < 1 giây |
 | `python3 -m unittest discover -s tests/social -v` (từ thư mục gốc) | Công cụ tạo bài học mỗi ngày (`tools/social`): chọn từ, slug, trang bài, JSON-LD, sitemap, chạy lại không đổi, lệnh ffmpeg (giả lập), `nghia.json` | ~2 giây |
 | `npm run test:worker` | `cloud/worker.js` chạy trong Miniflare với Durable Object thật: lưu đảo/hồ sơ, giới hạn ghi, CORS, relay WebSocket, `/tts`, `/stt` (AI giả), giới hạn theo IP, trần chi phí AI, `/log` và gửi tiếp sang Sentry | ~3 giây |
 | `npm run test:e2e` | Game thật trong Chromium (Playwright): trang chủ, 10 chương, trả lời câu hỏi, chia đôi màn hình, lưu/chơi tiếp, đảo chung 2 máy, đảo riêng, PWA khi mất mạng, micro chấm phát âm, nhiệm vụ ngày + chuỗi ngày, sự kiện Giáng sinh/Tết, linh vật, trang Bài học mỗi ngày (chia sẻ, câu đố, chuyển hướng), kiểm tra mọi liên kết, game gửi lỗi/log/hiệu năng | ~4 phút |
@@ -25,6 +25,7 @@ npm test                         # chạy cả ba
 - Đồ hoạ để mức "Thấp" (`localStorage.dinoQm`) cho nhanh. Chromium vẽ WebGL bằng CPU nên mỗi thao tác mất 1–3 giây; các test chờ theo trạng thái game, không chờ theo giây.
 - Trang bài học lấy ảnh/tiếng/video từ `dino-media.tway.dev` (R2): `e2e/server.mjs` trả file giả nhỏ cho `/media/*`, và giả lập các chuyển hướng trong `vercel.json`.
 - `e2e/telemetry.spec.mjs` mở game dưới tên `kids.tway.dev` (Chromium `--host-resolver-rules`) để đoạn gửi lỗi/log chạy; mọi gói tin `/log` bị chặn lại trong test, không tới máy chủ thật.
+- Số chương các test theo chương (`chapters`, `hinh3d`, bản đồ) lấy từ `dino/chapters.js` (`MAXCH` trong `helpers.mjs`): thêm chương thì test tự chạy thêm. `chapter-mod` kiểm tra các móc của file chương và bản đồ khi có thêm chương.
 - Các luồng chơi có test: chương (`chapters`, `progress-flow`: thắng chương, huy hiệu, mở chương sau, giấy khen, trang tiến độ), câu hỏi (`question`), nhiệm vụ ngày (`daily`), sự kiện (`events`), chơi tiếp (`resume`), hai người một máy (`split`), online và đảo riêng (`online`, `dao`), hồ sơ bé, mã bé, cài đặt (`profile-settings`), bản đồ, điện thoại, gợi ý cài app (`map-mobile`), thanh trên, thẻ nhiệm vụ, đồng hồ làng, nút Nói, mất mạng (`play-extras`).
 - Biến môi trường: `PW_CHROMIUM` (đường dẫn Chromium có sẵn), `E2E_WORKERS`, `E2E_WEB_PORT` (4173), `E2E_SYNC_PORT` (8788).
 - Test hỏng thì xem trace: `npx playwright show-trace test-results/<test>/trace.zip`.

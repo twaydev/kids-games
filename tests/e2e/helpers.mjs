@@ -6,6 +6,8 @@ import vm from 'node:vm';
 
 // Bảng từ -> hình của bài nghe có hình (nằm trong block scope của game.js nên đọc thẳng từ file)
 const HTML = fs.readFileSync(new URL('../../dino/game.js', import.meta.url), 'utf8');
+// Số chương lấy từ dino/chapters.js: thêm chương thì các test theo chương tự chạy thêm
+export const MAXCH = (() => { const c = { location: { search: '' } }; vm.runInNewContext(fs.readFileSync(new URL('../../dino/chapters.js', import.meta.url), 'utf8'), c); return c.DINO_MAXCH; })();
 export const PICE = vm.runInNewContext('(' + HTML.match(/const PICE=(\{[\s\S]*?\});\n/)[1] + ')');
 
 export const panel = (page, i = 0) => page.locator('body > .qp').nth(i);
