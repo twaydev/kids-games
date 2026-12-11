@@ -6,7 +6,12 @@ import { quickStartLocal, openGame } from './helpers.mjs';
 
 test('móc của file chương: intro, build, tick, evt, cand/act, world, snap lưu vào bản lưu', async ({ page }) => {
   await page.addInitScript(() => {
-    window.__ch = { build: 0, tick: 0, evt: 0, act: 0, world: 0, applied: null };
+    window.__ch = { build: 0, tick: 0, evt: 0, act: 0, world: 0, applied: null, toasts: [] };
+    // Thông báo chỉ hiện 2,6 giây rồi có thể bị thông báo khác đè: ghi lại mọi chữ từng hiện ở #toast0.
+    document.addEventListener('DOMContentLoaded', () => {
+      const t = document.getElementById('toast0');
+      if (t) new MutationObserver(() => window.__ch.toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true });
+    });
     window.DCH = {
       2: G => ({
         intro: 'Móc giới thiệu của chương thử.',
@@ -33,17 +38,14 @@ test('móc của file chương: intro, build, tick, evt, cand/act, world, snap l
   await page.keyboard.press('KeyF');
   await expect.poll(() => page.evaluate(() => window.__ch.act)).toBe(1);
   expect(await page.evaluate(() => window.__ch.world)).toBe(3);
-  await expect(page.locator('body')).toContainText('Móc giới thiệu của chương thử.', { timeout: 15_000 });
+  await expect.poll(() => page.evaluate(() => window.__ch.toasts.join('\n')), { timeout: 15_000 }).toContain('Móc giới thiệu của chương thử.');
   // Bản lưu "chơi tiếp" mang trạng thái riêng của chương (khóa cx), và mở lại thì apply() nhận lại đúng nó.
   await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c2') || '{}').cx), { timeout: 30_000 }).toEqual({ thu: 3 });
   expect(errors).toEqual([]);
 });
 
 test('chương có mod mà không tải được file chương thì báo lỗi rõ ràng', async ({ page }) => {
-  await page.route('**/dino/chapters.js', async r => {
-    const body = (await (await r.fetch()).text()).replace("5: { n: 'Thung lũng Trái cây'", "5: { mod: 1, n: 'Thung lũng Trái cây'").replace('5: { n: "Thung lũng Trái cây"', '5: { mod: 1, n: "Thung lũng Trái cây"');
-    await r.fulfill({ body, contentType: 'text/javascript' });
-  });
+  // Chương 5 có mod: 1 (code ở dino/ch/ch5.js): giả mất file đó.
   await page.route('**/dino/ch/ch5.js', r => r.fulfill({ status: 404, body: '' }));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
