@@ -32,3 +32,15 @@ test('/dino/ tải trước game.js và đúng danh sách module 3D của servic
   const pre = [...h.matchAll(/<link rel="modulepreload" href="\/dino\/3d\/([^"]+)">/g)].map(m => m[1]);
   assert.deepEqual(pre.sort(), mods.sort(), 'thêm module 3D vào V2MODS thì thêm cả <link rel="modulepreload"> trong dino/index.html');
 });
+
+// Lỗi 11/12/2026: chèn @font-face lên đầu trang chủ làm build_article.py lấy nhầm khối <style> phông chữ,
+// mọi trang bài học và xếp hạng mất hết CSS chính (vỡ giao diện). Trang sinh ra phải chứa đúng CSS chính của trang chủ.
+test('trang bài học và xếp hạng có đủ CSS chính lấy từ trang chủ', async () => {
+  const { readdirSync, existsSync } = await import('node:fs');
+  const main = [...read('index.html').matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).find(b => b.includes(':root{'));
+  assert.ok(main && main.length > 5000, 'trang chủ phải có khối CSS chính (:root)');
+  const pages = ['xep-hang.html', 'articles/index.html', ...readdirSync(path.join(ROOT, 'articles'))
+    .map(d => 'articles/' + d + '/index.html').filter(f => existsSync(path.join(ROOT, f)))];
+  assert.ok(pages.length > 3);
+  for (const f of pages) assert.ok(read(f).includes(main), f + ' thiếu CSS chính của trang chủ: chạy lại build_article.py --rebuild');
+});

@@ -71,7 +71,10 @@ def murl(x, kind):
 # Khung trang lấy nguyên từ trang chủ (index.html): CSS, header, footer. Bài chỉ thay phần nội dung.
 def shell():
     h = open(os.path.join(REPO, 'index.html'), encoding='utf-8').read()
-    css = h[h.index('<style>') + 7:h.index('</style>')]
+    # Lấy khối <style> chứa CSS chính của trang (có :root), không phải khối @font-face nằm trước nó.
+    import re as _re
+    blocks = _re.findall(r'<style>(.*?)</style>', h, _re.S)
+    css = next(b for b in blocks if ':root{' in b)
     header = h[h.index('<header class="nav">'):h.index('</header>') + 9]
     footer = h[h.index('<footer>'):h.index('</footer>') + 9]
     return css, header, footer

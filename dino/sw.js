@@ -5,7 +5,7 @@
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v81';
+const V='dino-v86';
 /* Danh sách chương (dino/chapters.js): lấy số chương để lưu sẵn ảnh, và các file code riêng của chương (mod) */
 importScripts('/dino/chapters.js');
 const CHN=Object.keys(self.DINO_CHAPTERS||{}),CHMODS=CHN.filter(n=>self.DINO_CHAPTERS[n].mod).map(n=>'/dino/ch/ch'+n+'.js');
