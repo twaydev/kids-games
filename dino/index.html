@@ -2570,8 +2570,8 @@ function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;let c=
     if(alone)ask(p,mkQ2(p),a=>ask(q,mkQ2(q),b=>fin(a,b)));
     else{let ra=null,rb=null;const chk=()=>{if(ra!==null&&rb!==null)fin(ra,rb)};ask(p,mkQ2(p),a=>{ra=a;chk()});ask(q,mkQ2(q),b=>{rb=b;chk()})}}}
 function hatchWorld(e,p,quiet){e.done=true;e.m.visible=false;const q=e.m.position;if(!quiet){SFX.crack();FX.hatch(q.x,q.y,q.z)}
-  const d=makeDino(...COLS[p.col??p.i],null,p.kind);d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(.35);scene.add(d.g);d.roar=.8;setTimeout(()=>SFX.roar(panOf(q),true),400);
-  babies.push({d,par:p,pname:p.name,s:.35,egg:e});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
+  const col=p.col??p.i,d=makeDino(...COLS[col],null,p.kind);d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(.35);scene.add(d.g);d.roar=.8;setTimeout(()=>SFX.roar(panOf(q),true),400);
+  babies.push({d,par:p,pname:p.name,pc:p.code||'',kind:p.kind,col,s:.35,egg:e});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
 
 /* ================= Chơi online: 1 phòng chung, tối đa 10 người (WebRTC qua PeerJS) ================= */
 /* Chúa đảo = máy đang giữ phòng. Chúa đảo thoát -> người có số ghế nhỏ nhất còn lại lên thay.
@@ -2643,7 +2643,8 @@ function coopGot(slot,ok){const c=NET.coop;if(!c)return;if(slot===c.a)c.ra=ok;el
 function coopResult(win){if(win)feed(P[NET.me],50,20)}
 const r2=v=>Math.round(v*100)/100;
 function meMsg(){const p=P[NET.me],g=p.d.g;return{pc:p.parcel||'',t:'me',from:NET.me,code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,x:r2(g.position.x),z:r2(g.position.z),ry:r2(g.rotation.y),v:r2(Math.hypot(p.vx,p.vz)),food:Math.round(p.food),stars:p.stars,busy:p.busy?1:0,items:p.items,roar:p.roarN||0}}
-function applyMe(m){const s=m.from;if(s==null||s===NET.me||s>=MAXP)return;if(NET.gone&&NET.gone.s===s&&m.code===NET.gone.code&&performance.now()-NET.gone.t<10000)return;const p=ensurePlayer(s),fresh=p.off;
+function applyMe(m){const s=m.from;if(s==null||s===NET.me||s>=MAXP)return;if(NET.gone&&NET.gone.s===s&&m.code===NET.gone.code&&performance.now()-NET.gone.t<10000)return;const p=ensurePlayer(s),fresh=p.off,id=m.code||m.name||'';
+  if(id&&p.who&&p.who!==id){p.items=[];p.kind=null;p.restored=false;babies.forEach(b=>{if(b.par===p)b.par=null});setLook(p,m.kind||'rex',COLS[m.col]?m.col:p.col);p.tag=null}if(id)p.who=id;
   if(p.off){p.off=false;p.d.g.visible=true;p.d.g.position.set(m.x,hAt(m.x,m.z),m.z);p.roarN=m.roar||0}
   p.net=m;p.seen=performance.now();p.food=m.food;p.stars=m.stars;p.busy=!!m.busy;
   if(m.kind&&(m.kind!==p.kind||m.col!==p.col)&&setLook(p,m.kind,m.col))p.tag=null;
@@ -2651,7 +2652,7 @@ function applyMe(m){const s=m.from;if(s==null||s===NET.me||s>=MAXP)return;if(NET
   if((m.roar||0)>(p.roarN||0)){p.roarN=m.roar;roarFx(p)}
   if(TOWN&&m.pc!=null&&(m.pc||null)!==(p.parcel||null)){p.parcel=m.pc||null;parcelVis(p)}
   if(m.name&&(m.name!==p.name||m.lv!==p.lv||!p.tag)){p.name=m.name;p.lv=LV[m.lv]?m.lv:p.lv;setTag(p)}
-  if(m.code)p.code=m.code;if(m.name)adoptBabies(p);
+  if(m.code)p.code=m.code;if(m.name||m.code)adoptBabies(p);
   if(fresh&&NET.role==='host'&&m.name)restoreFor(p)}
 function dropPlayer(s,quiet){const p=P[s];if(!p||p.off)return;p.off=true;p.d.g.visible=false;p.net=null;p.busy=false;const m=markers[s];if(m)m.g.visible=m.r.visible=false;if(!quiet)toast(p.name+' đã rời đảo.')}
 
@@ -2731,7 +2732,7 @@ function socTick(dt){const r=!!NET.role;if(r!==socRole){socRole=r;$('#socB').hid
 /* ---------- Đồng bộ ảnh chụp đảo với Cloudflare ---------- */
 NET.store=new Map();
 function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.code||p.name,{code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,items:p.items.slice(),food:Math.round(p.food)}));
-  return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),chief:(P[NET.hostSlot]||{}).name||'',eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({pn:b.pname||b.par.name,kind:b.par.kind,col:b.par.col,s:r2(b.s)})),
+  return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),chief:(P[NET.hostSlot]||{}).name||'',eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({pn:b.pname||(b.par&&b.par.name)||'',pc:b.pc||'',kind:b.kind||(b.par&&b.par.kind),col:b.col??(b.par&&b.par.col),s:r2(b.s)})),
     bush:bushes.map(b=>b.has?1:0),chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z)],
     players:[...NET.store.values()].slice(-60)}}
 /* Chỉ gửi ảnh chụp đảo khi tiến độ thật sự thay đổi (bỏ qua vị trí con mồi, bụi cây, rương) để tiết kiệm lượt ghi */
@@ -2747,8 +2748,11 @@ function applySnap(s,full){if(!s)return;if((s.ch||1)!==CH)full=false;if(full&&s.
   if(s.big)big.g.position.set(s.big[0],hAt(s.big[0],s.big[1]),s.big[1]);
   if(!babies.length)(s.babies||[]).forEach(b=>{const e=eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;const q=e.m.position;
     const d=makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind);d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
-    const par=P.find(p=>!p.off&&p.name===b.pn)||P[NET.me];babies.push({d,par,pname:b.pn,s:b.s||.35,egg:e})})}
-function adoptBabies(p){babies.forEach(b=>{if(b.pname&&b.pname===p.name&&b.par!==p)b.par=p})}
+    const bb={d,par:null,pname:b.pn||'',pc:b.pc||'',kind:b.kind,col:COLS[b.col]?b.col:0,s:b.s||.35,egg:e};bb.par=P.find(p=>!p.off&&isMom(bb,p))||null;babies.push(bb)})}
+/* Bé khủng long chỉ theo đúng mẹ: so mã của bé chủ (tên trùng nhau rất hay gặp), không có mã mới so tên.
+   Mẹ chưa vào đảo thì bé đứng chờ ở tổ, không đi theo người khác. Một chỗ (slot) đổi sang bé khác thì bé của người cũ rời ra. */
+function isMom(b,p){return !!p&&(b.pc?p.code===b.pc:!!b.pname&&p.name===b.pname)}
+function adoptBabies(p){babies.forEach(b=>{if(b.par===p&&!isMom(b,p))b.par=null;else if(b.par!==p&&isMom(b,p))b.par=p})}
 function restoreFor(p){const x=NET.store.get(p.code)||(!p.code&&NET.store.get(p.name));if(!x||p.restored)return;p.restored=true;if(p.i===NET.me)applyRestore(x);else deliver(p.i,{t:'restore',stars:x.stars,items:x.items,food:x.food})}
 function applyRestore(x){const p=P[NET.me];if(!x||p.restoredSelf)return;p.restoredSelf=true;if((x.stars||0)>p.stars)p.stars=x.stars;if(x.food)p.food=Math.max(p.food,x.food);
   (x.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);equip(p.d,id)}});bagHud(p);if(x.stars||(x.items||[]).length)toast('Chào mừng '+p.name+' quay lại! Sao và túi đồ đã được khôi phục.')}
@@ -2758,7 +2762,8 @@ function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
   if(m.t==='full'){netFail('Đảo đã đủ '+(m.max||10)+' người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
   else if(m.t==='hello'&&!h){if((m.ch||1)!==CH){if(URLCH||!hop()){chMismatch(m.ch||1);return}saveAll(true);try{NET.peer.destroy()}catch(e){}gotoCh(m.ch||1,{m:'on'});return}if(m.sh>shells){shells=m.sh;castleUpd()}plotsSet(m.pl);flagsSet(m.fl);drSet(m.dr);if(!NET.role){NET.me=m.you;goOnline('guest')}else if(m.you!==NET.me)moveSelf(m.you);
     setChief(m.hs??0);(m.players||[]).forEach(applyMe);
-    (m.babies||[]).slice(babies.length).forEach(([pi,s])=>{const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,ensurePlayer(pi),true);babies[babies.length-1].s=s}});
+    (m.babies||[]).slice(babies.length).forEach(([pi,s,pc,pn,kind,col])=>{const e=eggs.find(z=>!z.done);if(!e)return;const own=pi>=0?ensurePlayer(pi):null;
+      hatchWorld(e,own||{name:pn||'',code:pc||'',kind:kind||'rex',col:col||0,i:0},true);const bb=babies[babies.length-1];bb.s=s;if(pc!=null){bb.pc=pc;bb.pname=pn||bb.pname;if(kind)bb.kind=kind;bb.col=col??bb.col}if(!own)bb.par=null});
     NET.migrating=false}
   else if(m.t==='me'){if(h){m.from=src;bcast(m,src)}applyMe(m)}
   else if(m.t==='left'&&!h)dropPlayer(m.from);
@@ -2811,7 +2816,7 @@ function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metad
     NET.conns.set(slot,conn);conn.on('data',m=>onNet(m,slot));conn.on('error',()=>{});
     conn.on('close',()=>{if(NET.conns.get(slot)!==conn)return;NET.conns.delete(slot);dropPlayer(slot);bcast({t:'left',from:slot})});
     const players=[meMsg(),...P.filter(p=>!p.off&&p.i!==NET.me&&p.i!==slot&&p.net).map(p=>p.net)];
-    conn.send({t:'hello',ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),you:slot,hs:NET.me,players,babies:babies.map(b=>[b.par.i,r2(b.s)])});
+    conn.send({t:'hello',ch:CH,sh:shells,dr:[DR.r,DR.h],pl:plots.map(x=>x.st),fl:FLG.slice(),you:slot,hs:NET.me,players,babies:babies.map(b=>[b.par&&!b.par.off?b.par.i:-1,r2(b.s),b.pc||'',b.pname||'',b.kind||'',b.col??0])});
     if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
 function tryHost(){NT.n++;const peer=mkPeer(ROOM);NET.peer=peer;NET.conns=new Map();
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
@@ -2850,7 +2855,7 @@ function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=mkPeer(
     conn.on('open',()=>{ok=true;guestWire(conn)});
     setTimeout(()=>{if(ok)return;peer.destroy();if(n<6)rejoin(n+1);else{toast('Chúa đảo mới chưa vào được, bạn sẽ giữ đảo.');becomeHost(0)}},4000)});
   peer.on('error',e=>{if(e.type==='peer-unavailable'&&!ok){peer.destroy();if(n<6)setTimeout(()=>rejoin(n+1),1500);else becomeHost(0)}})}
-function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
+function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);babies.forEach(b=>{if(b.par===np)b.par=null});np.items=[];np.kind=null;np.who=o.code||o.name;np.code=o.code;np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
   o.items.forEach(id=>{if(!has(np,id)){np.items.push(id);equip(np.d,id)}});np.d.g.position.copy(o.d.g.position);np.d.g.rotation.y=o.d.g.rotation.y;
   babies.forEach(b=>{if(b.par===o)b.par=np});o.off=true;o.d.g.visible=false;np.off=false;np.d.g.visible=true;NET.me=ns;np.tag=null;setTag(np);bagHud(np)}
 function goOnline(role){netBusy(false);NET.role=role;
@@ -3050,8 +3055,8 @@ function update(dt){tSec+=dt;
     turn(big.g,big.dir,dt*2);const prev=Math.sin(big.ph);big.ph+=dt*sp*2.2;const s=Math.sin(big.ph);big.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?s:-s)*.35);
     big.b.position.y=Math.abs(s)*.08;big.head.rotation.x=Math.sin(tSec*.5)*.1;
     if(sp&&Math.sign(prev)!==Math.sign(s)){SFX.step(.7*volOf(g),panOf(g));FX.dust(g.x,g.y,g.z,3)}}
-  babies.forEach(bb=>{const p=bb.par.d.g,k=babies.filter(x=>x.par===bb.par).indexOf(bb),back=2.4+k*1.7;
-    const tx=p.position.x-Math.sin(p.rotation.y)*back+(k%2?.9:-.9),tz=p.position.z-Math.cos(p.rotation.y)*back;
+  babies.forEach(bb=>{const mom=bb.par&&!bb.par.off?bb.par:null,p=mom?mom.d.g:null,k=babies.filter(x=>x.par===bb.par).indexOf(bb),back=2.4+k*1.7,q0=bb.egg?bb.egg.m.position:bb.d.g.position;
+    const tx=p?p.position.x-Math.sin(p.rotation.y)*back+(k%2?.9:-.9):q0.x+(k%2?.9:-.9),tz=p?p.position.z-Math.cos(p.rotation.y)*back:q0.z+1;
     const g=bb.d.g,dx=tx-g.position.x,dz=tz-g.position.z,dd=Math.hypot(dx,dz),sp=dd>.4?Math.min(7.5,dd*3):0;
     if(sp){g.position.x+=dx/dd*sp*dt;g.position.z+=dz/dd*sp*dt;turn(g,Math.atan2(dx,dz),Math.min(1,dt*8))}push(g.position,.4);g.position.y=hAt(g.position.x,g.position.z);
     const sc=g.scale.x+(bb.s-g.scale.x)*Math.min(1,dt*3);g.scale.setScalar(sc);animDino(bb.d,sp/1.5,dt,(i,k)=>stepFx(bb.d,i,k,true))});
@@ -3176,7 +3181,7 @@ function restoreStats(p,d){if(!d)return false;try{const ls=streakOf(p.code);if(d
   (d.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);equip(p.d,id)}});bagHud(p);return(d.stars||0)>0||(d.items||[]).length>0}
 /* Đảo của chế độ một máy */
 const saveKey=s=>'dinoSave:'+(s?'solo':'duo')+(CH>1?':c'+CH:'');
-function localWorld(){return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],sd:[P[0].seed||0,P[1].seed||0],pl:plots.map(x=>x.st),fl:FLG.slice(),won,eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({ei:eggs.indexOf(b.egg),pi:b.par.i,kind:b.par.kind,col:b.par.col,s:r2(b.s)})),
+function localWorld(){return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],sd:[P[0].seed||0,P[1].seed||0],pl:plots.map(x=>x.st),fl:FLG.slice(),won,eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({ei:eggs.indexOf(b.egg),pi:b.par?b.par.i:0,kind:b.kind||(b.par&&b.par.kind),col:b.col??(b.par&&b.par.col),s:r2(b.s)})),
   bush:bushes.map(b=>b.has?1:0),chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z)],
   pos:[0,1].map(i=>{const g=P[i].d.g;return[r2(g.position.x),r2(g.position.z),r2(g.rotation.y)]})}}
 function restoreLocal(s){if(!s)return;won=!!s.won;shells=s.sh||0;castleUpd();plotsSet(s.pl);flagsSet(s.fl);drSet(s.dr);(s.sd||[]).forEach((v,i)=>{if(P[i])P[i].seed=v});
@@ -3186,7 +3191,7 @@ function restoreLocal(s){if(!s)return;won=!!s.won;shells=s.sh||0;castleUpd();plo
   (s.pos||[]).forEach(([x,z,ry],i)=>{const g=P[i]&&P[i].d.g;if(g){g.position.set(x,hAt(x,z),z);g.rotation.y=ry;CS[i].T.copy(g.position)}});
   (s.babies||[]).forEach(b=>{const e=eggs[b.ei]&&!eggs[b.ei].done?eggs[b.ei]:eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;
     const par=P[b.pi]||P[0],d=makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind),g=par.d.g.position;d.g.position.set(g.x-1.5,hAt(g.x-1.5,g.z-1.5),g.z-1.5);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
-    babies.push({d,par,pname:par.name,s:b.s||.35,egg:e})})}
+    babies.push({d,par,pname:par.name,pc:par.code||'',kind:b.kind,col:COLS[b.col]?b.col:0,s:b.s||.35,egg:e})})}
 function saveAll(cloud){if(!started)return;if(NET.role){saveProf(P[NET.me],cloud)}else{saveProf(P[0],cloud);if(!solo)saveProf(P[1],cloud);LS.set(saveKey(solo),localWorld())}}
 let saveT=3,cloudN=5;
 function saveTick(dt){if(!started||paused)return;if((saveT-=dt)>0)return;saveT=10;cloudN=(cloudN+1)%6;saveAll(cloudN===0)}
@@ -3275,7 +3280,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='11/12 09:35';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='11/12 12:30';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
