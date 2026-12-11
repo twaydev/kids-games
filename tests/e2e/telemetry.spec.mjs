@@ -110,7 +110,7 @@ function checkContract(sent, child = []) {
   for (const s of sent) {
     expect(s.method).toBe('POST');
     expect(s.obj, 'payload is JSON: ' + s.body.slice(0, 200)).not.toBeNull();
-    expect(['err', 'perf', 'log']).toContain(s.obj.type);
+    expect(['err', 'perf', 'log', 'metrics']).toContain(s.obj.type);
     expect(s.body.length, 'payload under the Worker 4000-byte limit').toBeLessThan(4000);
     expect(s.ct).toMatch(/^text\/plain/); // a CORS-simple request: no preflight
     expect(typeof s.obj.ua).toBe('string');
@@ -238,8 +238,13 @@ test('perf: one report when leaving the home screen, with load timings and Web V
   await page.goto(HOST + '/robots.txt'); // leave the game (real pagehide), stay on the same origin
   // Beacons sent during unload bypass Playwright's routing: read the report from the sendBeacon wrapper.
   const unl = await page.evaluate(() => JSON.parse(localStorage.getItem('__unloadBeacons') || '[]'));
-  expect(unl.length).toBe(1);
-  const b = unl[0];
+  // Rời trang gửi đúng 1 báo cáo perf, kèm 1 gói số đo (session.length) cho Sentry
+  const kinds = unl.map(x => JSON.parse(x.body).type).sort();
+  expect(kinds).toEqual(['metrics', 'perf']);
+  const mb = unl.find(x => JSON.parse(x.body).type === 'metrics'), m = JSON.parse(mb.body);
+  expect(m.items.map(i => i.n)).toContain('session.length');
+  for (const i of m.items) expect(['counter', 'gauge', 'distribution']).toContain(i.t);
+  const b = unl.find(x => JSON.parse(x.body).type === 'perf');
   expect(b).toEqual(expect.objectContaining({ url: 'https://sync.tway.dev/log', type: 'text/plain', unloading: true }));
   const p = JSON.parse(b.body);
   expect(p.type).toBe('perf');
@@ -257,6 +262,8 @@ test('perf: one report when leaving the home screen, with load timings and Web V
   // Same contract checks as for the routed requests, plus what the local Worker says about this payload.
   const res = await page.request.post(SYNC_HTTP + '/log', { data: b.body, headers: { 'content-type': 'text/plain', origin: 'https://kids.tway.dev' } });
   T.sent.push({ body: b.body, obj: p, ct: 'text/plain', kind: 'ping', method: 'POST', status: res.status(), reply: await res.text() });
+  const r2 = await page.request.post(SYNC_HTTP + '/log', { data: mb.body, headers: { 'content-type': 'text/plain', origin: 'https://kids.tway.dev' } });
+  T.sent.push({ body: mb.body, obj: m, ct: 'text/plain', kind: 'ping', method: 'POST', status: r2.status(), reply: await r2.text() });
   checkContract(T.sent, child);
 });
 

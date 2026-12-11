@@ -25,6 +25,13 @@
  addEventListener('unhandledrejection',e=>{const r=e.reason;__logErr('Unhandled: '+(r&&r.message||r),'',0,0,r&&r.stack)});
  /* Ghi log sự kiện quan trọng (mất mạng, lỗi giọng đọc...). Tối đa 20 dòng mỗi lần mở trang, mỗi nội dung tối đa 3 lần. */
  const lc={};let nl=0;window.__log=(lv,msg,a)=>{msg=String(msg||'').slice(0,300);if(!msg||nl>=20||(lc[msg]=(lc[msg]||0)+1)>3)return;nl++;send({type:'log',lv,msg,a:a||{}})};
+ /* Số đo (Application Metrics): gom lại, gửi khi đủ 30 số đo hoặc khi rời trang. Tối đa 120 số đo mỗi lần mở trang. */
+ let MB=[],nm=0;const mflush=()=>{if(MB.length){send({type:'metrics',mob,items:MB});MB=[]}};
+ window.__metric=(t,n,v,u,a)=>{if(nm>=120||typeof v!=='number'||!isFinite(v))return;nm++;MB.push({t,n,v:Math.round(v*100)/100,u:u||'',a:a||{}});if(MB.length>=30)mflush()};
+ const t0=Date.now();let fr=0,fs=performance.now();(function tick(){fr++;requestAnimationFrame(tick)})();
+ setInterval(()=>{const now=performance.now();if(document.visibilityState==='visible'&&now-fs>1000)__metric('distribution','game.fps',fr*1000/(now-fs),'none');fr=0;fs=now},30000);
+ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){__metric('distribution','session.length',(Date.now()-t0)/60000,'minute');mflush()}else{fr=0;fs=performance.now()}});
+ addEventListener('pagehide',mflush);
  /* Web Vitals: FCP, LCP, CLS, INP (trình duyệt nào không có thì bỏ qua) */
  const V={},po=(t,f,o)=>{try{new PerformanceObserver(l=>l.getEntries().forEach(f)).observe(Object.assign({type:t,buffered:true},o||{}))}catch(e){}};
  po('paint',e=>{if(e.name==='first-contentful-paint')V.fcp=Math.round(e.startTime)});po('largest-contentful-paint',e=>{V.lcp=Math.round(e.startTime)});
@@ -1186,7 +1193,7 @@ const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true;
 function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.preload='auto'}return ttsA}
 function ttsUnlock(){try{const a=ttsEl();if(a.dataset.u)return;a.dataset.u=1;a.src='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function ttsPlay(text,fb){const t=String(text||'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/_{2,}/g,'blank').replace(/[^A-Za-z0-9 .,!?'":;()\-]/g,' ').replace(/\s+/g,' ').trim().slice(0,220);
-  if(!t||!ttsOk){fb();return}let done=false;const a=ttsEl();const fail=why=>{if(done)return;done=true;try{a.pause()}catch(e){}window.__log&&__log('warn','tts: dùng giọng của máy ('+why+')',{why,online:navigator.onLine});fb()};
+  if(!t||!ttsOk){fb();return}let done=false;const a=ttsEl();const fail=why=>{if(done)return;done=true;try{a.pause()}catch(e){}window.__log&&__log('warn','tts: dùng giọng của máy ('+why+')',{why,online:navigator.onLine});window.__metric&&__metric('counter','tts.device_voice',1,'',{why});fb()};
   try{a.pause();a.onerror=()=>{ttsOk=false;setTimeout(()=>ttsOk=true,60000);fail('error')};a.onplaying=()=>{done=true};a.src=TTSU+encodeURIComponent(t);a.playbackRate=.9;try{a.preservesPitch=true}catch(e){}
     const p=a.play();if(p&&p.catch)p.catch(e=>fail(e&&e.name||'play'));setTimeout(()=>{if(!done&&(a.paused||a.readyState<2))fail('timeout')},7000)}catch(e){fail('exception')}}
 function say(text){
@@ -2590,6 +2597,7 @@ class CFPeer{
     this.cto=setTimeout(()=>{if(this.opened||this.dead)return;this.tmo=true;try{ws.close()}catch(e){}ws.onclose({code:0,reason:'timeout',wasClean:false})},12000);
     ws.onclose=ev=>{clearTimeout(this.cto);clearInterval(this.hb);const was=this.opened;this.conns.forEach(c=>c._close());this.conns.clear();if(this.dead)return;this.dead=true;
       const why=this.taken?'unavailable-id':this.full?'server-error':this.tmo?'timeout':'network',code=ev&&ev.code||0;
+      if(!this.taken&&window.__metric)__metric('counter',was?'online.disconnect':'online.connect_failed',1,'',{why,as:this.tag});
       ntr(this.tag+(this.tmo?'-to':this.taken?'-taken'+(this.age!=null?Math.round(this.age/1000):''):'-close'+code));
       /* Đảo đã có chủ (taken) là đường đi bình thường của khách: không ghi lỗi */
       if(!this.taken&&window.__log)__log(was?'warn':'error',was?'online: mất kết nối tới đảo':'online: không vào được đảo ('+why+')',ntA({why,code,reason:String(ev&&ev.reason||''),as:this.tag,secs:this.t0?Math.round((Date.now()-this.t0)/1000):0,wait:Date.now()-this.c0}));
@@ -2598,7 +2606,7 @@ class CFPeer{
   on(ev,fn){(this.h[ev]||(this.h[ev]=[])).push(fn);return this}
   emit(ev,a){(this.h[ev]||[]).forEach(f=>{try{f(a)}catch(e){console.error(e)}})}
   tx(o){try{this.ws&&this.ws.readyState===1&&this.ws.send(JSON.stringify(o))}catch(e){}}
-  rx(o){if(o.op==='open'){clearTimeout(this.cto);this.opened=true;this.t0=Date.now();ntr(this.tag+'-open'+(this.t0-this.c0));this.hb=setInterval(()=>{try{this.ws.readyState===1&&this.ws.send('{"op":"ping"}')}catch(e){}},6000);this.emit('open',this.id)}
+  rx(o){if(o.op==='open'){clearTimeout(this.cto);this.opened=true;this.t0=Date.now();window.__metric&&__metric('distribution','online.connect',this.t0-this.c0,'millisecond',{as:this.tag});ntr(this.tag+'-open'+(this.t0-this.c0));this.hb=setInterval(()=>{try{this.ws.readyState===1&&this.ws.send('{"op":"ping"}')}catch(e){}},6000);this.emit('open',this.id)}
     else if(o.op==='taken'){this.taken=true;this.age=o.age}else if(o.op==='roomfull')this.full=true;
     else if(o.op==='conn'){const c=new CFConn(this,o.from,o.cid,o.meta);this.conns.set(o.cid,c);this.emit('connection',c);this.tx({op:'ack',to:o.from,cid:o.cid});setTimeout(()=>c._open())}
     else if(o.op==='ack'){const c=this.conns.get(o.cid);if(c)c._open()}
@@ -3267,7 +3275,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='10/12 21:55';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+$('#goLocal').onclick=()=>{nLocal=1;segSync();resumeSync();scr('scrLocal')};const BUILD='11/12 09:35';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
