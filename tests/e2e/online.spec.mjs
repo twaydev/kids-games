@@ -2,17 +2,20 @@
 import { test, expect, assertClean } from './fixtures.mjs';
 import { openGame } from './helpers.mjs';
 
-async function joinPublic(page) {
+async function toOnline(page) {
   await openGame(page);
   await page.click('#goOnline');
   await expect(page.locator('#scrOnline')).toBeVisible();
+}
+async function joinPublic(page, ready = false, timeout = 30_000) {
+  if (!ready) await toOnline(page);
   await page.click('#mo');
-  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('#start')).toBeHidden({ timeout });
   await expect(page.locator('#lvl')).toHaveText(/Online/);
   await expect(page.locator('#taP')).toBeVisible();
 }
 
-test.describe.configure({ timeout: process.env.CI ? 3 * 180_000 : 180_000 }); // máy CI chậm hơn
+test.describe.configure({ mode: 'serial', timeout: process.env.CI ? 3 * 180_000 : 180_000 }); // cùng một đảo công khai: chạy lần lượt // máy CI chậm hơn
 
 test('two players share the public island; host leaves, the other keeps it', async ({ page: a, newPlayer }) => {
   await joinPublic(a);
@@ -42,4 +45,48 @@ test('two players share the public island; host leaves, the other keeps it', asy
   await expect(c.locator('#taPn')).toHaveText('2/10', { timeout: 30_000 });
   await expect(b.locator('#taPn')).toHaveText('2/10', { timeout: 30_000 });
   await expect(c.locator('#board')).toContainText(nameB);
+});
+
+// The bug behind "Mạng hơi chậm, đang thử lại…" looping forever: the island's host is a phone whose tab went to
+// sleep (iPhone screen off / app switched). Its WebSocket stays open but nothing answers. A newcomer must still
+// get in (the relay retires the silent host after 20 s, the newcomer takes the island over), and the slow join
+// is reported through window.__log with a step trail for Sentry.
+test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async ({ page: a, newPlayer }) => {
+  // window.__sleep = true acts like a tab put to sleep by iOS: the socket stays open, but the page sends
+  // nothing (no ping, no ack) and hears nothing.
+  await a.addInitScript(() => {
+    const W = window.WebSocket;
+    window.WebSocket = class extends W {
+      send(d) { if (!window.__sleep) super.send(d); }
+      set onmessage(f) { super.onmessage = e => { if (!window.__sleep) f(e); }; }
+      get onmessage() { return super.onmessage; }
+      set onclose(f) { super.onclose = e => { if (!window.__sleep) f(e); }; }
+      get onclose() { return super.onclose; }
+    };
+  });
+  await joinPublic(a);
+  // Chẩn đoán trên CI (job có thể bị huỷ trước khi in báo cáo): in trạng thái ra ngay
+  const state = p => p.evaluate(() => ({ online: document.body.classList.contains('online'), n: (document.querySelector('#taPn') || {}).textContent,
+    msg: (document.querySelector('#netMsg') || {}).textContent, busy: !(document.querySelector('#busy') || {}).hidden, logs: window.__logs })).catch(e => String(e));
+  console.log('[sleep-host] A joined', JSON.stringify(await state(a)));
+
+  const b = await newPlayer();
+  await b.addInitScript(() => { window.__logs = []; window.__log = (lv, msg, at) => window.__logs.push({ lv, msg, at }); });
+  await toOnline(b);
+  // A ngủ ngay trước khi B bấm Vào đảo (máy CI tải game chậm: ngủ sớm hơn thì A đã quá 20 s trước khi B kịp vào)
+  await a.evaluate(() => { window.__sleep = true; });
+  // chờ máy chủ cho A nghỉ (20 s) + vài lần thử lại, máy CI chậm
+  const t0 = Date.now();
+  await joinPublic(b, true, 120_000).catch(async e => { console.log('[sleep-host] B failed', JSON.stringify(await state(b))); throw e; });
+  console.log('[sleep-host] B joined after', Date.now() - t0, 'ms', JSON.stringify(await state(b)));
+  await expect(b.locator('#taPn')).toHaveText('1/10'); // B now holds the island alone
+  const logs = await b.evaluate(() => window.__logs);
+  const slow = logs.find(l => l.msg === 'online: vào đảo chậm');
+  expect(slow, JSON.stringify(logs)).toBeTruthy();
+  expect(slow.at.as).toBe('host');
+  expect(slow.at.tries).toBeGreaterThan(1);
+  expect(slow.at.trail).toMatch(/join-open\d+/);
+  expect(slow.at.trail).toMatch(/noack|nopeer|host-open/);
+  // "taken" is the normal path for a guest, never reported as an error
+  expect(logs.filter(l => l.lv === 'error'), JSON.stringify(logs)).toEqual([]);
 });

@@ -148,8 +148,9 @@ const ROOM_CAP = 24;          // tối đa số kết nối một đảo (10 ng�
 const STALE_MS = 20_000;      // kết nối im quá 20 giây coi như đã chết, nhường mã cho người khác
 const MSG_MAX = 32_000;       // tin lớn nhất (byte)
 export class IslandRelay {
-  constructor(ctx) {
+  constructor(ctx, env = {}) {
     this.ctx = ctx;
+    this.staleMs = +env.RELAY_STALE_MS || STALE_MS; // test có thể rút ngắn
     // Ping giữ kết nối được trả lời tự động, không đánh thức Durable Object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"op":"ping"}', '{"op":"pong"}'));
   }
@@ -162,17 +163,19 @@ export class IslandRelay {
     const id = new URL(req.url).searchParams.get('id') || '';
     if (!PEER_ID.test(id)) return new Response('bad id', { status: 400 });
     const now = Date.now();
-    let taken = false;
+    let taken = false, age = 0;
     for (const w of this.live(id)) {
-      if (now - this.seen(w) < STALE_MS) taken = true;
-      else { try { w.close(4000, 'stale'); } catch {} }
+      const a = now - this.seen(w);
+      if (a < this.staleMs) { taken = true; age = Math.max(age, a); }
+      else this.retire(w);
     }
     const full = !taken && this.live().length >= ROOM_CAP;
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     if (taken || full) {
       server.accept();
-      server.send(JSON.stringify({ op: taken ? 'taken' : 'roomfull' }));
+      // age: chủ mã đã im bao lâu (ms), để máy khách ghi log chẩn đoán
+      server.send(JSON.stringify(taken ? { op: 'taken', age } : { op: 'roomfull' }));
       server.close(4001, taken ? 'taken' : 'full');
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -188,7 +191,13 @@ export class IslandRelay {
     const now = Date.now();
     if (now - (a.t || 0) > 5000) { a.t = now; ws.serializeAttachment(a); }
     if (!o || typeof o.to !== 'string') return;
-    const tgt = this.live(o.to)[0];
+    // Lời xin vào (conn) chỉ chuyển cho kết nối còn sống: máy giữ mã đã im quá lâu (tab bị iPhone cho ngủ, mất mạng)
+    // thì cho nghỉ luôn và trả nopeer, để người xin vào tự lên làm chủ thay vì chờ mãi một máy không trả lời.
+    let tgt;
+    for (const w of this.live(o.to)) {
+      if (o.op === 'conn' && now - this.seen(w) >= this.staleMs) { this.retire(w); continue; }
+      if (!tgt || this.seen(w) > this.seen(tgt)) tgt = w;
+    }
     if (!tgt) { if (o.op === 'conn') ws.send(JSON.stringify({ op: 'nopeer', cid: o.cid, id: o.to })); return; }
     o.from = a.id; delete o.to;
     try { tgt.send(JSON.stringify(o)); } catch {}
@@ -197,6 +206,9 @@ export class IslandRelay {
   live(tag) { return this.ctx.getWebSockets(tag).filter(w => !(w.deserializeAttachment() || {}).gone); }
   webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch {} }
   webSocketError(ws) { this.gone(ws); try { ws.close(1011, 'error'); } catch {} }
+  // Đóng một kết nối đã chết. Máy đang ngủ không trả lời bắt tay đóng nên socket có thể còn trong getWebSockets()
+  // một lúc lâu: đánh dấu 'gone' trước, để nó không còn giữ mã đảo hay nhận lời xin vào của người khác.
+  retire(ws) { this.gone(ws); try { ws.close(4000, 'stale'); } catch {} }
   gone(ws) {
     const a = ws.deserializeAttachment() || {};
     if (!a.id || a.gone) return;
@@ -302,7 +314,7 @@ export function requestTransaction({ method, path, status, start, end, tags = {}
 export function logItem(level, body, attrs = {}, { environment = 'production', release } = {}) {
   const A = { 'sentry.environment': { value: environment, type: 'string' } };
   if (release) A['sentry.release'] = { value: release, type: 'string' };
-  for (const [k, v] of Object.entries(attrs).slice(0, 12)) {
+  for (const [k, v] of Object.entries(attrs).slice(0, 16)) { // game logs: side, ua + up to 14 attributes
     if (!/^[\w.]{1,40}$/.test(k)) continue;
     if (typeof v === 'boolean') A[k] = { value: v, type: 'boolean' };
     else if (typeof v === 'number' && Number.isFinite(v)) A[k] = Number.isInteger(v) ? { value: v, type: 'integer' } : { value: v, type: 'double' };
@@ -502,7 +514,7 @@ const app = {
         else if (o && o.type === 'perf') ctx?.waitUntil?.(toSentry(env, perfTransaction(o, { environment })));
         else if (o && o.type === 'log') {
           const a = o.a && typeof o.a === 'object' ? o.a : {};
-          ctx?.waitUntil?.(logsToSentry(env, [logItem(o.lv, o.msg, { ...a, side: 'game', ua: String(o.ua || '').slice(0, 40) }, { environment, release: o.build ? 'dino@' + String(o.build).slice(0, 20) : undefined })]));
+          ctx?.waitUntil?.(logsToSentry(env, [logItem(o.lv, o.msg, { side: 'game', ua: String(o.ua || '').slice(0, 40), ...a }, { environment, release: o.build ? 'dino@' + String(o.build).slice(0, 20) : undefined })]));
         }
       }
       return reply(r.ok ? 'ok' : 'bad', r.ok ? 200 : 400);
