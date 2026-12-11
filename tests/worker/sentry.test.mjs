@@ -149,6 +149,16 @@ describe('/log perf and log → Sentry', () => {
     expect(payload.items[0]).toMatchObject({ level: 'warn', body: 'online: mất kết nối tới đảo', attributes: { why: { value: 'network' }, secs: { value: 40, type: 'integer' }, side: { value: 'game' }, 'sentry.release': { value: 'dino@b9' } } });
   });
 
+  it('keeps side, ua and all 12 attributes of a detailed online-join log', async () => {
+    const sent = spySentry();
+    const a = { ms: 41000, tries: 4, trail: '0.2:host-open180 0.3:host-taken3 0.9:join-open310 7.9:noack', online: true, hidden: false, net: '4g',
+      why: 'timeout', code: 1006, reason: 'x', as: 'join', secs: 0, wait: 12000 };
+    expect((await post({ type: 'log', lv: 'error', msg: 'online: không vào được đảo (timeout)', a, ua: 'iPhone OS 18.1 Safari18', build: 'b9' }, { SENTRY_DSN: DSN })).status).toBe(200);
+    const at = envelope(sent[0].body)[2].items[0].attributes;
+    expect(at).toMatchObject({ side: { value: 'game' }, ua: { value: 'iPhone OS 18.1 Safari18' }, wait: { value: 12000, type: 'integer' }, trail: { value: a.trail }, online: { value: true, type: 'boolean' } });
+    expect(Object.keys(a).every(k => k in at)).toBe(true);
+  });
+
   it('accepts game logs without SENTRY_DSN but sends nothing', async () => {
     const sent = spySentry();
     expect((await post({ type: 'log', lv: 'info', msg: 'x' })).status).toBe(200);

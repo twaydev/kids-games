@@ -20,9 +20,42 @@ logic game của v1, chỉ thay phần hình 3D**.
   nên tiến độ và khóa localStorage của bé dùng chung với v1.
 - Phần hình được thay dần trong `play/game.js`, từng chương một, bằng các module 3D ở `src/` theo
   [quy tắc 3D](docs/3d-rules.md). Logic game không đổi.
+- **Khi v1 đổi** (`dino/index.html`): chạy `python3 dino2/tools/fork-v1.py --sync` để mang thay đổi sang `play/`
+  bằng gộp 3 chiều, giữ nguyên phần hình v2. Nếu không, test E2E_GAME=v2 sẽ hỏng vì test đã theo v1 mới.
 - Đối chiếu tự động: `E2E_GAME=v2 npx playwright test` (trong `tests/`) chạy lại toàn bộ test E2E của v1
   trên `play/`. CI chạy việc này ở job "E2E v2 đối chiếu v1" mỗi khi đổi `dino/`, `dino2/` hoặc test.
   Lần đầu (10/12): 103/103 test đạt; sau khi đổi hình chương 1: 104/104 (thêm test ngân sách).
+### Cả 10 chương và gói chi tiết chung (10/12)
+
+`V2.ch` là đủ 10 chương. Thử chương chưa chuyển: thêm `?v2ch=5` hoặc `?v2ch=all` vào địa chỉ (chỉ để phát triển).
+Thêm cho mọi chương v2, không tốn draw call (`src/render/detail.js`):
+
+- Vân đất và vân cảnh tĩnh theo toạ độ thế giới (mảng lớn + hạt nhỏ, mức Cao có gồ ghề), không lặp ô, không cần UV.
+- Nước hồ và biển có sóng: normal map sinh bằng canvas, 2 lớp trượt ngược nhau, đậm dần theo góc nhìn.
+- Cỏ đậm ở gốc, sáng ở ngọn. Mức Cao giữ đủ mặt cho khối cầu và tán cây, cảnh tĩnh tô mượt (không flat).
+- Mức Cao tự hạ/tăng DPR (bước 0,25) theo tốc độ khung hình trước khi phải xuống mức Thấp.
+- Chương 2–10 giữ màu trời, nắng, sương riêng của v1 (biển, rừng sương, làng nấm hoàng hôn, tuyết, hang tối, núi
+  lửa...), chỉ lấy tỉ lệ đèn, viền sáng và IBL của v2. Chương tối (hang, núi lửa) giảm IBL và viền sáng theo; đuốc
+  trong hang mạnh hơn 1,8 lần để thấy rõ khủng long.
+
+Số lần vẽ WebGL mỗi khung hình (đếm mọi lệnh draw, gồm cả bóng), SwiftShader 1100×700:
+
+| Chương | v1 Cao | v2 Cao | v1 Thấp | v2 Thấp |
+| --- | --- | --- | --- | --- |
+| 1 Đồng cỏ | 1128 | 309 | 1153 | 93 |
+| 2 Bãi biển | 895 | 350 | | 108 |
+| 3 Rừng rậm | 919 | 261 | 937 | 118 |
+| 4 Làng Nấm | 1522 | 639 | | 121 |
+| 5 Trái cây | 904 | 380 | | |
+| 6 Núi Tuyết | 810 | 357 | | |
+| 7 Thị trấn | 1581 | 608 | | |
+| 8 Hang Pha lê | 1055 | 308 | | |
+| 9 Đảo Bay | 1295 | 330 | | |
+| 10 Núi Lửa | 789 | 329 | | |
+
+FPS đo bằng SwiftShader (vẽ bằng CPU) chỉ dùng để so tương đối: mức Thấp chương 1 từ 3,6 lên 6,5 khung/giây. Chưa đo
+trên điện thoại thật.
+
 ### Chương 1 (Đồng cỏ) đã chuyển sang hình v2
 
 `V2.ch=[1]` trong `src/v1bridge.js` liệt kê các chương đã chuyển. Ở chương 1, `play/game.js` đổi phần hình:
@@ -60,7 +93,7 @@ src/dinos/            dino.js (rex, cổ dài, dáng đi, cảm xúc), skin.js (
 src/game/             questions.js (đọc window.QBANK của v1)
 src/main.js           khởi động, vòng chơi, hook window.__v2
 play/                 game v1 chạy trên three 0.180 (index.html + game.js), nơi thay hình từng chương
-tools/fork-v1.py      tách play/ từ dino/index.html (chỉ chạy lần đầu)
+tools/fork-v1.py      --sync: mang thay đổi mới của v1 sang play/ (gộp 3 chiều, mốc ở play/V1_BASE)
 tools/capture.mjs     chụp các khung hình phải xem lại sau mỗi thay đổi
 docs/                 3d-rules.md (quy tắc), lab-notes.md (ghi chép bản thử)
 ```

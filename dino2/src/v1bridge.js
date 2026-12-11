@@ -6,6 +6,7 @@ import { LOOK } from './render/look.js';
 import { compactRig } from './render/bake.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dinoSkin } from './dinos/skin.js';
+import { microDetail, waterMat, tick } from './render/detail.js';
 
 /** Vật liệu da khủng long phong cách v2: vảy lục giác + bump, nền trắng nhân với màu của v1.
  *  Màu vẫn nằm ở material.color nên hiệu ứng mệt (xám dần) và đổi màu của v1 vẫn chạy như cũ. */
@@ -37,4 +38,15 @@ function bakeInto(parent) {
   return parent;
 }
 
-export const V2 = { LOOK, skinMat, compactRig, bakeInto, ch: [1] };
+/** Các chương đã đổi sang hình v2. Thử chương khác: ?v2ch=2,3 hoặc ?v2ch=all (chỉ để phát triển). */
+const CH_DONE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+function chList() {
+  try {
+    const q = new URLSearchParams(location.search).get('v2ch');
+    if (q === 'all') return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    if (q) return q.split(',').map(Number).filter(Boolean);
+  } catch (e) {}
+  return CH_DONE;
+}
+
+export const V2 = { LOOK, skinMat, compactRig, bakeInto, microDetail, waterMat, tick, ch: chList() };

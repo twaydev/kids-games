@@ -27,7 +27,7 @@ describe('relay WebSocket /ws/:island', () => {
     expect(a.res.status).toBe(101);
     expect(await a.next()).toEqual({ op: 'open', id: room });
     const b = await connect(room, room);
-    expect(await b.next()).toEqual({ op: 'taken' });
+    expect((await b.next()).op).toBe('taken');
     await new Promise(r => setTimeout(r, 50));
     expect(b.closed()?.code).toBe(4001);
     a.close();
@@ -112,5 +112,60 @@ describe('relay WebSocket /ws/:island', () => {
     const late = await connect(room, 'p25');
     expect((await late.next()).op).toBe('open');
     late.close(); socks.forEach(s => s.close());
+  });
+});
+
+// RELAY_STALE_MS = 1000 in vitest.config.mjs (20 s in production)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+describe('relay: a silent (sleeping) host does not trap guests', () => {
+  it('"taken" tells how long the holder has been silent', async () => {
+    const room = island();
+    const a = await connect(room, room); await a.next();
+    await sleep(300);
+    const b = await connect(room, room);
+    const m = await b.next();
+    expect(m.op).toBe('taken');
+    expect(m.age).toBeGreaterThanOrEqual(250);
+    expect(m.age).toBeLessThan(1000);
+    a.close();
+  });
+
+  it('a pinging host keeps its id past the stale limit', async () => {
+    const room = island();
+    const a = await connect(room, room); await a.next();
+    for (let i = 0; i < 4; i++) { await sleep(400); a.send('{"op":"ping"}'); expect((await a.next()).op).toBe('pong'); }
+    const b = await connect(room, room);
+    expect((await b.next()).op).toBe('taken');
+    a.close();
+  });
+
+  it('conn to a host silent past the limit gets nopeer (not silence), and the id frees up', async () => {
+    const room = island();
+    const zombie = await connect(room, room); await zombie.next();
+    const g = await connect(room, 'g'); await g.next();
+    await sleep(1200);
+    g.send({ op: 'conn', to: room, cid: 'c1' });
+    expect(await g.next()).toEqual({ op: 'gone', id: room });
+    expect(await g.next()).toEqual({ op: 'nopeer', cid: 'c1', id: room });
+    expect(await zombie.none(300)).toBe(true); // the sleeping host never saw the conn
+    // the guest can now take over the island
+    const h = await connect(room, room);
+    expect(await h.next()).toEqual({ op: 'open', id: room });
+    zombie.close(); g.close(); h.close();
+  });
+
+  it('a stale holder is retired on takeover: later joins reach the new host, never the old socket', async () => {
+    const room = island();
+    const zombie = await connect(room, room); await zombie.next();
+    await sleep(1200);
+    const h = await connect(room, room);
+    expect(await h.next()).toEqual({ op: 'open', id: room });
+    const g = await connect(room, 'g2'); await g.next();
+    g.send({ op: 'conn', to: room, cid: 'c2' });
+    expect(await h.next()).toEqual({ op: 'conn', cid: 'c2', from: 'g2' });
+    h.send({ op: 'ack', to: 'g2', cid: 'c2' });
+    expect(await g.next()).toEqual({ op: 'ack', cid: 'c2', from: room });
+    zombie.close(); g.close(); h.close();
   });
 });
