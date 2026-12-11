@@ -70,11 +70,23 @@ test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async (
     msg: (document.querySelector('#netMsg') || {}).textContent, busy: !(document.querySelector('#busy') || {}).hidden, logs: window.__logs })).catch(e => String(e));
   console.log('[sleep-host] A joined', JSON.stringify(await state(a)));
 
+  // Thứ tự cố định, không phụ thuộc tốc độ máy: A còn thức (vẫn ping) tới lúc B mở kết nối đầu tiên, nên B
+  // chắc chắn gặp "đảo đã có chủ"; lời xin vào (conn) của B chỉ được gửi sau khi A đã ngủ.
   const b = await newPlayer();
-  await b.addInitScript(() => { window.__logs = []; window.__log = (lv, msg, at) => window.__logs.push({ lv, msg, at }); });
+  await b.exposeBinding('__bFirstWs', async () => {
+    await a.evaluate(() => { window.__sleep = true; });
+    await b.evaluate(() => window.__aAsleep());
+  });
+  await b.addInitScript(() => {
+    window.__logs = []; window.__log = (lv, msg, at) => window.__logs.push({ lv, msg, at });
+    const asleep = new Promise(r => { window.__aAsleep = r; });
+    const W = window.WebSocket; let first = true;
+    window.WebSocket = class extends W {
+      constructor(...x) { super(...x); if (first) { first = false; window.__bFirstWs(); } }
+      send(d) { if (String(d).includes('"op":"conn"')) asleep.then(() => super.send(d)); else super.send(d); }
+    };
+  });
   await toOnline(b);
-  // A ngủ ngay trước khi B bấm Vào đảo (máy CI tải game chậm: ngủ sớm hơn thì A đã quá 20 s trước khi B kịp vào)
-  await a.evaluate(() => { window.__sleep = true; });
   // chờ máy chủ cho A nghỉ (20 s) + vài lần thử lại, máy CI chậm
   const t0 = Date.now();
   await joinPublic(b, true, 120_000).catch(async e => { console.log('[sleep-host] B failed', JSON.stringify(await state(b))); throw e; });
@@ -89,4 +101,29 @@ test('a sleeping host does not trap a newcomer on "Mạng hơi chậm"', async (
   expect(slow.at.trail).toMatch(/noack|nopeer|host-open/);
   // "taken" is the normal path for a guest, never reported as an error
   expect(logs.filter(l => l.lv === 'error'), JSON.stringify(logs)).toEqual([]);
+});
+
+// Bé khủng long nở trên đảo chung nhớ đúng mẹ (theo mã). Mẹ chưa vào đảo thì bé đứng chờ, không đi theo bé khác.
+test('bé khủng long của bạn khác không đi theo mình khi vào đảo chung', async ({ page }) => {
+  test.skip(process.env.E2E_GAME === 'v2', 'v2 có cách lưu bé riêng');
+  const snap = { v: 1, t: Date.now(), ch: 1, sh: 0, eggs: [], players: [],
+    babies: [0, 1, 2].map(() => ({ pn: 'Bạn Khác', pc: 'ZZZZ-9999', kind: 'tri', col: 5, s: 0.5 })) };
+  await page.route(/^https:\/\/sync\.tway\.dev\/island\//, r => r.request().method() === 'GET'
+    ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(snap) })
+    : r.fallback());
+  await openGame(page, '?ch=1');
+  await page.click('#goOnline');
+  // Đảo riêng mới tạo: không đụng đảo công khai mà test khác đang chạy song song
+  await page.click('#optBtn');
+  await page.click('#daoSeg button[data-k="pri"]');
+  await page.click('#daoNewB');
+  await page.selectOption('#daoCh', '1');
+  await page.click('#daoMk');
+  await expect(page.locator('#daoOut')).toBeVisible();
+  await page.click('#mo');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 40_000 });
+  await expect(page.locator('#board .brow.me')).toBeAttached({ timeout: 30_000 });
+  await page.waitForTimeout(3000); // ảnh chụp đảo đã nạp xong
+  // Trước đây bé mồ côi bị gán cho người đang chơi: bảng hiện "3 con" cạnh tên mình
+  await expect(page.locator('#board .brow.me .kids')).toHaveCount(0);
 });

@@ -109,3 +109,59 @@ export function compactRig(root, { colors = false } = {}) {
   }
   return root;
 }
+
+const lodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 });
+
+/** Bản ít mặt của một geometry dựng sẵn (cầu, ống, nón, khối 20 mặt, xuyến) cho LOD xa. Nếu geometry đã bị dịch/
+ *  biến dạng sau khi tạo (khung bao không còn khớp) thì giữ nguyên bản gốc. Cache theo geometry. */
+const _low = new WeakMap();
+function lowGeo(geo) {
+  if (_low.has(geo)) return _low.get(geo);
+  const P = geo.parameters || {}, t = geo.type;
+  let g = null;
+  if (t === 'SphereGeometry') g = new THREE.SphereGeometry(P.radius, Math.max(6, Math.round(P.widthSegments / 3)), Math.max(4, Math.round(P.heightSegments / 3)), P.phiStart, P.phiLength, P.thetaStart, P.thetaLength);
+  else if (t === 'CylinderGeometry' && P.radialSegments > 6) g = new THREE.CylinderGeometry(P.radiusTop, P.radiusBottom, P.height, 6, 1, P.openEnded);
+  else if (t === 'ConeGeometry' && P.radialSegments > 6) g = new THREE.ConeGeometry(P.radius, P.height, 6, 1, P.openEnded);
+  else if (t === 'IcosahedronGeometry' && P.detail > 0) g = new THREE.IcosahedronGeometry(P.radius, 0);
+  else if (t === 'TorusGeometry') g = new THREE.TorusGeometry(P.radius, P.tube, Math.max(4, Math.round(P.radialSegments / 2)), Math.max(6, Math.round(P.tubularSegments / 3)), P.arc);
+  else if (t === 'CapsuleGeometry') g = new THREE.CapsuleGeometry(P.radius, P.height ?? P.length, 2, 6);
+  if (g) {
+    geo.computeBoundingBox(); g.computeBoundingBox();
+    const a = geo.boundingBox, b = g.boundingBox, sz = a.max.distanceTo(a.min) || 1;
+    if (a.min.distanceTo(b.min) + a.max.distanceTo(b.max) > sz * 0.15) { g.dispose(); g = null; }
+  }
+  _low.set(geo, g || geo);
+  return g || geo;
+}
+
+/** LOD xa cho con vật có rig: chụp tư thế hiện tại thành MỘT mesh màu đỉnh (1 draw call thay vì vài chục).
+ *  Các con của root (mesh đặc và group khớp) chuyển vào nhóm `hi`; mesh trong suốt (bóng tròn), sprite (bảng tên)
+ *  ở lại root nên luôn hiện. Đổi qua lại bằng hi.visible / lo.visible.
+ *  skin: màu thay cho vật liệu có texture (da vảy), vì texture không mang sang màu đỉnh. */
+export function farLod(root, { skin } = {}) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), parts = [], _mm = new THREE.Matrix4(), sk = skin != null ? new THREE.Color(skin) : null;
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    for (let n = o; n && n !== root; n = n.parent) if (!n.visible) return;
+    const m = o.material;
+    if (Array.isArray(m) || m.transparent) return;
+    const src = lowGeo(o.geometry);
+    let g = src.index ? src.toNonIndexed() : src.clone();
+    const hasC = m.vertexColors && g.attributes.color; // geometry đã gộp (compactRig) giữ màu đỉnh
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(hasC && k === 'color')) g.deleteAttribute(k);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    g.applyMatrix4(_mm.multiplyMatrices(inv, o.matrixWorld));
+    const c = m.map && sk ? sk : m.color, n = g.attributes.position.count;
+    if (hasC) { const a = g.attributes.color; for (let i = 0; i < n; i++) a.setXYZ(i, a.getX(i) * c.r, a.getY(i) * c.g, a.getZ(i) * c.b); }
+    else { const col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+    parts.push(g);
+  });
+  const hi = new THREE.Group();
+  [...root.children].forEach(c => { if ((c.isMesh && c.material.transparent) || c.isSprite) return; hi.add(c); });
+  root.add(hi);
+  const lo = new THREE.Mesh(parts.length ? mergeGeometries(parts, false) : new THREE.BufferGeometry(), lodMat);
+  lo.visible = false;
+  root.add(lo);
+  return { root, hi, lo };
+}
