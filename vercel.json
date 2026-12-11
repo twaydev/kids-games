@@ -26,12 +26,12 @@
   ],
   "redirects": [
     {
-      "source": "/dino2/play",
+      "source": "/dino2",
       "destination": "/dino/",
       "permanent": true
     },
     {
-      "source": "/dino2/play/:path*",
+      "source": "/dino2/:path*",
       "destination": "/dino/",
       "permanent": true
     },

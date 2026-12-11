@@ -14,7 +14,7 @@ test('service worker caches the game; reload offline still opens it', async ({ p
     const v = keys.find(k => k.startsWith('dino-'));
     if (!v) return false;
     const c = await caches.open(v);
-    const need = [location.origin + '/dino/', '/dino/game.js', '/dino/questions.js', '/dino/bank.js', '/dino2/vendor/three.module.min.js', '/dino2/src/v1bridge.js', '/dino2/lib/skill/nature/tree-round.js'];
+    const need = [location.origin + '/dino/', '/dino/game.js', '/dino/questions.js', '/dino/bank.js', '/dino/3d/vendor/three.module.min.js', '/dino/3d/src/v1bridge.js', '/dino/3d/lib/skill/nature/tree-round.js'];
     for (const u of need) if (!(await c.match(u))) return false;
     return true;
   }, null, { timeout: 30_000, polling: 500 });

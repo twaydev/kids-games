@@ -1,4 +1,4 @@
-// Chơi khi mất mạng: service worker (dino/sw.js) phải lưu sẵn MỌI module 3D mà game nạp qua dino2/src/v1bridge.js.
+// Chơi khi mất mạng: service worker (dino/sw.js) phải lưu sẵn MỌI module 3D mà game nạp qua dino/3d/src/v1bridge.js.
 // Thêm module mới mà quên thêm vào V2MODS thì lần mở đầu tiên khi mất mạng sẽ hỏng: test này bắt lỗi đó.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,12 +25,12 @@ function closure(rel, seen = new Set()) {
 }
 
 test('sw.js lưu sẵn game.js và mọi module 3D của /dino/', () => {
-  const mods = [...closure('dino2/src/v1bridge.js'), path.normalize(path.join('dino', map.three))];
-  const listed = new Set([...sw.matchAll(/'([^']+\.js)'/g)].map(m => m[1].replace(/^\/dino2\//, 'dino2/').replace(/^\//, '')));
+  const mods = [...closure('dino/3d/src/v1bridge.js'), path.normalize(path.join('dino', map.three))];
+  const listed = new Set([...sw.matchAll(/'([^']+\.js)'/g)].map(m => m[1].replace(/^\//, '')));
   const v2 = sw.match(/const V2MODS=\[([\s\S]*?)\]\.map/)[1];
-  for (const f of [...v2.matchAll(/'([^']+)'/g)].map(m => 'dino2/' + m[1])) listed.add(f);
+  for (const f of [...v2.matchAll(/'([^']+)'/g)].map(m => 'dino/3d/' + m[1])) listed.add(f);
   assert.ok(listed.has('dino/game.js'), 'thiếu /dino/game.js');
   const miss = [...new Set(mods)].filter(f => !listed.has(f));
   assert.deepEqual(miss, [], 'sw.js (V2MODS) thiếu: ' + miss.join(', '));
-  for (const f of listed) if (/^dino2?\//.test(f)) assert.ok(fs.existsSync(path.join(ROOT, f)), 'sw.js liệt kê file không có: ' + f);
+  for (const f of listed) if (/^dino\//.test(f)) assert.ok(fs.existsSync(path.join(ROOT, f)), 'sw.js liệt kê file không có: ' + f);
 });
