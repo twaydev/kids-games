@@ -6,7 +6,7 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 /* Nối thêm bộ câu trong questions.js (thêm vào cuối nên mã câu cũ không đổi) */
 if(window.QBANK)for(const lv of['starters','movers','flyers']){const q=QBANK[lv];if(q)for(const k of['VOC','GRA','REA','SPK'])if(q[k])LV[lv][k]=LV[lv][k].concat(q[k])}
 const THEMES=(window.QBANK&&QBANK.THEME)||{};
-let LK='flyers';try{LK=localStorage.getItem('dinoLevel')||'flyers'}catch(e){}if(!LV[LK])LK='flyers';
+/* Bé mới (chưa chọn cấp) bắt đầu ở Starters, cấp dễ nhất */let LK='starters';try{LK=localStorage.getItem('dinoLevel')||'starters'}catch(e){}if(!LV[LK])LK='starters';
 let L=LV[LK];
 
 /* ================= Lặp lại ngắt quãng ================= */
