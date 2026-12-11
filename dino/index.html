@@ -11,6 +11,8 @@
 <!-- Tải song song ngay từ đầu: code game và các module 3D (trước đây phải chờ lần lượt từng tầng import) -->
 <link rel="preload" href="game.js" as="script"><link rel="modulepreload" href="/dino/3d/vendor/three.module.min.js"><link rel="modulepreload" href="/dino/3d/vendor/three.core.min.js"><link rel="modulepreload" href="/dino/3d/vendor/addons/BufferGeometryUtils.js"><link rel="modulepreload" href="/dino/3d/src/v1bridge.js"><link rel="modulepreload" href="/dino/3d/src/render/look.js"><link rel="modulepreload" href="/dino/3d/src/render/bake.js"><link rel="modulepreload" href="/dino/3d/src/render/detail.js"><link rel="modulepreload" href="/dino/3d/src/dinos/skin.js"><link rel="modulepreload" href="/dino/3d/src/world/kitdecor.js"><link rel="modulepreload" href="/dino/3d/src/world/chapterdecor.js"><link rel="modulepreload" href="/dino/3d/lib/skill/kit-core.js"><link rel="modulepreload" href="/dino/3d/lib/skill/kit-walk.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/tree-round.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/tree-conifer.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/rock-cluster.js">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>/* Khoá phóng to cả trang trên điện thoại: Safari iPhone bỏ qua user-scalable=no nên chặn cử chỉ chụm 2 ngón của trình duyệt.
+   Zoom trong đảo vẫn chạy vì game tự đọc touchmove, không dùng cử chỉ này. */['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#173a2a">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -63,6 +65,7 @@
    LAYOUT: game toàn màn, HUD hai góc trên, camera bên phải, cần điều khiển hai góc dưới */
 :root{--leaf:#5fb53f;--ember:#ff8a3d;--sun:#ffd23f;--ink:#1c2a1e;--card:#ffffff;--deep:#173a2a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+#start,.ov,.qp{touch-action:pan-x pan-y}/* cuộn được nhưng không chụm/chạm đúp phóng to */
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd3ee;font:600 16px/1.5 "Nunito",system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
