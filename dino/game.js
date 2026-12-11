@@ -2314,8 +2314,12 @@ function saveTick(dt){if(!started||paused)return;if((saveT-=dt)>0)return;saveT=1
 addEventListener('pagehide',()=>saveAll(true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveAll(true)});
 
-let PL=[{name:'',lv:LK,kind:'rex',col:0},{name:'',lv:LK,kind:'rex',col:1}];try{const v=JSON.parse(localStorage.getItem('dinoPl')||'null');if(v&&v.length===2)PL=v.map((r,i)=>Object.assign({kind:'rex',col:i},r))}catch(e){}
-const plSave=()=>{try{localStorage.setItem('dinoPl',JSON.stringify(PL))}catch(e){}};
+let PL=[{name:'',lv:LK,kind:'rex',col:0},{name:'',lv:LK,kind:'rex',col:1}];
+/* Bé mới (chưa lưu gì): khủng long và màu ngẫu nhiên */
+let plNew=false;try{plNew=!localStorage.getItem('dinoPl')}catch(e){}
+if(plNew){const ks=Object.keys(KINDS);PL[0].kind=ks[Math.random()*ks.length|0];PL[0].col=Math.random()*COLS.length|0;if(PL[0].col===1)PL[1].col=0}
+try{const v=JSON.parse(localStorage.getItem('dinoPl')||'null');if(v&&v.length===2)PL=v.map((r,i)=>Object.assign({kind:'rex',col:i},r))}catch(e){}
+const plSave=()=>{try{localStorage.setItem('dinoPl',JSON.stringify(PL))}catch(e){}};if(plNew)plSave();/* lưu ngay để tải lại không đổi khủng long */
 /* Tên tự động cho bé mới (bé đổi được), tối đa 10 ký tự */
 const NAMEMAX=10,NICK=['Nấm','Bơ','Mít','Xoài','Kem','Sóc','Thỏ','Gấu','Mây','Na','Bông','Cam','Đậu','Sữa','Cún','Mèo','Táo','Nho','Su','Bin'],NADJ=['Cute','Xinh','Vui','Ngầu','Nhí','Mini','Pro'],NEMO=['🥳','🦖','🌟','🍀','🌈','🐣','🍓','🎈','🐼','🦕'];
 const nameFix=v=>[...String(v||'').replace(/\s+/g,' ').trimStart()].slice(0,NAMEMAX).join('');
@@ -2394,7 +2398,9 @@ function setLook(p,kind,col){kind=KINDS[kind]?kind:'rex';col=COLS[col]?col:p.i%C
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;p.code=PL[row].code;setLook(p,PL[row].kind,PL[row].col);setTag(p);
   if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900);
   if(p.code)fetchProf(p.code).then(d=>{if(d&&d.ir&&d.ir!==(p.ir||'')){restoreStats(p,d);saveProf(p,false)}})}
-const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
+/* Lần chơi gần nhất (chương + chế độ) cho nút "Chơi ngay" */
+const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
+const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent='Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=1;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
@@ -2403,7 +2409,7 @@ codeFmt($('#kcInp'),8);codeFmt($('#daoIn'),6);document.querySelectorAll('.code .
 $('#kcInp').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#kcGet').click()});
 $('#kcGet').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.style.opacity='.55';const ok=await claimCode(0,$('#kcInp').value,$('#kcMsg'));b.disabled=false;b.style.opacity='';if(ok){$('#kcInp').value='';setTimeout(()=>{$('#kcIn').hidden=true;$('#kcSw').setAttribute('aria-expanded','false')},1600)}};
 $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code);e.target.textContent='Đã chép'}catch(x){e.target.textContent=PL[0].code}setTimeout(()=>e.target.textContent='Chép',1600)};
-const BUILD='11/12 18:25';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
+const BUILD='11/12 18:45';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
@@ -2468,6 +2474,7 @@ if(DAO||NETMODE==='lan'){$('#optBox').hidden=false;$('#optBtn').setAttribute('ar
 daoUi();
 $('#mo').onclick=()=>{if($('#mo').disabled||!$('#busy').hidden)return;if(!needNames(1))return;SFX.init();
   const want=daoKind==='pri'?daoParse($('#daoIn').value):null;
+  if(!(daoKind==='pri'&&!want))lastSet({ch:CH,m:'on'});
   if(daoKind==='pri'&&!want){$('#daoInfo').classList.add('bad');$('#daoInfo').textContent='Hãy nhập mã đảo riêng, hoặc chọn Đảo chung.';$('#daoIn').focus();return}
   const cur=DAO?DAO.code:null,wc=want?want.code:null;
   if(wc!==cur){plSave();netBusy(true,want?'Đang tìm đảo riêng '+daoFmt(wc)+'…':'Đang tìm đảo chung…');gotoCh(want&&want.ch?want.ch:CH,{m:'on'},wc||'');return}
@@ -2728,11 +2735,19 @@ const mapPlay=mode=>{const n=mapPick;mapBack();if(n===CH)scr(mode);else gotoCh(n
 $('#shLocal').onclick=()=>mapPlay('scrLocal');$('#shOnline').onclick=()=>mapPlay('scrOnline');$('#shClose').onclick=()=>{SFX.click();mapBack()};$('#shPrev').onclick=()=>{SFX.click();mapSheet(mapPick-1)};$('#shNext').onclick=()=>{SFX.click();mapSheet(mapPick+1)};
 
 mapSum();
+/* Nút "Chơi ngay" trên ảnh màn đầu: vào chương bé chơi gần nhất với chế độ đã chọn (một máy thì chơi tiếp đảo đã lưu).
+   Bé mới: chương 1, chơi online đảo chung. */
+function playNowPlan(){const L=lastGet();let ch=L&&+L.ch||1;if(!chOpen(ch))ch=1;return{ch,m:L&&L.m==='local'?'local':'on',n:L&&L.n===2?2:1}}
+function playNowSync(){const P_=playNowPlan();$('#pnSub').textContent='Chương '+P_.ch+' · '+(P_.m==='on'?'Chơi online':'Một máy · '+P_.n+' người')}
+$('#playNow').onclick=()=>{if(!$('#busy').hidden)return;SFX.init();SFX.click();const P_=playNowPlan();
+  if(P_.m==='local'){nLocal=P_.n;segSync();resumeSync();if(P_.ch===CH){scr('scrLocal');go(P_.n===1,!!LS.get(saveKey(P_.n===1)))}else gotoCh(P_.ch,{m:'local',n:P_.n,r:1})}
+  else if(P_.ch===CH){scr('scrOnline');$('#mo').click()}else gotoCh(P_.ch,{m:'on'})};
+playNowSync();
 layout();$('#load').remove();
 {let a=null;try{a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');sessionStorage.removeItem('dinoAuto')}catch(e){}
  if(a&&a.n){nLocal=a.n;segSync();resumeSync()}
  const unboot=()=>document.documentElement.classList.remove('boot');setTimeout(unboot,9000);
- if(a&&a.m==='local')setTimeout(()=>{scr('scrLocal');go(nLocal===1);unboot()},200);
+ if(a&&a.m==='local')setTimeout(()=>{scr('scrLocal');go(nLocal===1,!!(a.r&&LS.get(saveKey(nLocal===1))));unboot()},200);
  else if(a&&a.m==='on')setTimeout(()=>{scr('scrOnline');$('#mo').click();unboot()},300);
  else if(a&&a.scr){scr(a.scr);unboot()}
  else if(DAO)setTimeout(()=>{scr('scrOnline');unboot()},100);

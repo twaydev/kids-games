@@ -262,7 +262,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <div class="kidCard" id="kidCard"><img class="kcMas" id="kcMas" src="img/mascot.svg" alt="Mầm" width="46" height="50"><div class="kcN"><b id="kcName">Chào bé!</b><small id="kcTip">Chọn khủng long rồi vào đảo chơi nhé!</small></div><button type="button" class="kcSw" id="kcSw" aria-expanded="false" aria-controls="kcIn" aria-label="Hồ sơ bé: mã và đổi bé"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 18.5c1.3-2.3 3.3-3.4 5.5-3.4s4.2 1.1 5.5 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
         <div class="kcIn" id="kcIn" hidden><div class="kcMe"><span>Mã của <b id="kcWho">bé</b></span><code id="kcCode"></code><button type="button" class="kcCp" id="kcCp" aria-label="Chép mã">Chép</button></div><p>Ghi lại mã để chơi tiếp ở máy khác. Đã có mã? Nhập vào để lấy lại sao, đồ vật và tiến độ.</p><div class="kcRow"><input id="kcInp" maxlength="9" placeholder="VD: 7F3A-K9QD" autocomplete="off" spellcheck="false"><button type="button" class="go" id="kcGet">Lấy lại</button></div><small id="kcMsg"></small></div></div>
       <div class="daily" id="daily" hidden></div>
-      <div class="homeArt" aria-hidden="true"><img src="img/home.jpg" alt="" decoding="async"><span>10 chương phiêu lưu · chơi cùng bạn bè</span></div>
+      <div class="homeArt"><img src="img/home.jpg" alt="" decoding="async"><button type="button" class="playNow" id="playNow"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Chơi ngay</b><small id="pnSub">Chương 1 · Chơi online</small></button></div>
       <button class="mapGo" id="goMap"><span class="mgIc" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#fff4d6" stroke="#8a6420" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 33c5-2 6-9 12-10s7-7 12-11" fill="none" stroke="#e8552f" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="36" cy="12" r="3.5" fill="#e8552f"/></svg></span><span class="mgT"><b>Bản đồ phiêu lưu</b><small id="mapSum">10 chương, từ đồng cỏ lên núi lửa</small></span><span class="mgA" aria-hidden="true">›</span></button>
       <div class="homeRow"><button class="progGo" id="goProg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Tiến độ học</button><a class="progGo" href="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 9h6M9 13h5" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round"/></svg>Kho từ vựng</a></div>
       <div class="pwaTip" id="pwaTipH" hidden></div><p class="note homeFt">🔊 Bật loa để nghe khủng long. Câu hỏi theo chuẩn Cambridge Starters, Movers, Flyers.</p>
@@ -747,7 +747,15 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 /* Ảnh minh hoạ trên trang đầu (chỉ điện thoại): co giãn để lấp chỗ trống, máy cao thì ảnh cao hơn */
 .homeArt{display:none;position:relative;border-radius:20px;overflow:hidden;margin:0 0 12px;box-shadow:0 5px 0 rgba(0,0,0,.12);background:#cfe8c0}
 .homeArt img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
-.homeArt span{position:absolute;left:10px;bottom:10px;background:rgba(23,58,42,.78);color:#fff;font-weight:800;font-size:13px;border-radius:10px;padding:3px 10px}
+.homeArt img{filter:blur(1.5px) saturate(1.05);transform:scale(1.05)}/* nền mờ nhẹ để nút nổi */
+.homeArt::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.16);pointer-events:none}
+.playNow{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:min(240px,78%);padding:12px 26px 11px;border-radius:22px;border:3px solid #fff;background:linear-gradient(180deg,#ffe066,#ffc83a);color:var(--deep);box-shadow:0 6px 0 #d1a200,0 10px 24px rgba(0,0,0,.25);cursor:pointer;animation:pnPulse 2.4s ease-in-out infinite}
+.playNow b{display:flex;align-items:center;gap:8px;font-size:26px;font-weight:900;line-height:1.1}.playNow svg{width:26px;height:26px;fill:currentColor}
+.playNow small{font-size:13px;font-weight:800;color:#8a6420}
+.playNow:not(:disabled):active{box-shadow:0 2px 0 #d1a200,0 6px 16px rgba(0,0,0,.2)}
+@keyframes pnPulse{50%{box-shadow:0 6px 0 #d1a200,0 10px 24px rgba(0,0,0,.25),0 0 0 8px rgba(255,224,102,.35)}}
+@media(prefers-reduced-motion:reduce){.playNow{animation:none}}
+@media(min-width:641px){.homeArt{display:block;height:150px}}
 
 /* Bản đồ trên điện thoại: kéo dài hết chiều cao màn hình */
 @media(max-width:640px){
