@@ -131,5 +131,15 @@
   "pic": "🏤",
   "level": "flyers",
   "event": null
+ },
+ {
+  "n": 14,
+  "slug": "shell-la-gi",
+  "date": "2026-12-14",
+  "word": "shell",
+  "vi": "vỏ sò",
+  "pic": "🐚",
+  "level": "starters",
+  "event": null
  }
 ]
