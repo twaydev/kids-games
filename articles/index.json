@@ -141,5 +141,15 @@
   "pic": "🐚",
   "level": "starters",
   "event": null
+ },
+ {
+  "n": 15,
+  "slug": "sleigh-la-gi",
+  "date": "2026-12-15",
+  "word": "sleigh",
+  "vi": "xe trượt tuyết",
+  "pic": "🛷",
+  "level": "starters",
+  "event": "xmas"
  }
 ]
