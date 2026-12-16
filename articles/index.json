@@ -151,5 +151,15 @@
   "pic": "🛷",
   "level": "starters",
   "event": "xmas"
+ },
+ {
+  "n": 16,
+  "slug": "carol-la-gi",
+  "date": "2026-12-16",
+  "word": "carol",
+  "vi": "bài hát mừng Giáng sinh",
+  "pic": "🎶",
+  "level": "starters",
+  "event": "xmas"
  }
 ]
