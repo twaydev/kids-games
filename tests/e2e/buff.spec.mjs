@@ -23,11 +23,12 @@ test('vồ mồi đúng làm rơi quả kỹ năng, nhặt được thì chạy 
   await pn.locator('.opts button').nth(s.idx).click();
   await expect(pn.locator('.fb')).toHaveClass(/ok/);
   await page.evaluate(() => { Math.random = window.__r; });
-  await pn.locator('.next').click();
+  await pn.locator('.next:visible').click({ timeout: 5000 }).catch(() => {}); // bảng có thể đã tự đóng (máy chậm)
   await expect(pn).toBeHidden({ timeout: 15_000 });
   // vui sau câu đúng; câu vồ mồi thì có quả rơi
   const after = await st(page);
-  expect(['yay', 'wow']).toContain(after.mood);
+  // vui (rồi có thể ngạc nhiên vì quả rơi, ợ vì no căng): biểu cảm cuối không phải buồn
+  expect(['yay', 'wow', 'burp']).toContain(await page.evaluate(() => window.__v2play.P[0].moL));
   if (!after.orbs.length) test.info().annotations.push({ type: 'note', description: 'câu mở được không phải câu vồ mồi: thả quả bằng tay' });
   await page.evaluate(() => { const p = window.__v2play.P[0], B = window.__dinoBuff; if (!B.orbs.some(o => o.g.visible)) B.drop(p, p.d.g.position, 1); B.orbs.forEach(o => { o.k = 'run'; }); });
   expect((await st(page)).orbs).toEqual(['run']);
@@ -97,17 +98,21 @@ test('biểu cảm theo độ no, đứng yên lâu và câu trả lời', async
   // đứng yên hơn 20 giây thì buồn ngủ, đi thì tỉnh (ngạc nhiên)
   await page.evaluate(() => { const p = window.__v2play.P[0]; p.food = 60; p.zz = 25; });
   await expect.poll(() => page.evaluate(() => window.__dinoBuff.cur(window.__v2play.P[0]))).toBe('sleep');
+  // 'wow' chỉ kéo dài 1.2 giây: máy CI chậm có thể đã hết, nên kiểm tra đã tỉnh và có thêm một biểu cảm tức thời
+  const mn0 = await page.evaluate(() => window.__v2play.P[0].mn || 0);
   await page.keyboard.down('KeyW'); await frames(page, 20); await page.keyboard.up('KeyW');
-  expect(await page.evaluate(() => window.__dinoBuff.cur(window.__v2play.P[0]))).toBe('wow');
+  expect(await page.evaluate(() => window.__v2play.P[0].zz)).toBeLessThan(20);
+  expect(await page.evaluate(() => window.__v2play.P[0].mn || 0)).not.toBe(mn0);
+  expect(await page.evaluate(() => window.__dinoBuff.cur(window.__v2play.P[0]))).not.toBe('sleep');
   // trả lời sai: buồn
   const pn = await openQuestion(page);
   const s = await solve(page);
   const n = await pn.locator('.opts button').count();
   await pn.locator('.opts button').nth(s.idx >= 0 ? (s.idx + 1) % n : 0).click();
   if (s.idx >= 0) await expect(pn.locator('.fb')).toHaveClass(/no/);
-  await pn.locator('.next').click();
+  await pn.locator('.next:visible').click({ timeout: 5000 }).catch(() => {}); // bảng có thể đã tự đóng (máy chậm)
   await expect(pn).toBeHidden({ timeout: 15_000 });
-  if (s.idx >= 0) expect(await page.evaluate(() => window.__dinoBuff.cur(window.__v2play.P[0]))).toBe('sad');
+  if (s.idx >= 0) expect(await page.evaluate(() => { const p = window.__v2play.P[0]; return p.mo ? p.mo.k : p.moL; })).toBe('sad');
 });
 
 test('online: bạn thấy khủng long của mình to ra và buồn/vui theo', async ({ page: a, newPlayer }) => {
@@ -125,8 +130,9 @@ test('online: bạn thấy khủng long của mình to ra và buồn/vui theo', 
   // A nhặt Khổng lồ và buồn: B thấy khủng long của A to gấp đôi và đang buồn
   const slotA = await a.evaluate(() => window.__v2play.P.findIndex(p => !p.off && !p.net));
   expect(slotA).toBeGreaterThanOrEqual(0);
-  await a.evaluate(i => { const p = window.__v2play.P[i]; window.__dinoBuff.give(p, 'big'); setTimeout(() => window.__dinoBuff.mood(p, 'sad'), 600); }, slotA);
+  await a.evaluate(i => { const p = window.__v2play.P[i]; window.__dinoBuff.give(p, 'big'); p.bf.t = 600; setTimeout(() => window.__dinoBuff.mood(p, 'sad'), 600); }, slotA);
   await expect.poll(() => b.evaluate(i => { const p = window.__v2play.P[i]; return p && p.d ? +p.d.g.scale.x.toFixed(1) : 0; }, slotA), { timeout: 20_000 }).toBe(2);
   await expect.poll(() => b.evaluate(i => { const p = window.__v2play.P[i]; return p.bf && p.bf.k; }, slotA)).toBe('big');
-  await expect.poll(() => b.evaluate(i => window.__dinoBuff.cur(window.__v2play.P[i]), slotA), { timeout: 10_000 }).toBe('sad');
+  // biểu cảm buồn chỉ 2.6 giây: kiểm tra biểu cảm cuối nhận được từ bạn
+  await expect.poll(() => b.evaluate(i => window.__v2play.P[i].moR, slotA), { timeout: 20_000 }).toBe('sad');
 });

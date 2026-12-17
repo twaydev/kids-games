@@ -119,7 +119,7 @@
     /* ---------- Biểu cảm ---------- */
     function mood(p, k) {
       if (!p || !MOODS[k]) return;
-      p.mo = { k, t: MOODS[k].t || 2 }; p.mn = ((p.mn || 0) + 1) % 1000; p.zz = 0;
+      p.mo = { k, t: MOODS[k].t || 2 }; p.moL = k; p.mn = ((p.mn || 0) + 1) % 1000; p.zz = 0;
       showEmo(p, MOODS[k].e, MOODS[k].t || 2);
     }
     function showEmo(p, e, dur) {
@@ -236,9 +236,12 @@
     function rx(p, m) {
       if (m.bf && BUFS[m.bf] && m.bt > 0) { if (!p.bf || p.bf.k !== m.bf || Math.abs(p.bf.t - m.bt) > 2) p.bf = { k: m.bf, t: m.bt, max: BUFS[m.bf].t } }
       else if (m.bf === '' && p.bf) p.bf = null;
-      if (m.mn != null && m.mn !== p.mnR) { const first = p.mnR == null; p.mnR = m.mn; if (!first && m.mo && MOODS[m.mo] && MOODS[m.mo].t) { const n = p.mn; mood(p, m.mo); p.mn = n } }
+      if (m.mn != null && m.mn !== p.mnR) { const first = p.mnR == null; p.mnR = m.mn; if (!first && m.mo && MOODS[m.mo] && MOODS[m.mo].t) { const n = p.mn; mood(p, m.mo); p.mn = n; p.moR = m.mo } }
     }
 
+    // Lỗi trong phần biểu cảm không được làm dừng vòng lặp game (lưu, câu hỏi…): bắt lại, báo một lần
+    let warned = false;
+    const safe = f => (...a) => { try { return f(...a) } catch (e) { if (!warned) { warned = true; console.error('[buff]', e) } } };
     const api = {
       BUFS, MOODS,
       spd: p => (on(p, 'run') ? 2 : 1),
@@ -246,8 +249,8 @@
       reach: p => (on(p, 'nose') ? 2 : 1) * (on(p, 'big') ? 1.6 : 1),
       star: p => (on(p, 'star') ? 2 : 1),
       sneak: p => on(p, 'sneak'),
-      on, drop, give, mood, face, txt, net, rx, cur,
-      tick: tickOrbs,
+      on, drop: safe(drop), give, mood: safe(mood), face: safe(face), txt, net, rx: safe(rx), cur,
+      tick: safe(tickOrbs),
       get orbs() { return orbs }
     };
     W.__dinoBuff = api;
