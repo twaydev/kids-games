@@ -45,13 +45,13 @@ DinoCh(4, G => {
     moonSun: [0xff9a6a, 120],
     decor() { /* nấm khổng lồ */
       const { THREE, mesh, S, scene, hAt, rnd, freeSpot, solids, WR } = G;
-      for(let n=0;n<26;n++){const q=freeSpot(10,WR-4,1.6);if(!q)continue;const[x,z]=q,g=new THREE.Group(),s=.8+rnd()*1.1;g.position.set(x,hAt(x,z),z);g.rotation.y=rnd()*6;
+      for(let n=0,N=26*G.AK|0;n<N;n++){G.RS=n>=26;/* 26 nấm đầu giữ chỗ cũ, phần thêm ở vùng mới */const q=n<26?freeSpot(10,G.WR0-4,1.6):freeSpot(G.WR0-4,WR-4,1.6);if(!q)continue;const[x,z]=q,g=new THREE.Group(),s=.8+rnd()*1.1;g.position.set(x,hAt(x,z),z);g.rotation.y=rnd()*6;
     mesh(new THREE.CylinderGeometry(.35*s,.5*s,2.6*s,10),0xf3e8d2,0,1.3*s,0,g);const cc=[0xe0442f,0xf08a2a,0x9a5fd0,0xd9486e][n%4];
     const cap=mesh(new THREE.SphereGeometry(1.5*s,18,10,0,Math.PI*2,0,Math.PI/2),cc,0,2.5*s,0,g);cap.scale.y=.7;
     for(let i=0;i<7;i++){const a=i*.9,r=(.5+(i%3)*.35)*s;mesh(S(.16*s,8,6),0xffffff,Math.cos(a)*r,2.5*s+Math.sqrt(Math.max(0,2.25*s*s-r*r))*.68,Math.sin(a)*r,g)}
-    scene.add(g);solids.push({x,z,r:.6*s})}
-  for(let n=0;n<40;n++){const a=rnd()*6.28,d=WR+4+rnd()*40,g=new THREE.Group(),s=2+rnd()*2.5;g.position.set(Math.cos(a)*d,hAt(Math.cos(a)*d,Math.sin(a)*d),Math.sin(a)*d);
-    mesh(new THREE.CylinderGeometry(.35*s,.5*s,2.6*s,8),0xf3e8d2,0,1.3*s,0,g);const cap=mesh(new THREE.SphereGeometry(1.5*s,14,8,0,Math.PI*2,0,Math.PI/2),[0xe0442f,0xf08a2a,0x9a5fd0][n%3],0,2.5*s,0,g);cap.scale.y=.7;scene.add(g)}
+    scene.add(g);solids.push({x,z,r:.6*s})}G.RS=0;
+  for(let n=0,N=40*G.ISLK|0;n<N;n++){G.RS=n>=40;const a=rnd()*6.28,d=WR+4+rnd()*40,g=new THREE.Group(),s=2+rnd()*2.5;g.position.set(Math.cos(a)*d,hAt(Math.cos(a)*d,Math.sin(a)*d),Math.sin(a)*d);
+    mesh(new THREE.CylinderGeometry(.35*s,.5*s,2.6*s,8),0xf3e8d2,0,1.3*s,0,g);const cap=mesh(new THREE.SphereGeometry(1.5*s,14,8,0,Math.PI*2,0,Math.PI/2),[0xe0442f,0xf08a2a,0x9a5fd0][n%3],0,2.5*s,0,g);cap.scale.y=.7;scene.add(g)}G.RS=0;
     },
     castle(g, add, T) { /* nhà nấm của khủng long con, hiện dần theo số việc đã giúp */
       const { THREE, mesh, S } = G;

@@ -32,19 +32,22 @@ test('chương 9 từ file chương: bay khinh khí cầu, lấy mảnh sao, ch�
   await quickStartLocal(page, 9, 1);
   expect(await page.evaluate(() => window.__v2play.LMK.dock)).toMatchObject({ x: 9, z: -14 });
 
-  // Bến đảo chính ở (9, -14): bay tới đảo nhỏ đầu tiên còn mảnh sao (moon island, 62, 62)
+  // Đảo nhỏ giãn theo cỡ đảo chính (đảo x5): đọc tọa độ moon island từ game
+  const I = await page.evaluate(() => window.__v2play.CHM.isl[1]);
+  expect(I.n).toBe('moon island');
+  // Bến đảo chính ở (9, -14): bay tới đảo nhỏ đầu tiên còn mảnh sao (moon island)
   await goTo(page, 9, -11);
   await act(page, 'Bay khinh khí cầu');
   await flyRight(page, 'moon');
   await expect(page.locator('body')).toContainText('bay tới moon island');
   const a = await pos(page);
-  expect(Math.hypot(a.x - 62, a.z - 62)).toBeLessThan(13);
+  expect(Math.hypot(a.x - I.x, a.z - I.z)).toBeLessThan(13);
 
   // Lấy mảnh sao ở giữa đảo: câu từ vựng/đọc, sai thì thử lại
   const stars = await page.evaluate(() => window.__v2play.P[0].stars);
   let got = false;
   for (let t = 0; t < 8 && !got; t++) {
-    await goTo(page, 62, 62);
+    await goTo(page, I.x, I.z);
     await act(page, 'Lấy mảnh sao');
     const pn = panel(page);
     await expect(pn).toBeVisible();
@@ -67,12 +70,12 @@ test('chương 9 từ file chương: bay khinh khí cầu, lấy mảnh sao, ch�
   // Chơi tiếp: mảnh sao ở moon island đã lấy, đứng giữa đảo không còn nút Lấy mảnh sao
   await openGame(page, '?ch=9');
   await startLocal(page, { resume: true });
-  await goTo(page, 62, 62);
+  await goTo(page, I.x, I.z);
   await page.waitForTimeout(1500);
   await expect(page.locator('#actHint')).not.toContainText('Lấy mảnh sao');
 
-  // Bến của moon island ở (54, 59): bay về đảo chính
-  await goTo(page, 54, 61.5);
+  // Bến của moon island ở (I.x - 8, I.z - 3): bay về đảo chính
+  await goTo(page, I.x - 8, I.z - .5);
   await act(page, 'Bay khinh khí cầu');
   await flyRight(page, 'big');
   await expect(page.locator('body')).toContainText('bay về đảo chính');
