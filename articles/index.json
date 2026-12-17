@@ -161,5 +161,15 @@
   "pic": "🎶",
   "level": "starters",
   "event": "xmas"
+ },
+ {
+  "n": 17,
+  "slug": "bell-la-gi",
+  "date": "2026-12-17",
+  "word": "bell",
+  "vi": "cái chuông",
+  "pic": "🔔",
+  "level": "starters",
+  "event": "xmas"
  }
 ]

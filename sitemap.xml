@@ -4,7 +4,7 @@
 <url><loc>https://kids.tway.dev/dino/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
 <url><loc>https://kids.tway.dev/dino/words</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
 <url><loc>https://kids.tway.dev/dino/progress</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-<url><loc>https://kids.tway.dev/articles</loc><lastmod>2026-12-16</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+<url><loc>https://kids.tway.dev/articles</loc><lastmod>2026-12-17</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
 <url><loc>https://kids.tway.dev/xep-hang</loc><changefreq>daily</changefreq><priority>0.5</priority></url>
 <url><loc>https://kids.tway.dev/articles/watermelon-la-gi</loc><lastmod>2026-11-29</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 <url><loc>https://kids.tway.dev/articles/pancake-la-gi</loc><lastmod>2026-11-30</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -22,4 +22,5 @@
 <url><loc>https://kids.tway.dev/articles/shell-la-gi</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 <url><loc>https://kids.tway.dev/articles/sleigh-la-gi</loc><lastmod>2026-12-15</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 <url><loc>https://kids.tway.dev/articles/carol-la-gi</loc><lastmod>2026-12-16</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+<url><loc>https://kids.tway.dev/articles/bell-la-gi</loc><lastmod>2026-12-17</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>

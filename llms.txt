@@ -12,6 +12,7 @@
 
 ## Bài học mỗi ngày (mới nhất trước)
 
+- [Bell là gì?](https://kids.tway.dev/articles/bell-la-gi): “bell” nghĩa là cái chuông
 - [Carol là gì?](https://kids.tway.dev/articles/carol-la-gi): “carol” nghĩa là bài hát mừng Giáng sinh
 - [Sleigh là gì?](https://kids.tway.dev/articles/sleigh-la-gi): “sleigh” nghĩa là xe trượt tuyết
 - [Shell là gì?](https://kids.tway.dev/articles/shell-la-gi): “shell” nghĩa là vỏ sò
