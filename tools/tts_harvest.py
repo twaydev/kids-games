@@ -17,6 +17,7 @@ for(const lv of lvs){const L=LV[lv];
   (L.SPK||[]).forEach(add);(WIN[lv]||[]).forEach(add)}
 for(const c in THEMES)for(const lv in THEMES[c])(THEMES[c][lv]||[]).forEach(([w,d])=>{add(w);add(d);add(w+'. '+d)});
 try{PH.forEach(p=>add(p[0]))}catch(e){}
+try{(window.DINO_BUFF?DINO_BUFF.TTS:[]).forEach(add)}catch(e){}
 try{if(EVN)EVN.words.forEach(([w,d])=>{add(w);add(d);add(w+'. '+d)})}catch(e){}
 try{Object.values(PARCEL).forEach(a=>a.forEach(add))}catch(e){}
 const take=q=>{if(!q)return;add(q.say);add(q.listen);const qq=String(q.q||'');if(!/[À-ỹ]/.test(qq))add(q.passage?q.passage+' '+qq:qq.replace('___','blank'))};

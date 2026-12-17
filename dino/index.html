@@ -1107,6 +1107,8 @@ window.addEventListener=(t,f,o)=>t==='DOMContentLoaded'&&document.readyState!=='
 // Code riêng của chương đang mở (dino/ch/chN.js, chỉ chương có mod trong chapters.js): nạp ngay trước game.js, đúng thứ tự
 const load=src=>{const s=document.createElement('script');s.src=src;s.async=false;document.body.appendChild(s)};
 {const n=window.dinoChOf?dinoChOf():1;if(window.DINO_CHAPTERS&&DINO_CHAPTERS[n]&&DINO_CHAPTERS[n].mod)load('ch/ch'+n+'.js')}
+// Kỹ năng rơi và biểu cảm của khủng long (dino/buff.js): nạp trước game.js
+load('buff.js');
 load('game.js');
 </script>
 <script>

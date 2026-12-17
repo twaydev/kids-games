@@ -84,6 +84,7 @@ Do you like fish? Yes, I do.
 Doctors and nurses work here.
 Does your brother play football?
 Don't worry, I'll help you.
+Double stars!
 Drawing dinosaurs is my favourite hobby.
 Earth
 Earth and Mars are these.
@@ -227,7 +228,9 @@ How much milk is there in the bottle?
 How much money have you got?
 How much water is in the lake?
 How old are you?
+I am not hungry!
 I am six years old.
+I am so big!
 I blank a dinosaur. Look!
 I blank do my homework now. I'll play later.
 I blank eat meat. I like vegetables.
@@ -240,6 +243,7 @@ I can see a bird in the tree.
 I can see a dinosaur. Look!
 I can see an elephant.
 I can see blank elephant.
+I can smell food!
 I could swim when I was five.
 I don't eat meat. I like vegetables.
 I don't like coffee, blank I like tea.
@@ -528,6 +532,7 @@ Linh's town has a new library. It opens at nine o'clock in the morning and close
 Long ago, many dinosaurs ate only plants. Some, like the T-rex, ate meat. Scientists learn about them by studying bones and footprints in rocks. How do scientists learn about dinosaurs?
 Long water that goes to the sea.
 Look at blank birds in the tree!
+Look at my colours!
 Look at the lake! There are three ducks and a big fish. The ducks are swimming. How many ducks are there?
 Look at the long green snake!
 Look at this!
@@ -614,6 +619,7 @@ She was so tired that she fell asleep at once.
 She was wearing gloves because her hands were freezing.
 She's never blank a horse before.
 She's never ridden a horse before.
+Shh! Walk quietly.
 Small sea animals live in it. You find it on the beach.
 Snow is this colour.
 Some people wear these on their eyes to see better.
@@ -621,6 +627,7 @@ Some people wear these to see better.
 Sorry!
 Students go here after school to study more.
 Students study here after school.
+Super speed!
 T-shirt
 T-shirt. It has got short arms. You wear it in summer.
 Tables and chairs are often made of this. It comes from trees.
