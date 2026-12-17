@@ -9,7 +9,7 @@
    Mỗi mục:
      n      tên chương              end   câu khi xong chương     gl  tên mục tiêu     goal/goalOn  số mục tiêu (1 máy / online)
      beach, jungle, ...             cờ cách chơi cũ của chương 2–10, game.js đọc (sẽ bỏ dần khi tách từng chương ra dino/ch/)
-     mod    1 = có file dino/ch/chN.js
+     mod    1 = có file dino/ch/chN.js         mis  [biểu tượng, chữ] trên thẻ nhiệm vụ (chương 1–10 ở bảng MIS của game.js)
      cert   chữ trên giấy khen khi xong chương này (không có = không phát giấy khen)
      badge  tên huy hiệu            info  thông tin trên bản đồ: c màu, how các bước, sk kỹ năng, rw phần thưởng */
 (function (W) {
@@ -23,7 +23,8 @@
     7: { n: "Thị trấn Khủng long", mod: 1, goal: 5, goalOn: 8, gl: "Bưu kiện", end: "Giao hết bưu kiện rồi!", badge: "Người đưa thư nhanh nhất", info: {c: "#8e6ac8",how: ["Lấy bưu kiện ở post office", "Đọc địa chỉ: tên nơi, nghề nghiệp, vị trí", "Giao đúng nhà 5 bưu kiện"],sk: "Nơi chốn, nghề nghiệp, chỉ đường",rw: "Mũ bưu tá"} },
     8: { n: "Hang Pha lê", mod: 1, goal: 5, goalOn: 5, gl: "Cột pha lê", end: "Cả hang sáng rực rồi!", badge: "Ngọn đuốc sáng", info: {c: "#6a4fb3",how: ["Hang tối: trả lời đúng để giữ đuốc sáng", "Nhìn hình, so sánh các viên pha lê", "Thắp sáng 5 cột pha lê"],sk: "So sánh hơn, nhất",rw: "Đèn đội đầu"} },
     9: { n: "Đảo Bay trên mây", mod: 1, goal: 4, goalOn: 4, gl: "Mảnh sao", end: "Đài quan sát sao đã sáng!", badge: "Nhà du hành mây", info: {c: "#ff7ab6",how: ["Chọn câu đúng để khinh khí cầu cất cánh", "Bay tới 4 đảo nhỏ, lấy mảnh sao", "Gió đổi chiều: chọn đúng hướng"],sk: "Kế hoạch, tương lai, phương hướng",rw: "Đôi cánh giấy"} },
-    10: { n: "Núi Lửa", mod: 1, goal: 6, goalOn: 10, gl: "Tường đá", end: "Cả đội đã thắng Rồng lửa!", badge: "Người hùng Đảo Khủng Long", cert: "đã hoàn thành cả 10 chương và cùng cả đội đánh bại Rồng lửa", info: {c: "#e8552f",how: ["Trả lời câu ôn tập để xây tường đá", "Cả đội đấu Rồng lửa 3 vòng: Từ vựng, Nghe, Xếp câu", "Nhận giấy khen người hùng"],sk: "Ôn tập tất cả",rw: "Vương miện lửa + giấy khen"} }
+    10: { n: "Núi Lửa", mod: 1, goal: 6, goalOn: 10, gl: "Tường đá", end: "Cả đội đã thắng Rồng lửa!", badge: "Người hùng Đảo Khủng Long", cert: "đã hoàn thành cả 10 chương và cùng cả đội đánh bại Rồng lửa", info: {c: "#e8552f",how: ["Trả lời câu ôn tập để xây tường đá", "Cả đội đấu Rồng lửa 3 vòng: Từ vựng, Nghe, Xếp câu", "Nhận giấy khen người hùng"],sk: "Ôn tập tất cả",rw: "Vương miện lửa + giấy khen"} },
+    11: { n: "Nông trại Bình minh", mod: 1, goal: 6, goalOn: 10, gl: "Thú về chuồng", mis: ["🐄", "Lùa thú lạc về chuồng"], end: "Cả đàn thú đã về chuồng!", badge: "Bạn của nông trại", info: {c: "#e0a040",how: ["Đọc thẻ: con vật nào, đang làm gì, ở đâu", "Tìm đúng con, trả lời đúng để nó đi theo", "Dẫn 6 con thú lạc về chuồng"],sk: "Con vật nông trại, đang làm gì (is eating)",rw: "Mũ rơm"} }
   };
   W.DINO_CHAPTERS = CHAPTERS;
   W.DINO_MAXCH = Object.keys(CHAPTERS).length;

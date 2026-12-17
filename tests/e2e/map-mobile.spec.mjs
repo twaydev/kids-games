@@ -50,7 +50,7 @@ const node = (page, n) => page.locator('#mapSvg g.mnode').nth(n - 1);
 async function openMap(page) {
   await tapAt(page, '#goMap');
   await expect(page.locator('#scrMap')).toBeVisible();
-  await expect(page.locator('#mapSvg g.mnode')).toHaveCount(10);
+  await expect(page.locator('#mapSvg g.mnode')).toHaveCount(MAXCH);
 }
 
 /** Open chapter n's sheet from the map (the node may be scrolled out of the map frame: Playwright scrolls it in). */
@@ -68,13 +68,13 @@ async function chapterNames(page) {
 
 test.describe('map screen', () => {
   test.describe.configure({ timeout: V2X * (CI ? 300_000 : 180_000) }); // the 3D island keeps rendering behind the menus
-  test('fresh player: only chapter 1 is open; sheet shows the chapter, prev/next walk all 10, locked ones cannot start', async ({ page }) => {
+  test('fresh player: only chapter 1 is open; sheet shows the chapter, prev/next walk all chapters, locked ones cannot start', async ({ page }) => {
     await openGame(page);
-    await expect(page.locator('#mapSum')).toHaveText('0/10 huy hiệu · đang mở tới chương 1');
+    await expect(page.locator('#mapSum')).toHaveText(`0/${MAXCH} huy hiệu · đang mở tới chương 1`);
     await openMap(page);
     const names = await chapterNames(page);
     expect(new Set(names).size).toBe(MAXCH);
-    await expect(page.locator('#mapSvg g.mnode.lock')).toHaveCount(9);
+    await expect(page.locator('#mapSvg g.mnode.lock')).toHaveCount(MAXCH - 1);
     await expect(node(page, 1)).not.toHaveClass(/\block\b/);
     await expect(node(page, 1)).toHaveClass(/\bcur\b/); // the little dinosaur stands on the current chapter
 
@@ -100,7 +100,7 @@ test.describe('map screen', () => {
       const s = await sheet(page);
       expect(s, `sheet of chapter ${n}`).toMatchObject({
         name: names[n - 1], img: `ch${n}.jpg`, lock: `Hoàn thành Chương ${n - 1} để mở chương này.`,
-        local: false, online: false, prev: true, next: n < 10, done: false,
+        local: false, online: false, prev: true, next: n < MAXCH, done: false,
       });
       seen.push(s.how);
     };
@@ -108,14 +108,14 @@ test.describe('map screen', () => {
       await tapAt(page, '#shNext');
       await expectSheet(n);
     }
-    // Back to the map; the last chapter: › is disabled there, ‹ goes to 9.
+    // Back to the map; the last chapter: › is disabled there, ‹ goes to the one before.
     await tapAt(page, '#shClose');
     await expect(page.locator('#chSheet')).toBeHidden();
     await expect(page.locator('#mapWrap')).toBeVisible();
-    await tapAt(page, node(page, 10));
-    await expectSheet(10);
+    await tapAt(page, node(page, MAXCH));
+    await expectSheet(MAXCH);
     await tapAt(page, '#shPrev');
-    await expectSheet(9);
+    await expectSheet(MAXCH - 1);
     expect(new Set(seen).size, 'each chapter has its own "how to play"').toBe(seen.length);
 
     // A locked chapter cannot be started: tapping its (disabled) buttons does nothing.
@@ -147,10 +147,10 @@ test.describe('map screen', () => {
     await page.evaluate(code => { localStorage.setItem('dinoUnl', '4'); localStorage.setItem('dinoBadges:' + code, '[1,2,3]'); }, code);
     await openGame(page);
     await expect(page.locator('#kcCode')).toHaveText(code); // same kid after reload
-    await expect(page.locator('#mapSum')).toHaveText('3/10 huy hiệu · đang mở tới chương 4');
+    await expect(page.locator('#mapSum')).toHaveText(`3/${MAXCH} huy hiệu · đang mở tới chương 4`);
     await openMap(page);
     const locked = await page.locator('#mapSvg g.mnode').evaluateAll(gs => gs.map(g => g.classList.contains('lock')));
-    expect(locked).toEqual([false, false, false, false, true, true, true, true, true, true]);
+    expect(locked).toEqual([false, false, false, false, ...Array(MAXCH - 4).fill(true)]);
     await openSheet(page, 2);
     expect(await sheet(page)).toMatchObject({ done: true, lock: null, local: true }); // "Đã có huy hiệu"
     await tapAt(page, '#shNext');
