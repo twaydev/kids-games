@@ -17,12 +17,24 @@ DinoCh(N, G => {
     intro: 'Câu giới thiệu hiện khi vào chương.',
     build() { /* dựng cảnh: G.THREE, G.mesh, G.scene, G.hAt ... */ },
     tick(dt) {},
-    cand(p, q, k) { /* chỗ làm nhiệm vụ gần khủng long p (vị trí q): trả {type, pos, o, lbl} (lbl: chữ trên nút) hoặc không trả gì */ },
+    cand(p, q, k) { /* chỗ làm nhiệm vụ gần khủng long p (vị trí q): trả {type, pos, o, lbl} (lbl: chữ trên nút) hoặc không trả gì.
+                       Được hỏi sau mồi lớn, con mồi, rương, quà, Mầm; trước bụi quả, tổ trứng, hồ nước. */ },
     act(p, c) { /* p bấm nút ở chỗ c: trả true nếu chương đã xử lý */ },
     world(k, i, p, pi, x) { /* thay đổi thế giới chung tên k: trả true (hoặc giá trị gửi kèm) nếu đã xử lý */ },
-    snap() { return {}; },  apply(cx) {},   // trạng thái riêng: lưu máy, ảnh chụp đảo, đồng bộ online (khóa cx)
+    snap() { return {}; },  apply(cx, s) {}, // trạng thái riêng: lưu máy, ảnh chụp đảo, đồng bộ online (khóa cx; s là cả bản lưu/tin)
     done() { return false; },               // xong chương chưa (không có thì dùng goal/goalOn như cũ)
     guide(p) { return []; },                // các điểm chỉ đường cho bé
+    // Tùy chọn, cho cảnh chung: lmk (các địa điểm, có tên tiếng Anh n), tone (bảng màu tán cây), tuft (màu bụi cỏ),
+    // flowers (số hoa), crit (loài thú nhỏ), glare (màu mặt trời lúc nắng chói), decor() (đồ trang trí, gọi đúng chỗ
+    // của trang trí chương trong game.js), castle(g, add, T) (công trình hiện dần theo mục tiêu, như lâu đài cát).
+    // Cảnh và luật chung (thêm khi tách chương 6): env() (chỉnh sương, bầu trời), ground (màu nền xa), tint [màu, mức, nhiễu]
+    // (phủ màu lên đất), smooth (đất mịn), mt (màu núi xa), rock (màu đá), grassK (hệ số mật độ cỏ), flakes (chương tự có
+    // tuyết rơi), bush(g) (dựng "bụi" của chương trong nhóm g, trả nhóm br), bushTx {lbl, got, hint} (chữ cho bụi; có nó thì
+    // mỗi bụi lấy được tính vào mục tiêu như vỏ sò), bushQ(p) (câu hỏi khi lấy bụi), cold(p) (hệ số đói vì lạnh),
+    // hud() (chữ thêm sau số mục tiêu).
+    // Tùy chọn (thêm khi tách chương 3): slots ({id:[x,z,r]} các chỗ cây/đá phải tránh), trees, tufts (số cây, số bụi cỏ),
+    // landmarks() (dựng địa điểm ngay trước khi gộp mesh tĩnh), map(force) (vẽ khung #tmap, gọi từ mapUpd và lúc vào chương),
+    // guideMsg (chữ khi bấm chỉ đường mà guide trả mảng rỗng).
   };
 });
 ```
@@ -34,7 +46,7 @@ DinoCh(N, G => {
 `G` cho file chương dùng các thứ của `game.js` (xem `const G=` trong `game.js`): `THREE`, `V2`, `CH`, `CHC`, `scene`,
 `P`, `NET`, `mesh`, `S`, `hAt`, `rnd`, `freeSpot`, `solids`, `WR`, `LAKE`, `LMK`, `FX`, `SFX`, `panOf`, `toast`,
 `floatText`, `say`, `ask`, `makeQ`, `feed`, `world`, `send`, `has`, `dist`, `shells` (đọc/ghi), `goalN`, `castleUpd`,
-`EVT`, `started`, `paused`. Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
+`EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
 thì thêm getter vào `G`, đừng đụng biến của game bằng cách khác.
 
 ## Luật
@@ -43,3 +55,21 @@ thì thêm getter vào `G`, đừng đụng biến của game bằng cách khác
   gọi `rnd()` (thế giới dựng từ hạt giống cố định; đổi thứ tự là đổi vị trí mọi thứ phía sau).
 - Thay đổi thế giới chung luôn đi qua `G.world(k, i, pi)` để máy chủ phòng quyết định khi chơi online.
 - Hình 3D theo `dino/3d/docs/3d-rules.md` (ngân sách mức Thấp, gộp mesh, chụp ảnh tự xem lại).
+
+## Móc tùy chọn cho cảnh và luật chung
+
+Các móc dưới đây sinh ra khi dời chương 2–10 khỏi `game.js`. Mọi móc đều tùy chọn; không có thì lõi dùng giá trị mặc định.
+
+| Nhóm | Móc |
+|---|---|
+| Trời, sương | `sky {fog, top, mid, bot, near, far, gnd}` (màu), `skyc {top, mid, bot}`, `atmo()` (tự đặt trời/sương/nắng), `env()` (chỉnh sương, bầu trời), `look()` (trước IBL), `wxLook()` (trước khi thời tiết lưu màu gốc), `moonSun [màu, cỡ]`, `roof` (có trần: không mặt trời, không mây), `clouds` (số mây), `glare` (màu nắng chói) |
+| Đảo, địa hình | `wr` (bán kính đảo), `isl` (đảo nổi; đảo 0 là đảo chính), `coast` (đảo giữa biển), `noFar` (không núi lửa/núi xa/rừng xa), `lift(x,z,d)` (độ cao thêm), `paint(c,x,z,h)` (tô màu đất), `ground` (màu nền xa), `soil [màu, độ pha, độ lệch]`, `tint [màu, mức, nhiễu]`, `grain [micro, scale]`, `smooth`, `mt` / `mtn [hệ số cao, hệ số nâng, màu]` (núi xa), `sea()` (dựng biển), `wrCut()` (bán kính đi lại lúc này) |
+| Cây cỏ, đá, thú | `tone` (bảng màu tán), `palm`, `trees [số cây, bán kính trống]`, `farTrees: 0`, `tufts`, `tuft` (màu bụi cỏ), `grass [tỉ lệ, bán kính]`, `grassK` (hệ số mật độ cỏ), `bare` / `sparse` (cỏ thưa), `flowers`, `flR`, `rock` / `rockC` (màu đá), `clear [x, z, r]` (chỗ không đặt đá), `crit` (loài thú nhỏ), `flakes` |
+| Dựng | `lmk` (địa điểm), `slots` (chỗ đào), `decor()` (đúng chỗ trang trí chương), `landmarks()` (trước gộp tĩnh), `build()`, `castle(g, add, T)` + `castleAt [x, z]`, `castleR`, `castleOpen` (công trình hiện dần theo mục tiêu) |
+| "Bụi" nhặt đồ | `bush(g, n)` → `[br, bán kính chặn]`; `berry {lbl, hint, got}` / `bushTx {lbl, got, hint}` (chữ, bụi tính vào mục tiêu); `bushQ(p)` (câu hỏi); `pick {lbl, name, got, q(p), bush(g, n)}`; `covered(b)` |
+| Cờ chung `FLG` (khóa `fl`) | `flags` (số ô), `flagVis(i, fx)`, `flagMsg` |
+| Luật, giao diện | `right(p)` / `good(p)` (bé vừa trả lời đúng), `cold(p)` (hệ số đói), `warn(p)` (cảnh báo trên thẻ bé), `hud()` (cả dòng mục tiêu; rỗng thì mặc định), `misT()` (dòng nhiệm vụ), `panel(force)` / `map(force)` / `mapUpd(force)` (khung `#tmap`), `peer(p, m)` (tin `me` của máy khác), `shUpd()`, `drUpd()` (đấu rồng, khóa `dr`), `guideMsg`, `mixThemes`, `pl()` (khóa `pl` cũ) |
+
+Thứ cố ý để ở lõi vì nhiều chương dùng: `TIDE` (thủy triều/sương mù/bão tuyết), bụi `bushes`, `FLG`/`flagsSet`,
+`DR`/`drSet`, `ISL` (địa hình), `makeCountQ`/`makeOrderQ`/`makeFlyQ` (chương 10 ôn lại), `villager`/`vils`, khung `#tmap`
+trong `index.html`. Khóa bản lưu và tin online giữ như cũ (`pl`, `fl`, `dr`, `bush`, `pc`) để máy bản cũ và mới chơi chung.
