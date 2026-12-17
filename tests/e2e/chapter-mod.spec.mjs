@@ -26,6 +26,8 @@ test('móc của file chương: intro, build, tick, evt, cand/act, world, snap l
       }),
     };
   });
+  // Chương 2 có file chương thật (dino/ch/ch2.js): chặn nó để chỉ còn file chương giả ở trên.
+  await page.route('**/dino/ch/ch2.js', r => r.fulfill({ body: '', contentType: 'text/javascript' }));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await quickStartLocal(page, 2, 1);
