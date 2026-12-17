@@ -188,7 +188,7 @@
         A.forEach(a => {
           const g = a.g.position, b = a.b, f = a.f; let tx = a.hx, tz = a.hz, v = 3, pose = f.a, face = null;
           if (pen.has(a.i)) { const s = penSlot(ORD.indexOf(a.i)); tx = s.x; tz = s.z; pose = 'eat'; }
-          else if (FA === a.i) { const q = P[FP].d.g.position, ry = P[FP].d.g.rotation.y; tx = q.x - Math.sin(ry) * 2.6; tz = q.z - Math.cos(ry) * 2.6; v = has(P[FP], 'straw') ? 9 : 6.5; pose = 'run'; }
+          else if (FA === a.i) { const q = P[FP].d.g.position, ry = P[FP].d.g.rotation.y; tx = q.x - Math.sin(ry) * 2.6; tz = q.z - Math.cos(ry) * 2.6; v = has(P[FP], 'straw') ? 9 : 6.5; pose = 'run'; v = Math.max(v, Math.hypot(tx - g.x, tz - g.z) * 1.5); } // tụt xa thì chạy nhanh đuổi kịp
           else if (f.a === 'run') { const r = 3.2, w = tt * .7 + a.ph; tx = a.hx + Math.cos(w) * r; tz = a.hz + Math.sin(w) * r; v = 4; }
           else if (f.a === 'swim') { const w = tt * .25 + a.ph; tx = LAKE.x + Math.cos(w) * (LAKE.r - 2); tz = LAKE.z + Math.sin(w) * (LAKE.r - 2); v = 2; }
           const dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz), st = Math.min(d, v * dt), moving = d > .15;

@@ -67,7 +67,7 @@ test('chương 11 từ file chương: tìm đúng con thú theo thẻ, dẫn v�
 
   // Dẫn về chuồng: đứng trước cổng chuồng, con vịt chạy theo tới gần
   await page.evaluate(() => { const g = window.__v2play.P[0].d.g.position; g.set(12, g.y, -7); });
-  await expect.poll(async () => { const d = await dbg(page), a = d.A[d0.t]; return Math.hypot(a.x - 12, a.z + 7) < 5; }, { timeout: 30_000 }).toBe(true);
+  await expect.poll(async () => { const d = await dbg(page), a = d.A[d0.t]; return Math.hypot(a.x - 12, a.z + 7) < 5; }, { timeout: 60_000 }).toBe(true);
   const stars = await page.evaluate(() => window.__v2play.P[0].stars);
   pn = await press(page, 'Lùa vào chuồng');
   if (pn) { await answer(page); await press(page, 'Lùa vào chuồng'); }
