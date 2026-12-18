@@ -31,6 +31,13 @@ test('two players share the public island; host leaves, the other keeps it', asy
   await expect(a.locator('#board')).toContainText(nameB);
   await expect(b.locator('#board')).toContainText(nameA);
 
+  // Kỹ năng và biểu cảm (dino/buff.js) đi kèm tin 'me': A thành khổng lồ và buồn, B thấy khủng long của A to ra và buồn
+  const slotA = await a.evaluate(() => window.__v2play.P.findIndex(p => !p.off && !p.net));
+  await a.evaluate(i => { const p = window.__v2play.P[i], B = window.__dinoBuff; B.give(p, 'big'); p.bf.t = 600; setTimeout(() => B.mood(p, 'sad'), 600); }, slotA);
+  await expect.poll(() => b.evaluate(i => { const p = window.__v2play.P[i]; return p && p.bf ? p.bf.k : null; }, slotA), { timeout: 30_000 }).toBe('big');
+  await expect.poll(() => b.evaluate(i => window.__v2play.P[i].d.g.scale.x, slotA), { timeout: 30_000 }).toBeGreaterThan(1.5);
+  await expect.poll(() => b.evaluate(i => window.__v2play.P[i].moR, slotA), { timeout: 30_000 }).toBe('sad');
+
   // Host (first one in) leaves.
   await assertClean(a);
   await a.close({ runBeforeUnload: true });
