@@ -51,7 +51,7 @@ export const CHAPTERS_META = [
 
 // Worker (cloud/): các test dùng máy chủ thật sự (đảo chung, đảo riêng, hồ sơ trên mây, báo lỗi, bảng xếp hạng).
 // Mọi trang game đều gọi Worker, nhưng phần còn lại đã có test Worker (Miniflare) chạy ở job "Dữ liệu + Worker".
-const CLOUD = ['online', 'dao', 'play-extras', 'profile-settings', 'items', 'playnow', 'telemetry', 'daily', 'kidedit', 'epoch', 'resume']
+const CLOUD = ['online', 'dao', 'play-extras', 'profile-settings', 'items', 'playnow', 'telemetry', 'daily', 'kidedit', 'epoch', 'resume', 'home']
   .map(n => ({ f: `${n}.spec.mjs` }));
 
 // Luật theo đường dẫn: [regex, bộ chọn]; một file có thể khớp nhiều luật. [] = không cần E2E (có test khác lo).
@@ -66,6 +66,7 @@ export const RULES = [
   [/^dino\/epoch\.js$/, [{ f: 'epoch.spec.mjs' }, { f: 'profile-settings.spec.mjs' }]],
   [/^dino\/progress\.html$/, [{ f: 'progress-flow.spec.mjs' }, { f: 'links.spec.mjs' }, { f: 'pages.spec.mjs' }]],
   [/^dino\/words\.html$/, [{ f: 'words.spec.mjs' }, { f: 'links.spec.mjs' }, { f: 'pages.spec.mjs' }]],
+  [/^dino\/ch\/home\.js$/, [{ f: 'home.spec.mjs' }]],                  // Tổ riêng (không phải chương)
   [/^cloud\//, CLOUD],
   // Trang chủ, bảng xếp hạng, mẫu trang bài học. Riêng bài học mới (articles/) KHÔNG chạy E2E: bot đăng bài mỗi ngày.
   [/^index\.html$|^vercel\.json$/, [{ f: 'pages.spec.mjs' }, { f: 'links.spec.mjs' }, { f: 'articles.spec.mjs' }]],
