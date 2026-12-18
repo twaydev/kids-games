@@ -1656,10 +1656,16 @@ function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.code|
     players:[...NET.store.values()].slice(-60)}}
 /* Chỉ gửi ảnh chụp đảo khi tiến độ thật sự thay đổi (bỏ qua vị trí con mồi, bụi cây, rương) để tiết kiệm lượt ghi */
 let snapSig='',snapLast=0,snapW=0,snapCh=0;
-async function pushSnap(final){if(NET.role!=='host')return;const s=snapshot(),sig=JSON.stringify([s.ch,s.sh,s.dr,s.pl,s.cx,s.fl,s.eggs,s.babies,s.chief,s.players.map(p=>[p.code,p.name,p.lv,p.kind,p.col,p.stars,p.items])]);
-  if(sig===snapSig)return;/* máy chủ chỉ nhận 1 lần ghi mỗi 10 giây: chờ đủ rồi gửi bản mới nhất */
+/* Bản sao đảo trong máy của chúa đảo (un=1: chưa chắc đã lên máy chủ). Máy chủ chỉ nhận 1 lần ghi mỗi 10 giây và cú ghi lúc rời trang
+   có thể không tới (mất mạng, 429): lần sau giữ lại đảo này mà ảnh chụp trên máy chủ cũ hơn bản sao thì dùng bản sao, để việc vừa làm không mất */
+const ISL_K='dinoIsl:'+ROOM_BASE;
+function islKeep(s){if(NET.role==='host')LS.set(ISL_K,Object.assign({},s,{un:1}))}
+function islPick(s){const L=LS.get(ISL_K);if(!L||!L.un||L.v!==1||L.ep!==(window.DINO_EPOCH||'')||(L.ch||1)!==CH)return s;return !s||(L.t||0)>(s.t||0)?L:s}
+const snapSigOf=s=>JSON.stringify([s.ch,s.sh,s.dr,s.pl,s.cx,s.fl,s.eggs,s.babies,s.chief,s.players.map(p=>[p.code,p.name,p.lv,p.kind,p.col,p.stars,p.items])]);
+async function pushSnap(final){if(NET.role!=='host')return;const s=snapshot(),sig=snapSigOf(s);
+  if(sig===snapSig)return;if(sig!==pushSnap.kept||final){pushSnap.kept=sig;islKeep(s)}/* máy chủ chỉ nhận 1 lần ghi mỗi 10 giây: chờ đủ rồi gửi bản mới nhất */
   const w=10500-(Date.now()-snapLast);if(w>0&&!final&&s.ch===snapCh){if(!snapW)snapW=setTimeout(()=>{snapW=0;pushSnap()},w);return}
-  snapSig=sig;snapLast=Date.now();snapCh=s.ch;try{const r=await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(s),keepalive:!!final});if(r.status===429)snapSig=''}catch(e){}}
+  snapSig=sig;snapLast=Date.now();snapCh=s.ch;try{const r=await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(s),keepalive:!!final});if(r.status===429)snapSig='';else if(r.ok){const L=LS.get(ISL_K);if(L&&L.t===s.t){L.un=0;LS.set(ISL_K,L)}}}catch(e){}}
 async function pullSnap(){try{const r=await fetchT(SYNC_URL,{cache:'no-store'});if(!r.ok)return null;const s=await r.json();return s&&s.v===1?s:null}catch(e){return null}}
 function applySnap(s,full){if(!s)return;if((s.ch||1)!==CH)full=false;if(full&&s.sh>shells){shells=s.sh;castleUpd()}if(full){chApply(s);flagsSet(s.fl);drSet(s.dr)}(s.players||[]).forEach(x=>{const k=x&&(x.code||x.name);if(k&&!NET.store.has(k))NET.store.set(k,x)});if(!full)return;
   (s.bush||[]).forEach((h,i)=>{const b=bushes[i];if(b){b.has=!!h;b.br.visible=!!h;if(!h)b.t=10}});
@@ -1676,7 +1682,8 @@ function adoptBabies(p){babies.forEach(b=>{if(b.par===p&&!isMom(b,p))b.par=null;
 function restoreFor(p){const x=NET.store.get(p.code)||(!p.code&&NET.store.get(p.name));if(!x||p.restored)return;p.restored=true;if(p.i===NET.me)applyRestore(x);else deliver(p.i,{t:'restore',stars:x.stars,items:x.items,hid:x.hid,food:x.food})}
 function applyRestore(x){const p=P[NET.me];if(!x||p.restoredSelf)return;p.restoredSelf=true;if((x.stars||0)>p.stars)p.stars=x.stars;if(x.food)p.food=Math.max(p.food,x.food);
   {const re=hidSet(p,x.hid);(x.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);if(!re&&worn(p,id))equip(p.d,id)}});if(re)redress(p)}bagHud(p);if(x.stars||(x.items||[]).length)toast('Chào mừng '+p.name+' quay lại! Sao và túi đồ đã được khôi phục.')}
-addEventListener('pagehide',()=>{if(NET.role==='host'&&others())pushSnap(true)});
+/* rời trang: chúa đảo luôn gửi ảnh chụp cuối, kể cả khi chơi một mình trên đảo (trước đây chỉ gửi khi có bạn khác nên việc vừa làm bị mất) */
+addEventListener('pagehide',()=>{if(NET.role==='host')pushSnap(true)});
 
 function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
   if(m.t==='full'){netFail('Đảo đã đủ '+(m.max||10)+' người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
@@ -1740,7 +1747,7 @@ function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metad
     if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
 function tryHost(){NT.n++;const peer=mkPeer(ROOM);NET.peer=peer;NET.conns=new Map();
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
-    pullSnap().then(s=>{if(!s)return;if(DAO&&!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
+    pullSnap().then(s=>{s=islPick(s);if(!s)return;if(DAO&&!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
   peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
 /* Chúa đảo mất kết nối tới máy chủ (đổi mạng, máy ngủ): thử giữ lại đảo, nếu người khác đã giữ thì vào làm khách */
@@ -2203,7 +2210,7 @@ function restoreLocal(s){if(!s)return;won=!!s.won;shells=s.sh||0;castleUpd();chA
   (s.babies||[]).forEach(b=>{const e=eggs[b.ei]&&!eggs[b.ei].done?eggs[b.ei]:eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;
     const par=P[b.pi]||P[0],d=makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind),g=par.d.g.position;d.g.position.set(g.x-1.5,hAt(g.x-1.5,g.z-1.5),g.z-1.5);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
     babies.push({d,par,pname:par.name,pc:par.code||'',kind:b.kind,col:COLS[b.col]?b.col:0,s:b.s||.35,egg:e})})}
-function saveAll(cloud){if(!started)return;if(NET.role){saveProf(P[NET.me],cloud)}else{saveProf(P[0],cloud);if(!solo)saveProf(P[1],cloud);LS.set(saveKey(solo),localWorld())}}
+function saveAll(cloud){if(!started)return;if(NET.role){saveProf(P[NET.me],cloud);if(NET.role==='host')try{const s=snapshot(),g=snapSigOf(s);if(g!==snapSig&&g!==pushSnap.kept){pushSnap.kept=g;islKeep(s)}}catch(e){}}else{saveProf(P[0],cloud);if(!solo)saveProf(P[1],cloud);LS.set(saveKey(solo),localWorld())}}
 let saveT=3,cloudN=5;
 /* đếm theo giờ thật (không theo dt đã chặn 0,05 s/khung): máy vẽ chậm vẫn lưu đúng 10 giây một lần; tối đa 1 giây mỗi khung
    để tab ẩn quay lại không tính cả quãng ẩn */
@@ -2315,7 +2322,7 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
    $('#cfmOk').disabled=$('#cfmNo').disabled=false;const close=()=>{o.hidden=true;$('#cfmOk').onclick=$('#cfmNo').onclick=o.onclick=null};$('#cfmNo').onclick=()=>{SFX.click();close()};o.onclick=e=>{if(e.target===o)close()};$('#cfmOk').onclick=()=>{$('#cfmOk').disabled=$('#cfmNo').disabled=true;close();fn()}};
- const leave=(auto,n,dao)=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.home?'Đang về Tổ của bạn…':n?'Đang mở chương '+n+'…':auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host'&&others())pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(n||CH,auto,dao),150)};
+ const leave=(auto,n,dao)=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.home?'Đang về Tổ của bạn…':n?'Đang mở chương '+n+'…':auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host')pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(n||CH,auto,dao),150)};
  $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
  /* Tổ <-> màn chơi: trong chương thì về Tổ, trong Tổ thì quay lại chương chơi gần nhất (một máy) */
  if(HOME)$('#goNest .lb').textContent='Quay lại chơi';
