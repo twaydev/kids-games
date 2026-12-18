@@ -15,34 +15,38 @@ defaults:
   run:
     working-directory: tests
 jobs:
-  # E2E (4 máy, ~7 phút) chỉ chạy khi đổi code có liên quan: thêm bài học mỗi ngày hay sửa công cụ khác thì bỏ qua.
+  # Chọn test E2E theo file đã đổi (tests/ci/rules.mjs) và chia đều cho các máy theo thời gian đo được (tests/ci/timings.json).
+  # Đổi một chương thì chỉ chạy test của chương đó (+ vài test khói); đổi máy chơi game (dino/game.js, 3D, câu hỏi) thì chạy hết.
+  # PR: chỉ chạy test liên quan. Push lên main: có đổi code game thì chạy hết (lưới an toàn sau khi merge), bài học mới thì không.
   # Job bị bỏ qua vẫn tính là đạt nếu sau này đặt E2E làm check bắt buộc.
   changes:
-    name: Phát hiện thay đổi
+    name: Chọn test
     runs-on: ubuntu-latest
     outputs:
-      e2e: ${{ steps.f.outputs.e2e }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+      matrix: ${{ steps.plan.outputs.matrix }}
       social: ${{ steps.f.outputs.social }}
-    defaults:
-      run:
-        working-directory: .
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci --legacy-peer-deps
       - id: f
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "$EVENT" = workflow_dispatch ] || [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "e2e=true" >> "$GITHUB_OUTPUT"; echo "social=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "mode=--all" >> "$GITHUB_OUTPUT"; echo "social=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$BASE" HEAD)
           echo "$files"
           has() { echo "$files" | grep -qE "$1" && echo true || echo false; }
-          # chỉ game (/dino, gồm phần 3D ở dino/3d), Worker mà game gọi (chơi online, lưu đảo) và chính bộ test e2e; trang chủ và bài học không chạy e2e
-          echo "e2e=$(has '^(dino/|cloud/|tests/(e2e/|playwright\.config\.mjs$|package(-lock)?\.json$)|\.github/workflows/test\.yml$)')" >> "$GITHUB_OUTPUT"
           echo "social=$(has '^(tools/social/|articles/|dino/|tests/social/|\.github/workflows/(test|social-[a-z]+)\.yml$)')" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ]; then echo "mode=--base $BASE --all-if-any" >> "$GITHUB_OUTPUT"; else echo "mode=--base $BASE" >> "$GITHUB_OUTPUT"; fi
+      - id: plan
+        run: node ci/plan.mjs ${{ steps.f.outputs.mode }}
   fast:
     name: Dữ liệu + Worker
     runs-on: ubuntu-latest
@@ -65,8 +69,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: python3 -m unittest discover -s tests/social -v
   e2e:
-    # Chia 8 phần chạy song song trên 8 máy: WebGL vẽ bằng CPU nên một máy chạy hết thì quá chậm
-    name: E2E (Playwright ${{ matrix.shard }}/8)
+    # WebGL vẽ bằng CPU nên chậm: chia test cho tối đa 8 máy, mỗi máy chạy danh sách test riêng do job "Chọn test" xếp
+    name: E2E (Playwright ${{ matrix.shard }}/${{ matrix.of }})
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
@@ -74,15 +78,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        include: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
       - run: npm ci --legacy-peer-deps
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --shard=${{ matrix.shard }}/8
-        env: { CI: '1' }
+      - name: Chạy các test của máy này
+        env: { CI: '1', TESTS: '${{ matrix.tests }}' }
+        run: |
+          printf '%s\n' "$TESTS" > "$RUNNER_TEMP/e2e-list.txt"
+          npx playwright test --test-list "$RUNNER_TEMP/e2e-list.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:

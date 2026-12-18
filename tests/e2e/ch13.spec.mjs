@@ -40,7 +40,12 @@ test('chương 13 từ file chương: sân ở vành xa, đua qua 5 cổng câu 
     await page.keyboard.press('KeyF'); await page.waitForTimeout(400);
     if (await panel(page).isVisible()) await answer(page);
   }
-  await expect.poll(async () => (await dbg(page)).R[0].st, { timeout: 30_000 }).toBe(2);
+  // Đếm ngược 3 giây là giờ trong game: dt mỗi khung bị chặn ở 0,05 s, nên máy CI bận (vài khung/giây) đếm tới 30–60 giây
+  // thật; con mồi chạy ngang lúc đếm thì bảng câu hỏi mở và game dừng: trả lời rồi chờ tiếp.
+  await expect.poll(async () => {
+    if (await panel(page).isVisible()) await answer(page);
+    return (await dbg(page)).R[0].st;
+  }, { timeout: 120_000 }).toBe(2);
 
   // Qua từng cổng: tới cổng là hỏi một câu, trả lời xong mới sang cổng sau
   for (let k = 0; k < 5; k++) {
