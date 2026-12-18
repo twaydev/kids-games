@@ -100,8 +100,10 @@ DinoCh(3, G => {
     },
     map() { /* khung bản đồ kho báu (#tmap trong index.html): câu chỉ dẫn theo trình độ từng bé, nút Nghe */
       const { started, NET, P, LK, LV, SFX, say, goalN } = G, $ = s => document.querySelector(s);
-      const box = $('#tmap'), sh = G.shells, n = goalN(); box.hidden = !started || sh >= n; $('#tmN').textContent = Math.min(sh + 1, n) + '/' + n; const L = $('#tmL'); L.innerHTML = '';
+      const box = $('#tmap'), sh = G.shells, n = goalN(); box.hidden = !started || sh >= n; $('#tmN').textContent = Math.min(sh + 1, n) + '/' + n; const L = $('#tmL');
       const ps = NET.role ? [P[NET.me]] : P.filter(p => !p.off), seen = new Set();
+      /* câu chỉ dẫn không đổi thì giữ nguyên các dòng cũ: không thay nút Nghe ngay dưới ngón tay bé đang chạm */
+      const key = sh + '|' + ps.map(p => p.lv || LK).join(','); if (L.dataset.k === key && L.childElementCount) return; L.dataset.k = key; L.innerHTML = '';
       ps.forEach(p => {
         const lv = p.lv || LK; if (seen.has(lv)) return; seen.add(lv); const t = trNow()[{ starters: 1, movers: 2, flyers: 3 }[lv] || 3];
         const r = document.createElement('p'), w = document.createElement('i'), tx = document.createElement('span'), b = document.createElement('button');
