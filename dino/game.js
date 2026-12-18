@@ -1398,7 +1398,7 @@ function floatText(p,txt,col,who){for(const i of(who==null||!LAY.split?views():[
 
 const LBL={mam:'Giúp Mầm đọc',egift:EVENT==='tet'?'Nhặt lì xì':'Mở quà',chest:'Mở rương',prey:'Bắt mồi',berry:CHM.berry?CHM.berry.lbl:CHM.bushTx?CHM.bushTx.lbl:CHM.pick?CHM.pick.lbl:'Hái quả',water:'Uống nước',egg:'Ấp trứng',big:'Săn mồi lớn',fstar:'Nhặt sao rơi',herd:'Chào đàn khủng long'};
 function findCand(p){const q=p.d.g.position,k=(has(p,'glasses')?1.45:1)*BUF.reach(p);
-  if(dist(q,big.g.position)<5.4*k)return{type:'big',pos:big.g.position,o:big};
+  if(!CHM.noBig&&dist(q,big.g.position)<5.4*k)return{type:'big',pos:big.g.position,o:big};/* Tổ: con mồi lớn vẫn chạy trong vòng lặp (bị kéo về mép đảo) nhưng không săn được */
   for(const r of prey)if(r.alive&&dist(q,r.g.position)<2.5*k)return{type:'prey',pos:r.g.position,o:r};
   for(const c of chests)if(c.on&&dist(q,c.g.position)<2.6*k)return{type:'chest',pos:c.g.position,o:c};
   for(const e of EGIFT)if(e.on&&dist(q,e.g.position)<2.4*k)return{type:'egift',pos:e.g.position,o:e};
@@ -2054,7 +2054,7 @@ function update(dt){tSec+=dt;
     r.legs.forEach((l,i)=>l.rotation.x=Math.sin(r.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.8);if(r.fleeing&&sp&&Math.random()<dt*6)FX.dust(g.x,g.y,g.z,1)}
   updChests(dt,tSec);
   if(NET.role!=='guest')for(const b of bushes)if(!b.has&&(b.t-=dt)<=0){b.has=true;b.br.visible=true;FX.berry(b.x,b.g.position.y,b.z)}
-  if(NET.role!=='guest'){const g=big.g.position;big.scare=Math.max(0,big.scare-dt);if(Math.random()<dt*.3)big.dir+=(Math.random()-.5)*2;
+  if(NET.role!=='guest'&&!CHM.noBig){const g=big.g.position;big.scare=Math.max(0,big.scare-dt);if(Math.random()<dt*.3)big.dir+=(Math.random()-.5)*2;
     const held=P.some(p=>p.busy&&p.cand&&p.cand.o===big)&&!big.scare,sp=held?0:big.scare?4:.9;
     g.x+=Math.sin(big.dir)*sp*dt;g.z+=Math.cos(big.dir)*sp*dt;const ox=g.x,oz=g.z;push(g,2.2);if(ox!==g.x||oz!==g.z)big.dir+=2;g.y=hAt(g.x,g.z);
     turn(big.g,big.dir,dt*2);const prev=Math.sin(big.ph);big.ph+=dt*sp*2.2;const s=Math.sin(big.ph);big.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?s:-s)*.35);
@@ -2114,12 +2114,19 @@ function renderBoard(on){const list=on.slice().sort((a,b)=>b.stars-a.stars||a.i-
     const st=document.createElement('span');st.className='bs';st.textContent=p.stars;
     r.append(rk,dot,nm,st);box.appendChild(r)});
   if(list.length<2){const w=document.createElement('div');w.className='bwait';w.textContent='Chờ bạn ở máy khác vào…';box.appendChild(w)}box.classList.toggle('many',list.length>2)}
-/* Xong chương: khủng long con của bé về Tổ riêng. Ghi vào hàng chờ trên máy (dinoNestQ:<mã>); dino/ch/home.js gửi lên máy chủ khi bé vào Tổ */
-function nestSend(p){if(!p||!p.code||HOME)return 0;const mine=babies.filter(b=>b.pc?b.pc===p.code:b.par===p);if(!mine.length)return 0;
+/* Khủng long con của bé về Tổ riêng: lúc bé từ màn chơi về Tổ (chưa xong chương) và lúc xong chương. Ghi vào hàng chờ trên máy
+   (dinoNestQ:<mã>); dino/ch/home.js gửi lên máy chủ khi bé vào Tổ. Bé vẫn theo mẹ trên đảo. dinoNestSent:<mã> nhớ mỗi đảo đã gửi
+   mấy bé (theo thứ tự nở) để về Tổ rồi quay lại chơi, xong chương không gửi trùng; xong chương thì xoá số đếm (lượt chơi mới nở lại từ đầu). */
+const nestIk=()=>CH+'|'+(NET.role?(DAO&&DAO.code)||'pub':'local'+(solo?1:2));
+/* chơi lại từ đầu (không tiếp tục bản lưu): đảo mới, đếm lại từ 0 */
+function nestReset(){P.forEach(p=>{if(!p||!p.code)return;const sk='dinoNestSent:'+p.code,sent=LS.get(sk);if(sent&&nestIk() in sent){delete sent[nestIk()];LS.set(sk,sent)}})}
+function nestSend(p,end){if(!p||!p.code||HOME)return 0;const all=babies.filter(b=>b.pc?b.pc===p.code:b.par===p),sk='dinoNestSent:'+p.code,sent=LS.get(sk)||{},
+  ik=nestIk(),n0=Math.min(+sent[ik]||0,all.length),mine=all.slice(n0);
+  if(end)delete sent[ik];else sent[ik]=all.length;LS.set(sk,sent);if(!mine.length)return 0;
   const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-30));return mine.length}
 function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);
-   mine.forEach(p=>{const n=nestSend(p);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});
+   mine.forEach(p=>{const n=nestSend(p,1);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});
    const bx=$('#endBadge');bx.innerHTML='';const b=document.createElement('div');b.className='badge big';b.innerHTML='<i>'+CH+'</i><span><b>Huy hiệu: '+BADGE[CH]+'</b><small>'+(nb.length?'Mới cho '+nb.map(x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')).join(', '):'Đã có từ trước')+'</small></span>';bx.appendChild(b);
    $('#cert').hidden=!CHC.cert}
   const rw=ITEMS.find(it=>it.rw===CH);if(rw)P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>{if(!has(p,rw.id)){gain(p,rw.id);bagHud(p)}});if(rw)saveAll(true);
@@ -2298,7 +2305,7 @@ function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row]
   if(p.code)fetchProf(p.code).then(d=>{if(d&&d.ir&&d.ir!==(p.ir||'')){restoreStats(p,d);saveProf(p,false)}})}
 /* Lần chơi gần nhất (chương + chế độ) cho nút "Chơi ngay" */
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
-const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
+const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else{LS.del(saveKey(s));if(!HOME)nestReset()}started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=1;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank','scrKid'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal'||id==='scrKid';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
@@ -2319,8 +2326,8 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
  $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
  /* Tổ <-> màn chơi: trong chương thì về Tổ, trong Tổ thì quay lại chương chơi gần nhất (một máy) */
  if(HOME)$('#goNest .lb').textContent='Quay lại chơi';
- $('#goNest').onclick=e=>{e.stopPropagation();if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+'. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1},n,''));return}
-   sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''))};
+ $('#goNest').onclick=e=>{e.stopPropagation();if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+', chơi tiếp chỗ đang dở. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1,r:1},n,''));return}
+   sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>{P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>nestSend(p));leave({m:'local',n:1,home:1},1,'')})};
  $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2,home:HOME?1:0}))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cfmOv').hidden)$('#cfmNo').click()})}
 /* Nút cài PWA: Android/Chrome có lời mời cài; iPhone/iPad chỉ hiện hướng dẫn */
