@@ -91,3 +91,6 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
   nguyên, tự đổ bóng tán) và ảnh lá trắng `assets/qt/leaves-normaltree.png` (512 px). `src/world/qtree.js` thay một
   phần cây tán tròn (mức Cao 50%, Thấp 25%, chọn theo vị trí): thân gộp vào mergeStatic như cây cũ, tán lá là
   InstancedMesh theo ô 48 m (tô màu lá từng cây). Thân đang nâu trơn vì chưa có `Bark_NormalTree.png`.
+- Cây thân xoắn TwistedTree_3 (file từ Drive của Tung): thân 7389 -> 548 mặt (lưới 0.7 m, màu lấy từ ảnh vỏ
+  `Bark_TwistedTree.png`), lá giữ 50% tấm (phóng to tấm còn lại) còn 1344 mặt. 30% số cây Quaternius là cây xoắn.
+  Mỗi loại có InstancedMesh tán lá riêng theo ô 48 m.

@@ -1,9 +1,12 @@
 # bake-quaternius.py - đổi một cây Quaternius (.gltf + .bin, giấy phép CC0) thành module JS cho game, không cần GLTFLoader.
-#   python3 dino/3d/tools/bake-quaternius.py <thư-mục-có-gltf> <tên-mẫu> <ra.js> [ô-gộp-thân=0.16]
+#   python3 dino/3d/tools/bake-quaternius.py <thư-mục-có-gltf> <tên-mẫu> <ra.js> [ô-gộp-thân=0.16] [giữ-lá=1.0]
+#   Thân có ảnh vỏ cây (Bark_<...>.png cùng thư mục) thì lấy màu trung bình của ảnh tại UV từng đỉnh thay cho nâu trơn.
+#   giữ-lá < 1: chỉ giữ một phần tấm lá (chọn cố định), tấm còn lại phóng to để tán không thưa.
 # - Thân: giảm mặt bằng gộp đỉnh theo lưới (ô mặc định 16 cm), màu nâu nhân màu đỉnh của mẫu, lưu màu tuyến tính.
 #   Thân đi vào mergeStatic của game như cây cũ (không thêm draw call).
 # - Lá: giữ nguyên (tấm lá có ảnh trong suốt), lưu toạ độ, pháp tuyến, UV, độ sáng đỉnh. Ảnh lá trắng, game tô màu từng cây.
 import json, os, sys, base64, numpy as np
+from PIL import Image
 
 CT = {5126: np.float32, 5123: np.uint16, 5125: np.uint32}
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
@@ -28,7 +31,9 @@ def load(path):
             pos=acc(A['POSITION']).astype(np.float64), nor=acc(A['NORMAL']).astype(np.float64),
             uv=acc(A['TEXCOORD_0']).astype(np.float64) if 'TEXCOORD_0' in A else None,
             col=acc(A['COLOR_0'])[:, :3].astype(np.float64) if 'COLOR_0' in A else None,
-            idx=acc(p['indices']).reshape(-1).astype(np.int64))
+            idx=acc(p['indices']).reshape(-1).astype(np.int64),
+            tex=(lambda t: os.path.join(d, j['images'][j['textures'][t['index']]['source']]['uri']))(
+                j['materials'][p['material']]['pbrMetallicRoughness']['baseColorTexture']))
     return out
 
 def cluster(pr, cell):
@@ -37,20 +42,50 @@ def cluster(pr, cell):
     def mean(a):
         s = np.zeros((n, a.shape[1])); np.add.at(s, inv, a); c = np.bincount(inv, minlength=n)[:, None]; return s / c
     pos, nor = mean(pr['pos']), mean(pr['nor']); nor /= np.linalg.norm(nor, axis=1, keepdims=True) + 1e-9
-    col = mean(pr['col']) if pr['col'] is not None else np.ones((n, 3))
+    c0 = pr['col'] if pr['col'] is not None else np.ones((len(pr['pos']), 3))
+    col = mean(lin(np.clip(c0, 0, 1)) * pr['albedo'])
     tri = inv[pr['idx']].reshape(-1, 3)
     tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
     _, keep = np.unique(np.sort(tri, axis=1), axis=0, return_index=True)
     return pos, nor, col, tri[np.sort(keep)]
+
+def albedo(pr):
+    """Màu vỏ cây (tuyến tính) tại từng đỉnh: lấy từ ảnh vỏ nếu có (làm mờ để chỉ còn màu chung), không thì nâu trơn."""
+    if not os.path.exists(pr['tex']) or pr['uv'] is None: return np.tile(lin(np.array(BARK)), (len(pr['pos']), 1))
+    im = Image.open(pr['tex']).convert('RGB').resize((64, 64), Image.BOX)
+    a = lin(np.asarray(im, dtype=np.float64) / 255); h, w = a.shape[:2]
+    u = (pr['uv'][:, 0] % 1) * (w - 1); v = (pr['uv'][:, 1] % 1) * (h - 1)  # UV glTF: gốc ở góc trên
+    return a[v.round().astype(int), u.round().astype(int)]
+
+def thin(leaf, keep):
+    """Giữ một phần tấm lá (mỗi tấm là các đỉnh nối nhau qua chỉ số), phóng to tấm giữ lại quanh tâm của nó."""
+    t = leaf['idx'].reshape(-1, 3); n = len(leaf['pos']); par = np.arange(n)
+    def f(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for a, b, c in t:
+        ra, rb, rc = f(a), f(b), f(c); par[rb] = ra; par[f(rc)] = ra
+    root = np.array([f(i) for i in range(n)]); ids, card = np.unique(root, return_inverse=True)
+    rng = np.random.default_rng(7); kept = rng.random(len(ids)) < keep
+    grow = 1 / np.sqrt(keep)
+    for k in np.nonzero(kept)[0]:
+        vs = card == k; c = leaf['pos'][vs].mean(0); leaf['pos'][vs] = c + (leaf['pos'][vs] - c) * grow
+    tk = kept[card[t[:, 0]]]; t = t[tk]
+    used = np.unique(t); remap = -np.ones(n, dtype=np.int64); remap[used] = np.arange(len(used))
+    for k in ('pos', 'nor', 'uv', 'col'):
+        if leaf[k] is not None: leaf[k] = leaf[k][used]
+    leaf['idx'] = remap[t].reshape(-1)
 
 def b64(a, dt): return base64.b64encode(np.ascontiguousarray(a, dtype=dt).tobytes()).decode()
 
 def main():
     src, name, out = sys.argv[1], sys.argv[2], sys.argv[3]; cell = float(sys.argv[4]) if len(sys.argv) > 4 else 0.16
     m = load(os.path.join(src, name + '.gltf'))
+    keep = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
     bark = next(v for k, v in m.items() if k.startswith('Bark')); leaf = next(v for k, v in m.items() if k.startswith('Leaves'))
-    bp, bn, bc, bt = cluster(bark, cell)
-    bcol = lin(np.clip(bc, 0, 1)) * lin(np.array(BARK))
+    bark['albedo'] = albedo(bark)
+    bp, bn, bcol, bt = cluster(bark, cell)
+    if keep < 1: thin(leaf, keep)
     # Lá của mẫu đều trắng (ảnh lá trắng, màu đỉnh trắng): tự đổ bóng như tán cây vẽ tay - dưới và trong tán tối, ngọn sáng,
     # pháp tuyến nghiêng về phía ngoài tán (tâm tán hạ thấp một chút) để tán đọc thành một khối tròn mềm chứ không lấm tấm.
     lp = leaf['pos']; lo, hi = lp.min(0), lp.max(0); c = (lo + hi) / 2; c[1] -= (hi[1] - lo[1]) * 0.15
