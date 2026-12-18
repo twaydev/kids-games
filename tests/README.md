@@ -31,7 +31,14 @@ npm test                         # chạy cả ba
 - Test hỏng thì xem trace: `npx playwright show-trace test-results/<test>/trace.zip`.
 
 ## CI
-- `.github/workflows/test.yml` chạy trên mỗi PR và mỗi lần push lên `main`: dữ liệu + Worker luôn chạy; Python chỉ khi đổi `tools/social`, `articles`, `dino`; E2E (8 máy) chỉ khi đổi game `dino/`, Worker `cloud/` (game gọi nó khi chơi online, lưu đảo) hoặc chính bộ e2e — đổi trang chủ, `vercel.json` hay bài học mỗi ngày không chạy E2E (bài học đã có test dữ liệu và Python). E2E hỏng thì tải báo cáo ở mục Artifacts.
+- `.github/workflows/test.yml` chạy trên mỗi PR và mỗi lần push lên `main`: dữ liệu + Worker luôn chạy; Python chỉ khi đổi `tools/social`, `articles`, `dino`. E2E hỏng thì tải báo cáo ở mục Artifacts.
+- **E2E chỉ chạy test liên quan tới file đã đổi.** Job "Chọn test" chạy `node ci/plan.mjs`: tra bảng `ci/rules.mjs` để chọn test, rồi chia cho tối đa 8 máy theo thời gian đo trên CI (`ci/timings.json`), mỗi máy chạy `npx playwright test --test-list <danh sách>`. Bảng kế hoạch (vì sao chọn, máy nào chạy gì, ước bao lâu) nằm ở trang Summary của lượt chạy.
+  - Đổi `dino/ch/chN.js` hoặc dòng chương N trong `dino/chapters.js`: `chN.spec`, "chapter N starts", ngân sách 3D chương N, vài test khác có dùng chương N (`CH_EXTRA`), cộng test khói (trang đầu, chương 1).
+  - Đổi máy chơi game (`dino/game.js`, `dino/index.html`, `dino/3d/src|lib|vendor`, `questions.js`, `bank.js`, `buff.js`), bộ test chung (`fixtures`, `helpers`, `playwright.config`, `ci/`) hay chính workflow: chạy hết. File mới trong `dino/` chưa có luật cũng chạy hết, nên thêm luật vào `ci/rules.mjs`.
+  - `cloud/`: các test online, đảo riêng, hồ sơ trên mây, báo lỗi. Bài học mới (`articles/`), README, công cụ khác: không chạy E2E.
+  - Push lên `main` có đổi code game thì chạy hết (lưới an toàn sau khi merge). Bấm tay (Run workflow) cũng chạy hết.
+  - Thử bộ chọn trên máy: `node ci/plan.mjs --files dino/ch/ch5.js,dino/sw.js` hoặc `node ci/plan.mjs --base origin/main`.
+  - Thời gian đo cũ dần khi test đổi: tải log các job E2E (`gh api repos/<repo>/actions/jobs/<id>/logs > e2e-1.log`) rồi `node ci/timings-from-log.mjs e2e-*.log`. Test mới chưa có số đo thì lấy trung vị của file đó.
 - `.github/workflows/deploy-worker.yml` chạy `test:worker` trước, đạt mới deploy Worker.
 
 ## Lỗi đã biết, đang được test ghi lại
