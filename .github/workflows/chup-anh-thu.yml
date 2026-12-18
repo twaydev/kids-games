@@ -1,0 +1,35 @@
+# Chụp ảnh bản thử khung cảnh chương 1 (chỉ trên nhánh thử thu-khung-canh, bỏ đi trước khi gộp).
+# Chạy dino/3d/tools/capture.mjs trên Chromium thật của GitHub, mức Cao và Thấp, rồi đính ảnh + report.json (draw call, tam giác).
+name: Chụp ảnh bản thử
+on:
+  pull_request:
+    paths: ['dino/**', '.github/workflows/chup-anh-thu.yml']
+jobs:
+  chup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: tests } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - run: node ../dino/3d/tools/capture.mjs "$RUNNER_TEMP/anh" 1
+      # In ảnh (JPEG thu nhỏ, base64, mỗi dòng 4000 ký tự) ra log, để đọc được ảnh cả khi không tải được tệp đính kèm
+      - name: In ảnh ra log
+        run: |
+          pip install -q pillow
+          python3 - "$RUNNER_TEMP/anh" <<'PY'
+          import sys, os, io, base64
+          from PIL import Image
+          d = sys.argv[1]
+          for f in sorted(os.listdir(d)):
+              if not f.endswith('.png'): continue
+              im = Image.open(os.path.join(d, f)).convert('RGB'); im.thumbnail((1100, 1100))
+              b = io.BytesIO(); im.save(b, 'JPEG', quality=82); s = base64.b64encode(b.getvalue()).decode()
+              for i in range(0, len(s), 4000): print('IMG', f[:-4], i // 4000, s[i:i + 4000])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: { name: anh-ban-thu, path: '${{ runner.temp }}/anh', retention-days: 7 }
