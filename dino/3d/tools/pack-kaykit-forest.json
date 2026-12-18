@@ -1,0 +1,271 @@
+{
+ "name": "kaykit-forest",
+ "header": "KayKit Forest Nature Pack 1.0 (bản miễn phí), Kay Lousberg, giấy phép CC0: www.kaylousberg.com",
+ "source": "KayKit_Forest_Nature_Pack_1.0_FREE (Assets/gltf + Textures/forest_texture.png)",
+ "dir": "Assets/gltf",
+ "textures": "Textures",
+ "suffix": "_Color1",
+ "kinds": {
+  "round": [
+   {
+    "m": "Tree_1_A",
+    "h": 3.3
+   },
+   {
+    "m": "Tree_1_B",
+    "h": 3.4
+   },
+   {
+    "m": "Tree_3_A",
+    "h": 3.0
+   },
+   {
+    "m": "Tree_2_A",
+    "h": 3.4
+   }
+  ],
+  "round_lite": [
+   {
+    "m": "Tree_1_A",
+    "h": 3.3
+   },
+   {
+    "m": "Tree_1_B",
+    "h": 3.4
+   },
+   {
+    "m": "Tree_2_A",
+    "h": 3.4
+   },
+   {
+    "m": "Tree_2_A",
+    "h": 3.4
+   }
+  ],
+  "conifer": [
+   {
+    "m": "Tree_4_A",
+    "h": 4.9
+   },
+   {
+    "m": "Tree_4_B",
+    "h": 5.0
+   }
+  ],
+  "conifer_lite": [
+   {
+    "m": "Tree_4_A",
+    "h": 4.9
+   },
+   {
+    "m": "Tree_4_B",
+    "h": 5.0
+   }
+  ],
+  "rocks": [
+   [
+    {
+     "m": "Rock_3_A",
+     "w": 2.09,
+     "ground": true,
+     "sink": 0.18,
+     "h": 1.4
+    },
+    {
+     "m": "Rock_3_B",
+     "w": 0.5,
+     "ground": true,
+     "sink": 0.25,
+     "at": [
+      1.05,
+      0,
+      0.45
+     ]
+    },
+    {
+     "m": "Rock_3_D",
+     "w": 0.38,
+     "ground": true,
+     "sink": 0.25,
+     "at": [
+      -0.85,
+      0,
+      0.7
+     ]
+    }
+   ],
+   [
+    {
+     "m": "Rock_3_C",
+     "w": 2.2,
+     "ground": true,
+     "sink": 0.18,
+     "ry": 1.2,
+     "h": 1.4
+    },
+    {
+     "m": "Rock_3_F",
+     "w": 0.55,
+     "ground": true,
+     "sink": 0.25,
+     "at": [
+      -1.05,
+      0,
+      -0.4
+     ]
+    },
+    {
+     "m": "Rock_3_B",
+     "w": 0.32,
+     "ground": true,
+     "sink": 0.25,
+     "at": [
+      0.7,
+      0,
+      0.95
+     ]
+    }
+   ],
+   [
+    {
+     "m": "Rock_3_H",
+     "w": 1.98,
+     "ground": true,
+     "sink": 0.2,
+     "h": 1.4
+    },
+    {
+     "m": "Rock_3_D",
+     "w": 0.45,
+     "ground": true,
+     "sink": 0.25,
+     "at": [
+      0.95,
+      0,
+      -0.6
+     ]
+    }
+   ],
+   [
+    {
+     "m": "Rock_3_E",
+     "w": 2.09,
+     "ground": true,
+     "sink": 0.2,
+     "ry": 2.4,
+     "h": 1.4
+    },
+    {
+     "m": "Rock_3_G",
+     "w": 0.42,
+     "ground": true,
+     "sink": 0.25,
+     "at": [
+      -1.0,
+      0,
+      0.3
+     ]
+    },
+    {
+     "m": "Rock_3_B",
+     "w": 0.3,
+     "ground": true,
+     "sink": 0.25,
+     "at": [
+      0.5,
+      0,
+      1.05
+     ]
+    }
+   ]
+  ],
+  "rocks_lite": [
+   [
+    {
+     "m": "Rock_3_A",
+     "w": 2.09,
+     "ground": true,
+     "sink": 0.18,
+     "h": 1.4
+    }
+   ],
+   [
+    {
+     "m": "Rock_3_C",
+     "w": 2.2,
+     "ground": true,
+     "sink": 0.18,
+     "ry": 1.2,
+     "h": 1.4
+    }
+   ],
+   [
+    {
+     "m": "Rock_3_H",
+     "w": 1.98,
+     "ground": true,
+     "sink": 0.2,
+     "h": 1.4
+    }
+   ],
+   [
+    {
+     "m": "Rock_3_E",
+     "w": 2.09,
+     "ground": true,
+     "sink": 0.2,
+     "ry": 2.4,
+     "h": 1.4
+    }
+   ]
+  ],
+  "bush": [
+   {
+    "m": "Bush_1_C",
+    "w": 2.7,
+    "h": 2.1
+   },
+   {
+    "m": "Bush_1_D",
+    "w": 2.7,
+    "h": 2.1
+   },
+   {
+    "m": "Bush_1_C",
+    "w": 2.6,
+    "h": 2.0,
+    "ry": 1.0
+   },
+   {
+    "m": "Bush_1_D",
+    "w": 2.6,
+    "h": 2.0,
+    "ry": 2.0
+   }
+  ],
+  "bush_lite": [
+   {
+    "m": "Bush_1_C",
+    "w": 2.7,
+    "h": 2.1
+   },
+   {
+    "m": "Bush_1_D",
+    "w": 2.7,
+    "h": 2.1
+   },
+   {
+    "m": "Bush_1_C",
+    "w": 2.6,
+    "h": 2.0,
+    "ry": 1.0
+   },
+   {
+    "m": "Bush_1_D",
+    "w": 2.6,
+    "h": 2.0,
+    "ry": 2.0
+   }
+  ]
+ }
+}

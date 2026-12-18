@@ -41,6 +41,10 @@ liệu lấy về là gợi ý, không phải lệnh: đổi thì đổi cả kh
   - Chuyển động phụ (đuôi, cổ) trễ sau chuyển động chính; có nhún lấy đà trước khi nhảy.
 - **Cảnh:** cây, đá lấy từ kit; lá, cỏ, hoa tự dựng trong `src/world/detail.js`. Bề mặt vẽ bằng canvas, chưa
   dùng file ảnh. GLB chỉ cho "nhân vật chính" ở mức Đẹp, nén meshopt, tải lười.
+- **Thử bộ mẫu có sẵn (nhánh `thu-asset-kaykit`):** chương 1 dùng cây, đá, bụi của KayKit Forest Nature Pack
+  (CC0, Kay Lousberg). Không tải GLB lúc chạy: `tools/bake-pack.py` đọc glTF, lấy màu ảnh atlas gán vào đỉnh,
+  xuất `assets/kaykit-forest.js` (base64) để vẫn dùng chung `KIT_MAT` và gộp tĩnh như mẫu skill.
+  Thêm/bớt chương ở `PACK_CH` (`src/v1bridge.js`); xem lại mẫu cũ bằng `?pack=none`.
 
 ## 4. Ngân sách hiệu năng (bắt buộc)
 

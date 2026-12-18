@@ -10,6 +10,7 @@ import { microDetail, waterMat, tick } from './render/detail.js';
 import { KIT_MAT, kitGeometry, kitMesh } from './world/kitdecor.js';
 import { bevelledBox } from '../lib/skill/kit-core.js';
 import { crystalGeo, crystalCluster, frondGeo, mergeGroup } from './world/chapterdecor.js';
+import { usePack, packGeometry, packName } from './world/packdecor.js';
 
 // đồ trang trí từ bộ mẫu skill có vân bề mặt như cảnh tĩnh khác
 microDetail(KIT_MAT, { macro: 0.1, micro: 0.1, scale: 3.5 });
@@ -56,4 +57,14 @@ function chList() {
   return CH_DONE;
 }
 
-export const V2 = { LOOK, skinMat, compactRig, farLod, bakeInto, microDetail, waterMat, tick, KIT_MAT, kitGeometry, kitMesh, bevelledBox, crystalGeo, crystalCluster, frondGeo, mergeGroup, ch: chList() };
+/** THỬ NGHIỆM bộ asset có sẵn: chương -> bộ (dino/3d/src/world/packdecor.js). ?pack=none tắt, ?pack=tên-bộ bật cho mọi chương
+ *  (để chụp so sánh trước/sau trên cùng một chương). */
+const PACK_CH = { 1: 'kaykit-forest' };
+function packFor(ch) {
+  try { const q = new URLSearchParams(location.search).get('pack'); if (q) return q === 'none' ? null : q; } catch (e) {}
+  return PACK_CH[ch] || null;
+}
+/** game.js gọi một lần khi biết chương: bật bộ asset của chương đó (nếu có), trả về tên bộ. */
+function setChapter(ch) { return usePack(packFor(ch)); }
+
+export const V2 = { LOOK, skinMat, compactRig, farLod, bakeInto, microDetail, waterMat, tick, KIT_MAT, kitGeometry, kitMesh, bevelledBox, crystalGeo, crystalCluster, frondGeo, mergeGroup, setChapter, packGeometry, packName, ch: chList() };
