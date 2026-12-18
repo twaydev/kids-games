@@ -86,3 +86,8 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
 - `src/render/scenic.js`: chương 1 theo ảnh mẫu Tung gửi 18/12 (trời có mây, nắng ấm, tán cây xù có cây lá cam,
   đá có rêu, đường đất, nấm, góc máy thấp hơn). Mọi con số ở khối `SCENE`. Xem bản cũ: thêm `?look=old`.
 - Cây và đá chỉ đổi màu đỉnh và pháp tuyến (không thêm mặt, không thêm draw call); nấm là InstancedMesh theo ô 32 m như hoa.
+- Cây Quaternius (CommonTree_4, bộ Stylized Nature, giấy phép CC0, file Tung gửi): `tools/bake-quaternius.py` nướng
+  `.gltf + .bin` thành `assets/qt-commontree4.js` (thân giảm 3280 -> 387 mặt bằng gộp lưới 0.28 m; lá 786 mặt giữ
+  nguyên, tự đổ bóng tán) và ảnh lá trắng `assets/qt/leaves-normaltree.png` (512 px). `src/world/qtree.js` thay một
+  phần cây tán tròn (mức Cao 50%, Thấp 25%, chọn theo vị trí): thân gộp vào mergeStatic như cây cũ, tán lá là
+  InstancedMesh theo ô 48 m (tô màu lá từng cây). Thân đang nâu trơn vì chưa có `Bark_NormalTree.png`.
