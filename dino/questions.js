@@ -470,6 +470,23 @@ flyers: [["instrument","A piano or a guitar is one of these."],["musician","A pe
 ["saxophone","A curved gold instrument. People play it in jazz."],["banjo","A round instrument with strings. It looks like a small guitar."],
 ["since","I have played the piano ___ I was six."],["would","If I had more time, I ___ learn the drums."],
 ["perform","To sing, dance or play music in front of people."],["rhythm","The pattern of strong and weak beats in music."]]
+},
+18: {
+starters: [["sand","Children play with this on the beach. A desert has got lots of it."],["hot","This is the opposite of cold."],
+["camel","A big desert animal. It can walk for days and it has got humps."],["rock","A big, hard stone."],
+["tent","You sleep in this when you go camping."],["boat","You go on the water in this."],
+["water","You drink this. Fish swim in it."],["sun","It is yellow and very hot. You see it in the sky in the day."],
+["lizard","A small animal with four legs and a long tail. It likes hot stones."],["drink","You do this with water or juice."]],
+movers: [["desert","A very hot, dry place with lots of sand."],["thirsty","You feel this when you need some water."],
+["cactus","A green desert plant. Don't touch it, it's sharp!"],["well","A deep hole in the ground. You get water from it."],
+["bottle","You carry water or juice in this."],["dry","This is the opposite of wet."],
+["map","This picture shows you where places are."],["north","This is the opposite of south."],
+["behind","This is the opposite of in front of."],["without","This is the opposite of with."]],
+flyers: [["pyramid","An old building with four sides that meet at the top."],["compass","This tells you which way is north."],
+["oasis","A place in the desert with water and trees."],["although","___ it was very hot, we walked all day."],
+["temperature","How hot or cold something is."],["journey","When you travel from one place to another place."],
+["explorer","A person who travels to find new places."],["bucket","You carry water in this. It has got a handle."],
+["east","The sun comes up in the ___."],["west","The sun goes down in the ___."]]
 }
 }
 };

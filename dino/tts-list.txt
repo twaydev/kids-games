@@ -2,21 +2,26 @@ A baby dinosaur comes out of this.
 A big animal with sharp teeth is this. Be careful!
 A big animal. You can ride it.
 A big bird with strong wings. It can fly very high.
+A big desert animal. It can walk for days and it has got humps.
+A big, hard stone.
 A bird or a plane uses this to fly.
 A bird with bright colours. It can say words.
 A bottle of juice costs three dollars. A sandwich costs four dollars. Tom buys both. How much does Tom spend?
 A boy blank a Triceratops horn near his house.
 A boy found a Triceratops horn near his house.
 A boy in your family. He has got the same mum and dad as you.
+A camel can walk for days without water.
 A card that asks you to come to a party.
 A cheetah runs very blank.
 A clever grey sea animal. It can jump out of the water.
 A curved gold instrument. People play it in jazz.
+A deep hole in the ground. You get water from it.
 A dog wags this at the back of its body.
 A family lives in this.
 A farm animal. It gives us milk.
 A girl can wear this to a party. It's a top and a skirt in one.
 A girl in your family. She has got the same mum and dad as you.
+A green desert plant. Don't touch it, it's sharp!
 A group of people who play a game together.
 A group of people who play music together.
 A happy song we sing at Christmas.
@@ -31,12 +36,15 @@ A mouse is this. It isn't big.
 A person who comes to your party or your house.
 A person who learns things quickly is this.
 A person who plays music.
+A person who travels to find new places.
 A piano or a guitar is one of these.
 A piece of land with water all around it.
+A place in the desert with water and trees.
 A red light that hangs in the street at Tet.
 A round instrument with strings. It looks like a small guitar.
 A sea animal with eight long arms.
 A shiny yellow instrument. You blow into it.
+A small animal with four legs and a long tail. It likes hot stones.
 A small tree with lots of little orange fruits.
 A snail moves very blank.
 A snake is this. It isn't short.
@@ -68,6 +76,7 @@ An elephant is this. It isn't small.
 An elephant is this. It's the opposite of small.
 An instrument with black and white keys.
 An instrument with six strings. You play it with your fingers.
+An old building with four sides that meet at the top.
 Anna is in the garden. She is playing with her red kite. Her mum is reading a book. What is Anna's mum doing?
 Anna's dog is called Spot. He is black and white and he loves the snow. Yesterday Anna and Spot made a snowman, but Spot ate the carrot nose! What did Spot eat?
 Anna's school bag is blue. There are two books, a pencil and an apple in it. What is in Anna's bag?
@@ -109,6 +118,7 @@ Children get this in red envelopes at Tet.
 Children go here to learn.
 Children have lessons in this room at school.
 Children make this from snow.
+Children play with this on the beach. A desert has got lots of it.
 Children wear these on the first day of Tet.
 Christmas tree
 Christmas tree. You put lights and a star on this tree in December.
@@ -147,7 +157,9 @@ Earth and Mars are these.
 Earth, Mars and Jupiter are all this.
 Earth. It's the planet we live on.
 Every year, millions of butterflies fly thousands of kilometres to warmer places for the winter. They travel in huge groups and rest on the same trees every year. Why do the butterflies travel?
+Find the big rock in the east.
 Find the bones and take them to the museum.
+Find the camel in the east.
 Find the dinosaur who sings.
 Find the dinosaur with the banjo.
 Find the dinosaur with the drums.
@@ -156,6 +168,12 @@ Find the dinosaur with the piano.
 Find the dinosaur with the saxophone.
 Find the dinosaur with the trumpet.
 Find the dinosaur with the violin.
+Find the old boat in the east.
+Find the old tent in the north.
+Find the old well in the north.
+Find the palm tree in the south.
+Find the pyramid in the west.
+Find the tall cactus in the west.
 Fire engines are kept here.
 First I catch the bus, then I do my homework, then I have dinner, then I go to bed.
 First I catch the bus, then I have lunch, then I do my homework, then I go to bed.
@@ -307,6 +325,7 @@ How blank bananas do you want?
 How blank milk is there in the bottle?
 How blank money have you got?
 How blank water is in the lake?
+How hot or cold something is.
 How many apples are there?
 How many bananas are there?
 How many bananas do you want?
@@ -420,6 +439,7 @@ I'm good blank drawing dinosaurs.
 I'm hungry!
 I'm looking forward to blank my grandparents.
 I'm looking forward to seeing my grandparents.
+I'm thirsty!
 I'm too tired to walk any further.
 I've found something!
 I've got a cold.
@@ -527,10 +547,12 @@ It has got very big teeth.
 It has got wings and it can fly.
 It is cold and snowy today.
 It is full of water. You wash in it.
+It is the tallest cactus on the island.
 It is very big.
 It is very blank.
 It is very, very high. People climb it.
 It is white or grey and it moves across the sky.
+It is yellow and very hot. You see it in the sky in the day.
 It lived a long time ago.
 It lived about 150 blank years ago.
 It lived about 150 million years ago.
@@ -599,7 +621,10 @@ It's a big, hard stone.
 It's a bird. It can swim and it says 'quack'.
 It's a black and white bear from China.
 It's a black and white bird that can't fly.
+It's a boat.
 It's a bright flash of light in the sky during a storm.
+It's a cactus.
+It's a camel.
 It's a clear, shiny stone. It can be many colours.
 It's a clever grey sea animal. It jumps and plays.
 It's a cold drink made with milk and fruit or ice cream.
@@ -620,8 +645,11 @@ It's a long, soft seat in the living room.
 It's a meal you eat outside on the grass.
 It's a meal you eat outside, on the grass in a park.
 It's a narrow way through a forest or a park.
+It's a palm tree.
 It's a pet. It says 'woof' and it likes bones.
+It's a pyramid.
 It's a red or green fruit.
+It's a rock.
 It's a sea animal with eight long arms.
 It's a shape with five points.
 It's a shiny grey metal.
@@ -634,6 +662,7 @@ It's a small computer you can carry with you.
 It's a small electric light you can carry.
 It's a small pet. It says 'meow'.
 It's a sweet yellow fruit. It's very popular in summer.
+It's a tent.
 It's a toy made of metal. It can walk and talk.
 It's a toy that looks like a baby or a girl.
 It's a vegetable. It can make you cry!
@@ -645,6 +674,7 @@ It's a very big shop that sells food.
 It's a very big shop. You buy food here.
 It's a very small town in the countryside.
 It's a very strong snow storm.
+It's a well.
 It's a white drink. It comes from cows.
 It's a yellow and black insect. It makes honey.
 It's a yellow fruit. It isn't sweet.
@@ -791,6 +821,14 @@ Look at this!
 Look at those birds in the tree!
 Look at those black clouds! It's blank rain.
 Look at those black clouds! It's going to rain.
+Look for a big grey rock in the east. The water is next to it.
+Look for a camel in the east. It is sleeping in the sun.
+Look for a palm tree with coconuts in the south.
+Look for a small yellow pyramid in the west. It is very old.
+Look for a tall green cactus in the west. Be careful, it is sharp!
+Look for an old boat in the east. It is in the sand, not in the sea!
+Look for an old orange tent in the north. Nobody lives there now.
+Look for an old well in the north. There is a bucket next to it.
 Look! It's blank outside. Let's build a snowman!
 Look! It's snowing outside. Let's build a snowman!
 Look! The dinosaur blank running.
@@ -875,6 +913,7 @@ Nam wanted to be a pirate for the school party. His mum made him a black hat and
 No, thanks.
 Nobody knows exactly blank the dinosaurs disappeared.
 Nobody knows exactly why the dinosaurs disappeared.
+Nobody lives in the tent now.
 On Saturday morning, Lucy's family had a picnic by the lake. They ate sandwiches and drank milkshakes. In the afternoon it rained, so they went home early. Why did they go home early?
 Over here!
 Paul's family went to the jungle on holiday. They saw parrots, monkeys and a big snake. Paul's favourite animal was the parrot because it was green and yellow. Why did Paul like the parrot?
@@ -954,6 +993,7 @@ Small sea animals live in it. You find it on the beach.
 Snow is this colour.
 Some people wear these on their eyes to see better.
 Some people wear these to see better.
+Somebody left the tent there many years ago.
 Someone gives you this on your birthday. It's in a box.
 Someone throws a ball and you do this with your hands.
 Something that is wrong. The teacher puts a red cross next to it.
@@ -1010,6 +1050,7 @@ The blue dinosaur is ill. It's in the east.
 The blue dinosaur is ill. It's in the north.
 The blue dinosaur is ill. It's in the south.
 The blue dinosaur is ill. It's in the west.
+The boat is in the sand, not in the sea.
 The brown cow is sleeping under a tree.
 The brown dinosaur is ill. It's in the east.
 The brown dinosaur is ill. It's in the north.
@@ -1017,6 +1058,8 @@ The brown dinosaur is ill. It's in the south.
 The brown dinosaur is ill. It's in the west.
 The brown duck is sleeping under a tree.
 The brown horse is drinking water at the lake.
+The cactus is green and sharp.
+The camel is sleeping in the sun.
 The cat is sleeping blank the bed.
 The cat is sleeping under the bed.
 The cats are under the table.
@@ -1076,6 +1119,7 @@ The orange dinosaur is ill. It's in the east.
 The orange dinosaur is ill. It's in the north.
 The orange dinosaur is ill. It's in the south.
 The orange dinosaur is ill. It's in the west.
+The palm tree has got three coconuts.
 The pattern of strong and weak beats in music.
 The penguin is black and white.
 The piano is the heaviest instrument in the band.
@@ -1089,6 +1133,8 @@ The purple dinosaur is ill. It's in the east.
 The purple dinosaur is ill. It's in the north.
 The purple dinosaur is ill. It's in the south.
 The purple dinosaur is ill. It's in the west.
+The pyramid is very old.
+The pyramid was built a long time ago.
 The pyramids blank built thousands of years ago.
 The pyramids were built thousands of years ago.
 The red chicken is eating corn next to the barn.
@@ -1096,18 +1142,24 @@ The red dinosaur is ill. It's in the east.
 The red dinosaur is ill. It's in the north.
 The red dinosaur is ill. It's in the south.
 The red dinosaur is ill. It's in the west.
+The rock is bigger than a car.
 The second person gets a medal made of this grey metal.
 The shark is more dangerous than the dolphin.
 The sheep is eating.
 The sheep is sleeping.
 The sky is this colour.
+The sun comes up in the blank.
 The sun comes up in this direction.
 The sun gives us this.
+The sun goes down in the blank.
 The sun is yellow and hot.
 The teacher writes on this at the front of the classroom.
+The water is next to the rock.
+The water is under a palm tree that has got three coconuts.
 The weather is like this when the sun is shining.
 The weather is like this when there are lots of grey clouds.
 The weather is like this when you can fly a kite easily.
+The well has been dry for many years.
 The whale is the biggest animal in the sea.
 The whale is the blank animal in the sea.
 The white dinosaur is ill. It's in the east.
@@ -1225,6 +1277,8 @@ There blank lots of dinosaurs a long time ago.
 There blank some bread on the table.
 There blank three eggs in the nest.
 There is a big tree in my garden.
+There is a boat there, although there is no sea.
+There is a bucket next to the well.
 There is a castle on the top of the hill.
 There is a frog on the big leaf.
 There is some bread on the table.
@@ -1274,13 +1328,17 @@ This is the book which I told you about.
 This is the colour of the sea.
 This is the hottest day of the year!
 This is the most exciting book I have ever read.
+This is the opposite of cold.
+This is the opposite of in front of.
 This is the opposite of long.
 This is the opposite of loud.
 This is the opposite of new.
 This is the opposite of quiet.
 This is the opposite of short.
 This is the opposite of south.
+This is the opposite of wet.
 This is the opposite of win.
+This is the opposite of with.
 This is the place blank the dinosaurs lived.
 This is the place where the dinosaurs lived.
 This is the time before now.
@@ -1335,9 +1393,11 @@ This person works on a farm with animals.
 This person works on a farm.
 This person writes for a newspaper.
 This person writes stories for a newspaper.
+This picture shows you where places are.
 This shows you where places are.
 This takes sick people to hospital very quickly.
 This tells you how much something costs.
+This tells you which way is north.
 This weather has strong wind, heavy rain and sometimes thunder.
 Those are blank books.
 Those are my books.
@@ -1357,9 +1417,18 @@ Two pieces of bread with food in the middle.
 Two teams kick a ball and try to get a goal.
 Wait for me!
 Walk past the park to the end of the street. It's the building where people watch films.
+Walk to the east. A camel, which can walk for days without water, is resting there.
+Walk to the east. The water is hidden next to a rock which is bigger than a car.
+Walk to the east. There is a boat there, although there is no sea nearby.
+Walk to the north. Somebody left an old tent there many years ago.
+Walk to the north. The water is in an old well which has got a bucket.
+Walk to the south. The water is under a palm tree that has got three coconuts.
+Walk to the west. People built a small pyramid there a long time ago.
+Walk to the west. The water is under the tallest cactus on the island.
 Water becomes this when it is very cold.
 Water falls down from the top of a hill or a rock here.
 Water falls down from the top of a rock here.
+Water! We found water!
 We are going to visit the museum next weekend.
 We are playing on the beach.
 We blank go to school on Sundays.
@@ -1414,6 +1483,7 @@ What were you doing at eight o'clock last night?
 What's the best advice?
 When you are ill, the doctor checks this. It can be high.
 When you are ill, the doctor takes this. It's very hot.
+When you travel from one place to another place.
 Where blank the frog?
 Where blank you yesterday?
 Where blank your cousins live?
@@ -1486,6 +1556,8 @@ You can't swim, blank you?
 You can't swim, can you?
 You carry this bag on your back when you go walking.
 You carry this bag on your back.
+You carry water in this. It has got a handle.
+You carry water or juice in this.
 You carry your books to school in this.
 You clean your teeth with this.
 You close your eyes and do this when you blow out the candles.
@@ -1501,11 +1573,13 @@ You do this when you are first in a race.
 You do this when you jump on one leg.
 You do this with a spade to make a hole.
 You do this with food when you are hungry.
+You do this with water or juice.
 You do this with your ears.
 You do this with your legs when you go very fast.
 You do this with your voice. Birds do it too.
 You draw straight lines with this.
 You drink this when you are thirsty.
+You drink this. Fish swim in it.
 You dry yourself with this after swimming.
 You eat and talk with this.
 You eat this at a birthday party. It has got candles on it.
@@ -1519,6 +1593,7 @@ You feel like this when you want a drink.
 You feel like this when you want to sleep.
 You feel this in winter when it snows.
 You feel this when you have nothing to do.
+You feel this when you need some water.
 You feel this when you want a drink.
 You feel this when you want to eat.
 You fill this with air for a party.
@@ -1532,6 +1607,7 @@ You go here to play badminton or to swim.
 You go here to see lions and monkeys.
 You go here to see lions, tigers and monkeys.
 You go here to send letters and parcels.
+You go on the water in this.
 You grow flowers here, outside your house.
 You have a bath or a shower in this room.
 You have got lots of these in your mouth.
@@ -1730,6 +1806,8 @@ airport. Planes take off and land here.
 airport. You go here to catch a plane.
 alarm clock
 alarm clock. It wakes you up in the morning with a loud noise.
+although
+although. blank it was very hot, we walked all day.
 always
 always. This means 'every time'.
 ambulance
@@ -1805,6 +1883,8 @@ bedroom. You sleep in this room.
 bee
 bee. It's a yellow and black insect. It makes honey.
 bee. It's small, yellow and black. It makes honey.
+behind
+behind. This is the opposite of in front of.
 bell
 bell. It rings: ding dong!
 better
@@ -1827,6 +1907,7 @@ blank bag is this? It's Sam's.
 blank dinosaurs is my favourite hobby.
 blank is the ball? It's under the bed.
 blank is your name?
+blank it was very hot, we walked all day.
 blank many apples are there?
 blank old are you?
 blank you ever been to a museum?
@@ -1845,6 +1926,7 @@ board. The teacher writes on this at the front of the classroom.
 boat
 boat. It goes on the sea.
 boat. It goes on the water.
+boat. You go on the water in this.
 bone
 bone. Dogs like eating this. Your body has got lots of them inside.
 book
@@ -1854,6 +1936,7 @@ boots. You wear these on your feet in snow and rain.
 bored
 bored. You feel this when you have nothing to do.
 bottle
+bottle. You carry water or juice in this.
 bottle. You keep water or juice in this.
 bottle. You put water or juice in this.
 bottom
@@ -1870,6 +1953,8 @@ bridge
 bridge. It goes over a river so you can cross it.
 brother
 brother. A boy in your family. He has got the same mum and dad as you.
+bucket
+bucket. You carry water in this. It has got a handle.
 bus
 bus stop
 bus stop. You wait for the bus here.
@@ -1878,6 +1963,8 @@ butter
 butter. It's yellow. You put it on bread.
 butterfly
 butterfly. It's an insect with big, colourful wings.
+cactus
+cactus. A green desert plant. Don't touch it, it's sharp!
 cafe
 cafe. You can have a drink and a cake here.
 cake
@@ -1886,6 +1973,7 @@ calendar
 calendar. It shows all the days, weeks and months of the year.
 calendar. It shows the days, weeks and months of the year.
 camel
+camel. A big desert animal. It can walk for days and it has got humps.
 camel. An animal with a hump. It can walk in the desert for days.
 camera
 camera. You take photos with this.
@@ -1959,6 +2047,8 @@ coconut. It's brown and hard outside, and white inside.
 cold
 cold. You feel this in winter when it snows.
 cold. You have got this when your nose is red and you sneeze.
+compass
+compass. This tells you which way is north.
 competition
 competition. People try to win this. There is a prize at the end.
 concert
@@ -2030,11 +2120,15 @@ downstairs
 downstairs. This is on a lower floor of a house.
 dress
 dress. A girl can wear this to a party. It's a top and a skirt in one.
+drink
+drink. You do this with water or juice.
 driver
 driver. This person drives a bus or a taxi.
 driver. This person drives a bus, a taxi or a car as a job.
 drum
 drum. You hit this instrument with two sticks.
+dry
+dry. This is the opposite of wet.
 duck
 duck. It's a bird. It can swim and it says 'quack'.
 eagle
@@ -2044,6 +2138,7 @@ ear
 ear. You hear with these.
 ear. You hear with this.
 east
+east. The sun comes up in the blank.
 east. The sun comes up in this direction.
 eat
 eat. You do this with food when you are hungry.
@@ -2068,6 +2163,7 @@ exam. A test at school with lots of questions.
 expensive
 expensive. This describes something that costs a lot of money.
 explorer
+explorer. A person who travels to find new places.
 explorer. This person travels to places that very few people have visited.
 extinct
 extinct. An animal is this when there are no more of them in the world.
@@ -2229,6 +2325,8 @@ horse. It's a big animal. People can ride it.
 hospital
 hospital. Doctors and nurses work here.
 hospital. Ill people go here and doctors and nurses work here.
+hot
+hot. This is the opposite of cold.
 hotel
 hotel. You sleep here when you are on holiday.
 hotel. You stay here when you're on holiday in another city.
@@ -2268,6 +2366,8 @@ jeans. They are blue trousers.
 journalist
 journalist. This person writes for a newspaper.
 journalist. This person writes stories for a newspaper.
+journey
+journey. When you travel from one place to another place.
 juice
 juice. It's a drink made from fruit.
 jump
@@ -2330,6 +2430,7 @@ lived. Dinosaurs blank a long time ago.
 living room
 living room. Your family watches TV in this room.
 lizard
+lizard. A small animal with four legs and a long tail. It likes hot stones.
 lizard. It's a small animal with a long tail. It likes lying in the sun.
 lizard. It's small with a long tail. It likes the sun.
 long
@@ -2351,6 +2452,7 @@ mango
 mango. It's a sweet yellow fruit. It's very popular in summer.
 map
 map. It shows you where places are.
+map. This picture shows you where places are.
 map. This shows you where places are.
 market
 market. You buy fruit and vegetables here, often outside.
@@ -2429,6 +2531,8 @@ nose. You smell with this. It's in the middle of your face.
 nurse
 nurse. This person helps the doctor and looks after sick people.
 nurse. This person helps the doctor in a hospital.
+oasis
+oasis. A place in the desert with water and trees.
 octopus
 octopus. A sea animal with eight long arms.
 octopus. It's a sea animal with eight long arms.
@@ -2526,6 +2630,8 @@ puppy. It's a baby dog.
 purple
 purple. Grapes can be this colour.
 purple. Mix red and blue to get this colour.
+pyramid
+pyramid. An old building with four sides that meet at the top.
 queen
 queen. She rules a country or is married to a king.
 question
@@ -2565,6 +2671,7 @@ robot
 robot. A toy machine. It can walk and talk.
 robot. It's a toy made of metal. It can walk and talk.
 rock
+rock. A big, hard stone.
 rock. It's a big, hard stone.
 rocket
 rocket. It takes astronauts into space.
@@ -2585,6 +2692,7 @@ salad. It's cold food made with leaves and vegetables.
 salt
 salt. You put this white powder on chips.
 sand
+sand. Children play with this on the beach. A desert has got lots of it.
 sand. It's yellow. You can build castles with it on the beach.
 sandwich
 sandwich. It's two pieces of bread with food between them.
@@ -2734,6 +2842,7 @@ sugar. It's white and sweet. You put it in tea or cakes.
 summer
 summer. It's the hottest season.
 sun
+sun. It is yellow and very hot. You see it in the sky in the day.
 sun. It's yellow and hot. It's in the sky in the day.
 sun. It's yellow and hot. You see it in the day.
 sunglasses
@@ -2774,6 +2883,7 @@ telescope
 telescope. You can look at stars and planets with this.
 telescope. You use this to look at the stars.
 temperature
+temperature. How hot or cold something is.
 temperature. It tells you how hot or cold it is.
 temperature. When you are ill, the doctor checks this. It can be high.
 temperature. When you are ill, the doctor takes this. It's very hot.
@@ -2785,6 +2895,7 @@ third
 third. The one after number two in a race.
 thirsty
 thirsty. You feel like this when you want a drink.
+thirsty. You feel this when you need some water.
 thirsty. You feel this when you want a drink.
 throw
 throw. You do this to a ball with your hand to send it far.
@@ -2855,6 +2966,7 @@ was
 was. The museum blank closed yesterday.
 water
 water. You drink this when you are thirsty.
+water. You drink this. Fish swim in it.
 waterfall
 waterfall. Water falls down from the top of a hill or a rock here.
 waterfall. Water falls down from the top of a rock here.
@@ -2867,9 +2979,12 @@ week. It has got seven days.
 weekend
 weekend. Saturday and Sunday.
 well
+well. A deep hole in the ground. You get water from it.
 well. She plays tennis very blank. She is very good.
 were
 were. There blank lots of dinosaurs a long time ago.
+west
+west. The sun goes down in the blank.
 whale
 whale. It's the biggest animal in the sea.
 whale. The biggest animal in the sea.
@@ -2896,6 +3011,8 @@ winter
 winter. It's the coldest season.
 wish
 wish. You close your eyes and do this when you blow out the candles.
+without
+without. This is the opposite of with.
 wood
 wood. It comes from trees. Tables are often made of it.
 wood. Tables and chairs are often made of this. It comes from trees.
