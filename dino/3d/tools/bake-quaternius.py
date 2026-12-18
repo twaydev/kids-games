@@ -2,6 +2,10 @@
 #   python3 dino/3d/tools/bake-quaternius.py <thư-mục-có-gltf> <tên-mẫu> <ra.js> [ô-gộp-thân=0.16] [giữ-lá=1.0]
 #   Thân có ảnh vỏ cây (Bark_<...>.png cùng thư mục) thì lấy màu trung bình của ảnh tại UV từng đỉnh thay cho nâu trơn.
 #   giữ-lá < 1: chỉ giữ một phần tấm lá (chọn cố định), tấm còn lại phóng to để tán không thưa.
+# Mẫu chỉ có một phần (không có thân + lá):
+#   - vật liệu có trong suốt (bụi lá, Plant_*): giữ nguyên mặt, cắt đúng vùng ảnh mẫu dùng ra một ảnh nhỏ <ra>.png (256 px),
+#     UV đổi theo vùng cắt.
+#   - vật liệu đặc (đá, RockPath_*): giảm mặt bằng gộp lưới, màu lấy từ ảnh tại UV thành màu đỉnh (gộp được như đá cũ).
 # - Thân: giảm mặt bằng gộp đỉnh theo lưới (ô mặc định 16 cm), màu nâu nhân màu đỉnh của mẫu, lưu màu tuyến tính.
 #   Thân đi vào mergeStatic của game như cây cũ (không thêm draw call).
 # - Lá: giữ nguyên (tấm lá có ảnh trong suốt), lưu toạ độ, pháp tuyến, UV, độ sáng đỉnh. Ảnh lá trắng, game tô màu từng cây.
@@ -76,12 +80,35 @@ def thin(leaf, keep):
         if leaf[k] is not None: leaf[k] = leaf[k][used]
     leaf['idx'] = remap[t].reshape(-1)
 
+def single(src, name, out, cell, m):
+    (mat, pr), = m.items(); j = json.load(open(os.path.join(src, name + '.gltf')))
+    alpha = next(x for x in j['materials'] if x['name'] == mat).get('alphaMode') == 'MASK'
+    if alpha:
+        lo, hi = pr['uv'].min(0), pr['uv'].max(0); im = Image.open(pr['tex']).convert('RGBA'); W, H = im.size
+        box = (int(lo[0] * W) - 2, int(lo[1] * H) - 2, int(np.ceil(hi[0] * W)) + 2, int(np.ceil(hi[1] * H)) + 2)
+        im.crop(box).resize((256, 256), Image.LANCZOS).save(out[:-3] + '.png', optimize=True)
+        uv = (pr['uv'] * [W, H] - box[:2]) / [box[2] - box[0], box[3] - box[1]]
+        body = f"pos: '{b64(pr['pos'], np.float32)}', nor: '{b64(pr['nor'], np.float32)}', uv: '{b64(uv, np.float32)}', idx: '{b64(pr['idx'], np.uint16)}'"
+        info = dict(tris=len(pr['idx']) // 3, png=os.path.basename(out[:-3] + '.png'))
+    else:
+        # đá lát nằm trên đất: bỏ mặt úp xuống (không ai thấy), để khi gộp lưới mặt trên không dính với mặt dưới
+        t3 = pr['idx'].reshape(-1, 3); pr['idx'] = t3[pr['nor'][t3][:, :, 1].mean(1) > -0.3].reshape(-1)
+        pr['albedo'] = albedo(pr); p, n, c, t = cluster(pr, np.array([cell, 0.04, cell]))
+        body = f"pos: '{b64(p, np.float32)}', nor: '{b64(n, np.float32)}', col: '{b64(c, np.float32)}', idx: '{b64(t.reshape(-1), np.uint16)}'"
+        info = dict(tris=len(t), trisSrc=len(pr['idx']) // 3)
+    js = f"""// {name} - mẫu Quaternius (Stylized Nature, CC0), sinh bằng tools/bake-quaternius.py. Không sửa tay.
+// {info}
+export const {name.upper()} = {{ {body} }};
+"""
+    open(out, 'w').write(js); print(info, os.path.getsize(out), 'bytes')
+
 def b64(a, dt): return base64.b64encode(np.ascontiguousarray(a, dtype=dt).tobytes()).decode()
 
 def main():
     src, name, out = sys.argv[1], sys.argv[2], sys.argv[3]; cell = float(sys.argv[4]) if len(sys.argv) > 4 else 0.16
     m = load(os.path.join(src, name + '.gltf'))
     keep = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
+    if len(m) == 1: return single(src, name, out, cell, m)
     bark = next(v for k, v in m.items() if k.startswith('Bark')); leaf = next(v for k, v in m.items() if k.startswith('Leaves'))
     bark['albedo'] = albedo(bark)
     bp, bn, bcol, bt = cluster(bark, cell)

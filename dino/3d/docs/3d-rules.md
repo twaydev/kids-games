@@ -94,3 +94,8 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
 - Cây thân xoắn TwistedTree_3 (file từ Drive của Tung): thân 7389 -> 548 mặt (lưới 0.7 m, màu lấy từ ảnh vỏ
   `Bark_TwistedTree.png`), lá giữ 50% tấm (phóng to tấm còn lại) còn 1344 mặt. 30% số cây Quaternius là cây xoắn.
   Mỗi loại có InstancedMesh tán lá riêng theo ô 48 m.
+- Đường đá RockPath_Round_Wide: bỏ mặt úp xuống, gộp lưới 0.3 m (3500 -> 495 mặt), màu lấy từ ảnh đá; lát dọc lối mòn
+  (`scenic.pathAt`), gộp vào mergeStatic. Bụi lá Plant_7_Big (112 mặt, ảnh lá cắt đúng vùng, 256 px) rải theo ô như nấm,
+  chỉ mức Cao. Mức Thấp chỉ dùng cây tán tròn Quaternius (cây xoắn và bụi lá thêm draw call; lần đo 18/12 mức Thấp
+  zoom-out 3 bé đã 143/150 draw call, 125k/150k tam giác). Vỏ CommonTree_4 giờ lấy màu từ `Bark_NormalTree.png`.
+- `.github/workflows/chup-anh-thu.yml` chỉ để chụp ảnh trên nhánh thử: bỏ đi trước khi gộp.

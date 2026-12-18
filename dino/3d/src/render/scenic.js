@@ -71,11 +71,16 @@ export function leaf(x, z) {
 
 /** Màu đất: xanh vàng ấm, có vệt đường đất uốn lượn. c: THREE.Color sẽ bị ghi đè. */
 const GA = new THREE.Color(SCENE.ground.a), GB = new THREE.Color(SCENE.ground.b), GP = new THREE.Color(SCENE.ground.path);
-export function ground(c, x, z, jitter) {
-  c.copy(GA).lerp(GB, Math.min(1, Math.max(0, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.cos(z * 0.17) * 2) * Math.cos(z * 0.19) + jitter)));
+/** Độ "đường đất" tại (x, z): 1 ở giữa lối mòn, 0 ngoài lối. Dùng cho màu đất và để lát đá trên lối. */
+export function pathAt(x, z) {
   const p = Math.abs(Math.sin(x * 0.045 + Math.sin(z * 0.037) * 2.4 + Math.cos(x * 0.02) * 1.3));
   const q = Math.abs(Math.sin(z * 0.05 + Math.sin(x * 0.031) * 2.1));
-  const t = Math.max(1 - Math.min(1, p / 0.07), 1 - Math.min(1, q / 0.05)) * (Math.hypot(x, z) > 7 ? 1 : 0);
+  return Math.max(1 - Math.min(1, p / 0.07), 1 - Math.min(1, q / 0.05)) * (Math.hypot(x, z) > 7 ? 1 : 0);
+}
+
+export function ground(c, x, z, jitter) {
+  c.copy(GA).lerp(GB, Math.min(1, Math.max(0, 0.5 + 0.5 * Math.sin(x * 0.21 + Math.cos(z * 0.17) * 2) * Math.cos(z * 0.19) + jitter)));
+  const t = pathAt(x, z);
   if (t > 0) c.lerp(GP, t * t * (3 - 2 * t) * 0.85);
   return c;
 }

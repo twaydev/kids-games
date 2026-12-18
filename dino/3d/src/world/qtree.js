@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { COMMONTREE_4 } from '../../assets/qt-commontree4.js';
 import { TWISTEDTREE_3 } from '../../assets/qt-twistedtree3.js';
+import { PLANT_7_BIG } from '../../assets/qt-plant7.js';
+import { ROCKPATH_ROUND_WIDE } from '../../assets/qt-rockpath.js';
 import { KIT_MAT } from './kitdecor.js';
 
 const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
@@ -42,20 +44,53 @@ function geos(md) {
   const mat = md.mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, roughness: 0.8, metalness: 0 });
   // Tấm lá hai mặt: three lật pháp tuyến ở mặt sau, làm tán lốm đốm sáng tối. Pháp tuyến đã được nắn hướng ra ngoài tán
   // khi nướng, nên bỏ bước lật để cả tán sáng như một khối tròn.
-  mat.onBeforeCompile = sh2 => {
-    sh2.fragmentShader = sh2.fragmentShader.replace('#include <normal_fragment_begin>',
-      THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
-  };
+  mat.onBeforeCompile = _leafFix;
   mat.customProgramCacheKey = () => 'qtleaf';
   md.pending = [];
   return md;
 }
 
+const _leafFix = sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
+    THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
+};
+
+/** Đá lát lối mòn (RockPath_Round_Wide): geometry màu đỉnh cho KIT_MAT, gộp được như đá cũ. Một mảng khoảng 2 x 2 m. */
+let _rp = null;
+export function pathRockGeo() {
+  if (_rp) return _rp;
+  const M = ROCKPATH_ROUND_WIDE, g = _rp = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(b64(M.pos, Float32Array), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(b64(M.nor, Float32Array), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(b64(M.col, Float32Array), 3));
+  g.setIndex(new THREE.BufferAttribute(b64(M.idx, Uint16Array), 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** Bụi lá thấp (Plant_7_Big, 112 mặt): geometry + vật liệu ảnh lá có trong suốt, dùng cho InstancedMesh theo ô như cỏ. */
+let _pl = null;
+export function bush() {
+  if (_pl) return _pl;
+  const M = PLANT_7_BIG, g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(b64(M.pos, Float32Array), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(b64(M.nor, Float32Array), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(b64(M.uv, Float32Array), 2));
+  g.setIndex(new THREE.BufferAttribute(b64(M.idx, Uint16Array), 1));
+  g.computeBoundingSphere();
+  const tex = new THREE.TextureLoader().load('/dino/3d/assets/qt/plant7.png');
+  tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
+  mat.onBeforeCompile = _leafFix; mat.customProgramCacheKey = () => 'qtleaf';
+  return (_pl = { geo: g, mat });
+}
+
 const hash = (x, z, a, b) => { const h = Math.sin(x * a + z * b) * 43758.5453; return h - Math.floor(h); };
-/** Cây Quaternius nào ở vị trí này ('common', 'twisted'), hay null để giữ cây cũ. share: tỉ lệ cây tán tròn được thay. */
-export function pick(x, z, share) {
+/** Cây Quaternius nào ở vị trí này ('common', 'twisted'), hay null để giữ cây cũ. share: tỉ lệ cây tán tròn được thay.
+ *  twisted: có dùng cây xoắn không (mỗi loại thêm một draw call mỗi ô, nên mức Thấp chỉ dùng cây tán tròn). */
+export function pick(x, z, share, twisted = true) {
   if (hash(x, z, 12.9898, 78.233) >= share) return null;
-  return hash(x, z, 39.3467, 11.135) < 0.3 ? 'twisted' : 'common';
+  return twisted && hash(x, z, 39.3467, 11.135) < 0.3 ? 'twisted' : 'common';
 }
 
 const _m = new THREE.Matrix4(), _s = new THREE.Matrix4();

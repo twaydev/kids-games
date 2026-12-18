@@ -424,7 +424,7 @@ function kitSwap(g,kind,sc){if(!V2CH)return;g.updateMatrixWorld(true);let top=nu
   const color=SCN&&kind==='round'?V2.scenic.leaf(g.position.x,g.position.z):top?top.material.color.getHex():0x4aa043,seed=1+Math.abs(Math.round(g.position.x*7+g.position.z*13))%4;
   [...g.children].forEach(c=>{g.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
   /* khung cảnh tranh vẽ: một phần cây tán tròn là cây Quaternius, tán tròn hoặc thân xoắn (thân gộp như cây cũ, tán lá gom theo ô sau mergeStatic) */
-  const q=SCN&&kind==='round'&&V2.qtree.pick(g.position.x,g.position.z,V2HI?.5:.25);if(q){V2.qtree.plant(g,sc,color,q);return}
+  const q=SCN&&kind==='round'&&V2.qtree.pick(g.position.x,g.position.z,V2HI?.5:.25,V2HI);if(q){V2.qtree.plant(g,sc,color,q);return}
   const m=V2.kitMesh(kind,{seed,color,lite:V2LOD});m.scale.setScalar(sc);g.add(m)}
 function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1);
   if(FLORA){const k=FLORA[(rnd()*FLORA.length)|0];flora(g,k,s);if(k==='maple')kitSwap(g,'round',s*2);else if(k==='pine'||k==='spruce')kitSwap(g,'conifer',s*1.6);scene.add(g);return s}
@@ -458,6 +458,11 @@ for(let n=0;n<85*AK;n++){RS=n>=85?1:0;const a=rnd()*6.28,d=ringD(n,85,6,WR0+1,WR
   if(sc>.8)solids.push({x,z,r:sc*1.1})}RS=0;
 for(let n=0;n<(CHM.tufts||100)*AK;n++){RS=n>=(CHM.tufts||100)?1:0;const a=rnd()*6.28,d=ringD(n,CHM.tufts||100,5,WR0,WR),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearLmk(x,z,4))continue;
   const g=new THREE.Group();g.position.set(x,hAt(x,z),z);for(let i=0;i<7;i++){const f=mesh(new THREE.ConeGeometry(.18,1.3,4),CHM.tuft||(0x3f9a3a),0,0,0,g);f.geometry.translate(0,.65,0);f.rotation.set(0,i*.9,.9+rnd()*.3);f.scale.z=.3;f.castShadow=false}scene.add(g)}RS=0;
+/* Khung cảnh tranh vẽ: lát đá Quaternius (RockPath_Round_Wide) dọc lối mòn đất. Thuần trang trí, không chặn đường, nên dùng
+   Math.random (không đụng chuỗi rnd() của đảo). Mesh màu đỉnh + KIT_MAT: mergeStatic gộp chung với cây, đá theo ô 48 m. */
+if(SCN){const NP=(V2HI?40:20)*AK|0,pts=[];for(let t=0;t<NP*40&&pts.length<NP;t++){const a=Math.random()*6.28,d=8+Math.sqrt(Math.random())*(WR-10),x=Math.cos(a)*d,z=Math.sin(a)*d;
+    if(V2.scenic.pathAt(x,z)<.85||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+1||nearNest(x,z,3)||nearLmk(x,z,3)||pts.some(p=>Math.hypot(p[0]-x,p[1]-z)<6))continue;
+    pts.push([x,z]);const k=.9+Math.random()*.4,r=new THREE.Mesh(V2.qtree.pathRockGeo(),V2.KIT_MAT);r.position.set(x,hAt(x,z)+.01,z);r.rotation.y=Math.random()*6.3;r.scale.set(k,1,k);r.receiveShadow=true;scene.add(r)}}
 /* Đồ trang trí riêng từng chương để mỗi màn trông khác hẳn */
 function freeSpot(min,max,r){for(let t=0;t<80;t++){const a=rnd()*6.28,d=min+rnd()*(max-min),x=Math.cos(a)*d,z=Math.sin(a)*d;
   if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+r||nearNest(x,z,r+4)||nearLmk(x,z,r+5)||solids.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+1))continue;return[x,z]}return null}
@@ -512,7 +517,11 @@ function tileMake(T,geo,mat,shadow){return Object.values(T).map(t=>{const im=new
  if(SCN){const MT={},NM=(V2HI?60:25)*AK|0,e2=new THREE.Euler(),q2=new THREE.Quaternion(),s2=new THREE.Vector3(),p2=new THREE.Vector3(),w=new THREE.Color(1,1,1);
    for(let i=0;i<NM;i++){let x,z;do{const a=Math.random()*6.28,d=5+Math.random()*(WR-6);x=Math.cos(a)*d;z=Math.sin(a)*d}while(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearNest(x,z,4));
      const k=.8+Math.random()*.9;p2.set(x,hAt(x,z)-.02,z);q2.setFromEuler(e2.set(0,Math.random()*6.3,0));s2.set(k,k,k);m4.compose(p2,q2,s2);tileAdd(MT,x,z,m4,w)}
-   tileMake(MT,V2.scenic.mushroomGeo(!V2HI),V2.scenic.MUSH_MAT,true)}}
+   tileMake(MT,V2.scenic.mushroomGeo(!V2HI),V2.scenic.MUSH_MAT,true);
+   /* bụi lá thấp Quaternius (Plant_7_Big) quanh gốc cây và mép cỏ: chỉ mức Cao (mỗi ô thêm một draw call) */
+   if(V2HI){const BT={},NB=90*AK|0,b=V2.qtree.bush(),c3=new THREE.Color();for(let i=0;i<NB;i++){let x,z;do{const a=Math.random()*6.28,d=5+Math.random()*(WR-6);x=Math.cos(a)*d;z=Math.sin(a)*d}while(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearNest(x,z,4)||V2.scenic.pathAt(x,z)>.3);
+     const k=1.3+Math.random()*1;p2.set(x,hAt(x,z)-.03,z);q2.setFromEuler(e2.set(0,Math.random()*6.3,0));s2.set(k,k,k);m4.compose(p2,q2,s2);c3.setHSL(.22+Math.random()*.06,.35,.5+Math.random()*.2);tileAdd(BT,x,z,m4,c3)}
+     tileMake(BT,b.geo,b.mat,true)}}}
 
 /* ================= Khủng long ================= */
 function cone(r,len,c,p,seg=10){const g=new THREE.ConeGeometry(r,len,seg);g.rotateX(-Math.PI/2);g.translate(0,0,-len/2);return mesh(g,c,0,0,0,p)}
