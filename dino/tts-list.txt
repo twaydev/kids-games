@@ -3,11 +3,13 @@ A big bird with strong wings. It can fly very high.
 A bird or a plane uses this to fly.
 A bird with bright colours. It can say words.
 A bottle of juice costs three dollars. A sandwich costs four dollars. Tom buys both. How much does Tom spend?
+A cheetah runs very blank.
 A clever grey sea animal. It can jump out of the water.
 A dog wags this at the back of its body.
 A family lives in this.
 A farm animal. It gives us milk.
 A girl can wear this to a party. It's a top and a skirt in one.
+A group of people who play a game together.
 A happy song we sing at Christmas.
 A hen lays this. You can eat it for breakfast.
 A hot forest with lots of trees, monkeys and snakes.
@@ -20,6 +22,7 @@ A piece of land with water all around it.
 A red light that hangs in the street at Tet.
 A sea animal with eight long arms.
 A small tree with lots of little orange fruits.
+A snail moves very blank.
 A snake is this. It isn't short.
 A square cake with rice and beans. People make it for Tet.
 A very big grey animal with a long nose.
@@ -28,6 +31,7 @@ A very small animal with six legs, like a beetle or an ant.
 A very, very tall building in a big city.
 A white drink. It comes from cows.
 A yellow food made from milk. Mice love it!
+After the winner comes this one: number two.
 An animal that does not live with people is this.
 An animal that flies at night and sleeps upside down.
 An animal that jumps. It carries its baby in a pocket.
@@ -45,6 +49,7 @@ Are there blank lemons at the market?
 Astronauts travel here, far above the Earth.
 Bad weather with strong wind, heavy rain and thunder.
 Bananas and the sun are this colour.
+Be careful! Don't blank over when you run.
 Be careful! Don't blank the hot soup.
 Be careful! Don't touch the hot soup.
 Beds, tables and chairs are all this.
@@ -192,6 +197,7 @@ First I wake up, then I have lunch, then I have dinner, then I go to bed.
 Follow me!
 Giraffes are this. Their heads are very high.
 Go to the dentist.
+Go to the stadium. It's in the east.
 Good job!
 Grandma needs a kilo of potatoes, two lemons and a packet of rice. How many lemons does Grandma need?
 Grandpa blank live in the countryside, but now he lives in the city.
@@ -345,6 +351,7 @@ If you are thirsty, you should drink some water.
 If you heat ice, it blank.
 If you heat ice, it melts.
 Ill people go here and doctors and nurses work here.
+In football, you do this when you get a goal.
 Is there any cheese in the fridge?
 Is there blank cheese in the fridge?
 Is this your hat? Yes, blank is.
@@ -530,6 +537,7 @@ It's pretty and it smells nice. Bees like it.
 It's red and round. People put it in salads.
 It's red. It walks on the beach and it has got big claws.
 It's round like a ball.
+It's round. You kick it or throw it in a game.
 It's small and green. It can jump and swim.
 It's small and it has got eight legs.
 It's small and white. It's in your mouth and you brush it.
@@ -573,6 +581,7 @@ It's yellow. You can build castles with it on the beach.
 It's yellow. You put it on bread.
 Jack is the fastest runner in his class, but he isn't good at swimming. He goes to the swimming pool every Wednesday to get better. Why does Jack go to the swimming pool?
 Jack lives on a farm. Every morning he gives food to the chickens before school. His sister helps their dad with the cows. What does Jack do every morning?
+Kangaroos and frogs do this very well.
 Keys and coins are made of this hard material.
 Kim had a headache, so she didn't go to school. Her mum gave her some water and she slept all morning. In the afternoon she felt better. How did Kim feel in the afternoon?
 Kim has got a pet rabbit. The rabbit is white and it has got long ears. It eats carrots every day. What does the rabbit eat?
@@ -680,6 +689,8 @@ People can ride this big animal. It's white and it's running in the field.
 People dance under a big lion with drums.
 People make things like cars here.
 People make things like cars or chocolate in this building.
+People run to see who is the fastest.
+People try to win this. There is a prize at the end.
 Peter took the train to the city. The journey was two hours long. First he read a book about planets, and then he fell asleep. What did Peter do first on the train?
 Peter's family lives in a flat on the tenth floor. Every morning they take the lift down, but on Saturdays Peter walks down the stairs. How does Peter go down on Saturdays?
 Pink flowers on a tree at Tet.
@@ -688,6 +699,7 @@ Police officers work here.
 Put a plaster on it.
 Put on your coat, please.
 Put some ice on it.
+Run through the gate!
 Santa Claus
 Santa Claus. He has a red coat and a white beard. He brings presents.
 Santa rides in this on the snow.
@@ -702,6 +714,7 @@ She has blank arrived. She's taking off her coat now.
 She has got a white cat.
 She has got long hair.
 She has just arrived. She's taking off her coat now.
+She plays tennis very blank. She is very good.
 She rules a country or is married to a king.
 She runs very blank.
 She runs very quickly.
@@ -717,6 +730,7 @@ Small sea animals live in it. You find it on the beach.
 Snow is this colour.
 Some people wear these on their eyes to see better.
 Some people wear these to see better.
+Someone throws a ball and you do this with your hands.
 Sorry!
 Stay in bed today.
 Students go here after school to study more.
@@ -812,6 +826,7 @@ The monkey is eating a banana.
 The mountain was colder than we expected.
 The museum is open every day except Monday. Tickets cost five dollars for adults, but children under twelve can go in for free. The dinosaur room is on the second floor. How much does a ticket cost for a ten-year-old chi
 The museum was so crowded that we couldn't see anything.
+The one after number two in a race.
 The orange dinosaur is ill. It's in the east.
 The orange dinosaur is ill. It's in the north.
 The orange dinosaur is ill. It's in the south.
@@ -834,6 +849,7 @@ The red dinosaur is ill. It's in the east.
 The red dinosaur is ill. It's in the north.
 The red dinosaur is ill. It's in the south.
 The red dinosaur is ill. It's in the west.
+The second person gets a medal made of this grey metal.
 The shark is more dangerous than the dolphin.
 The sheep is eating.
 The sheep is sleeping.
@@ -861,6 +877,9 @@ The wind is coming from the east, so the balloon will move in the opposite direc
 The wind is coming from the north, so the balloon will move in the opposite direction. Where will it go?
 The wind is coming from the south, so the balloon will move in the opposite direction. Where will it go?
 The wind is coming from the west, so the balloon will move in the opposite direction. Where will it go?
+The winner gets a medal made of this yellow metal.
+The winner is this in a race: number one.
+The winner of a competition gets this.
 The yellow dinosaur is ill. It's in the east.
 The yellow dinosaur is ill. It's in the north.
 The yellow dinosaur is ill. It's in the south.
@@ -1009,6 +1028,7 @@ This is the most exciting book I have ever read.
 This is the opposite of long.
 This is the opposite of quiet.
 This is the opposite of south.
+This is the opposite of win.
 This is the place blank the dinosaurs lived.
 This is the place where the dinosaurs lived.
 This is the water that moves up and down on the sea.
@@ -1067,11 +1087,13 @@ Those are blank books.
 Those are my books.
 Three blank are in the field.
 Three sheep are in the field.
+Three, two, one, go!
 Tom likes apples and bananas. He doesn't like carrots. His favourite drink is milk. What doesn't Tom like?
 Tom went to the museum with his class yesterday. He saw the bones of a very big dinosaur. It was twelve metres long! After that, they had lunch in the park. Where did Tom's class have lunch?
 Tom's bedroom is small. There's a bed, a desk and a big box of toys. His favourite toy is a green robot. What is Tom's favourite toy?
 Tom's grandfather used to be a pilot. He flew planes all over the world for thirty years. Now he lives in a quiet village and spends most of his time in his garden. What did Tom's grandfather use to do?
 Two pieces of bread with food in the middle.
+Two teams kick a ball and try to get a goal.
 Wait for me!
 Walk past the park to the end of the street. It's the building where people watch films.
 Water becomes this when it is very cold.
@@ -1165,6 +1187,11 @@ You buy fruit and vegetables here, often outside.
 You buy medicine at this shop.
 You buy medicine here.
 You buy things here.
+You came fifth!
+You came first!
+You came fourth!
+You came second!
+You came third!
 You can borrow books from this place.
 You can buy one carton of eggs for four dollars or two cartons for seven dollars. How much are two cartons?
 You can have a drink and a cake here.
@@ -1181,7 +1208,14 @@ You carry this bag on your back.
 You clean your teeth with this.
 You cook food in this room.
 You cook in this room.
+You do this in the sea or in a pool.
+You do this on ice with special shoes.
 You do this on ice.
+You do this to a ball with your foot.
+You do this to a ball with your hand to send it far.
+You do this when you are first in a race.
+You do this when you jump on one leg.
+You do this with your legs when you go very fast.
 You draw straight lines with this.
 You drink this when you are thirsty.
 You dry yourself with this after swimming.
@@ -1204,6 +1238,7 @@ You give this to a friend. It is in a box with pretty paper.
 You go down snowy mountains on these.
 You go here to catch a plane.
 You go here to eat a meal that someone cooks for you.
+You go here to play badminton or to swim.
 You go here to see lions and monkeys.
 You go here to see lions, tigers and monkeys.
 You go here to send letters and parcels.
@@ -1217,6 +1252,7 @@ You have got two of these. You walk and run with them.
 You have got two of these. Your hands are at the end of them.
 You hear with these.
 You hear with this.
+You hit a small ball over a net with a racket.
 You keep water or juice in this.
 You keep your money here.
 You kick or throw this in a game.
@@ -1290,6 +1326,7 @@ You stick this on a letter before you post it.
 You swim here. It isn't the sea.
 You take this when you are ill to feel better.
 You talk to your friends with this.
+You throw a big orange ball into a high basket.
 You turn this on to see when it's dark.
 You use these to cut paper.
 You use this small light when it's dark.
@@ -1313,6 +1350,7 @@ You wear these on your legs. They are long.
 You wear these to protect your eyes from the sun.
 You wear this on your foot.
 You wear this on your head to keep it safe.
+You wear this on your head when you ride a bike.
 You wear this on your head.
 You wear this over your T-shirt when it's cold.
 You wear this over your clothes in winter.
@@ -1360,6 +1398,7 @@ balcony
 balcony. You can stand here outside a flat on a high floor.
 balcony. You can stand here outside your flat on a high floor.
 ball
+ball. It's round. You kick it or throw it in a game.
 ball. You kick or throw this in a game.
 balloon
 balloon. You fill this with air for a party.
@@ -1370,6 +1409,8 @@ bank
 bank. You keep your money here.
 basement
 basement. It's the room under the house.
+basketball
+basketball. You throw a big orange ball into a high basket.
 bat
 bat. An animal that flies at night and sleeps upside down.
 bat. It flies at night and sleeps upside down.
@@ -1473,6 +1514,8 @@ castle
 castle. Kings and queens lived in this big old building.
 cat
 cat. It's a small pet. It says 'meow'.
+catch
+catch. Someone throws a ball and you do this with your hands.
 cave
 cave. It's a big hole in a mountain or under the ground.
 cave. It's a big hole in a mountain.
@@ -1516,6 +1559,8 @@ coconut. It's brown and hard outside, and white inside.
 cold
 cold. You feel this in winter when it snows.
 cold. You have got this when your nose is red and you sneeze.
+competition
+competition. People try to win this. There is a prize at the end.
 cook
 cook. This person makes food in a restaurant.
 cough
@@ -1606,6 +1651,8 @@ eye. You see with this.
 factory
 factory. People make things like cars here.
 factory. People make things like cars or chocolate in this building.
+fall
+fall. Be careful! Don't blank over when you run.
 family
 family. Mum, dad, grandparents and children together.
 famous
@@ -1628,6 +1675,8 @@ firefighter
 firefighter. This person puts out fires and drives a big red fire engine.
 firework
 firework. It goes up and bangs with bright colours in the sky.
+first
+first. The winner is this in a race: number one.
 fish
 fish. It lives in water and it can swim.
 flour
@@ -1640,6 +1689,8 @@ fog. Thick cloud near the ground. You can't see very far.
 foot
 foot. It's at the end of your leg. You put your shoe on it.
 foot. You put a shoe on this.
+football
+football. Two teams kick a ball and try to get a goal.
 footprint
 footprint. It's the mark your foot makes in sand or mud.
 forest
@@ -1673,6 +1724,7 @@ goat
 goat. It's a farm animal with a beard and two horns.
 gold
 gold. It's a yellow metal. It's very expensive.
+gold. The winner gets a medal made of this yellow metal.
 grandparents
 grandparents. Your mum's and dad's parents.
 grapes
@@ -1706,12 +1758,15 @@ helicopter. It flies. It has got long blades that go round on top.
 helicopter. It flies. Its long blades go round on top.
 helmet
 helmet. You wear this on your head to keep it safe.
+helmet. You wear this on your head when you ride a bike.
 hill
 hill. It's like a small mountain.
 hippo
 hippo. It's a very big grey animal. It loves being in rivers.
 homework
 homework. Your teacher gives you this to do at home.
+hop
+hop. You do this when you jump on one leg.
 horse
 horse. A big animal. You can ride it.
 horse. It's a big animal. People can ride it.
@@ -1753,11 +1808,15 @@ journalist. This person writes for a newspaper.
 journalist. This person writes stories for a newspaper.
 juice
 juice. It's a drink made from fruit.
+jump
+jump. Kangaroos and frogs do this very well.
 jungle
 jungle. A hot forest with lots of trees, monkeys and snakes.
 jungle. It's a hot forest with lots of trees, rain and animals.
 kangaroo
 kangaroo. An animal that jumps. It carries its baby in a pocket.
+kick
+kick. You do this to a ball with your foot.
 kilo
 kilo. It's one thousand grams.
 king
@@ -1810,6 +1869,8 @@ long
 long. A snake is this. It isn't short.
 lorry
 lorry. It's a very big car that carries things.
+lose
+lose. This is the opposite of win.
 loud
 loud. This is the opposite of quiet.
 lucky money
@@ -1956,6 +2017,8 @@ present
 present. You give this to a friend. It is in a box with pretty paper.
 price
 price. This tells you how much something costs.
+prize
+prize. The winner of a competition gets this.
 puppy
 puppy. It's a baby dog.
 purple
@@ -1963,10 +2026,14 @@ purple. Grapes can be this colour.
 purple. Mix red and blue to get this colour.
 queen
 queen. She rules a country or is married to a king.
+quickly
+quickly. A cheetah runs very blank.
 quiet
 quiet. You must be this in a library. Don't make a noise!
 rabbit
 rabbit. It's a small animal with long ears. It likes carrots.
+race
+race. People run to see who is the fastest.
 rainbow
 rainbow. It has got seven colours. You often see it after rain.
 rainbow. It has got seven colours. You see it after rain.
@@ -1996,6 +2063,8 @@ rucksack. You carry this bag on your back when you go walking.
 rucksack. You carry this bag on your back.
 ruler
 ruler. You draw straight lines with this.
+run
+run. You do this with your legs when you go very fast.
 salad
 salad. It's cold food made with green leaves and vegetables.
 salad. It's cold food made with leaves and vegetables.
@@ -2014,10 +2083,14 @@ school
 school. Children go here to learn.
 scissors
 scissors. You use these to cut paper.
+score
+score. In football, you do this when you get a goal.
 screen
 screen. It's the flat part of a TV or computer where you see pictures.
 sea
 sea. It's big and blue. Fish live in it.
+second
+second. After the winner comes this one: number two.
 shampoo
 shampoo. You use this to wash your hair.
 shark
@@ -2048,9 +2121,11 @@ shower. You stand under this to wash.
 silver
 silver. It's a shiny grey metal.
 silver. It's a shiny grey metal. Some coins and spoons are made of it.
+silver. The second person gets a medal made of this grey metal.
 singer
 singer. This person sings songs, often on TV or at concerts.
 skate
+skate. You do this on ice with special shoes.
 skate. You do this on ice.
 ski
 ski. You go down snowy mountains on these.
@@ -2060,6 +2135,8 @@ skyscraper
 skyscraper. A very, very tall building in a big city.
 sleigh
 sleigh. Santa rides in this on the snow.
+slowly
+slowly. A snail moves very blank.
 small
 small. A mouse is this. It isn't big.
 snail
@@ -2090,6 +2167,7 @@ spider
 spider. It's small and it has got eight legs.
 sports centre
 sports centre. You can play basketball and swim here.
+sports centre. You go here to play badminton or to swim.
 square
 square. It has got four sides, all the same.
 stairs
@@ -2135,6 +2213,8 @@ swan
 swan. It's a big white bird with a long neck. It swims on lakes.
 sweater
 sweater. It's warm and you wear it over your shirt.
+swim
+swim. You do this in the sea or in a pool.
 swimming pool
 swimming pool. You swim here. It isn't the sea.
 swimsuit
@@ -2148,6 +2228,8 @@ tall. Giraffes are this. Their heads are very high.
 teacher
 teacher. This person works at a school and helps children learn.
 teacher. This person works in a school.
+team
+team. A group of people who play a game together.
 teeth
 teeth. You've got lots of these in your mouth. You brush them.
 telescope
@@ -2157,11 +2239,17 @@ temperature
 temperature. It tells you how hot or cold it is.
 temperature. When you are ill, the doctor checks this. It can be high.
 temperature. When you are ill, the doctor takes this. It's very hot.
+tennis
+tennis. You hit a small ball over a net with a racket.
 tent
 tent. You sleep in this when you go camping.
+third
+third. The one after number two in a race.
 thirsty
 thirsty. You feel like this when you want a drink.
 thirsty. You feel this when you want a drink.
+throw
+throw. You do this to a ball with your hand to send it far.
 thunder
 thunder. It's the loud noise you hear in a storm.
 ticket
@@ -2228,6 +2316,8 @@ week
 week. It has got seven days.
 weekend
 weekend. Saturday and Sunday.
+well
+well. She plays tennis very blank. She is very good.
 whale
 whale. It's the biggest animal in the sea.
 whale. The biggest animal in the sea.
@@ -2236,6 +2326,8 @@ white. Snow is this colour.
 wild
 wild. An animal that does not live with people is this.
 wild. This describes animals that don't live with people.
+win
+win. You do this when you are first in a race.
 wind
 wind. It moves the clouds and your kite.
 wind. It moves the trees and it can blow your hat away.

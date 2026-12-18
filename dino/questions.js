@@ -385,6 +385,23 @@ flyers: [["medicine","You take this when you are ill to feel better."],["dentist
 ["plaster","You put this on a small cut on your hand."],["appointment","You make this when you want to see the doctor at a time."],
 ["chemist","You buy medicine at this shop."],["stethoscope","Doctors listen to your heart with this."],
 ["sore","This means it hurts: 'I've got a ___ throat.'"],["healthy","You are this when you are not ill and you eat good food."]]
+},
+13: {
+starters: [["football","Two teams kick a ball and try to get a goal."],["tennis","You hit a small ball over a net with a racket."],
+["basketball","You throw a big orange ball into a high basket."],["swim","You do this in the sea or in a pool."],
+["run","You do this with your legs when you go very fast."],["jump","Kangaroos and frogs do this very well."],
+["kick","You do this to a ball with your foot."],["throw","You do this to a ball with your hand to send it far."],
+["catch","Someone throws a ball and you do this with your hands."],["ball","It's round. You kick it or throw it in a game."]],
+movers: [["first","The winner is this in a race: number one."],["second","After the winner comes this one: number two."],
+["third","The one after number two in a race."],["quickly","A cheetah runs very ___."],
+["slowly","A snail moves very ___."],["team","A group of people who play a game together."],
+["hop","You do this when you jump on one leg."],["skate","You do this on ice with special shoes."],
+["well","She plays tennis very ___. She is very good."],["sports centre","You go here to play badminton or to swim."]],
+flyers: [["competition","People try to win this. There is a prize at the end."],["prize","The winner of a competition gets this."],
+["race","People run to see who is the fastest."],["win","You do this when you are first in a race."],
+["lose","This is the opposite of win."],["gold","The winner gets a medal made of this yellow metal."],
+["silver","The second person gets a medal made of this grey metal."],["helmet","You wear this on your head when you ride a bike."],
+["score","In football, you do this when you get a goal."],["fall","Be careful! Don't ___ over when you run."]]
 }
 }
 };

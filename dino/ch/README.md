@@ -77,7 +77,7 @@ Các móc dưới đây sinh ra khi dời chương 2–10 khỏi `game.js`. Mọ
 | Dựng | `lmk` (địa điểm), `slots` (chỗ đào), `decor()` (đúng chỗ trang trí chương), `landmarks()` (trước gộp tĩnh), `build()`, `castle(g, add, T)` + `castleAt [x, z]`, `castleR`, `castleOpen` (công trình hiện dần theo mục tiêu) |
 | "Bụi" nhặt đồ | `bush(g, n)` → `[br, bán kính chặn]`; `berry {lbl, hint, got}` / `bushTx {lbl, got, hint}` (chữ, bụi tính vào mục tiêu); `bushQ(p)` (câu hỏi); `pick {lbl, name, got, q(p), bush(g, n)}`; `covered(b)` |
 | Cờ chung `FLG` (khóa `fl`) | `flags` (số ô), `flagVis(i, fx)`, `flagMsg` |
-| Luật, giao diện | `right(p)` / `good(p)` (bé vừa trả lời đúng), `cold(p)` (hệ số đói), `warn(p)` (cảnh báo trên thẻ bé), `hud()` (cả dòng mục tiêu; rỗng thì mặc định), `misT()` (dòng nhiệm vụ), `panel(force)` / `map(force)` / `mapUpd(force)` (khung `#tmap`), `peer(p, m)` (tin `me` của máy khác), `shUpd()`, `drUpd()` (đấu rồng, khóa `dr`), `guideMsg`, `mixThemes`, `pl()` (khóa `pl` cũ) |
+| Luật, giao diện | `right(p)` / `good(p)` (bé vừa trả lời đúng), `cold(p)` (hệ số đói), `spd(p)` (hệ số tốc độ chạy, như tăng tốc ở cổng đua chương 13), `warn(p)` (cảnh báo trên thẻ bé), `hud()` (cả dòng mục tiêu; rỗng thì mặc định), `misT()` (dòng nhiệm vụ), `panel(force)` / `map(force)` / `mapUpd(force)` (khung `#tmap`), `peer(p, m)` (tin `me` của máy khác), `shUpd()`, `drUpd()` (đấu rồng, khóa `dr`), `guideMsg`, `mixThemes`, `pl()` (khóa `pl` cũ) |
 
 Thứ cố ý để ở lõi vì nhiều chương dùng: `TIDE` (thủy triều/sương mù/bão tuyết), bụi `bushes`, `FLG`/`flagsSet`,
 `DR`/`drSet`, `ISL` (địa hình), `makeCountQ`/`makeOrderQ`/`makeFlyQ` (chương 10 ôn lại), `villager`/`vils`, khung `#tmap`
