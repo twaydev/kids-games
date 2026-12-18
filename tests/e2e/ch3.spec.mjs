@@ -87,6 +87,12 @@ test.describe('chương 3 trên điện thoại', () => {
     const n0 = await page.evaluate(() => window.__said.length);
     await page.locator('#tmL button').first().tap();
     await expect.poll(() => page.evaluate(n => window.__said.slice(n), n0)).toContain(t);
+    await page.waitForTimeout(1000); // chạm chạy ở pointerup, click theo sau bị bỏ: chỉ đọc 1 lần
+    expect(await page.evaluate(n => window.__said.slice(n), n0)).toEqual([t]);
+    // Bấm chuột (click) vẫn đọc
+    const n1 = await page.evaluate(() => window.__said.length);
+    await page.locator('#tmL button').first().click();
+    await expect.poll(() => page.evaluate(n => window.__said.slice(n), n1)).toEqual([t]);
     await expect(mp).toBeVisible();
     // Chạm ra ngoài (mặt đất) thì bảng đóng
     await page.mouse.click(200, 700);
