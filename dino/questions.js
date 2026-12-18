@@ -453,6 +453,23 @@ flyers: [["invitation","A card that asks you to come to a party."],["surprise","
 ["wrap","To put paper around a present."],["granddaughter","Your son's girl or your daughter's girl."],
 ["decorate","To make a room pretty for a party with balloons."],["delicious","Food that tastes very, very good."],
 ["envelope","You put a letter or a card in this before you send it."],["wish","You close your eyes and do this when you blow out the candles."]]
+},
+17: {
+starters: [["piano","An instrument with black and white keys."],["guitar","An instrument with six strings. You play it with your fingers."],
+["drum","You hit this instrument with two sticks."],["sing","You do this with your voice. Birds do it too."],
+["song","You sing this. It has got music and words."],["dance","You move your body to music."],
+["music","You listen to this on the radio."],["listen","You do this with your ears."],
+["clap","You hit your hands together to say 'Well done!'"],["radio","You can hear songs and news from this."]],
+movers: [["trumpet","A shiny yellow instrument. You blow into it."],["violin","A wooden instrument with strings. You play it with a bow."],
+["band","A group of people who play music together."],["concert","People go to this to listen to music."],
+["quiet","This is the opposite of loud."],["loudly","He sang very ___ and everyone heard him."],
+["quietly","Speak ___ in the library, please."],["stage","Singers and dancers stand on this at a show."],
+["practise","You do this every day to get better at something."],["better","Good, ___, best."]],
+flyers: [["instrument","A piano or a guitar is one of these."],["musician","A person who plays music."],
+["audience","All the people who watch a show or a concert."],["microphone","You speak or sing into this to make your voice louder."],
+["saxophone","A curved gold instrument. People play it in jazz."],["banjo","A round instrument with strings. It looks like a small guitar."],
+["since","I have played the piano ___ I was six."],["would","If I had more time, I ___ learn the drums."],
+["perform","To sing, dance or play music in front of people."],["rhythm","The pattern of strong and weak beats in music."]]
 }
 }
 };

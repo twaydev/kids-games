@@ -11,12 +11,14 @@ A boy in your family. He has got the same mum and dad as you.
 A card that asks you to come to a party.
 A cheetah runs very blank.
 A clever grey sea animal. It can jump out of the water.
+A curved gold instrument. People play it in jazz.
 A dog wags this at the back of its body.
 A family lives in this.
 A farm animal. It gives us milk.
 A girl can wear this to a party. It's a top and a skirt in one.
 A girl in your family. She has got the same mum and dad as you.
 A group of people who play a game together.
+A group of people who play music together.
 A happy song we sing at Christmas.
 A hen lays this. You can eat it for breakfast.
 A hot forest with lots of trees, monkeys and snakes.
@@ -28,9 +30,13 @@ A mountain that can send out fire and hot rock.
 A mouse is this. It isn't big.
 A person who comes to your party or your house.
 A person who learns things quickly is this.
+A person who plays music.
+A piano or a guitar is one of these.
 A piece of land with water all around it.
 A red light that hangs in the street at Tet.
+A round instrument with strings. It looks like a small guitar.
 A sea animal with eight long arms.
+A shiny yellow instrument. You blow into it.
 A small tree with lots of little orange fruits.
 A snail moves very blank.
 A snake is this. It isn't short.
@@ -44,11 +50,13 @@ A very old animal or plant that is now stone.
 A very small animal with six legs, like a beetle or an ant.
 A very, very tall building in a big city.
 A white drink. It comes from cows.
+A wooden instrument with strings. You play it with a bow.
 A yellow food made from milk. Mice love it!
 After the art lesson, you must wash your blank.
 After the art lesson, you must wash your hands.
 After the winner comes this one: number two.
 All the bones of a body together.
+All the people who watch a show or a concert.
 An animal is this when there are no more of them in the world.
 An animal that does not live with people is this.
 An animal that flies at night and sleeps upside down.
@@ -58,6 +66,8 @@ An animal with a hump. It can walk in the desert for days.
 An animal with a very long neck.
 An elephant is this. It isn't small.
 An elephant is this. It's the opposite of small.
+An instrument with black and white keys.
+An instrument with six strings. You play it with your fingers.
 Anna is in the garden. She is playing with her red kite. Her mum is reading a book. What is Anna's mum doing?
 Anna's dog is called Spot. He is black and white and he loves the snow. Yesterday Anna and Spot made a snowman, but Spot ate the carrot nose! What did Spot eat?
 Anna's school bag is blue. There are two books, a pencil and an apple in it. What is in Anna's bag?
@@ -138,6 +148,14 @@ Earth, Mars and Jupiter are all this.
 Earth. It's the planet we live on.
 Every year, millions of butterflies fly thousands of kilometres to warmer places for the winter. They travel in huge groups and rest on the same trees every year. Why do the butterflies travel?
 Find the bones and take them to the museum.
+Find the dinosaur who sings.
+Find the dinosaur with the banjo.
+Find the dinosaur with the drums.
+Find the dinosaur with the guitar.
+Find the dinosaur with the piano.
+Find the dinosaur with the saxophone.
+Find the dinosaur with the trumpet.
+Find the dinosaur with the violin.
 Fire engines are kept here.
 First I catch the bus, then I do my homework, then I have dinner, then I go to bed.
 First I catch the bus, then I have lunch, then I do my homework, then I go to bed.
@@ -230,6 +248,7 @@ Giraffes are this. Their heads are very high.
 Go to the dentist.
 Go to the stadium. It's in the east.
 Good job!
+Good, blank, best.
 Grandma needs a kilo of potatoes, two lemons and a packet of rice. How many lemons does Grandma need?
 Grandpa blank live in the countryside, but now he lives in the city.
 Grandpa is in the east.
@@ -261,10 +280,17 @@ He doesn't like broccoli.
 He has a red coat and a white beard. He brings presents.
 He has got two blank.
 He has got two feet.
+He has played the violin since he was five.
 He isn't old blank to drive a car.
 He isn't old enough to drive a car.
+He plays the drums every day.
+He plays the piano every day.
+He plays the violin every day.
 He rules a country, lives in a palace and wears a crown.
 He sails the sea and looks for treasure.
+He sang so beautifully that everyone clapped.
+He sang very blank and everyone heard him.
+He sings every day.
 He's blank his teeth in the bathroom.
 He's cleaning his teeth in the bathroom.
 Hello!
@@ -308,11 +334,19 @@ I blank got a big dinosaur toy.
 I blank six years old.
 I blank swim when I was five.
 I blank to bed early last night because I was tired.
+I can play the banjo.
+I can play the drums.
+I can play the guitar.
+I can play the piano.
+I can play the saxophone.
+I can play the trumpet.
+I can play the violin.
 I can ride my bike in the park.
 I can see a bird in the tree.
 I can see a dinosaur. Look!
 I can see an elephant.
 I can see blank elephant.
+I can sing.
 I can smell food!
 I can't read the words in my book. Everything looks very small.
 I can't read the words in my book. Everything looks very small. What's the best advice?
@@ -339,6 +373,7 @@ I have lived in Hanoi since 2019.
 I have never blank a dinosaur egg!
 I have never seen a dinosaur egg!
 I have never seen a real dinosaur.
+I have played the piano blank I was six.
 I have to brush my teeth before bed.
 I have to do my homework now. I'll play later.
 I haven't finished my project blank.
@@ -350,6 +385,14 @@ I like bananas. They are my favourite fruit.
 I like blank. They are my favourite fruit.
 I like ice cream and chocolate.
 I looked for my toy and I blank it under the bed.
+I need someone who blows into a shiny yellow instrument.
+I need someone who plays a curved gold instrument. You blow into it.
+I need someone who plays a round instrument with strings, like a small guitar.
+I need someone who plays a small wooden instrument under the chin.
+I need someone who plays an instrument with black and white keys.
+I need someone who plays an instrument with six strings.
+I need someone who plays an instrument you hit with two sticks.
+I need someone who sings into a microphone.
 I played football in the hot sun all morning without a hat. Now my head hurts.
 I played football in the hot sun all morning without a hat. Now my head hurts. What's the best advice?
 I played in the snow without my coat. Now I've got a cold and my nose is red.
@@ -391,6 +434,8 @@ I've got an earache.
 I've got an earache. What should I do?
 I've got two blank.
 I've got two feet.
+If I had a saxophone, I would play jazz every day.
+If I had more time, I blank learn the drums.
 If it rains tomorrow, we blank go to the beach.
 If it rains tomorrow, we won't go to the beach.
 If the wind is strong, we will fly to the big island.
@@ -732,8 +777,10 @@ Let's draw a picture of a dinosaur!
 Let's find the treasure together!
 Let's go to the beach!
 Let's go!
+Let's play music together!
 Let's work together!
 Linh's town has a new library. It opens at nine o'clock in the morning and closes at six in the evening. On Saturdays there is a story club for children. When is the story club?
+Listen! The music is getting louder.
 Long ago, many dinosaurs ate only plants. Some, like the T-rex, ate meat. Scientists learn about them by studying bones and footprints in rocks. How do scientists learn about dinosaurs?
 Long water that goes to the sea.
 Look at blank birds in the tree!
@@ -836,6 +883,7 @@ People can ride this big animal. It's brown and it's drinking water at the lake.
 People can ride this big animal. It's white and it's running in the field.
 People dance under a big lion with drums.
 People found its bones in 1877.
+People go to this to listen to music.
 People make things like cars here.
 People make things like cars or chocolate in this building.
 People run to see who is the fastest.
@@ -852,6 +900,14 @@ Please count the guitars and take them to the music room.
 Please count the paints and take them to the art room.
 Please count the pencils and take them to the art room.
 Please count the rackets and take them to the sports hall.
+Please find the musician who blows into a short metal instrument. You often hear it in a parade.
+Please find the musician who doesn't need an instrument because he uses his voice.
+Please find the musician who plays a curved metal instrument which is popular in jazz.
+Please find the musician who plays a round instrument with strings. It looks like a small guitar.
+Please find the musician who plays a wooden instrument with strings and a bow.
+Please find the musician who plays an instrument with strings but doesn't use a bow.
+Please find the musician whose instrument is the loudest in the band. You hit it with sticks.
+Please find the musician whose instrument is too heavy to carry. It has got black and white keys.
 Police officers work here.
 Put a plaster on it.
 Put on your coat, please.
@@ -875,7 +931,13 @@ She has blank arrived. She's taking off her coat now.
 She has got a white cat.
 She has got long hair.
 She has just arrived. She's taking off her coat now.
+She played the trumpet so loudly that the baby woke up.
 She plays tennis very blank. She is very good.
+She plays the banjo every day.
+She plays the guitar better than her brother.
+She plays the guitar every day.
+She plays the saxophone every day.
+She plays the trumpet every day.
 She rules a country or is married to a king.
 She runs very blank.
 She runs very quickly.
@@ -887,6 +949,7 @@ She was wearing gloves because her hands were freezing.
 She's never blank a horse before.
 She's never ridden a horse before.
 Shh! Walk quietly.
+Singers and dancers stand on this at a show.
 Small sea animals live in it. You find it on the beach.
 Snow is this colour.
 Some people wear these on their eyes to see better.
@@ -896,6 +959,7 @@ Someone throws a ball and you do this with your hands.
 Something that is wrong. The teacher puts a red cross next to it.
 Something you didn't know was going to happen.
 Sorry!
+Speak blank in the library, please.
 Stay in bed today.
 Students go here after school to study more.
 Students study here after school.
@@ -922,6 +986,7 @@ Temperatures are measured in these.
 Ten tens make one blank.
 Thank you!
 Thank you! See you at the party!
+Thank you! See you on the stage!
 Thank you! Well done!
 Thank you, doctor!
 That was amazing!
@@ -936,6 +1001,7 @@ The baby dinosaur is hungry. It wants some fruit. Its mum gives it three bananas
 The baby dinosaur is very small.
 The ball is blank the box.
 The ball is in the box.
+The banjo is smaller than the guitar.
 The bat sleeps in the day. At night it flies out of the cave and catches insects. It can't see very well, but it can hear very well. When does the bat catch insects?
 The biggest animal in the sea.
 The black and white cow is eating grass in the field.
@@ -971,6 +1037,7 @@ The dog is blank the chair, not under it.
 The dog is on the chair, not under it.
 The dolphin swims blank than the turtle.
 The dolphin swims faster than the turtle.
+The drums are louder than the flute.
 The duck is sleeping.
 The duck is swimming.
 The eagle built its nest on the top of the mountain and laid two eggs. Every morning, the father eagle flew down to the river to catch fish. What did the father eagle catch?
@@ -1009,7 +1076,9 @@ The orange dinosaur is ill. It's in the east.
 The orange dinosaur is ill. It's in the north.
 The orange dinosaur is ill. It's in the south.
 The orange dinosaur is ill. It's in the west.
+The pattern of strong and weak beats in music.
 The penguin is black and white.
+The piano is the heaviest instrument in the band.
 The pink dinosaur is ill. It's in the east.
 The pink dinosaur is ill. It's in the north.
 The pink dinosaur is ill. It's in the south.
@@ -1206,6 +1275,7 @@ This is the colour of the sea.
 This is the hottest day of the year!
 This is the most exciting book I have ever read.
 This is the opposite of long.
+This is the opposite of loud.
 This is the opposite of new.
 This is the opposite of quiet.
 This is the opposite of short.
@@ -1278,6 +1348,7 @@ To do something fun because it's a special day.
 To find something for the first time.
 To make a room pretty for a party with balloons.
 To put paper around a present.
+To sing, dance or play music in front of people.
 Tom likes apples and bananas. He doesn't like carrots. His favourite drink is milk. What doesn't Tom like?
 Tom went to the museum with his class yesterday. He saw the bones of a very big dinosaur. It was twelve metres long! After that, they had lunch in the park. Where did Tom's class have lunch?
 Tom's bedroom is small. There's a bed, a desk and a big box of toys. His favourite toy is a green robot. What is Tom's favourite toy?
@@ -1403,6 +1474,7 @@ You can borrow books from this place.
 You can buy one carton of eggs for four dollars or two cartons for seven dollars. How much are two cartons?
 You can fly this in the park on a windy day.
 You can have a drink and a cake here.
+You can hear songs and news from this.
 You can look at stars and planets with this.
 You can play basketball and swim here.
 You can see clowns and funny animals here in a big tent.
@@ -1419,6 +1491,7 @@ You clean your teeth with this.
 You close your eyes and do this when you blow out the candles.
 You cook food in this room.
 You cook in this room.
+You do this every day to get better at something.
 You do this in the sea or in a pool.
 You do this on ice with special shoes.
 You do this on ice.
@@ -1428,7 +1501,9 @@ You do this when you are first in a race.
 You do this when you jump on one leg.
 You do this with a spade to make a hole.
 You do this with food when you are hungry.
+You do this with your ears.
 You do this with your legs when you go very fast.
+You do this with your voice. Birds do it too.
 You draw straight lines with this.
 You drink this when you are thirsty.
 You dry yourself with this after swimming.
@@ -1471,9 +1546,12 @@ You have to wear sports shoes in the sports hall.
 You hear with these.
 You hear with this.
 You hit a small ball over a net with a racket.
+You hit this instrument with two sticks.
+You hit your hands together to say 'Well done!'
 You keep water or juice in this.
 You keep your money here.
 You kick or throw this in a game.
+You listen to this on the radio.
 You look for the meaning of a word in this book.
 You look in this to see your face.
 You look out of this. It's made of glass.
@@ -1482,6 +1560,7 @@ You make sandwiches with this.
 You make this man from snow in winter.
 You make this noise when your throat hurts.
 You make this when you want to see the doctor at a time.
+You move your body to music.
 You must be quiet in the library.
 You must be this in a library. Don't make a noise!
 You must not swim in the river.
@@ -1536,6 +1615,7 @@ You should wash it and put a plaster on it.
 You should wear a helmet when you ride a bike.
 You should wear a warm scarf and you shouldn't stay in the wind.
 You shouldn't eat so many sweets. They're bad for your teeth.
+You sing this. It has got music and words.
 You sit at this table in the classroom.
 You sit on this.
 You sleep here when you are on holiday.
@@ -1544,6 +1624,7 @@ You sleep in this when you go camping.
 You sleep in this.
 You smell flowers with this.
 You smell with this. It's in the middle of your face.
+You speak or sing into this to make your voice louder.
 You stand on this to go down snowy mountains.
 You stand under this to wash.
 You stay here when you're on holiday in another city.
@@ -1675,6 +1756,8 @@ astronaut. This person travels into space in a rocket.
 astronaut. This person travels into space.
 ate
 ate. Yesterday I blank a big sandwich for lunch.
+audience
+audience. All the people who watch a show or a concert.
 aunt
 aunt. Your mum's sister or your dad's sister.
 bag
@@ -1690,6 +1773,10 @@ balloon. You fill this with air for a party.
 banana
 banana. It's a long yellow fruit.
 banana. It's a long yellow fruit. Monkeys love it.
+band
+band. A group of people who play music together.
+banjo
+banjo. A round instrument with strings. It looks like a small guitar.
 bank
 bank. You keep your money here.
 basement
@@ -1720,6 +1807,8 @@ bee. It's a yellow and black insect. It makes honey.
 bee. It's small, yellow and black. It makes honey.
 bell
 bell. It rings: ding dong!
+better
+better. Good, blank, best.
 big
 big. An elephant is this. It isn't small.
 big. An elephant is this. It's the opposite of small.
@@ -1848,6 +1937,8 @@ circle
 circle. It's round like a ball.
 circus
 circus. You can see clowns and funny animals here in a big tent.
+clap
+clap. You hit your hands together to say 'Well done!'
 classroom
 classroom. Children have lessons in this room at school.
 clever
@@ -1870,6 +1961,8 @@ cold. You feel this in winter when it snows.
 cold. You have got this when your nose is red and you sneeze.
 competition
 competition. People try to win this. There is a prize at the end.
+concert
+concert. People go to this to listen to music.
 cook
 cook. This person makes food in a restaurant.
 cough
@@ -1888,6 +1981,8 @@ crystal
 crystal. It's a clear, shiny stone. It can be many colours.
 customer
 customer. This person buys things in a shop.
+dance
+dance. You move your body to music.
 dangerous
 dangerous. A big animal with sharp teeth is this. Be careful!
 dangerous. This describes something that can hurt you.
@@ -1938,6 +2033,8 @@ dress. A girl can wear this to a party. It's a top and a skirt in one.
 driver
 driver. This person drives a bus or a taxi.
 driver. This person drives a bus, a taxi or a car as a job.
+drum
+drum. You hit this instrument with two sticks.
 duck
 duck. It's a bird. It can swim and it says 'quack'.
 eagle
@@ -2086,6 +2183,7 @@ green. Leaves and frogs are this colour.
 guest
 guest. A person who comes to your party or your house.
 guitar
+guitar. An instrument with six strings. You play it with your fingers.
 guitar. You play music on this. It has got six strings.
 hair
 hair. It grows on your head. It can be long or short.
@@ -2153,6 +2251,8 @@ insect
 insect. A very small animal with six legs, like a beetle or an ant.
 insect. Bees, ants and butterflies are these. They have got six legs.
 insect. It's a small animal with six legs.
+instrument
+instrument. A piano or a guitar is one of these.
 invitation
 invitation. A card that asks you to come to a party.
 island
@@ -2223,6 +2323,8 @@ lion dance
 lion dance. People dance under a big lion with drums.
 lion. It's a big yellow cat. It lives in Africa and it roars.
 lion. It's a big yellow cat. It roars.
+listen
+listen. You do this with your ears.
 lived
 lived. Dinosaurs blank a long time ago.
 living room
@@ -2239,6 +2341,8 @@ lose
 lose. This is the opposite of win.
 loud
 loud. This is the opposite of quiet.
+loudly
+loudly. He sang very blank and everyone heard him.
 lucky money
 lucky money. Children get this in red envelopes at Tet.
 lunch
@@ -2259,6 +2363,8 @@ medicine. You take this when you are ill to feel better.
 metal
 metal. Cars, keys and coins are made of this hard material.
 metal. Keys and coins are made of this hard material.
+microphone
+microphone. You speak or sing into this to make your voice louder.
 midnight
 midnight. It's twelve o'clock at night.
 milk
@@ -2293,6 +2399,9 @@ museum. You can see old and interesting things here.
 museum. You can see old and interesting things in this building.
 music
 music. In this lesson you sing songs and play the piano.
+music. You listen to this on the radio.
+musician
+musician. A person who plays music.
 must
 must. You use this word for rules: you blank be quiet in the library.
 mustn't
@@ -2360,11 +2469,15 @@ penguin
 penguin. It's a black and white bird that can't fly.
 pepper
 pepper. You put this on food. It's black or grey and hot.
+perform
+perform. To sing, dance or play music in front of people.
 phone
 phone. You talk to your friends with this.
 photographer
 photographer. This person takes photos for a job.
 photographer. This person takes pictures as a job.
+piano
+piano. An instrument with black and white keys.
 picnic
 picnic. It's a meal you eat outside on the grass.
 picnic. It's a meal you eat outside, on the grass in a park.
@@ -2399,6 +2512,8 @@ post office. You go here to send letters and parcels.
 post office. You send letters and parcels from here.
 potato
 potato. It's a vegetable. We make chips from it.
+practise
+practise. You do this every day to get better at something.
 present
 present. Someone gives you this on your birthday. It's in a box.
 present. You give this to a friend. It is in a box with pretty paper.
@@ -2418,11 +2533,16 @@ question. You ask this when you want to know something.
 quickly
 quickly. A cheetah runs very blank.
 quiet
+quiet. This is the opposite of loud.
 quiet. You must be this in a library. Don't make a noise!
+quietly
+quietly. Speak blank in the library, please.
 rabbit
 rabbit. It's a small animal with long ears. It likes carrots.
 race
 race. People run to see who is the fastest.
+radio
+radio. You can hear songs and news from this.
 rainbow
 rainbow. It has got seven colours. You often see it after rain.
 rainbow. It has got seven colours. You see it after rain.
@@ -2432,6 +2552,8 @@ reindeer
 reindeer. This animal has big horns. It pulls Santa's sleigh.
 restaurant
 restaurant. You go here to eat a meal that someone cooks for you.
+rhythm
+rhythm. The pattern of strong and weak beats in music.
 rice
 rice cake
 rice cake. A square cake with rice and beans. People make it for Tet.
@@ -2469,6 +2591,8 @@ sandwich. It's two pieces of bread with food between them.
 sandwich. Two pieces of bread with food in the middle.
 sauce
 sauce. You put this on pasta or meat. It's often red.
+saxophone
+saxophone. A curved gold instrument. People play it in jazz.
 scarf
 scarf. You wear this round your neck when it's cold.
 school
@@ -2518,6 +2642,10 @@ silver
 silver. It's a shiny grey metal.
 silver. It's a shiny grey metal. Some coins and spoons are made of it.
 silver. The second person gets a medal made of this grey metal.
+since
+since. I have played the piano blank I was six.
+sing
+sing. You do this with your voice. Birds do it too.
 singer
 singer. This person sings songs, often on TV or at concerts.
 sister
@@ -2556,6 +2684,8 @@ sofa
 sofa. It's a long, soft seat in the living room.
 sometimes
 sometimes. This means 'not always, but now and then'.
+song
+song. You sing this. It has got music and words.
 sore
 sore. This means it hurts: 'I've got a blank throat.'
 soup
@@ -2570,6 +2700,8 @@ sports centre. You can play basketball and swim here.
 sports centre. You go here to play badminton or to swim.
 square
 square. It has got four sides, all the same.
+stage
+stage. Singers and dancers stand on this at a show.
 stairs
 stairs. You walk up and down these to go to another floor.
 stairs. You walk up these to go to another floor.
@@ -2695,6 +2827,8 @@ triangle. It has got three sides.
 trousers
 trousers. You wear these long clothes on your legs.
 trousers. You wear these on your legs. They are long.
+trumpet
+trumpet. A shiny yellow instrument. You blow into it.
 tunnel
 tunnel. A long hole that goes under a mountain or a river.
 uncle
@@ -2708,6 +2842,8 @@ usually
 usually. This means 'most of the time'.
 village
 village. It's a very small town in the countryside.
+violin
+violin. A wooden instrument with strings. You play it with a bow.
 volcano
 volcano. A mountain that can send out fire and hot rock.
 waiter
@@ -2767,6 +2903,7 @@ wool
 wool. It comes from sheep. We make warm sweaters from it.
 wool. It comes from sheep. We make warm sweaters with it.
 would
+would. If I had more time, I blank learn the drums.
 would. blank you like some juice? Yes, please.
 wrap
 wrap. To put paper around a present.

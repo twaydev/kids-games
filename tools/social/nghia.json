@@ -246,5 +246,12 @@
  "bone": "khúc xương",
  "fossil": "hóa thạch",
  "guitar": "đàn ghi-ta",
- "camera": "máy ảnh"
+ "camera": "máy ảnh",
+ "piano": "đàn piano",
+ "drum": "cái trống",
+ "trumpet": "kèn trumpet",
+ "violin": "đàn vi-ô-lông",
+ "saxophone": "kèn saxophone",
+ "banjo": "đàn banjo",
+ "microphone": "mi-crô"
 }
