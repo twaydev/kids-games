@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as treeRound from '../../lib/skill/nature/tree-round.js';
 import * as treeConifer from '../../lib/skill/nature/tree-conifer.js';
 import * as rockCluster from '../../lib/skill/nature/rock-cluster.js';
+import { isOn as scenicOn, fluffCanopy, mossRock } from '../render/scenic.js';
 
 /** Vật liệu dùng chung cho mọi đồ trang trí đã làm phẳng: màu nằm ở màu đỉnh. */
 export const KIT_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
@@ -96,6 +97,8 @@ export function kitGeometry(kind, opts = {}) {
   else if (kind === 'conifer') built = treeConifer.create({ seed, needle: color, height: opts.height ?? 4.2 });
   else built = rockCluster.create({ seed, rock: color, count: opts.count ?? (opts.lite ? 2 : 6) });
   const g = flatten(built.group, !!opts.lite);
+  // khung cảnh tranh vẽ (scenic.js): tán cây xù mềm, đá có rêu. Chỉ đổi màu đỉnh và pháp tuyến, không thêm mặt
+  if (scenicOn()) { if (kind === 'round') fluffCanopy(g, color); else if (kind === 'rocks') mossRock(g); }
   cache.set(key, g);
   return g;
 }

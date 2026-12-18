@@ -298,6 +298,8 @@ const V2CH=!!(window.V2&&V2.ch.includes(CH));
 /* v2: mức Cao giữ đủ mặt cho khối cầu, cây (mượt hơn v1 nhờ gộp mesh); mức Thấp mới giảm mặt. Đọc mức đồ họa sớm như applyQ */
 const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra')return v!=='low';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
 V2LOD=V2CH&&!V2HI;
+/* Khung cảnh kiểu tranh vẽ (dino/3d/src/render/scenic.js, theo ảnh mẫu Tung gửi 18/12): chương 1, tắt bằng ?look=old */
+const SCN=V2CH&&V2.scenic.enable(CH===1);
 if(V2CH){const L=V2.LOOK,K=L.lights,U=sky.material.uniforms;R.toneMappingExposure=L.toneMapping.exposure;
   /* các chương sau chương 1 giữ không khí riêng (màu nắng, trời, sương của v1), chỉ lấy tỉ lệ đèn và IBL của v2 */
   const MOOD=CH===1?null:{sc:sun.color.clone(),si:sun.intensity/1.7,hc:HEMI.color.clone(),hg:HEMI.groundColor.clone(),hi:HEMI.intensity/.75,
@@ -308,9 +310,13 @@ if(V2CH){const L=V2.LOOK,K=L.lights,U=sky.material.uniforms;R.toneMappingExposur
   U.top.value.set(L.sky.zenith);U.bot.value.set(L.sky.horizon);U.mid.value.set(L.sky.zenith).lerp(new THREE.Color(L.sky.horizon),.55);scene.fog.color.set(L.fog.color);
   if(MOOD){sun.color.copy(MOOD.sc).lerp(new THREE.Color(K.key.color),.25);sun.intensity*=MOOD.si;HEMI.color.copy(MOOD.hc);HEMI.groundColor.copy(MOOD.hg).lerp(new THREE.Color(K.fill.ground),.5);HEMI.intensity*=MOOD.hi;
     U.top.value.copy(MOOD.u[0]);U.mid.value.copy(MOOD.u[1]);U.bot.value.copy(MOOD.u[2]);scene.fog.color.copy(MOOD.fog)}
+  if(SCN){const Z=V2.scenic.SCENE,k=Z.sun;R.toneMappingExposure=Z.exposure;sun.color.set(k.color);sun.intensity=k.intensity;
+    {const e=k.elevationDeg*Math.PI/180,a=k.azimuthDeg*Math.PI/180;SUNDIR.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a))}
+    HEMI.color.set(Z.fill.sky);HEMI.groundColor.set(Z.fill.ground);HEMI.intensity=Z.fill.intensity;scene.fog.color.set(Z.fog);
+    V2.scenic.sky(sky,SUNDIR);V2.scenic.vignette(R.domElement)}
   try{const pm=new THREE.PMREMGenerator(R),env=new THREE.Scene(),sk=sky.clone();sk.material=sky.material.clone();env.add(sk);
     const gr=new THREE.Mesh(new THREE.CircleGeometry(300,16),new THREE.MeshBasicMaterial({color:CHM.sky&&CHM.sky.gnd?CHM.sky.gnd:TH?TH.a:CHM.ground!=null?CHM.ground:0x7fbf62}));gr.rotation.x=-Math.PI/2;gr.position.y=-2;env.add(gr);
-    scene.environment=pm.fromScene(env,.04,.1,1000).texture;scene.environmentIntensity=L.environmentIntensity;pm.dispose()}catch(e){}}
+    scene.environment=pm.fromScene(env,.04,.1,1000).texture;scene.environmentIntensity=SCN?V2.scenic.SCENE.environmentIntensity:L.environmentIntensity;pm.dispose()}catch(e){}}
 else{sun.intensity*=Math.PI;HEMI.intensity*=Math.PI}
 
 /* Đảo nổi (móc isl, chương 9): đảo 0 là đảo chính, các đảo nhỏ bay quanh. hAt, push, makeFlyQ đọc danh sách này */
@@ -335,7 +341,7 @@ function hAt(x,z){const d=Math.hypot(x,z);let h=.35*Math.sin(x*.15)*Math.cos(z*.
  for(let ci=0;ci<C*C;ci++){const g=new THREE.PlaneGeometry(CS2,CS2,TS,TS);g.rotateX(-Math.PI/2);g.translate(-SZ/2+CS2*((ci%C)+.5),0,-SZ/2+CS2*(((ci/C)|0)+.5));const p=g.attributes.position,col=[],nr=g.attributes.normal;
  const ROW=new THREE.Color(0xe2c35a),SOILC=new THREE.Color(CHM.soil?CHM.soil[0]:0),TINT=CHM.tint?new THREE.Color(CHM.tint[0]):null,MEAD=new THREE.Color(0x9ad15a),A=new THREE.Color(TH?TH.a:0x6cbd45),B=new THREE.Color(TH?TH.b:0x467f2c),SAND=new THREE.Color(0xd9c58a),DIRT=new THREE.Color(0x8f7048),ROCK=new THREE.Color(0x8a8477),c=new THREE.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=hAt(x,z);p.setY(i,h);
-   c.copy(A).lerp(B,.5+.5*Math.sin(x*.21+Math.cos(z*.17)*2)*Math.cos(z*.19)+(Math.random()-.5)*.15);
+   if(SCN)V2.scenic.ground(c,x,z,(Math.random()-.5)*.15);else c.copy(A).lerp(B,.5+.5*Math.sin(x*.21+Math.cos(z*.17)*2)*Math.cos(z*.19)+(Math.random()-.5)*.15);
    if(TH&&TH.rows&&Math.hypot(x,z)>22)c.lerp(ROW,sm(Math.sin(x*.9+z*.25)*2)*.45);
    if(TINT)c.lerp(TINT,CHM.tint[1]+(Math.random()-.5)*CHM.tint[2]);if(CHM.soil)c.lerp(SOILC,CHM.soil[1]+(Math.random()-.5)*CHM.soil[2]);if(ISL.length&&h<-.8)c.lerp(DIRT,sm((-h-.8)/2))
    if(CHM.paint)CHM.paint(c,x,z,h);
@@ -415,7 +421,7 @@ function flora(g,k,s){const T=(r0,r1,h,c,x=0,z=0)=>mesh(new THREE.CylinderGeomet
    (vị trí mọi thứ trên đảo, phải giống hệt người chơi v1 cùng đảo online) không đổi. Màu lá lấy từ khối cao nhất của bản v1. */
 function kitSwap(g,kind,sc){if(!V2CH)return;g.updateMatrixWorld(true);let top=null,ty=-1e9;const v=new THREE.Vector3();
   g.traverse(m=>{if(m.isMesh&&m.material.color){m.getWorldPosition(v);if(v.y>ty){ty=v.y;top=m}}});
-  const color=top?top.material.color.getHex():0x4aa043,seed=1+Math.abs(Math.round(g.position.x*7+g.position.z*13))%4;
+  const color=SCN&&kind==='round'?V2.scenic.leaf(g.position.x,g.position.z):top?top.material.color.getHex():0x4aa043,seed=1+Math.abs(Math.round(g.position.x*7+g.position.z*13))%4;
   [...g.children].forEach(c=>{g.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
   const m=V2.kitMesh(kind,{seed,color,lite:V2LOD});m.scale.setScalar(sc);g.add(m)}
 function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1);
@@ -445,7 +451,7 @@ for(let n=0;n<(CHM.coast||CHM.noFar||CHM.farTrees===0?0:110*ISLK|0);n++){RS=n>=1
 for(let n=0;n<85*AK;n++){RS=n>=85?1:0;const a=rnd()*6.28,d=ringD(n,85,6,WR0+1,WR+1),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||CHM.clear&&Math.hypot(x-CHM.clear[0],z-CHM.clear[1])<CHM.clear[2]||nearLmk(x,z,5))continue;
   const sc=.4+rnd()*.9,r=mesh(jit(new THREE.IcosahedronGeometry(1,V2LOD?1:2),.18),[0x8d8a82,0x7a776f,0x9d978a][n%3],x,hAt(x,z)+sc*.3,z);r.scale.set(sc*1.2,sc*.8,sc);r.rotation.y=rnd()*6;
   /* v2: cụm đá của skill (3 dáng đá + sỏi quanh chân) thay khối đá đơn; màu theo chương */
-  if(V2CH){r.geometry.dispose();r.geometry=V2.kitGeometry('rocks',{lite:V2LOD,seed:1+n%4,color:CHM.rockC?CHM.rockC:CHM.rock!=null?CHM.rock:CHM.rock?CHM.rock:r.material.color.getHex()});r.material=V2.KIT_MAT;r.scale.setScalar(sc*.95);r.position.y=hAt(x,z)}
+  if(V2CH){r.geometry.dispose();r.geometry=V2.kitGeometry('rocks',{lite:V2LOD,seed:1+n%4,color:SCN?V2.scenic.SCENE.rock:CHM.rockC?CHM.rockC:CHM.rock!=null?CHM.rock:CHM.rock?CHM.rock:r.material.color.getHex()});r.material=V2.KIT_MAT;r.scale.setScalar(sc*.95);r.position.y=hAt(x,z)}
   scene.add(r);
   if(sc>.8)solids.push({x,z,r:sc*1.1})}RS=0;
 for(let n=0;n<(CHM.tufts||100)*AK;n++){RS=n>=(CHM.tufts||100)?1:0;const a=rnd()*6.28,d=ringD(n,CHM.tufts||100,5,WR0,WR),x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearLmk(x,z,4))continue;
@@ -476,7 +482,7 @@ const signs=[];
 if(CHM.landmarks)CHM.landmarks(); /* địa điểm riêng của chương, dựng trước khi gộp mesh tĩnh */
 mergeStatic(S0,scene.children.length);
 Object.values(LMK).forEach(L=>{const sp=makeTag(L.n,'#ffe9a8',false);sp.scale.multiplyScalar(.8);sp.position.set(L.x,hAt(L.x,L.z)+(L.h||7.6),L.z);scene.add(sp);signs.push(sp)});
-let grassIM=[],GRASS_N=[],flowerIM=[];const uT={value:0};
+let grassIM=[],GRASS_N=[],flowerIM=[];const uT={value:0};if(SCN)sky.material.uniforms.uT=uT; /* mây trôi theo đồng hồ của cỏ */
 /* Cỏ, hoa chia theo ô vuông TL mét (mỗi ô một InstancedMesh) để camera bỏ qua ô ngoài tầm nhìn: đảo rộng x5 mà số tam giác
    phải vẽ ở góc mặc định vẫn như cũ. Đảo nhỏ (WR<=120) vẫn chỉ một ô. */
 const TL=WR>120?32:1e4,tileAdd=(T,x,z,m4,c)=>{const k=Math.floor(x/TL)+','+Math.floor(z/TL);(T[k]||(T[k]={m:[],c:[]})).m.push(m4.clone());T[k].c.push(c.clone())};
@@ -493,12 +499,17 @@ function tileMake(T,geo,mat,shadow){return Object.values(T).map(t=>{const im=new
  for(let i=0;i<N;i++){let x,z;for(let t=0;t<20;t++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(CHM.grass?CHM.grass[1]*ISLK:WR+2);x=Math.cos(a)*d;z=Math.sin(a)*d;
      if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+1.3&&!nearNest(x,z,2.6))break}
    ps.set(x,hAt(x,z)-.03,z);e.set((Math.random()-.5)*.35,Math.random()*6.3,(Math.random()-.5)*.35);q.setFromEuler(e);const h=.6+Math.random()*1.1;sc.set(1,h,1);
-   m4.compose(ps,q,sc);c.setHSL((TH?TH.gh:.24)+Math.random()*.06,TH?TH.gs:.55,.3+Math.random()*.15);tileAdd(GT,x,z,m4,c)}
+   m4.compose(ps,q,sc);if(SCN){const G=V2.scenic.SCENE.grass;c.setHSL(G.hue+Math.random()*G.hueJitter,G.sat,G.light+Math.random()*G.lightJitter)}else c.setHSL((TH?TH.gh:.24)+Math.random()*.06,TH?TH.gs:.55,.3+Math.random()*.15);tileAdd(GT,x,z,m4,c)}
  grassIM=tileMake(GT,geo,mat,true);GRASS_N=grassIM.map(m=>m.count);
- const F=(CHM.flowers??(650))*AK|0,FT={},cols=[0xffffff,0xffe14d,0xff8ec6,0xb99cff,0xff6b4a];
+ const F=(CHM.flowers??(650))*AK|0,FT={},cols=SCN?V2.scenic.SCENE.flowers:[0xffffff,0xffe14d,0xff8ec6,0xb99cff,0xff6b4a];
  for(let i=0;i<F;i++){let x,z;do{const a=Math.random()*6.28,d=4+Math.random()*(CHM.flR?CHM.flR*ISLK:WR-4);x=Math.cos(a)*d;z=Math.sin(a)*d}while(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r+1.5);
    m4.makeTranslation(x,hAt(x,z)+.4+Math.random()*.2,z);tileAdd(FT,x,z,m4,c.set(cols[i%5]))}
- flowerIM=tileMake(FT,V2CH?new THREE.IcosahedronGeometry(.1,0):S(.09,8,6),new THREE.MeshStandardMaterial({roughness:.6}));flowerIM.forEach(m=>m.userData.n=m.count)}
+ flowerIM=tileMake(FT,V2CH?new THREE.IcosahedronGeometry(SCN?.13:.1,0):S(.09,8,6),new THREE.MeshStandardMaterial({roughness:.6}));flowerIM.forEach(m=>m.userData.n=m.count);
+ /* Khung cảnh tranh vẽ: cụm nấm mũ cam rải trên cỏ (mỗi ô một InstancedMesh như hoa) */
+ if(SCN){const MT={},NM=(V2HI?60:25)*AK|0,e2=new THREE.Euler(),q2=new THREE.Quaternion(),s2=new THREE.Vector3(),p2=new THREE.Vector3(),w=new THREE.Color(1,1,1);
+   for(let i=0;i<NM;i++){let x,z;do{const a=Math.random()*6.28,d=5+Math.random()*(WR-6);x=Math.cos(a)*d;z=Math.sin(a)*d}while(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearNest(x,z,4));
+     const k=.8+Math.random()*.9;p2.set(x,hAt(x,z)-.02,z);q2.setFromEuler(e2.set(0,Math.random()*6.3,0));s2.set(k,k,k);m4.compose(p2,q2,s2);tileAdd(MT,x,z,m4,w)}
+   tileMake(MT,V2.scenic.mushroomGeo(!V2HI),V2.scenic.MUSH_MAT,true)}}
 
 /* ================= Khủng long ================= */
 function cone(r,len,c,p,seg=10){const g=new THREE.ConeGeometry(r,len,seg);g.rotateX(-Math.PI/2);g.translate(0,0,-len/2);return mesh(g,c,0,0,0,p)}
@@ -1271,7 +1282,7 @@ addEventListener('resize',layout);
 /* ================= Camera riêng cho từng người ================= */
 /* Góc nhìn mặc định (đồ hoạ Cao): thấp và gần (khoảng 29°), thấy cả trời và rừng phía sau; kéo/zoom vẫn đổi được */
 /* Đồ hoạ Thấp giữ góc cao như cũ (nhìn thấp thấy tới chân trời, vượt ngân sách 150 draw call của mức Thấp) */
-const CS=[0,1].map(i=>({yaw:0,pitch:V2HI?.5:.88,zoom:V2HI?.82:1,D:14,T:new THREE.Vector3(i?2.5:-2.5,0,4)}));const tmp=new THREE.Vector3();
+const CS=[0,1].map(i=>({yaw:0,pitch:SCN?V2.scenic.SCENE.pitch[V2HI?'high':'low']:V2HI?.5:.88,zoom:V2HI?.82:1,D:14,T:new THREE.Vector3(i?2.5:-2.5,0,4)}));const tmp=new THREE.Vector3();
 /* Zoom: giới hạn vừa phải (không quá sát, không quá xa) và nhớ mức bé đã chọn trên máy này */
 const ZMIN=.5,ZMAX=3.2,zClamp=z=>Math.max(ZMIN,Math.min(ZMAX,z));
 try{const z=+localStorage.getItem('dinoZoom');if(z)CS.forEach(c=>c.zoom=zClamp(z))}catch(e){}

@@ -81,3 +81,8 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
   `tools/capture.mjs` dùng.
 - Module 3D mới phải có trong `V2MODS` của `dino/sw.js` (tăng `V`) để chơi được khi mất mạng; test
   `tests/data/sw-modules.test.mjs` bắt lỗi quên.
+
+## Khung cảnh tranh vẽ (thử, nhánh thu-khung-canh)
+- `src/render/scenic.js`: chương 1 theo ảnh mẫu Tung gửi 18/12 (trời có mây, nắng ấm, tán cây xù có cây lá cam,
+  đá có rêu, đường đất, nấm, góc máy thấp hơn). Mọi con số ở khối `SCENE`. Xem bản cũ: thêm `?look=old`.
+- Cây và đá chỉ đổi màu đỉnh và pháp tuyến (không thêm mặt, không thêm draw call); nấm là InstancedMesh theo ô 32 m như hoa.
