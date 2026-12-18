@@ -25,3 +25,48 @@ test('hồ sơ chưa bị dọn: túi đồ trong máy giữ nguyên', async ({ 
   await page.waitForTimeout(2000);
   await expect(page.locator('#bag0 i')).toHaveCount(2);
 });
+
+// Thay đồ (18/12): bé gỡ/mặc từng món; mỗi chỗ (mũ, kính, giày, lưng) một món; đồ cất vẫn giữ tác dụng và được lưu.
+test('thay đồ: gỡ kính, đổi mũ, đồ cất vẫn có tác dụng và còn sau khi tải lại', async ({ page }) => {
+  await openGame(page);
+  const code = await page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
+  await page.evaluate(c => localStorage.setItem('dinoProf:' + c, JSON.stringify({ v: 1, t: Date.now(), code: c, stars: 3, items: ['hat', 'glasses', 'boots', 'skate'] })), code);
+  await startLocal(page);
+  await expect(page.locator('#bag0 i')).toHaveCount(4);
+  await page.locator('#ward').click();
+  const P = page.locator('#wardP');
+  await expect(P).toBeVisible();
+  // ván trượt không có trong bảng (hình của nó là tác dụng)
+  await expect(P.locator('.wG button')).toHaveCount(3);
+  for (const id of ['hat', 'glasses', 'boots']) await expect(P.locator(`[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
+  // gỡ kính
+  await P.locator('[data-id="glasses"]').click();
+  await expect(P.locator('[data-id="glasses"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#bag0 i.off')).toHaveCount(1);
+  const st = () => page.evaluate(() => { const p = __v2play.P[0]; return { hid: p.hid, items: p.items.slice() } });
+  expect((await st()).hid).toEqual(['glasses']);
+  expect((await st()).items).toContain('glasses');
+  // gỡ giày: vẫn chạy nhanh (has vẫn đúng), chỉ hình bị cất
+  await P.locator('[data-id="boots"]').click();
+  expect(await page.evaluate(() => __v2play.P[0].items.includes('boots'))).toBe(true);
+  // đặt thêm mũ khác vào túi rồi đổi mũ: mũ cũ tự cất
+  await page.evaluate(() => { const p = __v2play.P[0]; p.items.push('crown'); p.hid.push('crown'); });
+  await page.locator('#wardX').click();
+  await page.locator('#ward').click();
+  await P.locator('[data-id="crown"]').click();
+  await expect(P.locator('[data-id="crown"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(P.locator('[data-id="hat"]')).toHaveAttribute('aria-pressed', 'false');
+  // mặc lại kính
+  await P.locator('[data-id="glasses"]').click();
+  await expect(P.locator('[data-id="glasses"]')).toHaveAttribute('aria-pressed', 'true');
+  expect((await st()).hid.sort()).toEqual(['boots', 'hat']);
+  await page.keyboard.press('Escape');
+  await expect(P).toBeHidden();
+  // lưu vào hồ sơ
+  await expect.poll(() => page.evaluate(c => (JSON.parse(localStorage.getItem('dinoProf:' + c)).hid || []).sort().join(), code), { timeout: 10_000 }).toBe('boots,hat');
+  // tải lại: đồ cất vẫn cất
+  await page.reload();
+  await startLocal(page);
+  await expect.poll(() => page.evaluate(() => (window.__v2play && __v2play.P[0].hid || []).slice().sort().join()), { timeout: 20_000 }).toBe('boots,hat');
+  await expect(page.locator('#bag0 i.off')).toHaveCount(2);
+});
