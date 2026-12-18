@@ -16,6 +16,10 @@ class_name = "IslandRelay"
 name = "TTS"
 class_name = "TtsStore"
 
+[[durable_objects.bindings]]
+name = "HOME"
+class_name = "HomeStore"
+
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["IslandStore", "IslandRelay", "TtsStore"]
+new_sqlite_classes = ["IslandStore", "IslandRelay", "TtsStore", "HomeStore"]

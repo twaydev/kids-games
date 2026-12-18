@@ -7,6 +7,20 @@ Lưu ảnh chụp đảo của game Đảo Khủng Long để chúa đảo mới
 - `PUT /player/:code` — sao lưu hồ sơ một bé (tên, cấp độ, loại/màu khủng long, sao, túi đồ, huy hiệu), tối đa 60 giây/lần và chỉ khi có thay đổi
 - `GET /player/:code` — lấy lại hồ sơ bằng mã khôi phục (dạng `7F3A-K9QD`)
 
+- `GET /home/me/:code` — tổ riêng của bé (chủ tổ, theo mã bé): khủng long con, kệ đồ, công trình, kho ngoài (`yard`), két (`bank`), sức chứa, tốc độ sinh của cải mỗi giờ. Chưa có tổ thì trả bản mặc định (không ghi)
+- `PUT /home/me/:code` — lưu tổ (tên, loài, màu, khủng long con, kệ đồ, công trình). Worker làm sạch dữ liệu, mỗi công trình mỗi lần chỉ lên 1 cấp, **bỏ qua** `yard`/`bank` máy gửi lên
+- `POST /home/me/:code/collect` — thu kho ngoài vào két (không vượt sức chứa két, phần dư ở lại)
+- `GET /home/:hid` — xem tổ của bé khác theo mã tổ công khai `hid` (24 ký tự hex = sha256(`home|` + mã bé)): không có két, không lộ mã bé. Chưa có tổ thì `null`
+
+Mỗi tổ là một Durable Object `HomeStore` (`home:<hid>`, migration `v5`). Của cải sinh theo giờ được tính ngay khi đọc/ghi (không chạy nền):
+
+| Công trình (cấp 0–3) | Tác dụng |
+| --- | --- |
+| Vườn quả `orchard` | 2/4/6/8 quả mỗi giờ; kho ngoài chứa 30/45/60/80 quả |
+| Mỏ đá quý `mine` | 0/1/2/3 đá quý mỗi giờ; kho ngoài chứa 0/15/25/40 |
+| Két `safe` | Két chứa 40/80/160/320 quả và 20/40/80/160 đá quý |
+| Cổng `gate` | Trang trí (tên tổ) |
+
 - `GET /ws/:island` (WebSocket) — **kết nối chơi online**. Mỗi đảo là một Durable Object `Relay`; mọi máy nối vào đó và Durable Object chuyển tin giữa các máy (thay cho WebRTC/PeerJS, không cần STUN/TURN, chạy được trên 4G và wifi trường học)
 
 Mỗi `:id` là một Durable Object dùng SQLite (chạy được trên gói Workers Free).
@@ -48,6 +62,7 @@ Nếu Worker chưa chạy hoặc bị chặn, game vẫn chơi bình thường v
 | Giới hạn kích thước | Worker | Đảo 64 KB, hồ sơ 8 KB (413) |
 | 1 lần ghi / 10 giây cho mỗi đảo, mỗi hồ sơ | Durable Object | Ghi dồn dập bị trả 429; riêng lần đổi chương của đảo luôn được ghi |
 | Bỏ qua dữ liệu giống hệt | Durable Object | Không tốn dòng ghi khi nội dung không đổi |
+| Tổ riêng: ghi cần Origin hợp lệ, ≤ 16 KB, 1 lần ghi / 10 giây, không đổi thì không ghi; kho và két chỉ Worker tính | Worker + Durable Object | Máy bé không tự cộng của cải được; xem tổ người khác không lộ mã bé |
 | Relay: chỉ nhận WebSocket từ trang game, tên đảo đúng dạng | Worker | Trang khác không mở được kết nối (403/404) |
 | Relay: tối đa 24 kết nối mỗi đảo, tin tối đa 32 KB | Durable Object | Một đảo không phình to |
 | Relay: WebSocket Hibernation, ping trả lời tự động | Durable Object | Đảo im lặng thì không tính thời gian chạy |

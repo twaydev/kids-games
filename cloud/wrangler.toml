@@ -42,6 +42,15 @@ new_sqlite_classes = ["IslandStore", "IslandRelay"]
 tag = "v4"
 new_sqlite_classes = ["TtsStore"]
 
+# v5: tổ riêng của từng bé (Durable Object 'home:<hid>', xem HomeStore trong worker.js)
+[[durable_objects.bindings]]
+name = "HOME"
+class_name = "HomeStore"
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["HomeStore"]
+
 # Giới hạn số lần gọi theo IP (Cloudflare Rate Limiting, đếm trong 60 giây)
 [[ratelimits]]
 name = "RL_TTS"

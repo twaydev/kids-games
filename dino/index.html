@@ -300,6 +300,7 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
       <div class="daily" id="daily" hidden></div>
       <div class="homeArt"><img src="img/home.jpg" alt="" decoding="async"><button type="button" class="playNow" id="playNow"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Chơi ngay</b><small id="pnSub">Chương 1 · Chơi online</small></button></div>
       <button class="mapGo" id="goMap"><span class="mgIc" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z" fill="#fff4d6" stroke="#8a6420" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 33c5-2 6-9 12-10s7-7 12-11" fill="none" stroke="#e8552f" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/><circle cx="36" cy="12" r="3.5" fill="#e8552f"/></svg></span><span class="mgT"><b>Bản đồ phiêu lưu</b><small id="mapSum">10 chương, từ đồng cỏ lên núi lửa</small></span><span class="mgA" aria-hidden="true">›</span></button>
+      <button class="mapGo nestGo" id="goNest"><span class="mgIc" aria-hidden="true">🏡</span><span class="mgT"><b>Tổ của tôi</b><small>Thăm khủng long con, thu hoạch quả và đá quý</small></span><span class="mgA" aria-hidden="true">›</span></button>
       <div class="homeRow"><button class="progGo" id="goProg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>Tiến độ học</button><a class="progGo" href="words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z" fill="none" stroke="#5cb85c" stroke-width="2.4" stroke-linejoin="round"/><path d="M9 9h6M9 13h5" stroke="#5cb85c" stroke-width="2.4" stroke-linecap="round"/></svg>Kho từ vựng</a></div>
       <div class="pwaTip" id="pwaTipH" hidden></div><p class="note homeFt">🔊 Bật loa để nghe khủng long. Câu hỏi theo chuẩn Cambridge Starters, Movers, Flyers.</p>
     </div>
@@ -496,7 +497,7 @@ body.split #tmap{width:min(480px,46vw)}
  .qp .row{margin-top:6px}.qp .row button{min-height:34px;font-size:13px;padding:0 12px}.qp .fb{font-size:14px;margin:4px 0}
 }
 .mapGo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:linear-gradient(100deg,#fff6d6,#ffe9a8);border:3px solid #e2b93a;border-radius:20px;padding:10px 14px;margin:4px 0 16px;box-shadow:0 5px 0 #d1a200;color:var(--deep)}
-.mapGo .mgIc{width:48px;height:48px;flex:none}.mapGo .mgT{flex:1;display:flex;flex-direction:column}.mapGo b{font-size:20px;font-weight:900}.mapGo small{font-size:13px;color:#8a6420;font-weight:700}.mapGo .mgA{font-size:34px;font-weight:900;color:#c99400;line-height:1}
+.mapGo .mgIc{width:48px;height:48px;flex:none}.nestGo{background:linear-gradient(100deg,#e9f8dc,#cdeeb4);border-color:#6fb04a;box-shadow:0 5px 0 #4f8f30}.nestGo .mgIc{font-size:38px;line-height:48px;text-align:center}.nestGo small{color:#3f7a26}.nestGo .mgA{color:#4f8f30}.mapGo .mgT{flex:1;display:flex;flex-direction:column}.mapGo b{font-size:20px;font-weight:900}.mapGo small{font-size:13px;color:#8a6420;font-weight:700}.mapGo .mgA{font-size:34px;font-weight:900;color:#c99400;line-height:1}
 .curCh{margin:2px 0 8px;font-size:14px;color:#3d5340}
 .mapNote{margin:0 0 8px}.mapWrap{max-height:min(66vh,640px);overflow:auto;border-radius:22px;-webkit-overflow-scrolling:touch;background:#cfe8ff;box-shadow:0 0 0 3px #fff,0 4px 0 3px rgba(23,58,42,.12)}
 #mapSvg{display:block;width:100%;height:auto}
@@ -1150,7 +1151,9 @@ const add=window.addEventListener.bind(window);
 window.addEventListener=(t,f,o)=>t==='DOMContentLoaded'&&document.readyState!=='loading'?queueMicrotask(()=>f(new Event(t))):add(t,f,o);
 // Code riêng của chương đang mở (dino/ch/chN.js, chỉ chương có mod trong chapters.js): nạp ngay trước game.js, đúng thứ tự
 const load=src=>{const s=document.createElement('script');s.src=src;s.async=false;document.body.appendChild(s)};
-{const n=window.dinoChOf?dinoChOf():1;if(window.DINO_CHAPTERS&&DINO_CHAPTERS[n]&&DINO_CHAPTERS[n].mod)load('ch/ch'+n+'.js')}
+// Tổ riêng (?home=1): nạp dino/ch/home.js thay cho file chương
+if(/[?&]home=1(&|$)/.test(location.search)&&!/[?&]dao=/.test(location.search))load('ch/home.js');
+else {const n=window.dinoChOf?dinoChOf():1;if(window.DINO_CHAPTERS&&DINO_CHAPTERS[n]&&DINO_CHAPTERS[n].mod)load('ch/ch'+n+'.js')}
 // Kỹ năng rơi và biểu cảm của khủng long (dino/buff.js): nạp trước game.js
 load('buff.js');
 load('game.js');

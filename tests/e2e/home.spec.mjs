@@ -1,0 +1,109 @@
+// Tổ riêng (?home=1, dino/ch/home.js; máy chủ: HomeStore trong cloud/worker.js).
+// Kiểm tra: vào Tổ từ nút ở màn hình chính, Tổ không có con mồi/bụi quả/tổ trứng, nối được máy chủ; khủng long con trong
+// hàng chờ (ghi khi xong chương) về Tổ và được lưu lên máy chủ; lên cấp vườn quả bằng sao và một câu hỏi; thu hoạch;
+// xong chương 1 thì khủng long con của bé vào hàng chờ; mức Thấp giữ ngân sách 3D (hiện 4 bé, 2 bé gần nhất vẽ đủ khớp).
+import { test, expect } from './fixtures.mjs';
+import { quickStartLocal, panel, solve } from './helpers.mjs';
+
+const dbg = page => page.evaluate(() => window.__v2play.CHM.dbg());
+async function openHome(page, low) {
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(l => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })); if (l) localStorage.setItem('dinoQm', 'low'); }, low);
+  await page.goto('/dino/?home=1&event=none');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+}
+async function answer(page) {
+  const pn = panel(page);
+  await expect(pn).toBeVisible();
+  const s = await solve(page);
+  await page.keyboard.press('Digit' + (s.idx >= 0 ? s.idx + 1 : 1));
+  await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
+  const ok = await pn.locator('.fb').evaluate(e => e.classList.contains('ok'));
+  if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
+  await expect(pn).toBeHidden({ timeout: 30_000 });
+  return ok;
+}
+const goTo = (page, k) => page.evaluate(k => { const H = window.__v2play, a = H.CHM.dbg().at[k], g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] - a[2] - 1.2); }, k);
+
+test('nút Tổ của tôi mở Tổ riêng: không có con mồi, nối máy chủ, thẻ nhiệm vụ là tổ', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/dino/');
+  await expect(page.locator('#goNest')).toBeVisible();
+  await page.click('#goNest');
+  await page.waitForURL(/[?&]home=1/);
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  expect(await page.evaluate(() => window.__v2play.prey.length)).toBe(0);
+  await expect(page.locator('#misT')).toContainText('Tổ của');
+  await expect(page.locator('#eggs')).toContainText('0/30 khủng long con');
+  // Chơi ngay vẫn nhớ chương đang chơi, không bị Tổ ghi đè
+  expect(await page.evaluate(() => localStorage.getItem('dinoLast'))).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('khủng long con trong hàng chờ về Tổ và được lưu lên máy chủ', async ({ page }) => {
+  await openHome(page);
+  const code = await page.evaluate(() => window.__v2play.P[0].code);
+  await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify([{ kind: 'tri', col: 3, s: .5 }, { kind: 'rex', col: 0, s: .35 }])), code);
+  await openHome(page);
+  await expect.poll(() => dbg(page).then(d => [d.H.babies.length, d.q, d.kids])).toEqual([2, 0, 2]);
+  await expect(page.locator('#eggs')).toContainText('2/30 khủng long con');
+  // máy chủ giữ đúng 2 bé (đọc thẳng, không qua bản lưu trên máy)
+  const srv = await page.evaluate(c => fetch('https://sync.tway.dev/home/me/' + c, { cache: 'no-store' }).then(r => r.json()), code);
+  expect(srv.babies).toEqual([{ kind: 'tri', col: 3, s: .5 }, { kind: 'rex', col: 0, s: .35 }]);
+  // bản công khai không có két và không lộ mã bé
+  const pub = await page.evaluate(id => fetch('https://sync.tway.dev/home/' + id, { cache: 'no-store' }).then(r => r.text()), srv.id);
+  expect(pub).not.toContain(code);
+  expect(JSON.parse(pub).bank).toBeUndefined();
+  await goTo(page, 'nursery');
+  await expect(page.locator('#actHint')).toContainText('Thăm khủng long con');
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('body')).toContainText('Tổ có 2 khủng long con');
+});
+
+test('xây vườn quả bằng sao và một câu hỏi; thu hoạch khi kho ngoài trống', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openHome(page);
+  await page.evaluate(() => { window.__v2play.P[0].stars = 100; });
+  await goTo(page, 'yard');
+  await expect(page.locator('#actHint')).toContainText('Thu hoạch');
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('body')).toContainText('Kho ngoài chưa có gì');
+  await goTo(page, 'orchard');
+  await expect(page.locator('#actHint')).toContainText('Xây Vườn quả (30 sao)');
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('KeyF');
+    if (await answer(page)) break;
+    await goTo(page, 'orchard');
+  }
+  await expect.poll(() => dbg(page).then(d => [d.H.bld.orchard, d.H.rate.fruit])).toEqual([1, 4]);
+  expect(await page.evaluate(() => window.__v2play.P[0].stars)).toBe(70);
+  await goTo(page, 'orchard');   // lúc trả lời khủng long có thể nhích đi
+  await expect(page.locator('#actHint')).toContainText('Nâng Vườn quả (60 sao)');
+});
+
+test('xong chương 1: khủng long con của bé vào hàng chờ về Tổ', async ({ page }) => {
+  await quickStartLocal(page, 1, 1);
+  const code = await page.evaluate(() => { const H = window.__v2play; H.hatch(3); H.babies.forEach(b => { b.s = 1; }); return H.P[0].code; });
+  await expect(page.locator('#endH')).toBeVisible({ timeout: 20_000 });
+  const q = await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]'), code);
+  expect(q).toHaveLength(3);
+  await expect(page.locator('body')).toContainText('đã về Tổ riêng');
+});
+
+test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ)', async ({ page }) => {
+  await openHome(page, true);
+  const code = await page.evaluate(() => window.__v2play.P[0].code);
+  await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ kind: ['rex', 'tri', 'long'][i % 3], col: i % 8, s: .6 })))), code);
+  await openHome(page, true);
+  await expect.poll(() => dbg(page).then(d => d.kids)).toBe(4);
+  // đứng ngay sân trước nhà khủng long con: các bé ở gần nhất, 2 bé vẽ đủ khớp
+  await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.nursery, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 9); H.P[0].d.g.rotation.y = Math.PI; });
+  await expect.poll(() => dbg(page).then(d => d.full)).toBe(2);
+  await page.waitForTimeout(800);
+  const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
+  console.log('Tổ mức Thấp, 4 bé', JSON.stringify(s));
+  expect(s.calls).toBeLessThanOrEqual(150);
+  expect(s.tris).toBeLessThanOrEqual(150_000);
+});
