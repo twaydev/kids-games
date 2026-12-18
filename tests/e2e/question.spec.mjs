@@ -63,3 +63,20 @@ test('tự đọc câu hỏi tiếng Anh khi bảng câu hỏi hiện ra', async
   }
   expect(checked).toBe(1);
 });
+
+// Lỗi cũ: .opts.pics / .opts.ord có display !important nên thắng [hidden]. Sau câu chọn hình (hoặc xếp câu),
+// câu Nói (ấp trứng, Mầm) ẩn bảng đáp án nhưng 4 hình của câu trước vẫn hiện lẫn vào.
+test('bảng đáp án đang ẩn không hiện lẫn hình/chip của câu trước', async ({ page }) => {
+  await quickStartLocal(page, 1, 1);
+  const shown = await page.evaluate(() => {
+    const pn = document.querySelector('body > .qp'), o = pn.querySelector('.opts'), out = {};
+    pn.hidden = false;
+    for (const c of ['pics', 'ord', '']) {
+      o.className = 'opts' + (c ? ' ' + c : ''); o.innerHTML = '<button><span class="kb">1</span><span>🐱</span></button>';
+      o.hidden = true; out[c || 'thường'] = getComputedStyle(o).display;
+    }
+    pn.hidden = true; o.className = 'opts'; o.innerHTML = ''; o.hidden = false;
+    return out;
+  });
+  expect(shown).toEqual({ pics: 'none', ord: 'none', thường: 'none' });
+});
