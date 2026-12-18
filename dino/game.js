@@ -1829,7 +1829,7 @@ let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
 function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try{__perfMark('frame');__perfDone()}catch(e){}}requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;if(V2CH){V2.tick(t);v2Dpr(now)}
   for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';pn.q('tbar').classList.toggle('hurry',c.t<6);if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
   if(!paused){update(dt);watchFps(dt);netTick(dt);itemTick(dt);evTick(dt);mamTick(dt)}socTick(dt);
-  saveTick(dt);
+  saveTick();
   pvTick(dt);
   updParts(dt);wxTick(dt,t);misTick(dt);
   if((smokeT-=dt)<=0){smokeT=.3;FX.smoke();if(Math.random()<.3)FX.ember()}
@@ -2046,7 +2046,9 @@ function restoreLocal(s){if(!s)return;won=!!s.won;shells=s.sh||0;castleUpd();chA
     babies.push({d,par,pname:par.name,pc:par.code||'',kind:b.kind,col:COLS[b.col]?b.col:0,s:b.s||.35,egg:e})})}
 function saveAll(cloud){if(!started)return;if(NET.role){saveProf(P[NET.me],cloud)}else{saveProf(P[0],cloud);if(!solo)saveProf(P[1],cloud);LS.set(saveKey(solo),localWorld())}}
 let saveT=3,cloudN=5;
-function saveTick(dt){if(!started||paused)return;if((saveT-=dt)>0)return;saveT=10;cloudN=(cloudN+1)%6;saveAll(cloudN===0)}
+/* đếm theo giờ thật (không theo dt đã chặn 0,05 s/khung): máy vẽ chậm vẫn lưu đúng 10 giây một lần; tối đa 1 giây mỗi khung
+   để tab ẩn quay lại không tính cả quãng ẩn */
+let saveW=0;function saveTick(){const now=performance.now(),rdt=saveW?Math.min((now-saveW)/1000,1):0;saveW=now;if(!started||paused)return;if((saveT-=rdt)>0)return;saveT=10;cloudN=(cloudN+1)%6;saveAll(cloudN===0)}
 addEventListener('pagehide',()=>saveAll(true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveAll(true)});
 
