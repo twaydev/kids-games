@@ -22,6 +22,7 @@ const PUB = 'kidstway-dinoisland-v2', pubRoom = n => PUB + (n > 1 ? '-c' + n : '
 const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-c([2-9]|[1-9]\d))?(-p-[A-HJ-NP-Z2-9]{7})?$/;
 const islandOk = id => { if (!ISLAND_ID.test(id)) return false; const m = id.match(/-c(\d+)/); return !m || +m[1] <= MAXCH_PUB; };
 const PLAYER_ID = /^[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+import GUARD_WORDS from './guard-words.js';
 const LIMIT = { island: 64_000, player: 8_000 };
 const MIN_GAP_MS = 10_000;
 
@@ -195,10 +196,16 @@ export const HOME = {
   // đồ trang trí: giá (trả từ két). roof là sơn mái nhà khủng long con, chọn một màu trong roof
   deco: { fence: { fruit: 20 }, lamp: { gem: 6 }, flag: { gem: 8 }, roof: { fruit: 15 } },
   roof: ['green', 'red', 'blue', 'purple', 'orange'],
+  // đột kích: lấy tối đa 30% kho ngoài, khiên 8 giờ, mỗi bé đi cướp 3 lần/ngày, một tổ bị cướp tối đa 2 lần/ngày,
+  // không cướp lại cùng tổ trong 24 giờ; đúng 2/3 câu lính gác mới vào được kho; vé có hạn 3 phút
+  raid: { take: .3, shieldMs: 8 * 3600000, perDay: 3, hitPerDay: 2, againMs: 24 * 3600000, qn: 3, need: 2, ticketMs: 180000, log: 20, keepDays: 14, idxMax: 1000 },
+  lv: ['starters', 'movers', 'flyers'],
   maxCalcMs: 7 * 86400000,                                       // mỗi lần tính tối đa 7 ngày (không tràn số)
 };
 const HOME_ID = /^[0-9a-f]{24}$/;
 const HOME_LIMIT = 16_000; // byte, một lần PUT tổ
+// Gọi một tổ (hoặc danh sách tổ 'index') qua Durable Object
+const homeCall = (env, hid, op, body, qs = '') => env.HOME.get(env.HOME.idFromName('home:' + hid)).fetch(new Request('https://h/' + qs, { method: body ? 'POST' : 'GET', headers: { 'x-op': op, 'x-id': hid }, body: body ? JSON.stringify(body) : undefined }));
 export const homeId = async code => (await sha('home|' + String(code || '').toUpperCase())).slice(0, 24);
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, parseInt(v, 10) || 0));
 const cleanKind = k => String(k || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 10);
@@ -252,12 +259,80 @@ export function homeClean(d, old) {
     .map((b, i) => { const n = { kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99) }, o = (old.babies || [])[i];
       return { ...n, s: o && o.kind === n.kind && o.col === n.col ? o.s : Math.round(Math.max(.2, Math.min(HOME.feed.born, +b.s || .35)) * 100) / 100 }; });
   const shelf = (Array.isArray(d.shelf) ? d.shelf : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, HOME.maxShelf);
-  return { ...old, name: String(d.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), kind: cleanKind(d.kind), col: clampInt(d.col, 0, 99), babies, shelf, bld };
+  return { ...old, lv: HOME.lv.includes(d.lv) ? d.lv : old.lv || 'starters', name: String(d.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), kind: cleanKind(d.kind), col: clampInt(d.col, 0, 99), babies, shelf, bld };
 }
 const fl = o => ({ fruit: Math.floor(o.fruit || 0), gem: Math.floor(o.gem || 0) });
 // Bản cho chủ tổ (đủ mọi thứ) và bản công khai (không có két, không có gì lộ mã bé)
-export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
-export const homePub = (h, id) => ({ v: 1, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), t: h.t });
+export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, raid: homeRaidMe(h), lv: h.lv || 'starters', name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
+export const homePub = (h, id, now = Date.now()) => ({ v: 1, id, name: h.name, kind: h.kind, col: h.col, lv: h.lv || 'starters', babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), t: h.t,
+  shield: Math.max(0, ((h.def && h.def.shield) || 0) - now), full: raidDayN(h.def, now) >= HOME.raid.hitPerDay });
+const raidDayN = (o, now) => (o && o.day === vnDay(now) ? o.n : 0);
+// Phần đột kích chủ tổ thấy: còn mấy lượt hôm nay, nhật ký ai đã ghé tổ mình (kèm có Đòi lại được không), khiên
+export const homeRaidMe = (h, now = Date.now()) => ({
+  left: Math.max(0, HOME.raid.perDay - raidDayN(h.raid, now)), shield: Math.max(0, ((h.def && h.def.shield) || 0) - now),
+  log: ((h.def && h.def.log) || []).map(e => ({ ...e, back: e.got && !e.back && now - e.t < HOME.raid.againMs ? 1 : 0, used: e.back ? 1 : 0 })),
+});
+// Chọn 3 câu lính gác: từ vựng (gợi ý -> chọn từ) ở cấp lv, 4 phương án. Trả câu (không đáp án) và đáp án riêng.
+export function raidQs(lv, rnd = Math.random) {
+  const V = GUARD_WORDS[lv] || GUARD_WORDS.starters, pick = [], idx = [...V.keys()];
+  for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  for (const i of idx.slice(0, HOME.raid.qn)) {
+    const [w, d] = V[i], o = idx.filter(j => j !== i && V[j][0] !== w).slice(0, 40);
+    const wrong = []; while (wrong.length < 3 && o.length) { const k = Math.floor(rnd() * o.length); wrong.push(V[o.splice(k, 1)[0]][0]); }
+    const opts = [w, ...wrong]; for (let k = opts.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; }
+    pick.push({ q: d, opts, ans: w });
+  }
+  return { qs: pick.map(({ q, opts }) => ({ q, opts })), ans: pick.map(x => x.ans) };
+}
+// Kẻ cướp: kiểm lượt và tạo vé (đáp án giữ ở máy chủ). Hàm thuần: trả { h, ticket } hoặc { err }.
+export function raidStart(h, { target, rev, qs, ans, id }, now = Date.now()) {
+  const R = HOME.raid, raid = { ...(h.raid || {}) }, hit = { ...(raid.hit || {}) };
+  for (const k in hit) if (now - hit[k] > R.againMs) delete hit[k];
+  let logI = -1;
+  if (rev) { logI = ((h.def && h.def.log) || []).findIndex(e => e.hid === target && e.got && !e.back && now - e.t < R.againMs); if (logI < 0) return { err: 'norev' }; }
+  else {
+    if (raidDayN(raid, now) >= R.perDay) return { err: 'tired' };
+    if (hit[target]) return { err: 'again' };
+  }
+  const ticket = { id, target, rev: rev ? 1 : 0, logI, ans, got: ans.map(() => -1), exp: now + R.ticketMs };
+  return { h: { ...h, raid: { ...raid, hit, t: ticket } }, ticket: { id, qs } };
+}
+// Kẻ cướp trả lời câu n (mỗi câu một lần): trả đáp án đúng để máy bé hiện đúng/sai
+export function raidAnswer(h, { id, n, k }, now = Date.now()) {
+  const t = h.raid && h.raid.t;
+  if (!t || t.id !== id || now > t.exp) return { err: 'ticket' };
+  if (!(n >= 0 && n < t.ans.length) || t.got[n] !== -1) return { err: 'done' };
+  const got = t.got.slice(); got[n] = typeof k === 'string' && k === t.ans[n] ? 1 : 0;
+  return { h: { ...h, raid: { ...h.raid, t: { ...t, got } } }, ans: t.ans[n], ok: !!got[n] };
+}
+// Kết thúc: đếm câu đúng, tính lượt, xoá vé. Trả { h, win, ok, target, rev }.
+export function raidEnd(h, { id }, now = Date.now()) {
+  const t = h.raid && h.raid.t, R = HOME.raid;
+  if (!t || t.id !== id || now > t.exp + 60000) return { err: 'ticket' };
+  const ok = t.got.filter(x => x === 1).length, win = ok >= R.need, raid = { ...h.raid, t: null, hit: { ...(h.raid.hit || {}), [t.target]: now } };
+  let def = h.def;
+  if (t.rev) { const log = def.log.slice(); if (log[t.logI]) log[t.logI] = { ...log[t.logI], back: 1 }; def = { ...def, log }; }
+  else { const d = vnDay(now); raid.day = d; raid.n = raidDayN(h.raid, now) + 1; }
+  return { h: { ...h, raid, def }, win, ok, target: t.target, rev: t.rev };
+}
+// Tổ bị đột kích: thắng thì lấy 30% kho ngoài (làm tròn xuống), bật khiên 8 giờ nếu mất gì; thua thì chủ tổ được +1 đá quý.
+export function raidHit(h, { win, hid, name, kind, col, rev }, now = Date.now()) {
+  const R = HOME.raid, def = { ...(h.def || {}) }, day = vnDay(now);
+  if (!rev && ((def.shield || 0) > now || raidDayN(def, now) >= R.hitPerDay)) win = false;
+  const got = { fruit: 0, gem: 0 }, yard = { ...h.yard }, bank = { ...h.bank };
+  if (win) for (const k of ['fruit', 'gem']) { got[k] = Math.floor(Math.floor(yard[k] || 0) * R.take); yard[k] -= got[k]; }
+  else bank.gem = Math.min(homeCap(h.bld).bank.gem, (bank.gem || 0) + 1);
+  def.n = raidDayN(def, now) + 1; def.day = day;
+  if (got.fruit || got.gem) def.shield = now + R.shieldMs;
+  def.log = [{ t: now, hid, name: String(name || '').slice(0, 24), kind: cleanKind(kind), col: clampInt(col, 0, 99), got: win ? got : null }, ...(def.log || [])].slice(0, R.log);
+  return { h: { ...h, yard, bank, def }, got, win };
+}
+// Kẻ cướp nhận của: vào két tới sức chứa, phần dư để ở kho ngoài
+export function raidGain(h, got) {
+  const c = homeCap(h.bld).bank, bank = { ...h.bank }, yard = { ...h.yard };
+  for (const k of ['fruit', 'gem']) { const n = clampInt(got && got[k], 0, 1e6), room = Math.max(0, c[k] - (bank[k] || 0)), a = Math.min(n, room); bank[k] = (bank[k] || 0) + a; yard[k] = (yard[k] || 0) + n - a; }
+  return { ...h, bank, yard };
+}
 
 export class HomeStore {
   constructor(ctx) { this.ctx = ctx; this.last = 0; this.cache = undefined; }
@@ -275,7 +350,9 @@ export class HomeStore {
     const op = req.headers.get('x-op') || 'pub', id = req.headers.get('x-id') || '', now = Date.now();
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     const saved = await this.load();
-    if (op === 'pub') return json(saved ? homePub(homeTick(saved, now), id) : null);
+    if (op === 'pub') return json(saved ? homePub(homeTick(saved, now), id, now) : null);
+    if (op === 'reg' || op === 'list') return this.index(op, req, now);
+    if (op.startsWith('r')) return this.raid(op, req, saved, id, now, json);
     const cur = homeTick(saved || homeNew(now), now);
     if (op === 'me') return json(homeMe(cur, id));
     if (op === 'collect') {
@@ -309,6 +386,36 @@ export class HomeStore {
       return json(homeMe(h, id));
     }
     return new Response('bad op', { status: 400 });
+  }
+  // Đột kích (Worker điều phối giữa tổ kẻ cướp và tổ bị cướp): rstart / rans / rend ở tổ kẻ cướp, rhit ở tổ bị cướp, rgain ở tổ kẻ cướp
+  async raid(op, req, saved, id, now, json) {
+    if (!saved) return json({ err: 'nohome' });
+    let d; try { d = await req.json(); } catch { return new Response('bad json', { status: 400 }); }
+    const cur = homeTick(saved, now);
+    const f = { rstart: raidStart, rans: raidAnswer, rend: raidEnd, rhit: raidHit };
+    if (op === 'rgain') { const h = raidGain(cur, d.got); await this.save(h); return json(homeMe(h, id)); }
+    if (!f[op]) return new Response('bad op', { status: 400 });
+    const r = f[op](cur, d, now);
+    if (r.err) return json({ err: r.err });
+    await this.save(r.h);
+    const { h, ...rest } = r;
+    return json(op === 'rhit' ? rest : { ...rest, me: op === 'rend' ? homeMe(h, id) : undefined });
+  }
+  // Danh sách tổ để ghép cặp (một đối tượng chung 'home:index'): hid -> [tên, loài, màu, lần cuối vào tổ]
+  async index(op, req, now) {
+    const R = HOME.raid, idx = (await this.ctx.storage.get('idx')) || {};
+    if (op === 'reg') {
+      const d = await req.json().catch(() => null); if (!d || !HOME_ID.test(d.hid)) return new Response('bad', { status: 400 });
+      idx[d.hid] = [String(d.name || '').slice(0, 24), cleanKind(d.kind), clampInt(d.col, 0, 99), now];
+      const ks = Object.keys(idx);
+      for (const k of ks) if (now - idx[k][3] > R.keepDays * 86400000) delete idx[k];
+      const left = Object.keys(idx); if (left.length > R.idxMax) left.sort((a, b) => idx[a][3] - idx[b][3]).slice(0, left.length - R.idxMax).forEach(k => delete idx[k]);
+      await this.ctx.storage.put('idx', idx);
+      return new Response('ok');
+    }
+    const not = new URL(req.url).searchParams.get('not') || '', ks = Object.keys(idx).filter(k => k !== not && now - idx[k][3] <= R.keepDays * 86400000);
+    ks.sort((a, b) => idx[b][3] - idx[a][3]);   // tổ vừa có chủ ghé lên trước (bé đang chơi); khiên + giới hạn 2 lần/ngày tự xoay vòng
+    return new Response(JSON.stringify(ks.slice(0, 12)), { headers: { 'content-type': 'application/json' } });
   }
 }
 
@@ -545,11 +652,11 @@ export default {
       const items = [];
       const logs = tel.logs.filter(() => workerBudget()); // trần log trong mỗi isolate
       if (logs.length) items.push([{ type: 'log', item_count: logs.length, content_type: 'application/vnd.sentry.items.log+json' }, { items: logs }]);
-      // Thời gian xử lý mọi request /tts, /stt, /island, /player, /home (không lấy mẫu) + các số đo trong request
-      if (/^\/(tts|stt|island|player|home)$/.test(route) && req.method !== 'OPTIONS') tel.metrics.push(metricItem('distribution', 'http.server.duration', Date.now() - start, 'millisecond', { route, method: req.method, status: status, side: 'worker' }));
+      // Thời gian xử lý mọi request /tts, /stt, /island, /player, /home, /raid (không lấy mẫu) + các số đo trong request
+      if (/^\/(tts|stt|island|player|home|raid)$/.test(route) && req.method !== 'OPTIONS') tel.metrics.push(metricItem('distribution', 'http.server.duration', Date.now() - start, 'millisecond', { route, method: req.method, status: status, side: 'worker' }));
       const mets = tel.metrics.filter(m => m && metricBudget());
       if (mets.length) items.push([{ type: 'trace_metric', item_count: mets.length, content_type: 'application/vnd.sentry.items.trace-metric+json' }, { items: mets }]);
-      if (/^\/(tts|stt|island|player|home)(\/|$)/.test(path) && req.method !== 'OPTIONS' && Math.random() < WORKER_SAMPLE) {
+      if (/^\/(tts|stt|island|player|home|raid)(\/|$)/.test(path) && req.method !== 'OPTIONS' && Math.random() < WORKER_SAMPLE) {
         const tr = requestTransaction({ method: req.method, path, status, start, end: Date.now(), tags: tel.tags });
         items.push([{ type: 'transaction' }, tr]);
       }
@@ -578,7 +685,8 @@ const metricBudget = () => { const m = Math.floor(Date.now() / 60000); if (m !==
 
 // ===== Bảng xếp hạng =====
 // Tuần bắt đầu thứ Hai, theo giờ Việt Nam
-const vnDay = (t = Date.now()) => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+// Ngày theo giờ Việt Nam (UTC+7): bảng xếp hạng và giới hạn "mỗi ngày" của đột kích đổi lúc 0 giờ ở VN
+export const vnDay = (t = Date.now()) => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
 const weekKey = () => { const d = new Date(Date.now() + 7 * 3600000); const dow = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - dow * 86400000).toISOString().slice(0, 10); };
 const NICK = ['Nấm','Bơ','Mít','Xoài','Kem','Sóc','Thỏ','Gấu','Mây','Na','Bông','Cam','Đậu','Sữa','Cún','Mèo','Táo','Nho','Su','Bin'];
 const NADJ = ['Cute','Xinh','Vui','Ngầu','Nhí','Mini','Pro'];
@@ -827,9 +935,57 @@ const app = {
         if (Number(req.headers.get('content-length') || 0) > HOME_LIMIT) return reply('too big', 413);
       }
       const res = await env.HOME.get(env.HOME.idFromName('home:' + hid)).fetch(new Request('https://h/', { method: op === 'put' ? 'PUT' : op === 'pub' || op === 'me' ? 'GET' : 'POST', headers: { 'x-op': op, 'x-id': hid }, body: op === 'pub' || op === 'me' ? undefined : await req.text() }));
+      // chủ vào tổ (lưu tổ) thì ghi vào danh sách tổ để bạn khác ghép cặp đột kích
+      if (op === 'put' && res.ok) {
+        const me = await res.clone().json().catch(() => null);
+        if (me) ctx.waitUntil(homeCall(env, 'index', 'reg', { hid, name: me.name, kind: me.kind, col: me.col }).catch(() => {}));
+      }
       const headers = new Headers(res.headers);
       for (const [k, v] of Object.entries(cors)) headers.set(k, v);
       return new Response(res.body, { status: res.status, headers });
+    }
+    // Đột kích tổ bạn: /raid/(find|start|answer|end)/:code (mã bé đi cướp). Máy chủ ra đề, chấm và chia của.
+    const rm = new URL(req.url).pathname.match(/^\/raid\/(find|start|answer|end)\/([\w-]{1,20})$/);
+    if (new URL(req.url).pathname.startsWith('/raid/')) {
+      if (!rm || !env.HOME || req.method !== 'POST') return reply('not found', 404);
+      if (!okOrigin) return reply('forbidden', 403);
+      const code = decodeURIComponent(rm[2]).toUpperCase(); if (!PLAYER_ID.test(code)) return reply('not found', 404);
+      if (await limited(env.RL_DATA, 'data:' + ip)) return reply('slow down', 429);
+      if (Number(req.headers.get('content-length') || 0) > 2000) return reply('too big', 413);
+      let d = {}; try { const t = await req.text(); d = t ? JSON.parse(t) : {}; } catch { return reply('bad json', 400); }
+      const hid = await homeId(code), out = o => new Response(JSON.stringify(o), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      const me = await (await homeCall(env, hid, 'me')).json();
+      if (!me || !me.name) return out({ err: 'nohome' });                              // phải vào Tổ của mình ít nhất một lần
+      if (rm[1] === 'find') {
+        // gợi ý 3 tổ có chủ ghé gần nhất (không chia cấp), bỏ tổ đang có khiên hoặc đã bị cướp đủ lượt hôm nay
+        const ids = await (await homeCall(env, 'index', 'list', null, '?not=' + hid)).json(), list = [];
+        for (const t of ids) {
+          if (list.length >= 3) break;
+          const p = await (await homeCall(env, t, 'pub')).json().catch(() => null);
+          if (p && !p.shield && !p.full) list.push({ hid: t, name: p.name, kind: p.kind, col: p.col, yard: p.yard, gate: p.bld.gate, lv: p.lv });
+        }
+        list.sort((x, y) => (y.yard.fruit + y.yard.gem * 3) - (x.yard.fruit + x.yard.gem * 3));   // tổ nhiều của lên trước
+        return out({ list, raid: me.raid });
+      }
+      if (rm[1] === 'start') {
+        const target = String(d.target || ''), rev = !!d.rev;
+        if (!HOME_ID.test(target) || target === hid) return out({ err: 'bad' });
+        const p = await (await homeCall(env, target, 'pub')).json().catch(() => null);
+        if (!p) return out({ err: 'gone' });
+        if (!rev && (p.shield || p.full)) return out({ err: p.shield ? 'shield' : 'full' });
+        // câu hỏi ở cấp thấp hơn trong hai bé, để bé nhỏ vẫn có cơ hội
+        const L = HOME.lv, lv = L[Math.min(L.indexOf(me.lv), L.indexOf(p.lv))] || 'starters', { qs, ans } = raidQs(lv), id = crypto.randomUUID().slice(0, 12);
+        const r = await (await homeCall(env, hid, 'rstart', { target, rev, qs, ans, id })).json();
+        return out(r.err ? r : { id, qs, lv, tname: p.name, tkind: p.kind, tcol: p.col });
+      }
+      if (rm[1] === 'answer') return out(await (await homeCall(env, hid, 'rans', { id: String(d.id || ''), n: clampInt(d.n, 0, 9), k: d.k == null ? null : String(d.k) })).json());
+      // end: chấm ở tổ kẻ cướp -> trừ ở tổ bị cướp -> cộng vào két kẻ cướp
+      const e = await (await homeCall(env, hid, 'rend', { id: String(d.id || '') })).json();
+      if (e.err) return out(e);
+      const hit = await (await homeCall(env, e.target, 'rhit', { win: e.win, hid, name: me.name, kind: me.kind, col: me.col, rev: e.rev })).json();
+      let mine = e.me;
+      if (hit.win && (hit.got.fruit || hit.got.gem)) mine = await (await homeCall(env, hid, 'rgain', { got: hit.got })).json();
+      return out({ win: !!hit.win, ok: e.ok, got: hit.got || { fruit: 0, gem: 0 }, me: mine });
     }
     const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return reply('not found', 404);

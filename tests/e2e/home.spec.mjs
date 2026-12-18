@@ -2,7 +2,7 @@
 // Kiểm tra: vào Tổ từ menu trong màn chơi và quay lại chương, Tổ không có con mồi/bụi quả/tổ trứng, nối được máy chủ; khủng long con trong
 // hàng chờ (ghi khi xong chương) về Tổ và được lưu lên máy chủ; lên cấp vườn quả bằng sao và một câu hỏi; thu hoạch;
 // xong chương 1 thì khủng long con của bé vào hàng chờ; mức Thấp giữ ngân sách 3D (hiện 4 bé, 2 bé gần nhất vẽ đủ khớp).
-import { test, expect } from './fixtures.mjs';
+import { test, expect, SYNC_PORT } from './fixtures.mjs';
 import { quickStartLocal, panel, solve } from './helpers.mjs';
 
 const dbg = page => page.evaluate(() => window.__v2play.CHM.dbg());
@@ -170,4 +170,64 @@ test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long co
   console.log('Tổ mức Thấp, 4 bé', JSON.stringify(s));
   expect(s.calls).toBeLessThanOrEqual(150);
   expect(s.tris).toBeLessThanOrEqual(150_000);
+});
+
+test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng thì vào kho, thua thì bị đuổi ra; tổ bạn có nhật ký', async ({ page }) => {
+  test.setTimeout(240_000);
+  await openHome(page);
+  // hai tổ của bạn khác (tạo thẳng qua máy chủ, như bạn ấy đã vào tổ)
+  const mk = name => page.evaluate(async n => {
+    const c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join(''), code = 'BBBB-' + c;
+    const r = await fetch('https://sync.tway.dev/home/me/' + code, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, ep: window.DINO_EPOCH, name: n, kind: 'tri', col: 2, lv: 'starters', babies: [], shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 } }) });
+    return { code, id: (await r.json()).id };
+  }, name);
+  const tag = String(Date.now() % 1000), B = 'Bông ' + tag, C = 'Cốm ' + tag;   // tên riêng mỗi lần chạy (máy chủ thử giữ tổ cũ)
+  const b = await mk(B), c = await mk(C);
+  // máy chủ thử dùng chung cho mọi test chạy song song: "find" chỉ gợi ý 3 tổ vừa có chủ ghé, nên chèn thêm
+  // hai tổ của test này vào kết quả thật (cách find chọn tổ đã có test ở tests/worker/raid.test.mjs)
+  await page.route('**/raid/find/**', async route => {
+    const r = await route.fetch({ url: route.request().url().replace('https://sync.tway.dev', 'http://127.0.0.1:' + SYNC_PORT) }), f = await r.json();
+    if (f.list) for (const t of [b, c]) if (!f.list.some(x => x.hid === t.id)) {
+      const p = await (await fetch('http://127.0.0.1:' + SYNC_PORT + '/home/' + t.id)).json().catch(() => null);
+      if (p && !p.shield && !p.full) f.list.push({ hid: t.id, name: p.name, kind: p.kind, col: p.col, yard: p.yard, gate: p.bld.gate, lv: p.lv });
+    }
+    await route.fulfill({ response: r, json: f });
+  });
+  const me = page.evaluate.bind(page, code => fetch('https://sync.tway.dev/home/me/' + code, { cache: 'no-store' }).then(r => r.json()));
+  const raid = async (name, right) => {
+    await goTo(page, 'raid');
+    await expect(page.locator('#actHint')).toContainText('Đi cướp đồ');
+    await page.keyboard.press('KeyF');
+    await expect(page.locator('#homeRaid')).toBeVisible();
+    const row = page.locator('#homeRaid .rdRow', { hasText: 'Tổ của ' + name });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await row.locator('.rdGo').click();
+    await expect(page.locator('#homeRaid')).toHaveCount(0);
+    for (let n = 0; n < 3; n++) {
+      const pn = page.locator('body > .qp', { has: page.locator('.kind', { hasText: 'Lính gác ' + (n + 1) + '/3' }) });
+      await expect(pn).toBeVisible({ timeout: 15_000 });
+      const s = await solve(page);
+      expect(s.idx).toBeGreaterThanOrEqual(0);               // câu lính gác là từ vựng trong ngân hàng câu
+      await page.keyboard.press('Digit' + ((n < right ? s.idx : (s.idx + 1) % 4) + 1));
+      await expect(pn.locator('.fb')).toHaveClass(n < right ? /\bok\b/ : /\bno\b/);
+      if (n < right) await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {});   // câu sai: bảng tự đóng, bấm thêm dễ mở việc khác
+      await expect(pn).toBeHidden({ timeout: 30_000 });
+    }
+  };
+  await raid(B, 3);
+  await expect(page.locator('body')).toContainText('Vào được kho tổ của ' + B);
+  const bm = await me(b.code);
+  expect(bm.raid.log[0]).toMatchObject({ name: (await dbg(page)).H.name, got: { fruit: 0, gem: 0 } });
+  await raid(C, 0);
+  await expect(page.locator('body')).toContainText('Lính gác đuổi bạn ra rồi (đúng 0/3)');
+  const cm = await me(c.code);
+  expect(cm.raid.log[0].got).toBeNull();
+  expect(cm.bank.gem).toBe(11);                              // lính gác giỏi: +1 đá quý cho chủ tổ
+  // còn 1 lượt; không cướp lại tổ vừa ghé
+  await expect(page.locator('body > .qp:visible')).toHaveCount(0);
+  await goTo(page, 'raid');
+  await expect(page.locator('#actHint')).toContainText('Đi cướp đồ');
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('#homeRaid .rdLeft')).toHaveText('Hôm nay còn 1 lượt.');
+  await page.keyboard.press('Escape');
 });

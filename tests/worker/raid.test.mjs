@@ -1,0 +1,131 @@
+// Đột kích Tổ riêng: /raid/(find|start|answer|end)/:code. Máy chủ ra đề (lính gác hỏi 3 câu), chấm, chia của,
+// giữ khiên, giới hạn lượt, nhật ký và Đòi lại.
+import { describe, it, expect } from 'vitest';
+import { env, runInDurableObject } from 'cloudflare:test';
+import worker, { HOME, homeId, raidQs, raidHit, raidGain, homeNew, vnDay } from '../../cloud/worker.js';
+import { BASE, O, EP } from './helpers.mjs';
+
+let ipN = 1;
+const waits = [];
+const call = (url, init = {}) => worker.fetch(new Request(BASE + url, { ...init, headers: { origin: O, 'cf-connecting-ip': '10.9.0.' + (ipN++ % 250), ...(init.headers || {}) } }), env, { waitUntil(p) { waits.push(p); } });
+const settle = () => Promise.all(waits.splice(0));
+const obj = async code => env.HOME.get(env.HOME.idFromName('home:' + await homeId(code)));
+const gap = async code => runInDurableObject(await obj(code), o => { o.last = 0; });
+const ago = async (code, h) => runInDurableObject(await obj(code), async o => { const x = await o.load(); x.t -= h * 3600000; await o.save(x); });
+const ansOf = async code => runInDurableObject(await obj(code), async o => (await o.load()).raid.t.ans);
+const mk = async (code, name, lv = 'starters') => {
+  await gap(code);
+  const r = await call('/home/me/' + code, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, ep: EP, name, kind: 'rex', col: 1, lv, babies: [], shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 } }) });
+  await settle(); return r.json();
+};
+const raid = (code, op, b) => call('/raid/' + op + '/' + code, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}) }).then(r => r.json());
+// trả lời cả 3 câu: `right` câu đầu đúng, còn lại sai
+async function play(code, target, right, rev) {
+  const s = await raid(code, 'start', { target, rev });
+  if (s.err) return s;
+  expect(s.qs).toHaveLength(3);
+  expect(JSON.stringify(s)).not.toMatch(/"ans"/);       // vé không lộ đáp án
+  const ans = await ansOf(code);
+  for (let n = 0; n < 3; n++) {
+    const q = s.qs[n], k = n < right ? ans[n] : q.opts.find(o => o !== ans[n]);
+    const a = await raid(code, 'answer', { id: s.id, n, k });
+    expect(a.ans).toBe(ans[n]);
+    expect(a.ok).toBe(n < right);
+  }
+  return raid(code, 'end', { id: s.id });
+}
+
+describe('đột kích tổ bạn', () => {
+  it('ghép cặp, lính gác hỏi 3 câu, đúng 2/3 thì lấy 30% kho ngoài, tổ bị cướp có khiên và nhật ký', async () => {
+    const A = 'RAID-000A', B = 'RAID-000B';
+    const a = await mk(A, 'An'), b = await mk(B, 'Bi');
+    await ago(B, 100);                                    // kho ngoài của Bi đầy: 30 quả
+    const f = await raid(A, 'find');
+    expect(f.list.map(x => x.hid)).toContain(b.id);
+    expect(f.list.map(x => x.hid)).not.toContain(a.id);   // không gợi ý tổ của mình
+    expect(f.raid.left).toBe(3);
+    expect(JSON.stringify(f)).not.toContain(B);           // không lộ mã bé
+    const e = await play(A, b.id, 2);
+    expect(e).toMatchObject({ win: true, ok: 2, got: { fruit: 9, gem: 0 } });
+    expect(e.me.bank.fruit).toBe(HOME.gift.fruit + 9);
+    expect(e.me.raid.left).toBe(2);
+    const bm = await (await call('/home/me/' + B)).json();
+    expect(bm.yard.fruit).toBe(21);
+    expect(bm.raid.shield).toBeGreaterThan(7 * 3600000);
+    expect(bm.raid.log[0]).toMatchObject({ hid: a.id, name: 'An', got: { fruit: 9, gem: 0 }, back: 1 });
+    const pub = await (await call('/home/' + b.id)).json();
+    expect(pub.shield).toBeGreaterThan(0);
+    // có khiên: không ai vào được, cũng không còn trong gợi ý
+    const C = 'RAID-000C'; await mk(C, 'Ca');
+    expect(await raid(C, 'start', { target: b.id })).toEqual({ err: 'shield' });
+    expect((await raid(C, 'find')).list.map(x => x.hid)).not.toContain(b.id);
+  });
+
+  it('sai 2/3 thì không mất gì, chủ tổ được +1 đá quý; mỗi câu chỉ trả lời một lần; không cướp lại cùng tổ trong 24 giờ', async () => {
+    const A = 'RAID-001A', B = 'RAID-001B';
+    await mk(A, 'An'); const b = await mk(B, 'Bi');
+    await ago(B, 100);
+    const s = await raid(A, 'start', { target: b.id });
+    const ans = await ansOf(A);
+    await raid(A, 'answer', { id: s.id, n: 0, k: ans[0] });
+    expect(await raid(A, 'answer', { id: s.id, n: 0, k: ans[0] })).toEqual({ err: 'done' });
+    for (const n of [1, 2]) await raid(A, 'answer', { id: s.id, n, k: 'xxx' });
+    const e = await raid(A, 'end', { id: s.id });
+    expect(e).toMatchObject({ win: false, ok: 1, got: { fruit: 0, gem: 0 } });
+    const bm = await (await call('/home/me/' + B)).json();
+    expect(bm.yard.fruit).toBe(30);
+    expect(bm.bank.gem).toBe(HOME.gift.gem + 1);
+    expect(bm.raid.shield).toBe(0);
+    expect(bm.raid.log[0]).toMatchObject({ name: 'An', got: null, back: 0 });
+    expect(await raid(A, 'start', { target: b.id })).toEqual({ err: 'again' });
+    expect(await raid(A, 'end', { id: s.id })).toEqual({ err: 'ticket' });   // vé đã dùng
+  });
+
+  it('mỗi bé đi cướp 3 lần/ngày; một tổ bị cướp tối đa 2 lần/ngày', async () => {
+    const A = 'RAID-002A', T = ['RAID-002B', 'RAID-002C', 'RAID-002D', 'RAID-002E'];
+    await mk(A, 'An'); const ts = []; for (const c of T) ts.push(await mk(c, c.slice(-1)));
+    for (let i = 0; i < 3; i++) expect((await play(A, ts[i].id, 0)).win).toBe(false);
+    expect(await raid(A, 'start', { target: ts[3].id })).toEqual({ err: 'tired' });
+    // tổ E bị 2 bé khác đột kích (thua) thì đủ lượt trong ngày
+    for (const c of ['RAID-002F', 'RAID-002G']) { await mk(c, 'X'); expect((await play(c, ts[3].id, 0)).win).toBe(false); }
+    await mk('RAID-002H', 'Y');
+    expect(await raid('RAID-002H', 'start', { target: ts[3].id })).toEqual({ err: 'full' });
+  });
+
+  it('Đòi lại: bé bị cướp đột kích lại một lần, bỏ qua khiên và lượt trong ngày', async () => {
+    const A = 'RAID-003A', B = 'RAID-003B';
+    const a = await mk(A, 'An'), b = await mk(B, 'Bi');
+    await ago(B, 100); await ago(A, 100);
+    expect((await play(A, b.id, 3)).win).toBe(true);
+    // An vừa cướp xong thì Bi cướp lại; An không có khiên nhưng Bi dùng Đòi lại (không tính lượt)
+    const e = await play(B, a.id, 2, true);
+    expect(e.win).toBe(true);
+    expect(e.got.fruit).toBe(9);
+    expect(e.me.raid.left).toBe(3);
+    expect(e.me.raid.log[0]).toMatchObject({ hid: a.id, back: 0, used: 1 });
+    expect(await raid(B, 'start', { target: a.id, rev: true })).toEqual({ err: 'norev' }); // chỉ một lần
+  });
+
+  it('chặn: chưa có tổ, tự cướp mình, sai Origin, GET', async () => {
+    expect(await raid('RAID-004A', 'find')).toEqual({ err: 'nohome' });
+    const a = await mk('RAID-004A', 'An');
+    expect(await raid('RAID-004A', 'start', { target: a.id })).toEqual({ err: 'bad' });
+    expect((await call('/raid/find/RAID-004A', { method: 'POST', headers: { origin: 'https://evil.example' } })).status).toBe(403);
+    expect((await call('/raid/find/RAID-004A')).status).toBe(404);
+    expect((await call('/raid/steal/RAID-004A', { method: 'POST' })).status).toBe(404);
+  });
+
+  it('hàm thuần: đề có đáp án trong phương án, không trùng; của cướp vượt két thì nằm ở kho ngoài; khiên chặn cả khi đang chơi dở', () => {
+    for (const lv of HOME.lv) {
+      const { qs, ans } = raidQs(lv);
+      qs.forEach((q, i) => { expect(q.opts).toContain(ans[i]); expect(new Set(q.opts).size).toBe(4); });
+    }
+    const h = { ...homeNew(0), yard: { fruit: 30, gem: 9 } };
+    const r = raidHit({ ...h, def: { shield: 1e15 } }, { win: true, hid: 'x', name: 'A' }, 1000);
+    expect(r.win).toBe(false);
+    expect(raidHit(h, { win: true, hid: 'x', name: 'A' }, 1000).got).toEqual({ fruit: 9, gem: 2 });
+    const g = raidGain({ ...homeNew(0), bank: { fruit: 35, gem: 0 } }, { fruit: 9, gem: 2 });
+    expect(g.bank.fruit).toBe(40); expect(g.yard.fruit).toBe(4); expect(g.bank.gem).toBe(2);
+    expect(vnDay(Date.UTC(2026, 11, 18, 17, 30))).toBe('2026-12-19');   // 0 giờ 30 ở Việt Nam đã sang ngày mới
+  });
+});
