@@ -21,16 +21,17 @@ DinoCh(5, G => {
     glare: 0xffe08a,
     decor() { /* rơm cuộn, hàng rào, cối xay gió */
       const { THREE, mesh, scene, hAt, rnd, freeSpot, solids, WR, LAKE } = G;
-      for (let n = 0; n < 16; n++) {
-        const q = freeSpot(14, WR - 4, 1.4); if (!q) continue;
+      for (let n = 0, N = 16 * G.AK | 0; n < N; n++) { // 16 cuộn rơm đầu giữ chỗ cũ (dòng rnd 0), phần thêm ở vùng mới
+        G.RS = n >= 16; const q = n < 16 ? freeSpot(14, G.WR0 - 4, 1.4) : freeSpot(G.WR0 - 4, WR - 4, 1.4); if (!q) continue;
         const [x, z] = q, b = mesh(new THREE.CylinderGeometry(1, 1, 1.3, 16), 0xe8c45a, x, hAt(x, z) + 1, z, scene); b.rotation.set(Math.PI / 2, rnd() * 6, 0);
         mesh(new THREE.TorusGeometry(.75, .05, 6, 20), 0xc9a23a, 0, .66, 0, b).rotation.x = Math.PI / 2; solids.push({ x, z, r: 1.1 });
       }
-      for (let k = 0; k < 70; k++) {
-        const a = k / 70 * 6.283, d = WR - 1.5, x = Math.cos(a) * d, z = Math.sin(a) * d, y = hAt(x, z);
+      G.RS = 0;
+      for (let k = 0, K = 70 * G.ISLK | 0; k < K; k++) { // hàng rào quanh đảo: số cọc theo chu vi
+        const a = k / K * 6.283, d = WR - 1.5, x = Math.cos(a) * d, z = Math.sin(a) * d, y = hAt(x, z);
         if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.shore + 3) continue;
         mesh(new THREE.BoxGeometry(.18, 1.1, .18), 0xa0703f, x, y + .55, z, scene);
-        const r = mesh(new THREE.BoxGeometry(.12, .14, d * 6.283 / 70 + .1), 0xc08a50, x, y + .8, z, scene); r.rotation.y = -a;
+        const r = mesh(new THREE.BoxGeometry(.12, .14, d * 6.283 / K + .1), 0xc08a50, x, y + .8, z, scene); r.rotation.y = -a;
         const r2 = r.clone(); r2.position.y = y + .4; scene.add(r2);
       }
       {

@@ -43,7 +43,9 @@ test('chương 10 từ file chương: lấy đá bằng câu ôn tập, Rồng l
     L.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
     return { n: L.length, p: L[0] };
   });
-  expect(pile.n).toBe(24);
+  // 24 đống ở giữa đảo như cũ, đảo rộng (x5) thêm đống ở vùng mới: bằng số bụi của game
+  expect(pile.n).toBe(await page.evaluate(() => window.__v2play.bushes.length));
+  expect(pile.n).toBeGreaterThanOrEqual(24);
   await goTo(page, pile.p.x + 1.6, pile.p.z);
   // Câu ôn tập chọn ngẫu nhiên loại câu: cho lần gọi Math.random ngay trong makeReview trả 0.01 để ra câu Từ vựng
   // (test giải được); mọi lần gọi khác vẫn ngẫu nhiên như thường.

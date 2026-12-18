@@ -61,8 +61,8 @@ DinoCh(8, G => {
         const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xc9b5ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); gl.scale.setScalar(9); gl.position.y = 2.4; g.add(gl);
         pilV.push({ cs, gl }); solids.push({ x: L.x, z: L.z, r: 1.9 });
       });
-      for (let n = 0; n < 70; n++) {
-        const a = Math.random() * 6.28, d = 6 + Math.random() * (WR - 8), x = Math.cos(a) * d, z = Math.sin(a) * d; if (nearLmk(x, z, 4) || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.shore) continue; const c = Object.values(CRY)[n % 6];
+      for (let n = 0, N = 70 * G.AK | 0; n < N; n++) {
+        const a = Math.random() * 6.28, d = n < 70 ? 6 + Math.random() * (G.WR0 - 8) : G.WR0 - 8 + Math.random() * (WR - G.WR0), x = Math.cos(a) * d, z = Math.sin(a) * d; if (nearLmk(x, z, 4) || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.shore) continue; const c = Object.values(CRY)[n % 6];
         const m = mesh(V2CH ? V2.crystalCluster(.6 + Math.random() * .8) : new THREE.OctahedronGeometry(.3 + Math.random() * .4, 0), c, x, hAt(x, z) + (V2CH ? .2 : .4), z, scene, { emissive: c, emissiveIntensity: .9, roughness: .2 });
         if (!V2CH) m.scale.y = 1.8; m.rotation.set(Math.random() * (V2CH ? .2 : .5), Math.random() * 6, Math.random() * (V2CH ? .2 : .5)); m.castShadow = false;
       }

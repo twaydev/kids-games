@@ -41,15 +41,17 @@ DinoCh(7, G => {
     crit: ['chick', 'mouse', 'rabbit', 'beetle', 'chick', 'mouse', 'frog'],
     decor() { /* phố xa: dãy nhà nhiều màu quanh thị trấn, cột đèn */
       const { THREE, mesh, S, scene, hAt, rnd, freeSpot, solids, WR } = G, bc = [0xf2a65a, 0x7ec4cf, 0xf7d36b, 0xe57a8a, 0x9b8ce0, 0xffffff, 0x8fd16a];
-      for (let n = 0; n < 70; n++) {
-        const a = n / 70 * 6.283 + rnd() * .05, d = WR + 10 + rnd() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 4 + rnd() * 5, h = 5 + rnd() * 16, y = hAt(x, z);
+      for (let n = 0, K = 70 * G.ISLK | 0; n < K; n++) { // dãy nhà quanh thị trấn theo chu vi
+        G.RS = n >= 70; const a = n / K * 6.283 + rnd() * .05, d = WR + 10 + rnd() * 30, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 4 + rnd() * 5, h = 5 + rnd() * 16, y = hAt(x, z);
         const b = mesh(new THREE.BoxGeometry(w, h, w), bc[n % bc.length], x, y + h / 2 - 1, z, scene); b.rotation.y = -a; b.castShadow = false;
         const rf = mesh(new THREE.ConeGeometry(w * .75, 2.4, 4), [0xc0392b, 0x2f6fd6, 0x6b4a2a][n % 3], x, y + h - 1 + 1.2, z, scene); rf.rotation.y = -a + Math.PI / 4; rf.castShadow = false;
       }
-      for (let n = 0; n < 18; n++) {
-        const q = freeSpot(10, WR - 6, .6); if (!q) continue; const [x, z] = q, y = hAt(x, z); mesh(new THREE.CylinderGeometry(.08, .12, 3.4, 6), 0x2b3440, x, y + 1.7, z, scene);
+      G.RS = 0;
+      for (let n = 0, N = 18 * G.AK | 0; n < N; n++) { // 18 cột đèn đầu giữ chỗ cũ
+        G.RS = n >= 18; const q = n < 18 ? freeSpot(10, G.WR0 - 6, .6) : freeSpot(G.WR0 - 6, WR - 6, .6); if (!q) continue; const [x, z] = q, y = hAt(x, z); mesh(new THREE.CylinderGeometry(.08, .12, 3.4, 6), 0x2b3440, x, y + 1.7, z, scene);
         mesh(S(.32, 10, 8), 0xfff2b0, x, y + 3.5, z, scene, { emissive: 0xffd060, emissiveIntensity: .6 }); solids.push({ x, z, r: .3 });
       }
+      G.RS = 0;
     },
     castleAt: [0, 9],
     castle(g, add, T) { /* đài phun nước giữa thị trấn, hiện dần theo số bưu kiện đã giao */

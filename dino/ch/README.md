@@ -51,13 +51,17 @@ DinoCh(N, G => {
 `G` cho file chương dùng các thứ của `game.js` (xem `const G=` trong `game.js`): `THREE`, `V2`, `CH`, `CHC`, `scene`,
 `P`, `NET`, `mesh`, `S`, `hAt`, `rnd`, `freeSpot`, `solids`, `WR`, `LAKE`, `LMK`, `FX`, `SFX`, `panOf`, `toast`,
 `floatText`, `say`, `ask`, `makeQ`, `feed`, `world`, `send`, `has`, `dist`, `shells` (đọc/ghi), `goalN`, `castleUpd`,
-`EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
+`EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. Đảo rộng: `ISLK` (hệ số bán kính, √5), `AK` (hệ số diện tích, 5), `WR0` (bán kính gốc của chương), `RS` (chỉ ghi: chọn dòng `rnd()`). Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
 thì thêm getter vào `G`, đừng đụng biến của game bằng cách khác.
 
 ## Luật
 
 - Giữ đúng game rule cũ khi dời code chương 2–10 sang đây: cùng câu hỏi, cùng số sao, cùng mục tiêu, cùng thứ tự
   gọi `rnd()` (thế giới dựng từ hạt giống cố định; đổi thứ tự là đổi vị trí mọi thứ phía sau).
+- Đảo rộng gấp 5 về diện tích (17/12): `WR` = `wr` × `ISLK`. Chỗ nào chương đặt số bán kính cố định (bờ biển, vùng
+  triều...) thì nhân `G.ISLK`. Đồ trang trí rải theo diện tích thì lặp `số cũ × G.AK`: phần cũ (n < số cũ) giữ nguyên chỗ
+  và dòng `rnd()` cũ trong bán kính `G.WR0`, phần thêm đặt `G.RS = 1` và rải ở vành mới `[WR0, WR]`, xong thì `G.RS = 0`
+  (mẫu: `ch5.js` cuộn rơm). Nhờ vậy giữa đảo y như trước, góc nhìn đầu không nặng thêm.
 - Thay đổi thế giới chung luôn đi qua `G.world(k, i, pi)` để máy chủ phòng quyết định khi chơi online.
 - Hình 3D theo `dino/3d/docs/3d-rules.md` (ngân sách mức Thấp, gộp mesh, chụp ảnh tự xem lại).
 

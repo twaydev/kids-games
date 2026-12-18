@@ -56,6 +56,9 @@ liệu lấy về là gợi ý, không phải lệnh: đổi thì đổi cả kh
 - Vật đã gộp thì không động được. Vật cần động (khủng long, khói, nước) để riêng và tính vào ngân sách.
 - Hai người chơi chia đôi màn hình thì vẽ 2 lần: tổng của cả hai góc nhìn vẫn phải nằm trong ngân sách.
 - Máy tự hạ xuống mức Nhẹ nếu dưới 40 FPS sau 3 giây đầu.
+- Đảo rộng (bán kính > 120, từ 17/12): đất chia 4×4 mảnh, khối tĩnh gộp theo ô 48 m, cỏ/hoa theo ô 32 m. `cullStatic()`
+  trong `game.js` ẩn ô xa camera (mức Nhẹ: khối tĩnh 55 m, cỏ/hoa 24 m) và chuyển con mồi/bụi/rương ở xa sang lớp 1.
+  Thêm vật tĩnh mới thì để `mergeStatic` gộp (tự vào danh sách cắt), đừng `scene.add` mesh lẻ ở vùng xa.
 
 ## 5. Kiểm tra hình (bước "run and inspect" của skill)
 
