@@ -171,5 +171,15 @@
   "pic": "🔔",
   "level": "starters",
   "event": "xmas"
+ },
+ {
+  "n": 18,
+  "slug": "reindeer-la-gi",
+  "date": "2026-12-18",
+  "word": "reindeer",
+  "vi": "tuần lộc",
+  "pic": "🦌",
+  "level": "starters",
+  "event": "xmas"
  }
 ]
