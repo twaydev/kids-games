@@ -56,6 +56,7 @@ Birds and planes have got two of these.
 Birds build this to put their eggs in.
 Birds have got lots of these on their bodies.
 Birds make this to put their eggs in.
+Buy some bigger shoes.
 Bye!
 Can I have blank grapes, please?
 Can I have some grapes, please?
@@ -90,10 +91,13 @@ Dinosaurs lived on Earth millions of years ago.
 Do you like fish? Yes, I blank.
 Do you like fish? Yes, I do.
 Doctors and nurses work here.
+Doctors listen to your heart with this.
 Does your brother play football?
 Don't worry, I'll help you.
 Double stars!
 Drawing dinosaurs is my favourite hobby.
+Drink some water.
+Drink something hot.
 Earth
 Earth and Mars are these.
 Earth, Mars and Jupiter are all this.
@@ -187,6 +191,7 @@ First I wake up, then I have lunch, then I do my homework, then I have dinner.
 First I wake up, then I have lunch, then I have dinner, then I go to bed.
 Follow me!
 Giraffes are this. Their heads are very high.
+Go to the dentist.
 Good job!
 Grandma needs a kilo of potatoes, two lemons and a packet of rice. How many lemons does Grandma need?
 Grandpa blank live in the countryside, but now he lives in the city.
@@ -239,6 +244,10 @@ How old are you?
 I am not hungry!
 I am six years old.
 I am so big!
+I ate lots of sweets and I didn't brush my teeth. Now my tooth hurts.
+I ate lots of sweets and I didn't brush my teeth. Now my tooth hurts. What's the best advice?
+I ate three pieces of chocolate cake at the party. Now I've got a stomach-ache.
+I ate three pieces of chocolate cake at the party. Now I've got a stomach-ache. What's the best advice?
 I blank a dinosaur. Look!
 I blank do my homework now. I'll play later.
 I blank eat meat. I like vegetables.
@@ -252,10 +261,22 @@ I can see a dinosaur. Look!
 I can see an elephant.
 I can see blank elephant.
 I can smell food!
+I can't read the words in my book. Everything looks very small.
+I can't read the words in my book. Everything looks very small. What's the best advice?
+I can't see the board at school.
+I can't see the board at school. What should I do?
 I could swim when I was five.
+I cut my hand.
+I cut my hand. What should I do?
 I don't eat meat. I like vegetables.
 I don't like coffee, blank I like tea.
 I don't like coffee, but I like tea.
+I fell off my bike in the park. Now I can't walk because my leg hurts.
+I fell off my bike in the park. Now I can't walk because my leg hurts. What's the best advice?
+I fell out of a tree in the garden and hurt my arm.
+I fell out of a tree in the garden and hurt my arm. What's the best advice?
+I fell over and hurt my leg.
+I fell over and hurt my leg. What should I do?
 I have already finished my homework.
 I have got a big dinosaur toy.
 I have got a red hat.
@@ -269,16 +290,26 @@ I have to brush my teeth before bed.
 I have to do my homework now. I'll play later.
 I haven't finished my project blank.
 I haven't finished my project yet.
+I hurt my arm.
+I hurt my arm. What should I do?
 I like apples and bananas.
 I like bananas. They are my favourite fruit.
 I like blank. They are my favourite fruit.
 I like ice cream and chocolate.
+I played football in the hot sun all morning without a hat. Now my head hurts.
+I played football in the hot sun all morning without a hat. Now my head hurts. What's the best advice?
+I played in the snow without my coat. Now I've got a cold and my nose is red.
+I played in the snow without my coat. Now I've got a cold and my nose is red. What's the best advice?
+I walked to school in my old shoes. They're too small and now my foot hurts.
+I walked to school in my old shoes. They're too small and now my foot hurts. What's the best advice?
 I want blank a dinosaur museum.
 I want to be a farmer when I grow up.
 I want to go to the big island.
 I want to visit a dinosaur museum.
 I was born blank 2018.
 I was born in 2018.
+I was helping my dad in the kitchen and I cut my hand with a knife.
+I was helping my dad in the kitchen and I cut my hand with a knife. What's the best advice?
 I was thirsty, so I drank some water.
 I was walking home when it blank to rain.
 I was walking home when it started to rain.
@@ -294,6 +325,16 @@ I'm looking forward to blank my grandparents.
 I'm looking forward to seeing my grandparents.
 I'm too tired to walk any further.
 I've found something!
+I've got a cold.
+I've got a cold. What should I do?
+I've got a headache.
+I've got a headache. What should I do?
+I've got a stomach-ache.
+I've got a stomach-ache. What should I do?
+I've got a toothache.
+I've got a toothache. What should I do?
+I've got an earache.
+I've got an earache. What should I do?
 I've got two blank.
 I've got two feet.
 If it rains tomorrow, we blank go to the beach.
@@ -303,6 +344,7 @@ If we hurry, we will catch the last train.
 If you are thirsty, you should drink some water.
 If you heat ice, it blank.
 If you heat ice, it melts.
+Ill people go here and doctors and nurses work here.
 Is there any cheese in the fridge?
 Is there blank cheese in the fridge?
 Is this your hat? Yes, blank is.
@@ -355,6 +397,7 @@ It shows you where places are.
 It snowed a lot, so we built a snowman.
 It snowed all night, so we made a snowman.
 It takes astronauts into space.
+It takes ill people to hospital very fast.
 It takes you up and down in a tall building.
 It tells you how hot or cold it is.
 It tells you the time.
@@ -362,6 +405,8 @@ It wakes you up in the morning with a loud noise.
 It was blank a good film that we watched it twice.
 It was raining when we arrived at the airport.
 It was such a good film that we watched it twice.
+It was very windy at the beach yesterday. Now I've got an earache.
+It was very windy at the beach yesterday. Now I've got an earache. What's the best advice?
 It's Sam's birthday. He's got a big cake with seven candles. His friends are singing 'Happy Birthday'. How old is Sam?
 It's a baby cat.
 It's a baby dog.
@@ -487,6 +532,7 @@ It's red. It walks on the beach and it has got big claws.
 It's round like a ball.
 It's small and green. It can jump and swim.
 It's small and it has got eight legs.
+It's small and white. It's in your mouth and you brush it.
 It's small and white. Lots of people eat it every day.
 It's small with a long tail. It likes the sun.
 It's small, flat and sweet.
@@ -577,6 +623,8 @@ Mix red and white to get this colour.
 Mum, can I blank some ice cream, please?
 Mum, can I have some ice cream, please?
 Mum, dad, grandparents and children together.
+My arm hurts.
+My arm hurts. What do I need?
 My brother blank milk every morning.
 My brother blank ride a bike when he was four.
 My brother can run faster than me.
@@ -587,19 +635,39 @@ My brother is blank than me at football.
 My dad is the best cook in our family.
 My dad is the blank cook in our family.
 My dog likes playing in the garden.
+My ear hurts.
+My ear hurts. What do I need?
+My eye hurts.
+My eye hurts. What do I need?
 My favourite colour is blue.
 My favourite subject at school is science.
+My foot hurts.
+My foot hurts. What do I need?
 My grandfather used to be a firefighter.
 My grandma blank in a village near the river.
 My grandma lives in a small village.
 My grandma lives in a village near the river.
 My grandpa lives in a village near a big forest. There's a waterfall in the forest. Every summer we go there and swim in the cold water. What do they do every summer?
+My hand hurts.
+My hand hurts. What do I need?
+My head hurts.
+My head hurts. What do I need?
+My leg hurts.
+My leg hurts. What do I need?
 My name is Lucy. I have got a baby brother. His name is Sam. He is one. He can't walk. Who is Sam?
 My name is Mai. I'm seven. I like drawing and singing, but I don't like football. What doesn't Mai like?
+My nose hurts.
+My nose hurts. What do I need?
+My shoes are too small.
+My shoes are too small. What should I do?
 My sister blank ten years old.
 My sister is as tall as my mum now.
 My sister is blank tall as my mum now.
 My sister is ten years old.
+My tooth hurts.
+My tooth hurts. What do I need?
+My tummy hurts.
+My tummy hurts. What do I need?
 Nam wanted to be a pirate for the school party. His mum made him a black hat and he drew a moustache on his face. What did Nam draw on his face?
 No, thanks.
 Nobody knows exactly blank the dinosaurs disappeared.
@@ -617,7 +685,9 @@ Peter's family lives in a flat on the tenth floor. Every morning they take the l
 Pink flowers on a tree at Tet.
 Planes take off and land here.
 Police officers work here.
+Put a plaster on it.
 Put on your coat, please.
+Put some ice on it.
 Santa Claus
 Santa Claus. He has a red coat and a white beard. He brings presents.
 Santa rides in this on the snow.
@@ -648,12 +718,14 @@ Snow is this colour.
 Some people wear these on their eyes to see better.
 Some people wear these to see better.
 Sorry!
+Stay in bed today.
 Students go here after school to study more.
 Students study here after school.
 Super speed!
 T-shirt
 T-shirt. It has got short arms. You wear it in summer.
 Tables and chairs are often made of this. It comes from trees.
+Take some medicine.
 Take this parcel to the bakery.
 Take this parcel to the cinema.
 Take this parcel to the hospital.
@@ -662,6 +734,7 @@ Take this parcel to the police station.
 Take this parcel to the school.
 Temperatures are measured in these.
 Thank you!
+Thank you, doctor!
 That was amazing!
 That's the blank joke I've ever heard!
 That's the funniest joke I've ever heard!
@@ -678,7 +751,15 @@ The bat sleeps in the day. At night it flies out of the cave and catches insects
 The biggest animal in the sea.
 The black and white cow is eating grass in the field.
 The black sheep is eating hay next to the haystack.
+The blue dinosaur is ill. It's in the east.
+The blue dinosaur is ill. It's in the north.
+The blue dinosaur is ill. It's in the south.
+The blue dinosaur is ill. It's in the west.
 The brown cow is sleeping under a tree.
+The brown dinosaur is ill. It's in the east.
+The brown dinosaur is ill. It's in the north.
+The brown dinosaur is ill. It's in the south.
+The brown dinosaur is ill. It's in the west.
 The brown duck is sleeping under a tree.
 The brown horse is drinking water at the lake.
 The cat is sleeping blank the bed.
@@ -694,6 +775,7 @@ The dinosaur is big and green.
 The dinosaur is very big. It is green and it has got a long tail. It is eating leaves from a tree. What is the dinosaur eating?
 The dinosaur was hungry, so it looked for food.
 The dinosaur whose eggs were in the nest was very big.
+The doctor asks: 'What's the blank with you?'
 The dog is blank the chair, not under it.
 The dog is on the chair, not under it.
 The dolphin swims blank than the turtle.
@@ -711,6 +793,14 @@ The giraffe is blank than the horse.
 The giraffe is taller than the elephant.
 The giraffe is taller than the horse.
 The goat is running.
+The green dinosaur is ill. It's in the east.
+The green dinosaur is ill. It's in the north.
+The green dinosaur is ill. It's in the south.
+The green dinosaur is ill. It's in the west.
+The grey dinosaur is ill. It's in the east.
+The grey dinosaur is ill. It's in the north.
+The grey dinosaur is ill. It's in the south.
+The grey dinosaur is ill. It's in the west.
 The grey goat is running next to the windmill.
 The horse is drinking.
 The horse is running.
@@ -722,12 +812,28 @@ The monkey is eating a banana.
 The mountain was colder than we expected.
 The museum is open every day except Monday. Tickets cost five dollars for adults, but children under twelve can go in for free. The dinosaur room is on the second floor. How much does a ticket cost for a ten-year-old chi
 The museum was so crowded that we couldn't see anything.
+The orange dinosaur is ill. It's in the east.
+The orange dinosaur is ill. It's in the north.
+The orange dinosaur is ill. It's in the south.
+The orange dinosaur is ill. It's in the west.
 The penguin is black and white.
+The pink dinosaur is ill. It's in the east.
+The pink dinosaur is ill. It's in the north.
+The pink dinosaur is ill. It's in the south.
+The pink dinosaur is ill. It's in the west.
 The pirate is looking for treasure on the island.
 The polar bear is bigger than the penguin.
+The purple dinosaur is ill. It's in the east.
+The purple dinosaur is ill. It's in the north.
+The purple dinosaur is ill. It's in the south.
+The purple dinosaur is ill. It's in the west.
 The pyramids blank built thousands of years ago.
 The pyramids were built thousands of years ago.
 The red chicken is eating corn next to the barn.
+The red dinosaur is ill. It's in the east.
+The red dinosaur is ill. It's in the north.
+The red dinosaur is ill. It's in the south.
+The red dinosaur is ill. It's in the west.
 The shark is more dangerous than the dolphin.
 The sheep is eating.
 The sheep is sleeping.
@@ -740,6 +846,10 @@ The weather is like this when there are lots of grey clouds.
 The weather is like this when you can fly a kite easily.
 The whale is the biggest animal in the sea.
 The whale is the blank animal in the sea.
+The white dinosaur is ill. It's in the east.
+The white dinosaur is ill. It's in the north.
+The white dinosaur is ill. It's in the south.
+The white dinosaur is ill. It's in the west.
 The white duck is swimming in the lake.
 The white horse is running in the field.
 The white sheep is sleeping next to the windmill.
@@ -751,6 +861,10 @@ The wind is coming from the east, so the balloon will move in the opposite direc
 The wind is coming from the north, so the balloon will move in the opposite direction. Where will it go?
 The wind is coming from the south, so the balloon will move in the opposite direction. Where will it go?
 The wind is coming from the west, so the balloon will move in the opposite direction. Where will it go?
+The yellow dinosaur is ill. It's in the east.
+The yellow dinosaur is ill. It's in the north.
+The yellow dinosaur is ill. It's in the south.
+The yellow dinosaur is ill. It's in the west.
 There are blank apples in the basket.
 There are eight apples.
 There are eight bananas.
@@ -902,6 +1016,7 @@ This means 'every time'.
 This means 'most of the time'.
 This means 'not always, but now and then'.
 This means 'not at any time'.
+This means it hurts: 'I've got a blank throat.'
 This means to give food to an animal or a person.
 This means very, very cold.
 This mountain is blank than that hill.
@@ -920,8 +1035,11 @@ This person flies a plane.
 This person has got a red nose and makes children laugh at the circus.
 This person helps people and catches thieves.
 This person helps the doctor and looks after sick people.
+This person helps the doctor in a hospital.
+This person helps you when you are ill.
 This person lives next to you.
 This person looks after your teeth.
+This person looks at your teeth.
 This person makes food in a restaurant.
 This person paints or draws pictures as a job.
 This person puts out fires and drives a big red fire engine.
@@ -991,6 +1109,8 @@ We'll go out when the rain blank.
 We'll go out when the rain stops.
 We've lived here blank three years.
 We've lived here for three years.
+Wear a warm scarf.
+Wear some glasses.
 Well done!
 What are you doing? I'm reading.
 What blank you do last Saturday?
@@ -999,7 +1119,9 @@ What blank you doing? I'm reading.
 What did you do last Saturday?
 What is your name?
 What were you doing at eight o'clock last night?
+What's the best advice?
 When you are ill, the doctor checks this. It can be high.
+When you are ill, the doctor takes this. It's very hot.
 Where blank the frog?
 Where blank you yesterday?
 Where blank your cousins live?
@@ -1033,12 +1155,14 @@ Yesterday we blank to the zoo.
 Yesterday we found a huge bone near the river.
 Yesterday we went to the park with our grandparents.
 Yesterday we went to the zoo.
+You are this when you are not ill and you eat good food.
 You are this when you aren't afraid.
 You blank be quiet in the library.
 You blank eat so many sweets. They're bad for your teeth.
 You blank wear a helmet when you ride a bike.
 You borrow books here.
 You buy fruit and vegetables here, often outside.
+You buy medicine at this shop.
 You buy medicine here.
 You buy things here.
 You can borrow books from this place.
@@ -1067,6 +1191,7 @@ You eat this in the evening.
 You eat this in the middle of the day.
 You eat this in the morning.
 You eat your dinner at this.
+You feel like this when you have got a cold or a temperature.
 You feel like this when you want a drink.
 You feel like this when you want to sleep.
 You feel this in winter when it snows.
@@ -1085,7 +1210,13 @@ You go here to send letters and parcels.
 You grow flowers here, outside your house.
 You have a bath or a shower in this room.
 You have got this when your head hurts.
+You have got this when your nose is red and you sneeze.
+You have got this when your tooth hurts.
+You have got this when your tummy hurts after you eat too much.
+You have got two of these. You walk and run with them.
+You have got two of these. Your hands are at the end of them.
 You hear with these.
+You hear with this.
 You keep water or juice in this.
 You keep your money here.
 You kick or throw this in a game.
@@ -1094,9 +1225,21 @@ You look out of this. It's made of glass.
 You look up the meaning of words in this book.
 You make sandwiches with this.
 You make this man from snow in winter.
+You make this noise when your throat hurts.
+You make this when you want to see the doctor at a time.
 You must be quiet in the library.
 You must be this in a library. Don't make a noise!
 You must not swim in the river.
+You need a bed.
+You need a hot drink.
+You need a plaster.
+You need a toothbrush.
+You need a warm scarf.
+You need some glasses.
+You need some ice.
+You need some medicine.
+You need some new shoes.
+You need some water.
 You need this to get on a train or a plane.
 You need this to get on a train or to see a film.
 You need this white powder to make bread and cakes.
@@ -1106,7 +1249,9 @@ You play here next to the sea.
 You play here. There are trees and grass.
 You play here. There are trees, grass and swings.
 You put a letter inside this before you send it.
+You put a shoe on this.
 You put lights and a star on this tree in December.
+You put this on a small cut on your hand.
 You put this on food. It's black or grey and hot.
 You put this on pasta or meat. It's often red.
 You put this on your bed to keep warm.
@@ -1117,14 +1262,26 @@ You read the news in this. It's printed every day.
 You read this. It has got lots of pages.
 You see it in the sky at night. It can be round.
 You see with these.
+You see with this.
 You send letters and parcels from here.
+You should buy some bigger shoes.
+You should drink some water and you shouldn't eat so much cake.
+You should drink something hot and you shouldn't go out without your coat.
+You should go to the dentist and you shouldn't eat so many sweets.
+You should go to the eye doctor and wear glasses.
+You should put some ice on it and you shouldn't climb trees today.
+You should stay in bed and you shouldn't ride your bike today.
+You should take some medicine and you shouldn't play in the sun without a hat.
+You should wash it and put a plaster on it.
 You should wear a helmet when you ride a bike.
+You should wear a warm scarf and you shouldn't stay in the wind.
 You shouldn't eat so many sweets. They're bad for your teeth.
 You sit on this.
 You sleep here when you are on holiday.
 You sleep in this room.
 You sleep in this when you go camping.
 You sleep in this.
+You smell flowers with this.
 You smell with this. It's in the middle of your face.
 You stand on this to go down snowy mountains.
 You stand under this to wash.
@@ -1165,9 +1322,11 @@ You write a message on this and send it to a friend.
 You write about your day in this book.
 You write about your day in this small book.
 You write and draw with this.
+You write and draw with this. It has got five fingers.
 You'd better blank a jacket. It's cold outside.
 You'd better take a jacket. It's cold outside.
 You've got lots of these in your mouth. You brush them.
+Your eyes, nose and mouth are on this part of your body.
 Your family watches TV in this room.
 Your food goes here after you eat it.
 Your mum's and dad's parents.
@@ -1182,11 +1341,16 @@ alarm clock. It wakes you up in the morning with a loud noise.
 always
 always. This means 'every time'.
 ambulance
+ambulance. It takes ill people to hospital very fast.
 ambulance. This takes sick people to hospital very quickly.
 apple
 apple. It's a red or green fruit.
+appointment
+appointment. You make this when you want to see the doctor at a time.
 apricot blossom
 apricot blossom. Yellow flowers that people buy at Tet.
+arm
+arm. You have got two of these. Your hands are at the end of them.
 artist
 artist. This person paints or draws pictures as a job.
 astronaut
@@ -1321,8 +1485,10 @@ cheap
 cheap. This describes something that doesn't cost much money.
 cheese
 cheese. A yellow food made from milk. Mice love it!
+chemist
 chemist's
 chemist's. You buy medicine here.
+chemist. You buy medicine at this shop.
 chicken
 chicken. It's a farm bird. It gives us eggs.
 chocolate
@@ -1349,8 +1515,11 @@ coconut
 coconut. It's brown and hard outside, and white inside.
 cold
 cold. You feel this in winter when it snows.
+cold. You have got this when your nose is red and you sneeze.
 cook
 cook. This person makes food in a restaurant.
+cough
+cough. You make this noise when your throat hurts.
 cow
 cow. A farm animal. It gives us milk.
 cow. It's a big farm animal. It gives us milk.
@@ -1373,6 +1542,7 @@ degree
 degree. Temperatures are measured in these.
 dentist
 dentist. This person looks after your teeth.
+dentist. This person looks at your teeth.
 desert
 desert. A very hot, dry place with lots of sand.
 diary
@@ -1382,6 +1552,8 @@ dictionary
 dictionary. You look up the meaning of words in this book.
 dinner
 dinner. You eat this in the evening.
+doctor
+doctor. This person helps you when you are ill.
 dog
 dog. It's a pet. It says 'woof' and it likes bones.
 doll
@@ -1405,6 +1577,7 @@ eagle. A big bird with strong wings. It can fly very high.
 eagle. It's a big bird that flies high and catches small animals.
 ear
 ear. You hear with these.
+ear. You hear with this.
 east
 east. The sun comes up in this direction.
 egg
@@ -1429,6 +1602,7 @@ extinct
 extinct. This describes animals that don't live on Earth any more, like dinosaurs.
 eye
 eye. You see with these.
+eye. You see with this.
 factory
 factory. People make things like cars here.
 factory. People make things like cars or chocolate in this building.
@@ -1465,6 +1639,7 @@ fog. It's like a cloud near the ground. You can't see very far.
 fog. Thick cloud near the ground. You can't see very far.
 foot
 foot. It's at the end of your leg. You put your shoe on it.
+foot. You put a shoe on this.
 footprint
 footprint. It's the mark your foot makes in sand or mud.
 forest
@@ -1513,12 +1688,17 @@ half an hour
 half an hour. It's thirty minutes.
 hand
 hand. It's at the end of your arm. It has got five fingers.
+hand. You write and draw with this. It has got five fingers.
 hat
 hat. You wear this on your head.
 hay
 hay. It's dry grass. Horses and cows eat it in winter.
+head
+head. Your eyes, nose and mouth are on this part of your body.
 headache
 headache. You have got this when your head hurts.
+healthy
+healthy. You are this when you are not ill and you eat good food.
 heavy
 heavy. This describes something that is difficult to carry.
 helicopter
@@ -1537,6 +1717,7 @@ horse. A big animal. You can ride it.
 horse. It's a big animal. People can ride it.
 hospital
 hospital. Doctors and nurses work here.
+hospital. Ill people go here and doctors and nurses work here.
 hotel
 hotel. You sleep here when you are on holiday.
 hotel. You stay here when you're on holiday in another city.
@@ -1551,6 +1732,8 @@ ice. It's frozen water.
 ice. Water becomes this when it is very cold.
 igloo
 igloo. It's a house made of blocks of ice.
+ill
+ill. You feel like this when you have got a cold or a temperature.
 insect
 insect. A very small animal with six legs, like a beetle or an ant.
 insect. Bees, ants and butterflies are these. They have got six legs.
@@ -1599,6 +1782,8 @@ laptop. It's a small computer you can carry with you.
 leaf
 leaf. It's green and it grows on a tree.
 leaf. It's green and it grows on trees.
+leg
+leg. You have got two of these. You walk and run with them.
 lemon
 lemon. It's a yellow fruit. It isn't sweet.
 lemon. It's yellow and sour.
@@ -1638,6 +1823,8 @@ map. It shows you where places are.
 map. This shows you where places are.
 market
 market. You buy fruit and vegetables here, often outside.
+matter
+matter. The doctor asks: 'What's the blank with you?'
 mechanic
 mechanic. This person repairs cars.
 medicine
@@ -1688,9 +1875,11 @@ noodles. They are long and thin. You can eat them in soup.
 north
 north. This is the opposite of south.
 nose
+nose. You smell flowers with this.
 nose. You smell with this. It's in the middle of your face.
 nurse
 nurse. This person helps the doctor and looks after sick people.
+nurse. This person helps the doctor in a hospital.
 octopus
 octopus. A sea animal with eight long arms.
 octopus. It's a sea animal with eight long arms.
@@ -1748,6 +1937,8 @@ planet. Earth and Mars are these.
 planet. Earth, Mars and Jupiter are all this.
 plant
 plant. It's green and it grows in a garden or a field.
+plaster
+plaster. You put this on a small cut on your hand.
 plastic
 plastic. Many bottles and toys are made of this light material.
 polar bear
@@ -1888,6 +2079,8 @@ sofa
 sofa. It's a long, soft seat in the living room.
 sometimes
 sometimes. This means 'not always, but now and then'.
+sore
+sore. This means it hurts: 'I've got a blank throat.'
 soup
 soup. It's hot food that you eat with a spoon.
 soup. It's hot food. You eat it with a spoon from a bowl.
@@ -1910,9 +2103,13 @@ star. It shines in the sky at night.
 star. It's a shape with five points.
 station
 station. You wait for the train here.
+stethoscope
+stethoscope. Doctors listen to your heart with this.
 stocking
 stocking. A long sock. Santa puts presents in it.
 stomach
+stomach-ache
+stomach-ache. You have got this when your tummy hurts after you eat too much.
 stomach. Your food goes here after you eat it.
 storm
 storm. Bad weather with strong wind, heavy rain and thunder.
@@ -1959,6 +2156,7 @@ telescope. You use this to look at the stars.
 temperature
 temperature. It tells you how hot or cold it is.
 temperature. When you are ill, the doctor checks this. It can be high.
+temperature. When you are ill, the doctor takes this. It's very hot.
 tent
 tent. You sleep in this when you go camping.
 thirsty
@@ -1975,6 +2173,10 @@ tired
 tired. You feel like this when you want to sleep.
 tomato
 tomato. It's red and round. People put it in salads.
+tooth
+tooth. It's small and white. It's in your mouth and you brush it.
+toothache
+toothache. You have got this when your tooth hurts.
 toothbrush
 toothbrush. You clean your teeth with this.
 torch

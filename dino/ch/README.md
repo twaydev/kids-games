@@ -51,7 +51,7 @@ DinoCh(N, G => {
 `G` cho file chương dùng các thứ của `game.js` (xem `const G=` trong `game.js`): `THREE`, `V2`, `CH`, `CHC`, `scene`,
 `P`, `NET`, `mesh`, `S`, `hAt`, `rnd`, `freeSpot`, `solids`, `WR`, `LAKE`, `LMK`, `FX`, `SFX`, `panOf`, `toast`,
 `floatText`, `say`, `ask`, `makeQ`, `feed`, `world`, `send`, `has`, `dist`, `shells` (đọc/ghi), `goalN`, `castleUpd`,
-`EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. Đảo rộng: `ISLK` (hệ số bán kính, √5), `AK` (hệ số diện tích, 5), `WR0` (bán kính gốc của chương), `RS` (chỉ ghi: chọn dòng `rnd()`). Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
+`EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. `DYNC` (vật động ẩn khi ở xa: đẩy nhóm của chương vào đây). Đảo rộng: `ISLK` (hệ số bán kính, √5), `AK` (hệ số diện tích, 5), `WR0` (bán kính gốc của chương), `RS` (chỉ ghi: chọn dòng `rnd()`). Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
 thì thêm getter vào `G`, đừng đụng biến của game bằng cách khác.
 
 ## Luật

@@ -369,6 +369,22 @@ flyers: [["hay","It's dry grass. Horses and cows eat it in winter."],["wool","It
 ["insect","Bees, ants and butterflies are these. They have got six legs."],["nest","Birds make this to put their eggs in."],
 ["bee","It's a yellow and black insect. It makes honey."],["fur","Cats, rabbits and bears have got this soft hair on their bodies."],
 ["feather","Birds have got lots of these on their bodies."],["wild","An animal that does not live with people is this."]]
+},
+12: {
+starters: [["head","Your eyes, nose and mouth are on this part of your body."],["arm","You have got two of these. Your hands are at the end of them."],
+["leg","You have got two of these. You walk and run with them."],["hand","You write and draw with this. It has got five fingers."],
+["foot","You put a shoe on this."],["eye","You see with this."],["ear","You hear with this."],
+["nose","You smell flowers with this."],["mouth","You eat and talk with this."],["tooth","It's small and white. It's in your mouth and you brush it."]],
+movers: [["headache","You have got this when your head hurts."],["toothache","You have got this when your tooth hurts."],
+["stomach-ache","You have got this when your tummy hurts after you eat too much."],["cold","You have got this when your nose is red and you sneeze."],
+["cough","You make this noise when your throat hurts."],["temperature","When you are ill, the doctor takes this. It's very hot."],
+["nurse","This person helps the doctor in a hospital."],["doctor","This person helps you when you are ill."],
+["hospital","Ill people go here and doctors and nurses work here."],["matter","The doctor asks: 'What's the ___ with you?'"]],
+flyers: [["medicine","You take this when you are ill to feel better."],["dentist","This person looks at your teeth."],
+["ill","You feel like this when you have got a cold or a temperature."],["ambulance","It takes ill people to hospital very fast."],
+["plaster","You put this on a small cut on your hand."],["appointment","You make this when you want to see the doctor at a time."],
+["chemist","You buy medicine at this shop."],["stethoscope","Doctors listen to your heart with this."],
+["sore","This means it hurts: 'I've got a ___ throat.'"],["healthy","You are this when you are not ill and you eat good food."]]
 }
 }
 };
