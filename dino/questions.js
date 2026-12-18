@@ -402,6 +402,23 @@ flyers: [["competition","People try to win this. There is a prize at the end."],
 ["lose","This is the opposite of win."],["gold","The winner gets a medal made of this yellow metal."],
 ["silver","The second person gets a medal made of this grey metal."],["helmet","You wear this on your head when you ride a bike."],
 ["score","In football, you do this when you get a goal."],["fall","Be careful! Don't ___ over when you run."]]
+},
+14: {
+starters: [["classroom","Children have lessons in this room at school."],["board","The teacher writes on this at the front of the classroom."],
+["pencil","You write and draw with this. It's made of wood."],["ruler","You draw straight lines with this."],
+["rubber","You use this to take away pencil mistakes."],["desk","You sit at this table in the classroom."],
+["teacher","This person helps children learn at school."],["bag","You carry your books to school in this."],
+["book","You read this. It has got lots of pages."],["school","Children go here to learn."]],
+movers: [["art","In this lesson you paint and draw pictures."],["music","In this lesson you sing songs and play the piano."],
+["hundred","Ten tens make one ___."],["forty","It's the number after thirty-nine."],
+["fifty","It's half of one hundred."],["homework","Your teacher gives you this to do at home."],
+["break","It's a short time between lessons when you can play."],["question","You ask this when you want to know something."],
+["answer","You give this when someone asks you a question."],["clever","A person who learns things quickly is this."]],
+flyers: [["subject","Maths, science and history are these."],["timetable","It shows which lessons you have and when."],
+["must","You use this word for rules: you ___ be quiet in the library."],["mustn't","You use this word for things that are not OK: you ___ run in the classroom."],
+["science","In this subject you learn about plants, animals and how things work."],["history","In this subject you learn about the past."],
+["geography","In this subject you learn about countries, rivers and mountains."],["dictionary","You look for the meaning of a word in this book."],
+["exam","A test at school with lots of questions."],["mistake","Something that is wrong. The teacher puts a red cross next to it."]]
 }
 }
 };
