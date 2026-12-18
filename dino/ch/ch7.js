@@ -104,7 +104,7 @@ DinoCh(7, G => {
       else if (c.type === 'deliver') {
         if (!p.parcel) { toast('Ra bưu điện (post office) lấy bưu kiện trước nhé!', p.i); return true; }
         track(p, 'Đọc địa chỉ', 'post-' + (p.lv || LK) + '-' + p.parcel, parcelText(p), c.o === p.parcel);
-        if (c.o !== p.parcel) { SFX.bad(); toast('Không phải nhà này. Đọc lại địa chỉ nhé!', p.i); return true; } p.parcel = null; parcelVis(p); SFX.good(); FX.sparkle(c.pos.x, c.pos.y + 1, c.pos.z); world('post', G.shells, p.i); postUpd(true);
+        if (c.o !== p.parcel) { SFX.bad(); G.cheer(p, false); toast('Không phải nhà này. Đọc lại địa chỉ nhé!', p.i); return true; } G.cheer(p, true); p.parcel = null; parcelVis(p); SFX.good(); FX.sparkle(c.pos.x, c.pos.y + 1, c.pos.z); world('post', G.shells, p.i); postUpd(true);
       }
       else return false;
       return true;

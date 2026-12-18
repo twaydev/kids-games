@@ -37,7 +37,7 @@ async function answer(page, pn, wrong) {
     await pn.locator('.rd').click();
     for (const w of text.split(' ')) await pn.locator('.pool .chip', { hasText: w }).filter({ hasText: new RegExp('^' + esc(w) + '$') }).first().click();
     await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
-    await pn.locator('.next').click();
+    await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {}); // bảng tự đóng sau pháo hoa
     return 'ok';
   }
   const s = await solve(page);

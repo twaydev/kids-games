@@ -98,9 +98,9 @@ DinoCh(4, G => {
       if (c.type === 'fair') { const sl = EVT.slot; ask(p, makeRoutineQ(p), ok => { if (!ok) { toast('Chưa đúng thứ tự. Thử lại nhé!', p.i); return } EVT.done = sl + ':' + p.i; p.stars += 20; floatText(p.d.g.position, '+20 sao', '#ffd23f', p.i); SFX.good(); toast(p.name + ' xếp đúng việc trong ngày! +20 sao ở chợ phiên.', p.i) }) }
       else if (c.type === 'job') { const j = jobFor(p), now = vNow();
         if (shells >= goalN()) { toast('Dân làng cảm ơn! Việc đã xong hết rồi.', p.i); return true }
-        if (c.o !== j.st) { track(p, 'Giờ giấc', 'job-' + j.lv + '-' + j.st, jobText(j), false); SFX.bad(); toast('Việc của bạn không ở đây. Đọc lại lời nhờ nhé!', p.i); return true }
+        if (c.o !== j.st) { track(p, 'Giờ giấc', 'job-' + j.lv + '-' + j.st, jobText(j), false); SFX.bad(); G.cheer(p, false); toast('Việc của bạn không ở đây. Đọc lại lời nhờ nhé!', p.i); return true }
         if (now < j.T - 10) { SFX.bad(); toast('Chưa đến giờ! Nhìn đồng hồ làng rồi quay lại nhé.', p.i); return true }
-        track(p, 'Giờ giấc', 'job-' + j.lv + '-' + j.st, jobText(j), true); p.jd.add(j.s); p.d.chomp = .6; SFX.good(); FX.sparkle(c.pos.x, c.pos.y, c.pos.z); world('job', shells, p.i); jobUpd(true) }
+        track(p, 'Giờ giấc', 'job-' + j.lv + '-' + j.st, jobText(j), true); G.cheer(p, true); p.jd.add(j.s); p.d.chomp = .6; SFX.good(); FX.sparkle(c.pos.x, c.pos.y, c.pos.z); world('job', shells, p.i); jobUpd(true) }
       else return false;
       return true;
     },
