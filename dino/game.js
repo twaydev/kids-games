@@ -12,10 +12,25 @@ let L=LV[LK];
 /* ================= Lặp lại ngắt quãng ================= */
 let box={};try{box=JSON.parse(localStorage.getItem('dinoEng1')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('dinoEng1',JSON.stringify(box))}catch(e){}};
-const recent=[],missed=new Map();
-function pick(k,n){let w=[],tot=0;for(let i=0;i<n;i++){const id=k+i,x=recent.includes(id)?0:Math.max(1,5-(box[id]||0));w.push(x);tot+=x}
-  let r=Math.random()*tot,b=0;for(let i=0;i<n;i++){r-=w[i];if(r<=0){b=i;break}}recent.push(k+b);if(recent.length>8)recent.shift();return b}
-function mark(id,ok,label){box[id]=ok?Math.min(5,(box[id]||0)+1):0;if(ok)missed.delete(id);else missed.set(id,label);save()}
+const missed=new Map();
+/* Chọn câu ít lặp (18/12): mỗi bể câu là một "túi bốc thăm" lưu trong máy (dinoDeck1), bốc hết mọi câu trong túi
+   rồi mới đổ đầy lại, nên tắt game mở lại vẫn không gặp lại câu cũ sớm. Trong túi vẫn ưu tiên câu bé chưa thuộc
+   (box thấp, như luật cũ). Câu trả lời sai được bỏ lại vào túi để ôn lại trong vòng này.
+   QDK.r nhớ 40 từ/câu vừa hỏi ở MỌI bể: cùng một từ không quay lại qua bể khác (chủ đề chương, nghe, hình) trừ khi túi chỉ còn từ vừa hỏi. */
+let QDK={};try{QDK=JSON.parse(localStorage.getItem('dinoDeck1')||'{}')||{}}catch(e){}if(!QDK.b||typeof QDK.b!=='object')QDK.b={};if(!Array.isArray(QDK.r))QDK.r=[];
+const saveDQ=()=>{try{localStorage.setItem('dinoDeck1',JSON.stringify(QDK))}catch(e){}},bagOf=new Map(),RN=40;
+/* k: khoá bể; n: số câu; o.id(i): mã câu (mặc định k+i, dùng cho box và để biết câu nào còn trong túi); o.w(i): nội dung để tránh lặp giữa các bể */
+function pick(k,n,o){const idOf=o&&o.id||(i=>k+i),wOf=o&&o.w||(i=>k+'#'+i),ids=[],at=new Map();for(let i=0;i<n;i++){const id=idOf(i);ids.push(id);if(!at.has(id))at.set(id,i)}
+  let bag=(QDK.b[k]||[]).filter(id=>at.has(id));if(!bag.length)bag=[...at.keys()];
+  const R=QDK.r,ix=bag.map(id=>at.get(id));let c=ix.filter(i=>!R.includes(wOf(i)));
+  /* cả túi đều vừa hỏi: lấy câu hỏi lâu nhất */
+  if(!c.length){let b=ix[0],bo=1e9;for(const i of ix){const r=R.indexOf(wOf(i));if(r<bo){bo=r;b=i}}c=[b]}
+  let tot=0;const w=c.map(i=>{const x=Math.max(1,5-(box[ids[i]]||0));tot+=x;return x});
+  let r=Math.random()*tot,b=c[c.length-1];for(let j=0;j<c.length;j++){r-=w[j];if(r<=0){b=c[j];break}}
+  QDK.b[k]=bag.filter(id=>id!==ids[b]);bagOf.set(ids[b],k);const ww=wOf(b),ri=R.indexOf(ww);if(ri>=0)R.splice(ri,1);R.push(ww);if(R.length>RN)R.splice(0,R.length-RN);saveDQ();return b}
+/* Từ dùng để tránh lặp giữa các bể: chữ thường của từ/câu */
+const wkey=x=>String(x).toLowerCase().trim();
+function mark(id,ok,label){box[id]=ok?Math.min(5,(box[id]||0)+1):0;if(ok)missed.delete(id);else{missed.set(id,label);const k=bagOf.get(id);if(k&&QDK.b[k]&&!QDK.b[k].includes(id)){QDK.b[k].push(id);saveDQ()}}save()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 /* Từ theo chủ đề chương: 6/10 câu từ vựng lấy từ bộ của chương; chương 10 ôn lẫn các chủ đề */
 function themePool(lv){let c=CH;if(CHM.mixThemes){const ks=Object.keys(THEMES);if(!ks.length)return null;c=+ks[Math.random()*ks.length|0]}const pl=THEMES[c]&&THEMES[c][lv];
@@ -32,14 +47,14 @@ shop:'🏬',school:'🏫',park:'🎡',house:'🏡',bus:'🚌',cinema:'🎬',hosp
 cat:'🐱',dog:'🐶',duck:'🦆',goat:'🐐',hippo:'🦛',mouse:'🐭',sheep:'🐑',zebra:'🦓',egg:'🥚',cake:'🎂',chocolate:'🍫','ice cream':'🍦',juice:'🧃',rice:'🍚',lamp:'💡',phone:'📱',kite:'🪁',doll:'🪆',robot:'🤖',bee:'🐝',panda:'🐼',snail:'🐌',swan:'🦢',dress:'👗',ear:'👂',eye:'👁️',nose:'👃',mouth:'👄',hand:'✋',foot:'🦶',hair:'💇',teeth:'🦷',puppy:'🐕',kitten:'🐈'};
 function picPool(lv){const out=new Map(),addL=L=>(L||[]).forEach(([w,d])=>{const k=String(w).toLowerCase();if(PICE[k]&&!out.has(k))out.set(k,[w,d])});
   addL(THEMES[CH]&&THEMES[CH][lv]);addL(LV[lv].VOC);if(out.size<8)Object.keys(LV).forEach(l=>{addL(LV[l].VOC);for(const c in THEMES)addL(THEMES[c][l])});return[...out.values()]}
-function makePicQ(p){const lv=p&&p.lv||LK,pool=picPool(lv);if(pool.length<4)return null;const K=lv+'-pic-',i=pick(K,pool.length),[w,d]=pool[i],e=PICE[String(w).toLowerCase()];
+function makePicQ(p){const lv=p&&p.lv||LK,pool=picPool(lv);if(pool.length<4)return null;const K=lv+'-pic-',i=pick(K,pool.length,{id:j=>K+String(pool[j][0]).toLowerCase().replace(/\s+/g,'_'),w:j=>wkey(pool[j][0])}),[w,d]=pool[i],e=PICE[String(w).toLowerCase()];
   const ds=shuffle(pool.filter((x,j)=>j!==i&&PICE[String(x[0]).toLowerCase()]!==e)).slice(0,3);if(ds.length<3)return null;
   const opts=shuffle([e,...ds.map(x=>PICE[String(x[0]).toLowerCase()])]);
   return{id:K+String(w).toLowerCase().replace(/\s+/g,'_'),label:w+' – '+d,tag:'Nghe hình',listen:d,q:'Nghe rồi chọn hình đúng.',opts,ans:e,ansTxt:e+' '+w,pics:1,say:w+'. '+d,time:lv==='starters'?30:35}}
 function makeQ(k,p){if(k==='v'&&Math.random()<.3){const pq=makePicQ(p);if(pq)return pq}const LKp=p&&p.lv||LK,L=LV[LKp],K=LKp+'-'+k;
-  if((k==='v'&&CHC.listen)||k==='l'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'l':K,i=pick(KK,V.length),[w,d]=V[i],st=LKp==='starters';const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
+  if((k==='v'&&CHC.listen)||k==='l'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'l':K,i=pick(KK,V.length,{w:j=>wkey(V[j][0])}),[w,d]=V[i],st=LKp==='starters';const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
     return{id:KK+i,label:w+' – '+d,tag:'Nghe',listen:st?w:d,q:st?'Nghe và chọn từ bạn nghe thấy.':'Nghe gợi ý rồi chọn từ đúng.',opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:st?30:35}}
-  if(k==='v'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'v':K,i=pick(KK,V.length),[w,d]=V[i];const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
+  if(k==='v'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'v':K,i=pick(KK,V.length,{w:j=>wkey(V[j][0])}),[w,d]=V[i];const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
     return{id:KK+i,label:w+' – '+d,tag:'Từ vựng',q:d,opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:25}}
   if(k==='g'){const i=pick(K,L.GRA.length),[s,a,...d]=L.GRA[i];const full=s.replace('___',a);
     return{id:K+i,label:full,tag:'Ngữ pháp',q:s,opts:shuffle([a,...d]),ans:a,say:full,time:25}}
@@ -1050,7 +1065,7 @@ function evTick(dt){if(!EVENT)return;const t=tSec;
   if(evSnow){const P0=P[NET.role?NET.me:0]||P[0],c=P0.d.g.position,a=evSnow.geometry.attributes.position;for(let k=0;k<a.count;k++){let y=a.getY(k)-dt*(1.6+(k%5)*.3);if(y<c.y-2)y+=30;a.setY(k,y);a.setX(k,a.getX(k)+Math.sin(t+k)*dt*.3)}evSnow.position.set(c.x,0,c.z);a.needsUpdate=true}
   if(EVENT==='tet'&&(evFw-=dt)<=0){evFw=5+Math.random()*5;const P0=P[NET.role?NET.me:0]||P[0],c=P0.d.g.position,a=Math.random()*6.28,x=c.x+Math.cos(a)*18,z=c.z+Math.sin(a)*18,y=hAt(x,z)+16+Math.random()*6;
     emit(x,y,z,60,{colors:[[0xff3b2f,0xffd23f],[0xff8ec6,0xffffff],[0x4cd964,0xffd23f]][Math.random()*3|0],speed:7,up:.3,g:3,life:1.6,size:.6,add:true,drag:1});try{SFX.pop()}catch(e){}}}
-function evQ(p){const W=EVN.words,i=Math.random()*W.length|0,[w,d]=W[i],o=shuffle(W.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3),lv=p&&p.lv||LK;
+function evQ(p){const W=EVN.words,i=pick('ev-'+EVENT+'-',W.length,{w:j=>wkey(W[j][0])}),[w,d]=W[i],o=shuffle(W.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3),lv=p&&p.lv||LK;
   return{id:'ev-'+EVENT+'-'+i,label:w+' – '+d,tag:EVN.name,listen:lv==='starters'?null:d,q:d,opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:30}}
 function evCount(p){return LS.get('dinoEv:'+EVENT+':'+p.code)||0}
 
@@ -1220,7 +1235,7 @@ function coldK(p){return CHM.cold?CHM.cold(p):1}
 const WIN={starters:["I have got a red hat.","It is cold and snowy today.","The penguin is black and white.","Put on your coat, please."],
   movers:["It snowed all night, so we made a snowman.","We wore our scarves because it was cold.","The polar bear is bigger than the penguin.","Yesterday I fell over on the ice."],
   flyers:["While we were skiing, it started to snow.","We will build an igloo if it doesn't snow tomorrow.","The mountain was colder than we expected.","She was wearing gloves because her hands were freezing."]};
-function makeOrderQ(p){const lv=p.lv||LK,B=[...(WIN[lv]||WIN.flyers),...LV[lv].SPK],K=lv+'-o',i=pick(K,B.length),sen=B[i],end=(sen.match(/[.?!]$/)||['.'])[0],words=sen.replace(/[.?!]$/,'').split(' ');
+function makeOrderQ(p){const lv=p.lv||LK,B=[...(WIN[lv]||WIN.flyers),...LV[lv].SPK],K=lv+'-o',i=pick(K,B.length,{w:j=>wkey(B[j])}),sen=B[i],end=(sen.match(/[.?!]$/)||['.'])[0],words=sen.replace(/[.?!]$/,'').split(' ');
   let ch=shuffle(words.slice());for(let t=0;t<5&&ch.join(' ')===words.join(' ');t++)ch=shuffle(words.slice());
   return{id:K+i,label:sen,tag:'Xếp câu',q:'Chạm các từ theo đúng thứ tự để làm câu.',order:words,chips:ch,end,opts:[],ans:words.join(' ')+end,say:sen,time:{starters:45,movers:55}[lv]||65}}
 function renderOrder(pn,q){const o=pn.q('opts'),pa=pn.q('passage');pa.hidden=false;pa.textContent='…';o.innerHTML='';o.classList.add('ord');const got=[];
@@ -1884,7 +1899,7 @@ function hookDict(d){if(!d)return;
   d.onState(({state})=>{const pn=micPn;if(!pn||!pn.spk)return;const s=pn.spk;s.live=state==='listening';micBtn(pn);
     if(state==='idle'){micPn=null;if(s.started){s.started=false;clearTimeout(s.to);evalSpeech(pn)}}})}
 dictReady.then(hookDict);
-function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const lv=p.lv||LK,pn=panelFor(p),K=lv+'-s',i=pick(K,LV[lv].SPK.length),text=LV[lv].SPK[i];pn.cur=null;
+function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const lv=p.lv||LK,pn=panelFor(p),K=lv+'-s',i=pick(K,LV[lv].SPK.length,{w:j=>wkey(LV[lv].SPK[j])}),text=LV[lv].SPK[i];pn.cur=null;
   pn.spk={p,cb,text,id:K+i,tries:0,final:'',partial:'',live:false,started:false,mode:(canRec()||dict)?'mic':'read',built:[],pool:[]};
   frame(pn,p,'Nói');pn.q('tbar').hidden=true;{const pa=pn.q('passage');pa.hidden=true;pa.textContent=''}
   /* Dọn hẳn đáp án của câu trước (hình, chip xếp câu) để câu Nói không hiện lẫn nội dung cũ */
