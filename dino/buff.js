@@ -16,20 +16,20 @@
     sneak:   { ic: '🐾', n: 'Rón rén',       fx: 'con mồi không chạy trốn',        en: 'Shh! Walk quietly.',  t: 20, c: 0xa77cff, w: 2 },
     rainbow: { ic: '🌈', n: 'Cầu vồng',      fx: 'đổi màu cầu vồng',               en: 'Look at my colours!', t: 12, c: 0x3fb8f5, w: 1 }
   };
-  /* Biểu cảm: e biểu tượng trên đầu, n chữ ở thẻ người chơi. Trạng thái kéo dài (theo độ no, ngủ) và tức thời (sự kiện, có t giây) */
+  /* Biểu cảm (chỉ bằng động tác, đầu, mắt, miệng; không có biểu tượng): n chữ ở thẻ người chơi. Trạng thái kéo dài (theo độ no, ngủ) và tức thời (sự kiện, có t giây) */
   const MOODS = {
-    ok:     { e: '🙂', n: 'Bình thường' },
-    happy:  { e: '😊', n: 'Vui vẻ' },
-    full:   { e: '😌', n: 'No căng bụng' },
-    hungry: { e: '😋', n: 'Đói bụng' },
-    starve: { e: '😫', n: 'Đói lả' },
-    sleep:  { e: '😴', n: 'Buồn ngủ' },
-    yay:    { e: '🤩', n: 'Thích quá', t: 1.6 },
-    sad:    { e: '😢', n: 'Buồn', t: 2.6 },
-    wow:    { e: '😮', n: 'Ngạc nhiên', t: 1.2 },
-    love:   { e: '🥰', n: 'Thương bạn', t: 2.2 },
-    burp:   { e: '🤭', n: 'Ợ một cái', t: 1.3 },
-    proud:  { e: '😎', n: 'Oai quá', t: 1.8 }
+    ok:     { n: 'Bình thường' },
+    happy:  { n: 'Vui vẻ' },
+    full:   { n: 'No căng bụng' },
+    hungry: { n: 'Đói bụng' },
+    starve: { n: 'Đói lả' },
+    sleep:  { n: 'Buồn ngủ' },
+    yay:    { n: 'Thích quá', t: 1.6 },
+    sad:    { n: 'Buồn', t: 2.6 },
+    wow:    { n: 'Ngạc nhiên', t: 1.2 },
+    love:   { n: 'Thương bạn', t: 2.2 },
+    burp:   { n: 'Ợ một cái', t: 1.3 },
+    proud:  { n: 'Oai quá', t: 1.8 }
   };
   const TTS = Object.values(BUFS).map(b => b.en);
   W.DINO_BUFF = { BUFS, MOODS, TTS };
@@ -41,7 +41,7 @@
     const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
     const v3 = new THREE.Vector3(), vR = new THREE.Vector3();
 
-    /* Hình biểu tượng (emoji) vẽ lên canvas: một texture cho mỗi biểu tượng, dùng chung */
+    /* Biểu tượng kỹ năng trên quả rơi (emoji vẽ lên canvas): một texture cho mỗi kỹ năng, dùng chung */
     const TEX = {};
     const tex = e => {
       if (TEX[e]) return TEX[e];
@@ -120,12 +120,6 @@
     function mood(p, k) {
       if (!p || !MOODS[k]) return;
       p.mo = { k, t: MOODS[k].t || 2 }; p.moL = k; p.mn = ((p.mn || 0) + 1) % 1000; p.zz = 0;
-      showEmo(p, MOODS[k].e, MOODS[k].t || 2);
-    }
-    function showEmo(p, e, dur) {
-      const d = p.d; if (!d) return;
-      if (!p.emoS || p.emoS.parent !== d.g) { p.emoS = sprite(); d.g.add(p.emoS) }
-      p.emoS.material.map = tex(e); p.emoS.visible = true; p.emoT = p.emoD = dur || 1.8; p.emoK = e;
     }
     // trạng thái kéo dài, theo độ no và lúc đứng yên lâu
     function base(p) {
@@ -149,52 +143,82 @@
       if (mv || p.busy) { if ((p.zz || 0) > 20 && mv) mood(p, 'wow'); p.zz = 0 } else p.zz = (p.zz || 0) + dt;
       if (p.bf) { p.bf.t -= dt; if (p.bf.t <= 0) { const B = BUFS[p.bf.k]; p.bf = null; if (B && (!G.NET.role || p.i === G.NET.me)) G.toast('Hết ' + B.ic + ' ' + B.n + '.', p.i) } }
       if (p.mo) { p.mo.t -= dt; if (p.mo.t <= 0) p.mo = null }
-      // trạng thái kéo dài mới (theo độ no, ngủ): hiện biểu tượng; buồn ngủ, đói thì nhắc lại mỗi vài giây
+      // trạng thái kéo dài mới (theo độ no, ngủ); vừa no căng thì ợ một cái
       const bk = base(p);
-      if (bk !== p.mk) { const was = p.mk; p.mk = bk; if (bk === 'full' && was) mood(p, 'burp'); else if (was && bk !== 'ok' && !p.mo) showEmo(p, MOODS[bk].e, 2.2) }
-      else if (!p.mo && (bk === 'sleep' || bk === 'starve' || bk === 'hungry') && (p.emoN = (p.emoN || 0) - dt) <= 0) { p.emoN = bk === 'hungry' ? 9 : 5; showEmo(p, MOODS[bk].e, 2) }
+      if (bk !== p.mk) { const was = p.mk; p.mk = bk; if (bk === 'full' && was) mood(p, 'burp') }
       const k = cur(p);
 
-      /* tư thế cho từng biểu cảm: d.xh (cúi đầu), d.xj (há miệng), d.xy (hạ thân) đọc trong animDino; phần còn lại đặt thẳng */
-      let xh = 0, xj = 0, xy = 0, lid = -1;
-      const b = d.b, body = d.body, sy = body.userData.sy || body.scale.y;
+      /* Tư thế cho từng biểu cảm (không dùng biểu tượng): đầu, miệng, mắt, thân, đuôi.
+         d.xh (cúi/ngẩng đầu), d.xj (há miệng), d.xy (hạ thân) đọc trong animDino; còn lại đặt thẳng, có làm mượt */
+      let xh = 0, xj = 0, xy = 0, lid = -1, hy = null, rz = 0, bx = 0, tailX = 0, tailY = 0, happyEyes = false, belly = 1;
+      const b = d.b, body = d.body, sy = body.userData.sy || body.scale.y, ph = t + d.seed;
       if (!body.userData.sx) { body.userData.sx = body.scale.x; body.userData.sz = body.scale.z }
-      let belly = 1;
+      const a = p.mo ? 1 - p.mo.t / (MOODS[k].t || 2) : 0; // tiến độ biểu cảm tức thời, 0 → 1
       if (k === 'sleep') {
-        xh = .5; xy = .35; lid = 1; b.rotation.x = .08;
-        body.scale.y = sy * (1 + Math.sin(t * 1.6) * .05);
-        if ((p.zzT = (p.zzT || 0) - dt) <= 0) { p.zzT = 1.1; d.head.getWorldPosition(v3); G.emit(v3.x, v3.y + .6, v3.z, 1, { color: 0xffffff, speed: .2, up: .9, g: -.2, life: 2.2, size: .32, drag: .5 }) }
+        // nằm rạp, đầu gục nghiêng sang một bên, nhắm mắt, đuôi cuộn lại, thở chậm và sâu
+        xh = .75; xy = .55; lid = 1; rz = .35; bx = .06; tailY = .35; tailX = .15;
+        body.scale.y = sy * (1 + Math.sin(t * 1.4) * .07);
+        xj = Math.max(0, Math.sin(t * 1.4)) * .08;
       } else if (k === 'starve') {
-        xh = .25; xy = mv ? .08 : .3; if (!mv) b.rotation.x = .1;
+        // đói lả: đầu gục thấp, nghiêng, mắt lờ đờ; đứng yên thì nằm bẹp, đuôi lết đất, thở dốc
+        xh = .6; rz = .18; lid = .7; tailX = .35;
+        if (!mv) { xy = .45; bx = .08; body.scale.y = sy * (1 + Math.sin(t * 3) * .05) } else xy = .12;
+        hy = Math.sin(t * .7) * .15;
       } else if (k === 'hungry') {
-        // nhìn về con mồi gần nhất, thỉnh thoảng liếm mép
+        // đói bụng: cúi đầu đánh hơi, ngó quanh hoặc nhìn chằm chằm con mồi gần nhất, liếm mép
+        xh = .22; tailX = .12;
         let best = null, bd = 16; for (const r of X.prey) { if (!r.alive) continue; const dd = near(g, r.g.position); if (dd < bd) { bd = dd; best = r } }
-        if (best && !mv) { const want = Math.atan2(best.g.position.x - g.x, best.g.position.z - g.z) - d.g.rotation.y; let a = Math.atan2(Math.sin(want), Math.cos(want)); a = Math.max(-.8, Math.min(.8, a)); d.look += (a - d.look) * Math.min(1, dt * 3); d.head.rotation.y = d.look }
-        if (Math.sin(t * 1.3 + d.seed) > .93) xj = .3;
+        if (best && !mv) { const want = Math.atan2(best.g.position.x - g.x, best.g.position.z - g.z) - d.g.rotation.y; hy = Math.max(-.8, Math.min(.8, Math.atan2(Math.sin(want), Math.cos(want)))) }
+        else if (!mv) hy = Math.sin(t * 1.6) * .55;
+        if (Math.sin(t * 1.3 + d.seed) > .9) xj = .32; // liếm mép
+        if (!mv) xh += Math.max(0, Math.sin(t * 6)) * .08; // hít hít
+      } else if (k === 'happy') {
+        // vui: lắc lư đầu, miệng cười, đuôi vẫy mạnh
+        rz = Math.sin(ph * 3) * .18; xj = .12; xh = -.1; tailY = Math.sin(t * 9) * .25;
       } else if (k === 'full') {
-        belly = 1.14; if (mv) b.rotation.z += Math.sin(d.ph) * .06; // đi lạch bạch
+        // no căng: bụng tròn, ngửa đầu thỏa mãn, mắt lim dim, đi lạch bạch
+        belly = 1.15; xh = -.18; lid = .5; rz = Math.sin(t * 1.2) * .1;
+        if (mv) b.rotation.z += Math.sin(d.ph) * .08;
+      } else if (k === 'burp') {
+        belly = 1.15 + (a < .4 ? Math.sin(a / .4 * Math.PI) * .12 : 0);
+        if (a > .35 && a < .7) { xj = .65; xh = -.35; bx = -.08 } else { lid = .5 }
       } else if (k === 'yay') {
-        const a = 1 - p.mo.t / MOODS.yay.t;
-        b.position.y += Math.abs(Math.sin(a * Math.PI * 3)) * .6; b.rotation.y = a < .6 ? a / .6 * Math.PI * 2 : 0; xj = .45; xh = -.3;
+        // thích quá: nhảy xoay một vòng, ngẩng đầu há miệng, mắt cười, đuôi vẫy tít
+        b.position.y += Math.abs(Math.sin(a * Math.PI * 3)) * .6; b.rotation.y = a < .6 ? a / .6 * Math.PI * 2 : 0;
+        xj = .5; xh = -.4; happyEyes = true; tailY = Math.sin(t * 16) * .35; tailX = -.15;
         if (Math.random() < dt * 8) G.emit(g.x, g.y + d.tagY * .7 * d.g.scale.x, g.z, 1, { colors: [0xffe066, 0xffffff, 0xff9ecf], speed: 2, up: 2, g: 3, life: .8, size: .28, add: true });
       } else if (k === 'proud') {
-        xh = -.4; xj = .2; b.position.y += .1;
+        // oai: ưỡn ngực, ngẩng cao đầu, đuôi dựng
+        xh = -.5; xj = .2; bx = -.1; tailX = -.25; b.position.y += .1;
       } else if (k === 'sad') {
-        xh = .55; xy = .12; lid = .55; d.tail.forEach((q, i) => q.rotation.x += .18 + i * .02);
+        // buồn: cúi gằm, lắc đầu chậm, mắt cụp, đuôi rủ, thân xệ, rơi nước mắt
+        xh = .65; xy = .15; lid = .6; rz = -.12; hy = Math.sin(t * 2.2) * .3; tailX = .3;
         if (Math.random() < dt * 5) { d.head.getWorldPosition(v3); G.emit(v3.x, v3.y, v3.z, 1, { color: 0x6cc3f0, speed: .5, up: .3, g: 7, life: .7, size: .2 }) }
       } else if (k === 'wow') {
-        const a = 1 - p.mo.t / MOODS.wow.t; xh = -.35; xj = .5; lid = 0; if (a < .3) b.position.y += Math.sin(a / .3 * Math.PI) * .35;
+        // ngạc nhiên: giật mình bật lên, rụt đầu ra sau, mắt tròn xoe, há miệng
+        xh = -.45; xj = .55; lid = 0; bx = -.12; tailX = -.2;
+        if (a < .3) b.position.y += Math.sin(a / .3 * Math.PI) * .45;
       } else if (k === 'love') {
-        xh = -.15; b.rotation.z += Math.sin(t * 7) * .12; lid = .45;
+        // thương bạn: nghiêng đầu, mắt cười, đung đưa người, đuôi vẫy nhẹ
+        xh = -.12; rz = .35 + Math.sin(t * 4) * .08; happyEyes = true; b.rotation.z += Math.sin(t * 5) * .1; tailY = Math.sin(t * 6) * .2;
         if (Math.random() < dt * 6) G.emit(g.x, g.y + d.tagY * .8, g.z, 1, { colors: [0xff5a8a, 0xff9ecf], speed: .8, up: 1.4, g: -.3, life: 1.2, size: .34, add: true });
-      } else if (k === 'burp') {
-        const a = 1 - p.mo.t / MOODS.burp.t; belly = 1.14 + (a < .4 ? Math.sin(a / .4 * Math.PI) * .12 : 0); if (a > .35 && a < .7) { xj = .6; xh = -.25 }
       }
+      if (on(p, 'sneak')) { xy = Math.max(xy, .18); xh = Math.max(xh, .2) } // rón rén: khom người, cúi đầu
       if (k !== 'yay') b.rotation.y = 0;
-      if (k !== 'sleep' && k !== 'starve') b.rotation.x = 0;
+      // làm mượt các phần đặt thẳng (không có trong animDino) để chuyển biểu cảm không bị giật
+      const ks = Math.min(1, dt * 5);
+      d.xyS = (d.xyS || 0) + (xy - (d.xyS || 0)) * ks;
+      d.bxS = (d.bxS || 0) + (bx - (d.bxS || 0)) * ks; b.rotation.x = d.bxS;
+      d.rzS = (d.rzS || 0) + (rz - (d.rzS || 0)) * ks; d.head.rotation.z = d.rzS;
+      if (hy != null) { d.look += (hy - d.look) * ks; d.head.rotation.y = d.look }
+      d.tXS = (d.tXS || 0) + (tailX - (d.tXS || 0)) * ks;
+      d.tail.forEach((q, i) => { q.rotation.x += d.tXS * (i ? .6 : 1); q.rotation.y += tailY * (i + 1) * .25 });
       body.scale.x = body.userData.sx * belly; body.scale.z = body.userData.sz * belly;
-      d.xh = xh; d.xj = xj; d.xy = xy;
+      d.xh = xh; d.xj = xj; d.xy = d.xyS;
       if (lid >= 0 && d.blink >= .13) d.lids.forEach(l => l.scale.y = Math.max(.01, lid));
+      // mắt cười (^ ^): nhắm mí và hiện cung mắt cả hai bên
+      if (happyEyes) d.lids.forEach(l => l.scale.y = 1);
+      if (d.lids.arcs) { if (happyEyes) d.lids.arcs.forEach(c => c.visible = true); else if (d.lids.arcs[0].visible) d.lids.arcs[0].visible = false }
 
       /* kỹ năng đang có */
       const big = on(p, 'big') ? 2 : 1, s0 = d.g.scale.x, s = s0 + (big - s0) * Math.min(1, dt * 4);
@@ -205,28 +229,15 @@
         const B = BUFS[p.bf.k];
         if (p.bf.k === 'run' && mv && Math.random() < dt * 14) G.emit(g.x, g.y + .5, g.z, 1, { colors: [0xffe066, 0xffffff, 0xffc61a], speed: .6, up: .5, g: 0, life: .45, size: .35, add: true, spread: 1 });
         else if (p.bf.k === 'rainbow') { HUE.setHSL((t * .25 + p.i * .3) % 1, .75, .58); d.MC.color.copy(HUE); HUE.setHSL((t * .25 + p.i * .3 + .5) % 1, .7, .8); d.MB.color.copy(HUE); if (Math.random() < dt * 5) G.emit(g.x, g.y + 1.5, g.z, 1, { colors: [0xff5252, 0xffe14d, 0x4cd964, 0x40a9ff, 0xa66cff], speed: 1.2, up: 1, g: 1, life: .8, size: .26, add: true }) }
-        else if (p.bf.k === 'sneak') { xy = Math.max(xy, .18); d.xy = xy }
         else if (p.bf.k === 'big' && mv && Math.random() < dt * 3) G.FX.dust(g.x, g.y, g.z, 3);
         else if (Math.random() < dt * 4) G.emit(g.x, g.y + d.tagY * .5 * s, g.z, 1, { color: B.c, speed: .6, up: 1, g: -.2, life: .9, size: .22, add: true, spread: 1.4 });
-      }
-      // biểu tượng trên đầu
-      if (p.emoS && p.emoS.visible) {
-        p.emoT -= dt; d.head.getWorldPosition(v3);
-        // cạnh đầu, lệch sang phải màn hình (không che thẻ tên): camera của khung nhìn có khủng long này
-        const cs = X.cams || [], cam = cs[G.LAY.split ? Math.min(p.i, cs.length - 1) : 0];
-        if (cam) v3.add(vR.setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(1.25 * Math.max(1, d.g.scale.x * .8)));
-        v3.y += .55 + Math.sin(t * 3) * .08; d.g.worldToLocal(v3);
-        p.emoS.position.copy(v3);
-        // nở ra lúc hiện, thu lại lúc tắt; giữ cỡ nhìn thấy như nhau khi khủng long to ra
-        const a = Math.max(0, Math.min(1, p.emoT * 3, ((p.emoD || 2) - p.emoT) * 6 + .3)); p.emoS.scale.setScalar(Math.max(.01, 1.2 * a) / d.g.scale.x);
-        if (p.emoT <= 0) p.emoS.visible = false;
       }
     }
 
     /* ---------- chữ trên thẻ người chơi ---------- */
     function txt(p) {
       const k = cur(p), M = MOODS[k];
-      let s = M.e + ' ' + M.n;
+      let s = M.n;
       if (p.bf && BUFS[p.bf.k]) s += ' · ' + BUFS[p.bf.k].ic + ' ' + Math.ceil(p.bf.t) + 's';
       return s;
     }
