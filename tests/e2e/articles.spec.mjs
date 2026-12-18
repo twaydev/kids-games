@@ -27,7 +27,9 @@ test('/articles liệt kê mọi bài trong index.json, mới nhất trước, l
     await expect(c).toContainText(`Bài #${x.n}`);
     const vi = x.vi || json(`articles/${x.slug}/article.json`).vi;
     await expect(c).toContainText(vi);
-    // Ảnh thẻ (trên R2) tải được qua stub
+    // Ảnh thẻ (trên R2) tải được qua stub. Ảnh để loading="lazy": thẻ ở xa dưới trang chỉ tải khi cuộn tới,
+    // nên cuộn tới thẻ trước (từ khi có ~18 bài, thẻ cuối nằm ngoài vùng trình duyệt tải sẵn).
+    await c.scrollIntoViewIfNeeded();
     await expect.poll(() => c.locator('img').evaluate(i => i.complete && i.naturalWidth)).toBeGreaterThan(0);
   }
   // Bấm vào thẻ đầu tiên mở đúng bài

@@ -1368,6 +1368,8 @@ function stick(el,j){const knob=el.querySelector('i');let id=null,cx=0,cy=0;
   const up=e=>{if(e.pointerId!==id)return;id=null;j.x=j.y=0;knob.style.transform=''};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 stick($('#st1'),joy[0]);stick($('#st2'),joy[1]);
 $('#a1').addEventListener('pointerdown',e=>{e.preventDefault();act(P[NET.role?NET.me:0])});$('#a2').addEventListener('pointerdown',e=>{e.preventDefault();act(P[1])});
+/* Chạm nút hành động mở bảng câu hỏi ngay dưới ngón tay: chặn "click" mà trình duyệt tự sinh khi nhấc tay, kẻo nó rơi vào ô đáp án A vừa hiện ra (bé chưa kịp đọc đã bị chọn A) */
+['#a1','#a2'].forEach(id=>$(id).addEventListener('touchstart',e=>e.preventDefault(),{passive:false}));
 if(coarse)$('#pad').classList.add('on');addEventListener('touchstart',()=>$('#pad').classList.add('on'),{once:true,passive:true});
 function input(p){if(p.busy){goalStop(p);return[0,0]}const J=joy[p.i]||joy[0];let x=J.x,z=J.y;
   if(NET.role){if(p.i!==NET.me)return[0,0];x=joy[0].x;z=joy[0].y;if(keys.KeyA||keys.ArrowLeft)x--;if(keys.KeyD||keys.ArrowRight)x++;if(keys.KeyW||keys.ArrowUp)z--;if(keys.KeyS||keys.ArrowDown)z++;
@@ -2289,13 +2291,17 @@ $('#kcCp').onclick=async e=>{try{await navigator.clipboard.writeText(PL[0].code)
 const BUILD='11/12 19:45';window.__BUILD=BUILD;console.log('[âm thanh] Phiên bản',BUILD,'có voice:',typeof SFX.voice,'bite:',typeof SFX.bite);$('#verT').textContent=BUILD;
 $('#goMap').onclick=()=>scr('scrMap');
 /* Tổ riêng (dino/ch/home.js): một người, máy này, nền chương 1 */
-$('#goNest').onclick=()=>{if(!$('#busy').hidden)return;SFX.init();SFX.click();gotoCh(1,{m:'local',n:1,home:1},'')};document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
+document.querySelectorAll('#scrRank .rkTabs button').forEach(b=>b.onclick=()=>{RKS.t=b.dataset.t;document.querySelectorAll('#scrRank .rkTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));SFX.init();SFX.click();rkDraw()});
 $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').onclick=()=>scr('scrHome');
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
    $('#cfmOk').disabled=$('#cfmNo').disabled=false;const close=()=>{o.hidden=true;$('#cfmOk').onclick=$('#cfmNo').onclick=o.onclick=null};$('#cfmNo').onclick=()=>{SFX.click();close()};o.onclick=e=>{if(e.target===o)close()};$('#cfmOk').onclick=()=>{$('#cfmOk').disabled=$('#cfmNo').disabled=true;close();fn()}};
- const leave=auto=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host'&&others())pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(CH,auto),150)};
+ const leave=(auto,n,dao)=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.home?'Đang về Tổ của bạn…':n?'Đang mở chương '+n+'…':auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host'&&others())pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(n||CH,auto,dao),150)};
  $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
+ /* Tổ <-> màn chơi: trong chương thì về Tổ, trong Tổ thì quay lại chương chơi gần nhất (một máy) */
+ if(HOME)$('#goNest .lb').textContent='Quay lại chơi';
+ $('#goNest').onclick=e=>{e.stopPropagation();if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+'. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1},n,''));return}
+   sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''))};
  $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2,home:HOME?1:0}))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cfmOv').hidden)$('#cfmNo').click()})}
 /* Nút cài PWA: Android/Chrome có lời mời cài; iPhone/iPad chỉ hiện hướng dẫn */
