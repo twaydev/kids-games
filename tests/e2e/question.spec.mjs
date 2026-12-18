@@ -19,8 +19,13 @@ test('correct answer (keyboard) and wrong answer (mouse) give feedback and updat
   await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
   await expect(pn.locator('.opts button').nth(s.idx)).toHaveClass('ok');
   await expect(pn.locator('.opts button:disabled')).toHaveCount(4);
+  // Trả lời đúng: chữ khen lớn (và pháo hoa) phủ màn hình thay cho dòng chữ khen trong bảng
+  await expect(pn.locator('.fb')).toBeHidden();
   // Correct answers close the panel by themselves and add stars.
   await expect(pn).toBeHidden({ timeout: 20_000 });
+  // Pháo hoa và chữ khen tự tắt để chơi tiếp
+  await expect(page.locator('.fwTxt')).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator('#fwC')).toHaveCount(0); // máy test bật "giảm chuyển động": chỉ hiện chữ, không bắn pháo
   await expect.poll(async () => +(await page.locator('#taS').textContent())).toBeGreaterThan(stars0);
   expect(await stats(page)).toMatchObject({ n: st0.n + 1, ok: st0.ok + 1 });
 
@@ -31,6 +36,8 @@ test('correct answer (keyboard) and wrong answer (mouse) give feedback and updat
   await pn.locator('.opts button').nth(wrong).click();
   await expect(pn.locator('.fb')).toHaveClass(/\bno\b/);
   await expect(pn.locator('.fb')).toContainText('Đáp án là: ' + s.opts[s.idx]);
+  await expect(pn.locator('.fb')).toBeVisible(); // trả lời sai: vẫn hiện dòng đáp án trong bảng, không có pháo hoa
+  await expect(page.locator('.fwTxt')).toHaveCount(0);
   await expect(pn.locator('.opts button').nth(wrong)).toHaveClass('no');
   await expect(pn.locator('.opts button').nth(s.idx)).toHaveClass('ok');
   // A wrong answer waits for "Tiếp tục" (F also works).

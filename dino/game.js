@@ -1760,9 +1760,45 @@ function burst(el){const card=el.closest('.card');if(!card)return;const r=el.get
   for(let i=0;i<12;i++){const s=document.createElement('i');s.className='star';const a=i/12*Math.PI*2,d=60+Math.random()*50;
     s.style.left=(r.left-cr.left+r.width/2)+'px';s.style.top=(r.top-cr.top+r.height/2)+'px';s.style.setProperty('--x',Math.cos(a)*d+'px');s.style.setProperty('--y',Math.sin(a)*d+'px');
     s.style.background=['#ffd23f','#ff8ec6','#7fc8ff','#8be06a'][i%4];card.appendChild(s);setTimeout(()=>s.remove(),900)}}
+/* Pháo hoa khi trả lời đúng: thay dòng chữ "Xuất sắc!" trong bảng bằng chữ lớn giữa màn hình và pháo hoa bắn từ dưới
+   lên, vẽ trên một canvas 2D phủ cả màn (không nhận chạm), tự tắt sau ~2,2 s để chơi tiếp. Chia đôi màn thì chỉ nổ
+   trong nửa của người trả lời. Máy bật "giảm chuyển động" thì chỉ hiện chữ, không bắn pháo. */
+const FW={cv:null,cx:null,ps:[],rk:[],raf:0,dpr:1};
+function fwBoom(x,y,n,sp,cols){for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.random()*.15,s=sp*(.6+Math.random()*.4);
+    FW.ps.push({x,y,px:x,py:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,dec:.6+Math.random()*.3,col:cols[k%cols.length],sz:2.4+Math.random()*1.6,tw:Math.random()<.35})}
+  FW.ps.push({x,y,vx:0,vy:0,l:1,dec:4,col:'255,255,255',sz:sp*.35,glow:1});try{SFX.pop()}catch(e){}}
+function fwLoop(){const c=FW.cx,W=FW.cv.width,H=FW.cv.height,d=FW.dpr,now=performance.now();
+  const dt=Math.min(.05,(now-(FW.last||now))/1000);FW.last=now;
+  /* Xoá mờ dần khung trước thay vì xoá hẳn: hạt để lại vệt sáng như pháo hoa thật */
+  c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.3)';c.fillRect(0,0,W,H);c.globalCompositeOperation='lighter';c.lineCap='round';
+  for(let i=FW.rk.length-1;i>=0;i--){const r=FW.rk[i];if(now<r.at)continue;if(r.y==null)r.y=r.sy;const py=r.y;r.y-=r.v*dt;r.v=Math.max(r.v*.97,90);
+    c.strokeStyle='rgba(255,225,150,.9)';c.lineWidth=3*d;c.beginPath();c.moveTo(r.x*d,(py+10)*d);c.lineTo(r.x*d,r.y*d);c.stroke();
+    if(r.y<=r.ty){FW.rk.splice(i,1);fwBoom(r.x,r.y,r.n,r.sp,r.cols)}}
+  for(let i=FW.ps.length-1;i>=0;i--){const p=FW.ps[i];p.l-=p.dec*dt;if(p.l<=0){FW.ps.splice(i,1);continue}
+    if(p.glow){const R=p.sz*(1.6-p.l*.6),g=c.createRadialGradient(p.x*d,p.y*d,0,p.x*d,p.y*d,R*d);g.addColorStop(0,'rgba(255,255,230,'+p.l*.8+')');g.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=g;c.fillRect((p.x-R)*d,(p.y-R)*d,2*R*d,2*R*d);continue}
+    p.px=p.x;p.py=p.y;p.vx*=.955;p.vy=p.vy*.955+120*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    const a=p.tw?(Math.random()<.5?1:.25)*p.l:Math.min(1,p.l*1.5);
+    c.strokeStyle='rgba('+p.col+','+a+')';c.lineWidth=p.sz*d*(.5+p.l*.5);c.beginPath();c.moveTo(p.px*d,p.py*d);c.lineTo(p.x*d,p.y*d);c.stroke()}
+  if(FW.rk.length||FW.ps.length)FW.raf=requestAnimationFrame(fwLoop);else{FW.raf=0;FW.last=0;c.clearRect(0,0,W,H);FW.cv.hidden=true}}
+function fireworks(pn,text){const r=pn.el.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
+  /* Vùng nổ: cột của bảng câu hỏi (cả màn khi chơi một người) */
+  const x0=Math.max(0,r.left),x1=Math.min(vw,r.right)||vw,w=x1-x0,cx=x0+w/2,ty=vh*.3;
+  const t=document.createElement('div');t.className='fwTxt';t.textContent=text;t.style.left=cx+'px';t.style.maxWidth=w*.94+'px';
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2000);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if(!FW.cv){FW.cv=document.createElement('canvas');FW.cv.id='fwC';FW.cx=FW.cv.getContext('2d');document.body.appendChild(FW.cv)}
+  FW.dpr=Math.min(V2HI?1.5:1,devicePixelRatio||1);const cw=Math.round(vw*FW.dpr),ch=Math.round(vh*FW.dpr);
+  if(FW.cv.width!==cw||FW.cv.height!==ch){FW.cv.width=cw;FW.cv.height=ch}FW.cv.hidden=false;
+  const P=[['255,82,82','255,210,63','255,255,255'],['64,169,255','160,240,255','255,255,255'],['76,217,100','255,142,198','255,240,150'],['255,142,198','180,120,255','255,255,255'],['255,170,40','255,240,120','255,90,90']];
+  const now=performance.now(),sm=w<500,N=sm?5:7,R=Math.min(w,vh);
+  /* Hai quả nổ ngay hai bên chữ cho thấy liền, sau đó pháo bắn từ dưới lên nổ tiếp */
+  fwBoom(cx-w*.28,ty-R*.05,sm?50:64,R*.42,P[0]);fwBoom(cx+w*.28,ty+R*.02,sm?50:64,R*.42,P[1]);
+  for(let i=0;i<N;i++){const fx=x0+w*(.12+.76*((i*.618+.35)%1));
+    FW.rk.push({x:fx,sy:vh+8,v:vh*(1.5+Math.random()*.3),ty:vh*(.12+Math.random()*.3),at:now+120+i*190+Math.random()*60,n:sm?50:66,sp:R*(.38+Math.random()*.14),cols:P[(i+2)%P.length]})}
+  if(!FW.raf){FW.last=0;FW.raf=requestAnimationFrame(fwLoop)}}
 function choose(pn,k){const c=pn.cur;if(!c||c.done)return;if(c.q.order&&!c.q.built&&k>=0)return;const q=c.q,ok=k>=0&&q.opts[k]===q.ans;c.done=true;c.ok=ok;if(ok&&CHM.good)CHM.good(c.p);if(ok&&CHM.right)CHM.right(c.p);mark(q.id,ok,q.label);track(c.p,q.tag,q.id,q.label,ok);if(ok&&c.p&&c.p.d){c.p.d.wink=1.3;if(has(c.p,'firework')){const g=c.p.d.g.position,y=g.y+(c.p.d.tagY||4)+1.2;[0,350,700].forEach((ms,k)=>setTimeout(()=>{emit(g.x+(k-1)*.8,y+k*.3,g.z,40,{colors:[[0xff5252,0xffd23f],[0x40a9ff,0xffffff],[0x4cd964,0xff8ec6]][k],speed:4.2,up:.5,g:2.2,life:1.2,size:.32,add:true,drag:1.2});try{SFX.pop(panOf(g))}catch(e){}},ms))}}ok?SFX.good():SFX.bad();
   [...pn.q('opts').children].forEach((b,i)=>{b.disabled=true;if(q.opts[i]===q.ans){b.className='ok';if(ok)burst(b)}else if(i===k)b.className='no'});
-  const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?CHEER[Math.random()*CHEER.length|0]:(k<0?'Hết giờ rồi! ':'Gần đúng rồi! ')+'Đáp án là: '+(q.ansTxt||q.ans);
+  const fb=pn.q('fb'),ch=CHEER[Math.random()*CHEER.length|0];fb.className='fb '+(ok?'ok fw':'no');if(ok)fireworks(pn,ch);fb.textContent=ok?ch:(k<0?'Hết giờ rồi! ':'Gần đúng rồi! ')+'Đáp án là: '+(q.ansTxt||q.ans);
   const l=pn.q('listen');l.textContent='Nghe đáp án';l.onclick=()=>say(q.say);const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
   if(ok)c.auto=setTimeout(()=>closeQ(pn),1700)}
 function closeQ(pn){const c=pn.cur;if(!c)return;clearTimeout(c.auto);pn.cur=null;pn.el.hidden=true;c.p.busy=false;c.cb(c.ok)}
