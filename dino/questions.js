@@ -504,6 +504,23 @@ flyers: [["wise","An old owl in a story often knows a lot. It is ___."],["whispe
 ["shine","The stars ___ in the night sky."],["adventure","An exciting journey or something exciting that happens."],
 ["imagine","To make a picture of something in your head."],["character","A person or animal in a story."],
 ["ending","The last part of a story."],["author","The person who writes a book."]]
+},
+20: {
+starters: [["sea","Fish and whales live in this big blue water."],["rain","Water falls from the clouds. You need an umbrella."],
+["fish","It lives in water and it can swim."],["wet","This is the opposite of dry."],
+["cloud","It's white or grey and it's in the sky."],["umbrella","You hold this over your head when it rains."],
+["octopus","This sea animal has got eight long legs."],["swim","You do this in the sea or in a pool."],
+["beach","You can play on the sand here, next to the sea."],["shell","You can find this on the beach. A sea animal lived in it."]],
+movers: [["wind","It moves the trees and it can blow your hat away."],["storm","Very bad weather with lots of rain and wind."],
+["wave","The sea moves up and down and makes these."],["dolphin","A clever grey sea animal. It likes jumping."],
+["brave","Not afraid of dangerous things."],["island","Land with water all around it."],
+["weather","Sunny, rainy or windy: what is it like today?"],["sailor","A person who works on a ship."],
+["cloudy","It is grey and dark in the sky, and the sun is hiding."],["dangerous","Be careful! Swimming in a storm is very ___."]],
+flyers: [["lightning","A bright flash in the sky during a storm."],["thunder","The loud noise you hear after the flash in a storm."],
+["lighthouse","A tall tower with a light. It helps ships at night."],["ocean","A very big sea, like the Pacific."],
+["rescue","To help someone who is in danger."],["captain","The person who is in charge of a ship."],
+["forecast","It tells you what the weather will be like tomorrow."],["defeat","To win against someone in a fight or a game."],
+["tentacle","One of the long arms of an octopus."],["hero","A brave person who helps other people."]]
 }
 }
 };
