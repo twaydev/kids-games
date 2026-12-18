@@ -57,8 +57,8 @@ test('chương 2 từ file chương: nhặt vỏ sò, thủy triều, đẩy lù
   await page.evaluate(() => { const t = Date.now() / 1000; window.__dOff -= ((66 - t % 80 + 80) % 80) * 1000; window.__pin = [66, 78]; });
   await expect.poll(() => page.evaluate(() => window.__toasts.some(t => t.startsWith('Thủy triều lên!')))).toBe(true);
   await expect(page.locator('#eggs')).toHaveText('1/10 · Triều 0/3');
-  // vỏ sò xa bờ bị sóng che: không hiện
-  await expect.poll(() => page.evaluate(() => window.__v2play.bushes.filter(b => Math.hypot(b.x, b.z) > 40 && b.has).every(b => !b.br.visible))).toBe(true);
+  // vỏ sò xa bờ bị sóng che: không hiện (bờ giãn theo đảo, bán kính gốc 66)
+  await expect.poll(() => page.evaluate(() => window.__v2play.bushes.filter(b => Math.hypot(b.x, b.z) > 40 * window.__v2play.WR / 66 && b.has).every(b => !b.br.visible))).toBe(true);
 
   const stars = await page.evaluate(() => window.__v2play.P[0].stars);
   for (let k = 0; k < 3; k++) await pick(page);

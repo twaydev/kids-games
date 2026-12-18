@@ -47,7 +47,7 @@ DinoCh(9, G => {
       const { THREE, V2, V2CH, scene, mesh, S, jit, tree, makeTag, hAt, G0, solids, WR, LMK } = G;
       const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf2e6f5, emissiveIntensity: .55, roughness: 1 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -14; scene.add(sea);
       for (let k = 0; k < 40; k++) {
-        const g = new THREE.Group(), a = Math.random() * 6.28, d = 70 + Math.random() * 120; for (let i = 0; i < 5; i++) { const c = mesh(jit(new THREE.IcosahedronGeometry(1, 1), .1), 0xffffff, i * 2.4 - 5, Math.random(), Math.random() * 2, g, { roughness: 1, emissive: 0xf0e8f5, emissiveIntensity: .35 }); c.scale.setScalar(2.5 + Math.random() * 2); c.castShadow = false; }
+        const g = new THREE.Group(), a = Math.random() * 6.28, d = WR + 10 + Math.random() * 120; for (let i = 0; i < 5; i++) { const c = mesh(jit(new THREE.IcosahedronGeometry(1, 1), .1), 0xffffff, i * 2.4 - 5, Math.random(), Math.random() * 2, g, { roughness: 1, emissive: 0xf0e8f5, emissiveIntensity: .35 }); c.scale.setScalar(2.5 + Math.random() * 2); c.castShadow = false; }
         g.position.set(Math.cos(a) * d, -8 + Math.random() * 5, Math.sin(a) * d); if (V2CH) V2.mergeGroup(g, g.children[0].material); scene.add(g);
       }
       const RB = [0xff4a4a, 0xff9a3d, 0xffd23f, 0x5ad06a, 0x4aa8ff, 0x8e6aff];

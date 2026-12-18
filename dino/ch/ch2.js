@@ -6,18 +6,18 @@ DinoCh(2, G => {
   let sea = null, foam = null, C = null;
   // thủy triều theo giờ thật: 16 giây cuối mỗi chu kỳ 80 giây (trả về số chu kỳ + 1, 0 = không có triều)
   const tideNow = () => { const T = G.TIDE, t = Date.now() / 1000, ci = Math.floor(t / T.T); return ci !== T.beat && t - ci * T.T > T.T - T.H ? ci + 1 : 0; };
-  const covered = b => G.TIDE.lv > .3 && Math.hypot(b.x, b.z) > 40;
+  const covered = b => G.TIDE.lv > .3 && Math.hypot(b.x, b.z) > 40 * G.ISLK; // đảo giãn theo ISLK (diện tích x5)
   return {
     get intro() { return 'Nhặt ' + G.goalN() + ' vỏ sò để xây lâu đài cát! Bắt mồi thì nghe rồi chọn từ. Coi chừng thủy triều!'; },
     // màu sương, trời, mặt đất phản chiếu
     sky: { fog: 0xd8eff4, mid: 0xbfe7f6, bot: 0xe4f5f6, gnd: 0xe6d29a },
     // đảo nhỏ giữa biển: bán kính 66, không núi/rừng ngoài rìa, đồi cát cao dần rồi chìm xuống biển
     wr: 66, coast: 1,
-    lift(x, z, d) { return .6 * (1 - G.sm((d - 56) / 12)) - (d > 64 ? (d - 64) * .3 : 0); },
+    lift(x, z, d) { d /= G.ISLK; return .6 * (1 - G.sm((d - 56) / 12)) - (d > 64 ? (d - 64) * .3 * G.ISLK : 0); },
     paint(c, x, z, h) { /* cát khô ở giữa, cát ướt sát mép nước */
       const { THREE, sm } = G;
       if (!C) C = [new THREE.Color(0xd9c58a), new THREE.Color(0xf3dfa6), new THREE.Color(0xb89a62)];
-      const d = Math.hypot(x, z); c.lerp(C[0], 1 - sm((40 - d) / 10) * .85 + (Math.random() - .5) * .05); c.lerp(C[1], .55); if (h < .15) c.lerp(C[2], sm((.15 - h) / .5) * .8);
+      const d = Math.hypot(x, z) / G.ISLK; c.lerp(C[0], 1 - sm((40 - d) / 10) * .85 + (Math.random() - .5) * .05); c.lerp(C[1], .55); if (h < .15) c.lerp(C[2], sm((.15 - h) / .5) * .8);
     },
     grain: [.1, 3.2],
     sea() { /* biển và bọt sóng quanh đảo */
@@ -27,7 +27,7 @@ DinoCh(2, G => {
       foam = new THREE.Mesh(new THREE.RingGeometry(WR - 1.2, WR + 1.6, 120), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, depthWrite: false }));
       foam.rotation.x = -Math.PI / 2; foam.position.y = WATER_Y - .02; scene.add(foam);
     },
-    wrCut() { return 8 * G.TIDE.lv; },
+    wrCut() { return 8 * G.ISLK * G.TIDE.lv; },
     // 70% là dừa; 60 cây, chừa trống bán kính 11 ở giữa; không đặt đá chỗ lâu đài (0,-6)
     palm: .7, trees: [60, 11], clear: [0, -6, 5],
     grass: [.2, 38], flowers: 110, flR: 34,
@@ -70,7 +70,7 @@ DinoCh(2, G => {
     tick(dt) {
       const { TIDE, SFX, toast, bushes, WATER_Y, tSec } = G, hi = tideNow();
       if (hi && !TIDE.on) { TIDE.on = hi; TIDE.hits = 0; TIDE.won = false; SFX.splash(null, 1.6); setTimeout(() => SFX.splash(null, 1.2), 500); toast('Thủy triều lên! Chạy lên đồi cát. Cả đội trả lời đúng 3 câu để đẩy lùi sóng.'); }
-      else if (!hi && TIDE.on) { TIDE.on = 0; bushes.forEach(b => { if (Math.hypot(b.x, b.z) > 40 && !b.has) { b.has = true; b.t = 0; } }); toast(TIDE.won ? 'Cả đội đẩy lùi được thủy triều! Mỗi bạn +10 sao.' : 'Sóng rút rồi! Sóng để lại vỏ sò mới ven biển.'); }
+      else if (!hi && TIDE.on) { TIDE.on = 0; bushes.forEach(b => { if (Math.hypot(b.x, b.z) > 40 * G.ISLK && !b.has) { b.has = true; b.t = 0; } }); toast(TIDE.won ? 'Cả đội đẩy lùi được thủy triều! Mỗi bạn +10 sao.' : 'Sóng rút rồi! Sóng để lại vỏ sò mới ven biển.'); }
       TIDE.lv += ((TIDE.on ? 1 : 0) - TIDE.lv) * Math.min(1, dt * .6); sea.position.y = WATER_Y - .05 + TIDE.lv * .7;
       bushes.forEach(b => { b.br.visible = b.has && !covered(b); });
       foam.material.opacity = .3 + .2 * Math.sin(tSec * 1.3); const k = (1 + .012 * Math.sin(tSec * 1.3)) * (1 - .16 * TIDE.lv); foam.scale.set(k, k, 1); foam.position.y = sea.position.y + .03;

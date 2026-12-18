@@ -36,7 +36,9 @@ test('chương 6 từ file chương: đẽo khối băng bằng câu xếp chữ
     const out = []; window.__v2play.scene.traverse(o => { if (o.isSprite && o.material.color.getHex() === 0xbfe8ff) { const g = o.parent.parent; out.push([g.position.x, g.position.z]); } });
     return out;
   });
-  expect(ice.length).toBe(24);
+  // 24 khối ở giữa đảo như cũ, đảo rộng (x5) thêm khối ở vùng mới: bằng số bụi của game
+  expect(ice.length).toBe(await page.evaluate(() => window.__v2play.bushes.length));
+  expect(ice.length).toBeGreaterThanOrEqual(24);
   const [bx, bz] = ice[0];
   await goTo(page, bx + 1.5, bz);
   await expect(page.locator('#actHint')).toContainText('Đẽo khối băng');

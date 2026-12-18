@@ -1033,6 +1033,8 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 .dRk i{font-style:normal;font-size:18px}.dRk span{flex:1}.dRk b{font-size:13.5px;color:#9a6a00;white-space:nowrap}
 
 /* Bài nghe có hình */
+/* Bảng đáp án đang ẩn (câu Nói sau câu chọn hình / xếp câu) phải ẩn thật: .opts.pics/.opts.ord có display !important mạnh hơn [hidden] chung */
+.opts[hidden],.opts.pics[hidden],.opts.ord[hidden]{display:none!important}
 .opts.pics{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
 .opts.pics button{min-height:104px;font-size:56px!important;line-height:1;display:grid!important;place-items:center;position:relative;padding:8px!important}
 .opts.pics button span:last-child{font-size:60px;line-height:1}

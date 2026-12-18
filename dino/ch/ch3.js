@@ -36,11 +36,12 @@ DinoCh(3, G => {
     decor() { /* sương nhẹ sẵn, dây leo và cây dương xỉ lớn */
       const { THREE, mesh, scene, hAt, rnd, freeSpot, WR } = G;
       scene.fog.near = 45; scene.fog.far = 125;
-      for (let n = 0; n < 30; n++) {
-        const q = freeSpot(8, WR - 4, 1); if (!q) continue; const [x, z] = q, g = new THREE.Group(); g.position.set(x, hAt(x, z), z);
+      for (let n = 0, N = 30 * G.AK | 0; n < N; n++) { // số lượng theo diện tích đảo; 30 cây đầu giữ đúng chỗ cũ (dòng rnd 0)
+        G.RS = n >= 30; const q = n < 30 ? freeSpot(8, G.WR0 - 4, 1) : freeSpot(G.WR0 - 4, WR - 4, 1); /* phần thêm nằm ở vùng đất mới */ if (!q) continue; const [x, z] = q, g = new THREE.Group(); g.position.set(x, hAt(x, z), z);
         for (let i = 0; i < 9; i++) { const f = mesh(new THREE.ConeGeometry(.35, 3, 4), 0x2f8a3f, 0, 0, 0, g); f.geometry.translate(0, 1.5, 0); f.rotation.set(0, i * .7, 1 + rnd() * .25); f.scale.z = .25; f.castShadow = false; }
         scene.add(g);
       }
+      G.RS = 0;
     },
     landmarks() { /* cây đỏ, cây xanh, chòi cũ, thuyền, tảng đá lớn, thác nước (chạy trước khi gộp mesh tĩnh) */
       const { THREE, mesh, scene, hAt, solids, canopy, jit, V2LOD, WATER_Y, LMK: L } = G;
