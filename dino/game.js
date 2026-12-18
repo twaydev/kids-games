@@ -201,9 +201,9 @@ function ttsPlay(text,fb){const t=ttsNorm(text);
     try{a.onerror=()=>fail('error');a.onplaying=()=>{done=true};a.src=x.u;
       /* Kokoro đã đọc chậm sẵn (speed 0.9) nên phát đúng tốc độ; giọng Aura hơi nhanh thì giảm nhẹ */
       a.playbackRate=x.e==='kokoro'?1:.95;try{a.preservesPitch=true}catch(e){}
-      const p=a.play();if(p&&p.then)p.then(()=>{if(n===ttsN)done=true},e=>fail(e&&e.name||'play'));
-      /* đã có tiếng (play xong hoặc 'playing') thì thôi; máy chậm có khi chưa báo kịp nên chờ 4 giây */
-      setTimeout(()=>{if(!done&&!a.ended&&(a.paused||a.readyState<2))fail('timeout')},4000)}catch(e){fail('exception')}};
+      /* File đã nằm trong máy (blob) nên không còn chờ mạng: chỉ quay về giọng máy khi play() bị từ chối hoặc file lỗi.
+         Không hẹn giờ ở đây: máy chậm báo 'playing' trễ thì sẽ thành đọc chồng hai giọng. */
+      const p=a.play();if(p&&p.then)p.then(()=>{if(n===ttsN)done=true},e=>fail(e&&e.name||'play'))}catch(e){fail('exception')}};
   ttsGet(t).then(x=>{clearTimeout(wait);go(x)},e=>{clearTimeout(wait);if(n!==ttsN||done)return;
     if(!(e&&e.name==='AbortError')){ttsOk=false;setTimeout(()=>ttsOk=true,60000)}fail(e&&e.name==='AbortError'?'timeout':'error')})}
 function say(text){
