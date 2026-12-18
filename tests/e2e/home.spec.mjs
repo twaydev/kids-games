@@ -1,5 +1,5 @@
 // Tổ riêng (?home=1, dino/ch/home.js; máy chủ: HomeStore trong cloud/worker.js).
-// Kiểm tra: vào Tổ từ nút ở màn hình chính, Tổ không có con mồi/bụi quả/tổ trứng, nối được máy chủ; khủng long con trong
+// Kiểm tra: vào Tổ từ menu trong màn chơi và quay lại chương, Tổ không có con mồi/bụi quả/tổ trứng, nối được máy chủ; khủng long con trong
 // hàng chờ (ghi khi xong chương) về Tổ và được lưu lên máy chủ; lên cấp vườn quả bằng sao và một câu hỏi; thu hoạch;
 // xong chương 1 thì khủng long con của bé vào hàng chờ; mức Thấp giữ ngân sách 3D (hiện 4 bé, 2 bé gần nhất vẽ đủ khớp).
 import { test, expect } from './fixtures.mjs';
@@ -26,19 +26,33 @@ async function answer(page) {
 }
 const goTo = (page, k) => page.evaluate(k => { const H = window.__v2play, a = H.CHM.dbg().at[k], g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] - a[2] - 1.2); }, k);
 
-test('nút Tổ của tôi mở Tổ riêng: không có con mồi, nối máy chủ, thẻ nhiệm vụ là tổ', async ({ page }) => {
+test('từ màn chơi về Tổ qua menu, Tổ không có con mồi, nối máy chủ; từ Tổ quay lại đúng chương đang chơi', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
+  // Màn hình chính không còn nút Tổ: vào Tổ từ trong màn chơi
   await page.goto('/dino/');
-  await expect(page.locator('#goNest')).toBeVisible();
+  await expect(page.locator('#scrHome #goNest, #scrHome .nestGo')).toHaveCount(0);
+  await quickStartLocal(page, 2);
+  await page.click('#more');
+  await expect(page.locator('#goNest')).toHaveText(/Về Tổ của tôi/);
   await page.click('#goNest');
+  await expect(page.locator('#cfmOk')).toHaveText('Về Tổ');
+  await page.click('#cfmOk');
   await page.waitForURL(/[?&]home=1/);
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
   await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
   expect(await page.evaluate(() => window.__v2play.prey.length)).toBe(0);
   await expect(page.locator('#misT')).toContainText('Tổ của');
   await expect(page.locator('#eggs')).toContainText('0/30 khủng long con');
-  // Chơi ngay vẫn nhớ chương đang chơi, không bị Tổ ghi đè
-  expect(await page.evaluate(() => localStorage.getItem('dinoLast'))).toBeNull();
+  // Tổ không ghi đè chương đang chơi
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('dinoLast')))).toMatchObject({ ch: 2 });
+  // Từ Tổ: menu -> "Quay lại chơi" -> mở lại chương 2, một máy
+  await page.click('#more');
+  await expect(page.locator('#goNest')).toHaveText(/Quay lại chơi/);
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(u => /[?&]ch=2\b/.test(u.search) && !/home=1/.test(u.search));
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('#lvl')).toHaveText(/Chương 2/);
   expect(errors).toEqual([]);
 });
 

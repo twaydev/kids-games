@@ -2,7 +2,7 @@
 // Everything is driven like a child would: taps/clicks on what is on screen, progress read from the screen.
 import { test, expect } from './fixtures.mjs';
 import { devices } from '@playwright/test';
-import { openGame, solve, frames, panel, MAXCH } from './helpers.mjs';
+import { openGame, solve, finishSpeaking, frames, panel, MAXCH } from './helpers.mjs';
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 // Máy GitHub vẽ WebGL chậm hơn máy thường vài lần: thời gian chờ đặt riêng trong test được nhân đôi khi chạy CI.
@@ -207,7 +207,18 @@ async function touch(page) {
     async tap(loc) {
       // The home/setup screens scroll inside the menu card: bring the target on screen, then touch its centre.
       // (One evaluate instead of Playwright's actionability waits: those take seconds while the island renders.)
-      const b = await loc.evaluate(e => { e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      // Chờ ô đứng yên và chính nó nằm dưới tâm (bảng câu hỏi trượt lên, các ô hiện dần): không thì chạm trúng ô bên cạnh.
+      const b = await loc.evaluate(async e => {
+        e.scrollIntoView({ block: 'nearest' });
+        let prev = null;
+        for (let k = 0; k < 30; k++) {
+          const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+          const top = document.elementFromPoint(x, y);
+          if (prev && Math.abs(prev.x - x) < .5 && Math.abs(prev.y - y) < .5 && top && (top === e || e.contains(top))) return { x, y };
+          prev = { x, y }; await new Promise(f => setTimeout(f, 80));
+        }
+        return prev;
+      });
       await send('touchStart', [[b.x, b.y]]);
       await send('touchEnd', []);
     },
@@ -225,7 +236,19 @@ async function touchOpenQuestion(page, t, { timeout = CI ? 150_000 : 60_000 } = 
   const cx = st.x + st.width / 2, cy = st.y + st.height / 2;
   const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const t0 = Date.now();
+  let near = Date.now();
   for (let step = 0; Date.now() - t0 < timeout; step++) {
+    if (Date.now() - near > 20_000) {
+      // Như openQuestion (helpers.mjs): đi xoắn ốc 20 s chưa gặp gì (đã ăn hết mồi gần, đi ra vùng trống của đảo rộng)
+      // thì đặt khủng long cạnh con mồi gần nhất; câu hỏi vẫn mở bằng nút hành động như thật.
+      near = Date.now();
+      await page.evaluate(() => {
+        const H = window.__v2play, g = H.P[0].d.g.position;
+        const r = H.prey.filter(r => r.alive).sort((a, b) => Math.hypot(a.g.position.x - g.x, a.g.position.z - g.z) - Math.hypot(b.g.position.x - g.x, b.g.position.z - g.z))[0];
+        if (r) { g.x = r.g.position.x + 1.2; g.z = r.g.position.z; }
+      });
+      step = 0;
+    }
     await t.tap(a1);
     if (await pn.isVisible()) {
       // Bảng câu hỏi trượt lên từ dưới (điện thoại): chờ hết hiệu ứng rồi mới chạm, kẻo chạm trúng ô khác.
@@ -303,8 +326,10 @@ test.describe('phone (touch)', () => {
 
     // Find something with the joystick, open the question with the action button, answer by tapping.
     let solved = null;
-    for (let i = 0; i < 6 && !solved; i++) {
+    for (let i = 0; i < 10 && !solved; i++) {
       const pn = await touchOpenQuestion(page, t);
+      // Đi xoắn ốc có lúc tới tổ trứng: đó là bài nói (không có ô A-D). Làm xong bài nói rồi tìm câu khác.
+      if (await pn.locator('.micB, .rd').count()) { await finishSpeaking(pn); continue; }
       // Phone labels are A-D (no number keys).
       await expect(pn.locator('.opts .kb').first()).toHaveText('A');
       const sol = await solve(page);
@@ -330,8 +355,11 @@ test.describe('phone (touch)', () => {
       await expect(pn.locator('.opts button').nth(sol.idx)).toHaveClass(/\bok\b/);
       if (await pn.locator('.next').isVisible()) await t.tap(pn.locator('.next'));
       await expect(pn).toBeHidden({ timeout: ciT(30_000) });
-      await expect.poll(async () => +(await page.locator('#taS').textContent())).toBeGreaterThan(stars);
-      solved = sol;
+      // Đáp đúng thường có thưởng sao, nhưng không phải lúc nào cũng có (bụi quả vừa hết quả, sao rơi đã bị nhặt):
+      // không tăng thì thử câu khác, miễn là có ít nhất một lần chạm đúng được thưởng.
+      const up = await expect.poll(async () => +(await page.locator('#taS').textContent()), { timeout: ciT(8_000) })
+        .toBeGreaterThan(stars).then(() => true, () => false);
+      if (up) solved = sol;
     }
     expect(solved, 'answered a question correctly by tap').not.toBeNull();
   });

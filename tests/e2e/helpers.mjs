@@ -149,7 +149,7 @@ export async function solve(page, who = 0) {
  */
 export async function finishSpeaking(pn) {
   const text = (await pn.locator('.qtext').textContent()).trim();
-  await pn.locator('.swap').click();
+  if (await pn.locator('.swap').count()) await pn.locator('.swap').click(); // máy không có micro thì bảng mở sẵn ở chế độ đọc
   await pn.locator('.rd').click();
   for (const w of text.split(' ')) await pn.locator('.pool .chip').filter({ hasText: new RegExp('^' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first().click();
   // Xếp đúng: pháo hoa rồi bảng tự đóng; bấm "Tiếp tục" nếu bảng còn mở
