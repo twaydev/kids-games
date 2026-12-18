@@ -487,6 +487,23 @@ flyers: [["pyramid","An old building with four sides that meet at the top."],["c
 ["temperature","How hot or cold something is."],["journey","When you travel from one place to another place."],
 ["explorer","A person who travels to find new places."],["bucket","You carry water in this. It has got a handle."],
 ["east","The sun comes up in the ___."],["west","The sun goes down in the ___."]]
+},
+19: {
+starters: [["night","It's dark and you go to bed. The moon is in the sky."],["moon","You can see this in the sky at night. It's white or yellow."],
+["star","It's small and bright in the sky at night."],["owl","This bird has got big eyes. It is awake at night."],
+["dark","It's ___ at night, so we need a lamp."],["sleep","You do this in your bed at night."],
+["story","Your mum or dad reads you this at bedtime."],["read","You do this with a book."],
+["frog","A small green animal. It can jump and swim."],["tree","It's tall and green. Birds live in it."]],
+movers: [["forest","A big place with lots and lots of trees."],["wish","You close your eyes and ask for something you want."],
+["climb","You do this to go up a tree or a mountain."],["bright","The sun is very ___. Don't look at it!"],
+["hill","It's like a small mountain."],["river","Water moves along this to the sea."],
+["scared","You feel this when you are afraid."],["quickly","The opposite of slowly."],
+["shout","To say something very loudly."],["fell","Yesterday I ___ off my bike and hurt my knee."]],
+flyers: [["wise","An old owl in a story often knows a lot. It is ___."],["whisper","To speak very, very quietly."],
+["promise","When you say you will really do something."],["lantern","A light in a box which you can carry."],
+["shine","The stars ___ in the night sky."],["adventure","An exciting journey or something exciting that happens."],
+["imagine","To make a picture of something in your head."],["character","A person or animal in a story."],
+["ending","The last part of a story."],["author","The person who writes a book."]]
 }
 }
 };
