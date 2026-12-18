@@ -1863,7 +1863,10 @@ function oops(pn,text){const S=fwStage(pn,text,'bad');if(!S)return;const {cx,w,t
   for(let k=0;k<(sm?44:64);k++){const x=cx+(Math.random()-.5)*w*.7;
     FW.ps.push({x,y:ty-R*.1+Math.random()*R*.12,vx:0,vy:R*(.1+Math.random()*.25),l:1+Math.random()*.4,dec:.55+Math.random()*.2,col:cols[k%3],sz:2+Math.random()*1.4,at:performance.now()+Math.random()*700})}
   fwRun()}
-function choose(pn,k){const c=pn.cur;if(!c||c.done)return;if(c.q.order&&!c.q.built&&k>=0)return;const q=c.q,ok=k>=0&&q.opts[k]===q.ans;c.done=true;c.ok=ok;if(ok&&CHM.good)CHM.good(c.p);if(ok&&CHM.right)CHM.right(c.p);mark(q.id,ok,q.label);track(c.p,q.tag,q.id,q.label,ok);if(ok&&c.p&&c.p.d){c.p.d.wink=1.3;if(has(c.p,'firework')){const g=c.p.d.g.position,y=g.y+(c.p.d.tagY||4)+1.2;[0,350,700].forEach((ms,k)=>setTimeout(()=>{emit(g.x+(k-1)*.8,y+k*.3,g.z,40,{colors:[[0xff5252,0xffd23f],[0x40a9ff,0xffffff],[0x4cd964,0xff8ec6]][k],speed:4.2,up:.5,g:2.2,life:1.2,size:.32,add:true,drag:1.2});try{SFX.pop(panOf(g))}catch(e){}},ms))}}ok?SFX.good():SFX.bad();
+function choose(pn,k){const c=pn.cur;if(!c||c.done)return;if(c.q.order&&!c.q.built&&k>=0)return;
+  /* Câu do máy chủ chấm (q.remote, ví dụ lính gác khi đột kích Tổ): khóa bảng, gửi lựa chọn, máy chủ trả đáp án đúng rồi mới chấm như thường */
+  if(c.q.remote&&!c.q.got){c.done=true;[...pn.q('opts').children].forEach(b=>b.disabled=true);const go=a=>{c.q.ans=a;c.q.got=1;c.done=false;choose(pn,k)};c.q.remote(k).then(go,()=>go(null));return}
+  const q=c.q,ok=k>=0&&q.opts[k]===q.ans;c.done=true;c.ok=ok;if(ok&&CHM.good)CHM.good(c.p);if(ok&&CHM.right)CHM.right(c.p);mark(q.id,ok,q.label);track(c.p,q.tag,q.id,q.label,ok);if(ok&&c.p&&c.p.d){c.p.d.wink=1.3;if(has(c.p,'firework')){const g=c.p.d.g.position,y=g.y+(c.p.d.tagY||4)+1.2;[0,350,700].forEach((ms,k)=>setTimeout(()=>{emit(g.x+(k-1)*.8,y+k*.3,g.z,40,{colors:[[0xff5252,0xffd23f],[0x40a9ff,0xffffff],[0x4cd964,0xff8ec6]][k],speed:4.2,up:.5,g:2.2,life:1.2,size:.32,add:true,drag:1.2});try{SFX.pop(panOf(g))}catch(e){}},ms))}}ok?SFX.good():SFX.bad();
   /* Sai thì chỉ tô đỏ ô bé chọn, không lộ đáp án đúng */
   [...pn.q('opts').children].forEach((b,i)=>{b.disabled=true;if(ok&&i===k){b.className='ok';burst(b)}else if(!ok&&i===k)b.className='no'});
   /* Lời khen/lời động viên hiện to giữa màn (pháo hoa / mưa nhỏ) thay cho dòng chữ trong bảng; bảng tự đóng để chơi tiếp */

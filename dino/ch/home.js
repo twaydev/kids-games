@@ -10,14 +10,17 @@
    - Công trình (vườn quả, mỏ, két, cổng) lên cấp bằng sao và một câu hỏi, tối đa cấp 3.
    - Cho khủng long con ăn (ở nhà khủng long con): trả lời đúng một câu thì tốn 5 quả trong két, bé lớn thêm (tới khi lớn hẳn).
    - Quầy trang trí: hàng rào, đèn lồng, cờ lớn, sơn mái nhà; trả bằng quả/đá quý trong két, cũng qua một câu hỏi.
+   - Đi cướp đồ (ở cổng): máy chủ gợi ý 3 tổ bạn khác, lính gác hỏi 3 câu (máy chủ ra đề và chấm, q.remote trong game.js),
+     đúng 2 câu thì lấy 30% kho ngoài của bạn ấy về két mình. 3 lần/ngày; tổ bị lấy của có khiên 8 giờ; bị ghé thì có
+     nhật ký và một lần Đòi lại. Máy chủ: POST /raid/(find|start|answer|end)/<mã>.
    Dữ liệu ở máy chủ (cloud/worker.js, HomeStore): GET/PUT /home/me/<mã>, POST /home/me/<mã>/(collect|feed|deco). Của cải,
    độ lớn khủng long con và trang trí do máy chủ tính, máy bé không ghi được. Máy giữ bản sao dinoHome:<mã> để mở nhanh và xem được khi mất mạng. */
 (function () {
-  const API = 'https://sync.tway.dev/home/me/';
+  const API = 'https://sync.tway.dev/home/me/', RAPI = 'https://sync.tway.dev/raid/';
   const COST = [30, 60, 100];                         // sao để lên cấp 1, 2, 3
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
-  const AT = { nursery: [0, -13, 3.6], shelf: [11, -3, 2], yard: [-5, -4, 2.2], orchard: [14, 8, 4], mine: [-13, 9, 3], safe: [7, -12, 1.8], gate: [0, 22, 1], shop: [-8, 16, 1.6] };
+  const AT = { nursery: [0, -13, 3.6], shelf: [11, -3, 2], yard: [-5, -4, 2.2], orchard: [14, 8, 4], mine: [-13, 9, 3], safe: [7, -12, 1.8], gate: [0, 22, 1], shop: [-8, 16, 1.6], raid: [7.5, 17, 1.2] };
   /* đồ trang trí: tên tiếng Anh để bé đọc, giá (khớp HOME.deco ở cloud/worker.js) */
   const DECO = [
     { id: 'fence', en: 'fence', vi: 'Hàng rào', ic: '🪵', cost: { fruit: 20 } },
@@ -49,7 +52,7 @@
     }
     function take(d) { if (!d || d.v !== 1) return false; H = { ...blank(), ...d }; at = Date.now(); online = true; cache(); return true; }
     /* bản bé muốn lưu: khủng long con (cả hàng chờ), đồ trên kệ, tên và dáng khủng long của bé, cấp công trình */
-    const want = () => ({ v: 1, ep: window.DINO_EPOCH || '', name: me.name || '', kind: me.kind || '', col: me.col || 0, babies: H.babies.concat(queue()).slice(-30), shelf: me.items.slice(0, 60), bld: H.bld });
+    const want = () => ({ v: 1, ep: window.DINO_EPOCH || '', name: me.name || '', kind: me.kind || '', col: me.col || 0, babies: H.babies.concat(queue()).slice(-30), shelf: me.items.slice(0, 60), bld: H.bld, lv: me.lv || 'starters' });
     async function put() {
       if (!code()) return false; clearTimeout(putT); putT = 0;
       const body = want(), q = queue().length, s0 = wseq, r = await req('', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -64,6 +67,16 @@
       if (online) await put();                         // mỗi lần vào tổ ghi một lần: gộp khủng long con trong hàng chờ, đồ mới trên kệ
       render();
       if (!online) G.toast('Chưa nối được máy chủ. Tổ đang hiện bản lưu trên máy, chưa thu hoạch được.');
+      else visitors();
+    }
+    /* vào tổ: báo bạn nào đã ghé từ lần trước (nhật ký do máy chủ ghi) */
+    function visitors() {
+      const k = 'dinoHomeSeen:' + code(), seen = LS.get(k) || 0, log = ((H.raid && H.raid.log) || []).filter(e => e.t > seen);
+      if (log.length) LS.set(k, log[0].t);
+      if (!log.length || !seen) return;
+      const won = log.filter(e => e.got), lost = log.length - won.length, sum = { fruit: 0, gem: 0 }; won.forEach(e => { sum.fruit += e.got.fruit; sum.gem += e.got.gem; });
+      G.toast((won.length ? won.map(e => e.name).slice(0, 3).join(', ') + ' đã lấy ' + sum.fruit + ' 🍎' + (sum.gem ? ', ' + sum.gem + ' 💎' : '') + ' ở kho ngoài. Ra cổng để Đòi lại! ' : '') +
+        (lost ? lost + ' bạn bị lính gác đuổi ra' + (won.length ? '.' : ', tổ được thưởng đá quý!') : ''));
     }
 
     /* ---------- Hình 3D: mỗi công trình một nhóm, gộp thành 1 mesh (compactRig), dựng lại khi lên cấp ---------- */
@@ -142,6 +155,19 @@
       box(.06, .6, .4, 0xe63946, -.8, 1.2, 0, g); G.mesh(G.S(.18, 8, 6), 0xffb020, 0, 1.1, 0, g); box(.5, .14, .14, 0x8a5a2b, .8, .98, 0, g);
       g.rotation.y = .5;
     }); }
+    /* cột đi cướp đồ: cột gỗ có bảng chỉ đường và lá cờ đỏ, hai thanh kiếm gỗ bắt chéo */
+    function buildRaidPost() { place('raid', (g) => {
+      box(.3, 3, .3, 0x8a5a2b, 0, 1.5, 0, g);
+      const a = box(2, .55, .12, 0xf3e4c0, .7, 2.3, 0, g); a.rotation.z = .08;
+      const t = box(.5, .5, .12, 0xf3e4c0, 1.75, 2.38, 0, g); t.rotation.z = Math.PI / 4;
+      box(.9, .6, .04, 0xc2554a, .5, 3.1, 0, g);
+      // hai thanh kiếm gỗ bắt chéo trước cột (lưỡi xám, chuôi nâu) để nhìn từ xa biết là chỗ đi cướp đồ
+      for (const r of [-.65, .65]) {
+        const k = box(.16, 1.5, .06, 0xd5dde3, Math.sin(r) * -.1, 1.35, -.25, g); k.rotation.z = r;
+        const h = box(.5, .12, .08, 0x6b4423, Math.sin(r) * .55, .72, -.27, g); h.rotation.z = r;
+      }
+      g.rotation.y = -.6;
+    }); }
     /* trang trí đã mua: mỗi món một nhóm gộp thành 1 mesh. Hàng rào vòng quanh tổ (chừa lối vào ở cổng),
        đèn lồng hai bên lối vào từ cổng, cờ lớn cạnh nhà khủng long con */
     function buildDeco() {
@@ -196,7 +222,7 @@
     function render() {
       if (!G.scene) return;
       const k = JSON.stringify([H.bld, H.deco, H.babies.length + queue().length, me ? me.items.length : 0, me && me.name]);
-      if (k !== shown) { shown = k; buildNursery(); buildShelf(); for (const n in BUILD) BUILD[n](); buildShop(); buildDeco(); }
+      if (k !== shown) { shown = k; buildNursery(); buildShelf(); for (const n in BUILD) BUILD[n](); buildShop(); buildRaidPost(); buildDeco(); }
       const kk = JSON.stringify(H.babies.map(b => b.s).concat(queue().length));          // cho ăn làm bé to ra: dựng lại khủng long con
       if (kk !== kidsK) { kidsK = kk; spawnKids(); }
       buildYard();
@@ -226,6 +252,73 @@
         G.floatText(p.d.g.position, '-' + FEED + ' 🍎', '#ffd23f', p.i);
         G.toast(s >= 1 ? 'Bé khủng long con đã lớn hẳn! 🎉' : 'Bé khủng long con ăn ngon lành, lớn thêm một chút (' + Math.round(s * 100) + '%).', p.i);
       });
+    }
+    /* ---------- Đi cướp đồ ---------- */
+    let raidEl = null, raiding = 0;
+    async function rreq(op, b) {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+      try { const r = await fetch(RAPI + op + '/' + encodeURIComponent(code()), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}), cache: 'no-store', signal: ac.signal }); clearTimeout(tm); return r.ok ? await r.json() : { err: r.status === 429 ? 'slow' : 'net' }; } catch (e) { clearTimeout(tm); return { err: 'net' }; }
+    }
+    const RERR = { shield: 'Tổ bạn ấy đang có khiên bảo vệ. Chọn tổ khác nhé!', full: 'Hôm nay tổ bạn ấy bị ghé đủ rồi. Chọn tổ khác nhé!', tired: 'Hôm nay bạn đi cướp đủ 3 lần rồi. Mai quay lại nhé!',
+      again: 'Bạn vừa ghé tổ này rồi, mai quay lại nhé!', norev: 'Bạn đã Đòi lại tổ này rồi.', gone: 'Không tìm thấy tổ này.', nohome: 'Vào Tổ của mình một lần trước đã nhé!', slow: 'Từ từ thôi, chờ một chút nhé!', net: 'Chưa nối được máy chủ. Thử lại sau nhé!', ticket: 'Hết giờ đột kích rồi. Thử lại nhé!' };
+    const card0 = (id, title) => {
+      const el = document.createElement('div'); el.id = id;
+      el.style.cssText = 'position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);font:600 16px Nunito,system-ui,sans-serif';
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#fffaf0;border:3px solid #c2554a;border-radius:18px;padding:14px 16px;width:min(92vw,400px);max-height:86vh;overflow:auto;box-shadow:0 8px 0 #8f3a30;color:#3b2a14';
+      const h = document.createElement('h3'); h.textContent = title; h.style.margin = '0 0 4px'; card.append(h); el.append(card); return { el, card };
+    };
+    const txt = (tag, t, css, cls) => { const e = document.createElement(tag); e.textContent = t; if (css) e.style.cssText = css; if (cls) e.className = cls; return e; };
+    const btn = (t, on, fn, cls, bg = '#ffd23f') => { const b = txt('button', t, 'min-width:92px;padding:8px 10px;border-radius:12px;border:0;font:inherit;color:#3b2a14;background:' + (on ? bg : '#e6e0d4'), cls); b.disabled = !on; b.onclick = fn; return b; };
+    const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    function raidClose(p) { if (raidEl) { raidEl.remove(); raidEl = null; } if (p) p.busy = false; }
+    async function raidOpen(p) {
+      if (raidEl || raiding) return; if (!online) { G.toast(RERR.net, p.i); return; }
+      p.busy = true; const { el, card } = card0('homeRaid', '⚔️ Đi cướp đồ'); raidEl = el;
+      const wait = txt('p', 'Đang tìm tổ của các bạn…', 'margin:8px 0'); card.append(wait);
+      const x = btn('Đóng', true, () => raidClose(p), 'rdX', '#6fb04a'); x.style.cssText += ';width:100%;margin-top:12px;color:#fff';
+      el.addEventListener('pointerdown', e => { if (e.target === el) raidClose(p); }); el.addEventListener('keydown', e => { if (e.key === 'Escape') raidClose(p); });
+      document.body.append(el); card.append(x); x.focus();
+      const f = await rreq('find'); if (raidEl !== el) return; wait.remove();
+      if (f.err) { card.insertBefore(txt('p', RERR[f.err] || RERR.net, 'margin:8px 0'), x); return; }
+      const left = f.raid ? f.raid.left : 0;
+      card.insertBefore(txt('p', 'Lính gác hỏi 3 câu, đúng 2 câu là vào được kho, lấy 3/10 quả và đá quý ở kho ngoài của bạn ấy.', 'margin:0 0 6px;font-size:14px;opacity:.8'), x);
+      card.insertBefore(txt('p', 'Hôm nay còn ' + left + ' lượt.', 'margin:0 0 8px', 'rdLeft'), x);
+      const row = (label, sub, b) => { const r = txt('div', '', 'display:flex;align-items:center;gap:10px;margin:6px 0'); r.className = 'rdRow'; const t = txt('div', '', 'flex:1'); t.append(txt('b', label), txt('small', sub, 'display:block;opacity:.75')); r.append(t, b); card.insertBefore(r, x); return r; };
+      if (!f.list.length) card.insertBefore(txt('p', 'Chưa có tổ nào để ghé. Quay lại sau nhé!', 'margin:6px 0', 'rdNone'), x);
+      for (const t of f.list) row('🦖 Tổ của ' + t.name, 'Kho ngoài: ' + t.yard.fruit + ' 🍎 · ' + t.yard.gem + ' 💎', btn('Đột kích', left > 0, () => go(p, t, false), 'rdGo'));
+      const log = (f.raid && f.raid.log) || [];
+      if (log.length) {
+        card.insertBefore(txt('b', '📜 Ai đã ghé tổ bạn', 'display:block;margin-top:12px'), x);
+        for (const e of log.slice(0, 6)) row(e.name + (e.got ? ' lấy ' + e.got.fruit + ' 🍎' + (e.got.gem ? ', ' + e.got.gem + ' 💎' : '') : ' bị lính gác đuổi ra'), hhmm(e.t),
+          e.back ? btn('Đòi lại', true, () => go(p, { hid: e.hid, name: e.name }, true), 'rdBack', '#ff9f6b') : txt('span', e.used ? 'Đã đòi' : '', 'min-width:92px;text-align:center;opacity:.6'));
+      }
+    }
+    async function go(p, t, rev) {
+      raidClose(p); raiding = 1;
+      const s = await rreq('start', { target: t.hid, rev });
+      if (s.err) { raiding = 0; G.toast(RERR[s.err] || RERR.net, p.i); return; }
+      G.SFX.roar(0, true); G.toast('Lính gác tổ của ' + s.tname + ' hỏi 3 câu. Đúng 2 câu là vào được kho!', p.i);
+      let n = 0;
+      const next = () => {
+        if (n >= s.qs.length) { finish(p, s); return; }
+        const i = n++, qd = s.qs[i];
+        const q = { id: '', label: '', tag: 'Lính gác ' + (i + 1) + '/' + s.qs.length, q: qd.q, opts: qd.opts.slice(), ans: null, say: '', time: 25,
+          remote: k => rreq('answer', { id: s.id, n: i, k: k >= 0 ? qd.opts[k] : null }).then(a => { if (!a || !a.ans) throw 0; q.say = a.ans + '. ' + qd.q; return a.ans; }) };
+        G.ask(p, q, () => setTimeout(next, 250));
+      };
+      setTimeout(next, 600);
+    }
+    async function finish(p, s) {
+      const e = await rreq('end', { id: s.id }); raiding = 0;
+      if (e.err) { G.toast(RERR[e.err] || RERR.net, p.i); return; }
+      if (e.me) { take(e.me); render(); }
+      const g = e.got || {}, q = p.d.g.position;
+      if (e.win && (g.fruit || g.gem)) {
+        G.SFX.good(); G.FX.sparkle(q.x, q.y + 1, q.z); G.floatText(q, '+' + g.fruit + ' 🍎' + (g.gem ? ' +' + g.gem + ' 💎' : ''), '#ffd23f', p.i);
+        G.toast('Vào được kho tổ của ' + s.tname + '! Lấy được ' + g.fruit + ' quả' + (g.gem ? ' và ' + g.gem + ' đá quý' : '') + ', đã cất vào két.', p.i);
+      } else if (e.win) G.toast('Vào được kho tổ của ' + s.tname + ' nhưng kho trống trơn!', p.i);
+      else { G.SFX.roar(0, true); G.toast('Lính gác đuổi bạn ra rồi (đúng ' + e.ok + '/3). Lần sau cố lên nhé!', p.i); }
     }
     /* quầy trang trí: bảng chọn món, mua bằng một câu hỏi */
     let shopEl = null;
@@ -333,6 +426,7 @@
         if (near('yard', 2.4)) { const y = yardNow(); return { type: 'h_yard', pos: pos('yard'), lbl: 'Thu hoạch (' + y.fruit + ' 🍎' + (y.gem ? ', ' + y.gem + ' 💎' : '') + ')' }; }
         if (near('shelf', 2.4)) return { type: 'h_shelf', pos: pos('shelf'), lbl: 'Xem kệ đồ' };
         if (near('nursery', 2.6)) return { type: 'h_kids', pos: pos('nursery'), lbl: hungry() >= 0 ? 'Cho ăn (' + FEED + ' 🍎)' : 'Thăm khủng long con' };
+        if (near('raid', 2.4)) return { type: 'h_raid', pos: pos('raid'), lbl: 'Đi cướp đồ' };
         if (near('shop', 2.4)) return { type: 'h_shop', pos: pos('shop'), lbl: 'Quầy trang trí' };
         for (const n in BUILD) if (near(n, 2.6)) { const L = lv(n); return { type: 'h_up', o: n, pos: pos(n), lbl: L >= 3 ? BN[n] + ' cấp 3' : (L ? 'Nâng ' : 'Xây ') + BN[n] + ' (' + COST[L] + ' sao)' }; }
       },
@@ -344,15 +438,16 @@
           G.toast(n.length ? 'Kệ có ' + n.length + ' món: ' + n.slice(0, 6).join(', ') + (n.length > 6 ? '…' : '') : 'Kệ còn trống. Mở rương, xong chương để có đồ nhé!', p.i);
         } else if (c.type === 'h_kids') feedKid(p);
         else if (c.type === 'h_shop') shopOpen(p);
+        else if (c.type === 'h_raid') raidOpen(p);
         else return false;
         return true;
       },
-      hud() { const y = yardNow(), n = Math.min(30, H.babies.length + queue().length); return n + '/30 khủng long con · 🍎 ' + (H.bank.fruit + y.fruit) + ' · 💎 ' + (H.bank.gem + y.gem); },
+      hud() { const y = yardNow(), n = Math.min(30, H.babies.length + queue().length); return n + '/30 khủng long con · 🍎 ' + (H.bank.fruit + y.fruit) + ' · 💎 ' + (H.bank.gem + y.gem) + (H.raid && H.raid.shield > 0 ? ' · 🛡️' : ''); },
       misT() { return 'Tổ của ' + (me ? me.name : 'bạn'); },
       done() { return false; },
       guide() { const y = yardNow(); const n = y.fruit >= 5 || y.gem >= 2 ? 'yard' : 'nursery'; return [{ x: AT[n][0], z: AT[n][1] }]; },
       guideMsg: 'Đi tới kho ngoài để thu hoạch nhé!',
-      dbg: () => ({ H, online, shop: !!shopEl, hungry: hungry(), kids: kids.length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
+      dbg: () => ({ H, online, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
     };
   });
 })();
