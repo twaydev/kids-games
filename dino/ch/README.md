@@ -82,3 +82,8 @@ Các móc dưới đây sinh ra khi dời chương 2–10 khỏi `game.js`. Mọ
 Thứ cố ý để ở lõi vì nhiều chương dùng: `TIDE` (thủy triều/sương mù/bão tuyết), bụi `bushes`, `FLG`/`flagsSet`,
 `DR`/`drSet`, `ISL` (địa hình), `makeCountQ`/`makeOrderQ`/`makeFlyQ` (chương 10 ôn lại), `villager`/`vils`, khung `#tmap`
 trong `index.html`. Khóa bản lưu và tin online giữ như cũ (`pl`, `fl`, `dr`, `bush`, `pc`) để máy bản cũ và mới chơi chung.
+
+## Test và CI
+CI chỉ chạy test E2E liên quan tới file đã đổi (`tests/ci/rules.mjs`). Đổi `dino/ch/chN.js` thì chạy `tests/e2e/chN.spec.mjs`,
+"chapter N starts", ngân sách 3D chương N và các test ghi trong `CH_EXTRA`. Test ở file khác mà dùng chương N (vd `?ch=N`)
+thì thêm nó vào `CH_EXTRA[N]` để đổi chương đó là test này chạy.
