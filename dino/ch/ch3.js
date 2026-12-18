@@ -84,7 +84,7 @@ DinoCh(3, G => {
       const now = performance.now(); if (now - (p.digT || 0) < 2500) return true; p.digT = now; const pos = c.pos; p.d.chomp = .6; SFX.step(1, panOf(pos)); FX.dust(pos.x, pos.y, pos.z, 10);
       if (G.shells >= goalN()) { toast('Đã tìm đủ kho báu rồi!', p.i); return true; }
       { const T = trNow(), lvI = { starters: 1, movers: 2 }[p.lv || LK] || 3; track(p, 'Đọc chỉ dẫn', 'dig-' + (p.lv || LK) + '-' + T[0], T[lvI], c.o === T[0]); }
-      if (c.o === trNow()[0]) world('treasure', G.shells, p.i); else { SFX.bad(); toast('Không có kho báu ở đây. Đọc lại bản đồ nhé!', p.i); }
+      if (c.o === trNow()[0]) { G.cheer(p, true); world('treasure', G.shells, p.i); } else { SFX.bad(); G.cheer(p, false); toast('Không có kho báu ở đây. Đọc lại bản đồ nhé!', p.i); }
       return true;
     },
     world(k, i, p) {

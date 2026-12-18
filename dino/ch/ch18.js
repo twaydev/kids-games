@@ -154,7 +154,7 @@
       act(p, c) {
         if (c.type !== 'dig') return false;
         const { toast, ask, world } = G, t = tgt();
-        if (c.o !== t) { G.SFX.bad(); WT[p.i] = Math.max(0, wOf(p) - 10); toast('Chỉ có cát thôi! Đây là ' + SITE[c.o].e + ' ' + SITE[c.o].w + '. Nghe lại lời chỉ đường nhé.', p.i); return true; }
+        if (c.o !== t) { G.SFX.bad(); G.cheer(p, false); WT[p.i] = Math.max(0, wOf(p) - 10); toast('Chỉ có cát thôi! Đây là ' + SITE[c.o].e + ' ' + SITE[c.o].w + '. Nghe lại lời chỉ đường nhé.', p.i); return true; }
         ask(p, qDig(p, t), ok => { if (!ok) { toast('Thử lại nhé!', p.i); return; } world('dig', G.shells, p.i); });
         return true;
       },

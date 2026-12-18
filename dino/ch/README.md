@@ -54,6 +54,9 @@ DinoCh(N, G => {
 `EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. `DYNC` (vật động ẩn khi ở xa: đẩy nhóm của chương vào đây). Đảo rộng: `ISLK` (hệ số bán kính, √5), `AK` (hệ số diện tích, 5), `WR0` (bán kính gốc của chương), `RS` (chỉ ghi: chọn dòng `rnd()`). Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
 thì thêm getter vào `G`, đừng đụng biến của game bằng cách khác.
 
+`cheer(p, đúng, chữ?)`: hiệu ứng trả lời đúng (pháo hoa) / sai (chữ động viên lớn) giống bảng câu hỏi. Câu nào bé trả lời
+ngay trên đảo, không qua `ask()` (chọn đúng chỗ đào, đúng nhà, đúng con theo lời đọc…), thì gọi nó. Câu qua `ask()` đã có sẵn, đừng gọi thêm.
+
 ## Luật
 
 - Giữ đúng game rule cũ khi dời code chương 2–10 sang đây: cùng câu hỏi, cùng số sao, cùng mục tiêu, cùng thứ tự

@@ -152,8 +152,9 @@ export async function finishSpeaking(pn) {
   if (await pn.locator('.swap').count()) await pn.locator('.swap').click(); // máy không có micro thì bảng mở sẵn ở chế độ đọc
   await pn.locator('.rd').click();
   for (const w of text.split(' ')) await pn.locator('.pool .chip').filter({ hasText: new RegExp('^' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first().click();
-  await expect(pn.locator('.next')).toBeVisible({ timeout: 15_000 });
-  await pn.locator('.next').click();
+  // Xếp đúng: pháo hoa rồi bảng tự đóng; bấm "Tiếp tục" nếu bảng còn mở
+  await expect(pn.locator('.fb')).toHaveClass(/\bok\b/, { timeout: 15_000 });
+  await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {});
   await expect(pn).toBeHidden({ timeout: 30_000 });
 }
 

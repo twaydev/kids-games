@@ -86,3 +86,42 @@ test('bảng đáp án đang ẩn không hiện lẫn hình/chip của câu trư
   });
   expect(shown).toEqual({ pics: 'none', ord: 'none', thường: 'none' });
 });
+
+// Câu Nói (không micro: đọc rồi xếp lại câu): đúng hay sai cũng hiện hiệu ứng lớn giữa màn như câu trắc nghiệm,
+// không hiện câu đúng khi sai hết lượt, bảng tự đóng.
+test('câu Nói: xếp đúng hay sai đều có hiệu ứng lớn, không lộ câu đúng, bảng tự đóng', async ({ page }) => {
+  await quickStartLocal(page, 1, 1);
+  const pn = page.locator('body > .qp').first();
+  const build = async wrong => {
+    if (await pn.locator('.swap').isVisible()) await pn.locator('.swap').click();
+    await pn.locator('.rd').click();
+    const words = await pn.locator('.pool .chip').allTextContents();
+    const text = await page.evaluate(() => document.querySelector('body > .qp').__t);
+    const order = wrong ? [...words].sort().reverse() : text.split(' ');
+    if (wrong && order.join(' ') === text) order.reverse();
+    for (const w of order) await pn.locator('.pool .chip').filter({ hasText: new RegExp('^' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).first().click();
+  };
+  const open = async () => {
+    await page.evaluate(() => window.__v2play.speak());
+    await expect(pn.locator('.qtext')).not.toHaveText('');
+    // câu mẫu lúc còn hiện (trước khi ẩn đi cho bé xếp)
+    await page.evaluate(() => { const el = document.querySelector('body > .qp'); el.__t = el.querySelector('.qtext').textContent.trim(); });
+  };
+  // Sai cả 3 lượt
+  await open();
+  for (let i = 0; i < 3; i++) {
+    await build(true);
+    if (i < 2) { await expect(pn.locator('.fb')).toHaveClass(/\bno\b/); await expect(pn.locator('.fb')).toBeHidden(); await expect(pn.locator('.rd')).toBeVisible({ timeout: 10_000 }); }
+  }
+  await expect(pn.locator('.fb')).toHaveClass(/\bno\b/);
+  await expect(pn.locator('.fb')).toBeHidden();
+  await expect(page.locator('body')).not.toContainText('Câu đúng là');
+  await expect(pn).toBeHidden({ timeout: 20_000 });
+  // Đúng
+  await open();
+  await build(false);
+  await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
+  await expect(pn.locator('.fb')).toBeHidden();
+  await expect(pn).toBeHidden({ timeout: 20_000 });
+  await expect(page.locator('.fwTxt')).toHaveCount(0, { timeout: 20_000 });
+});

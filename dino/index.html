@@ -1103,6 +1103,18 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 @keyframes fwTxt{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}78%{transform:translate(-50%,-50%) scale(1.04);opacity:1}100%{transform:translate(-50%,-62%) scale(.9);opacity:0}}
 .fwTxt.bad{color:#e3efff;-webkit-text-stroke:3px #2f3f8f;text-shadow:0 6px 0 #4a5fc1,0 10px 24px rgba(0,0,0,.45),0 0 30px rgba(140,180,255,.7);animation:fwBad 2s ease-out forwards}
 @keyframes fwBad{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.1);opacity:1}22%{transform:translate(-56%,-50%) rotate(-4deg)}30%{transform:translate(-44%,-50%) rotate(4deg)}38%{transform:translate(-54%,-50%) rotate(-2deg)}46%{transform:translate(-50%,-50%) rotate(0)}80%{transform:translate(-50%,-48%);opacity:1}100%{transform:translate(-50%,-36%) scale(.92);opacity:0}}
+/* Đèn sân khấu và bảng mờ khi hiện chữ lớn */
+.fwSpot{position:fixed;top:0;bottom:0;z-index:6;pointer-events:none;animation:fwSpot 2s ease forwards}
+@keyframes fwSpot{0%{opacity:0}12%,75%{opacity:1}100%{opacity:0}}
+.qp.fwDim .card{filter:blur(3px) saturate(.6) brightness(.85);transform:scale(.97);transition:filter .25s,transform .25s}
+.qp .card{transition:filter .3s,transform .3s}
+.fwL{display:inline-block;white-space:pre;animation:fwL .5s cubic-bezier(.3,1.6,.5,1) calc(var(--i)*45ms) both,fwW 1.2s ease-in-out calc(.5s + var(--i)*60ms) infinite alternate}
+@keyframes fwL{0%{transform:translateY(60%) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes fwW{0%{transform:translateY(0)}100%{transform:translateY(-9%)}}
+.fwTxt.bad .fwL{animation:fwL .45s ease-out calc(var(--i)*30ms) both}
+.fwS{position:absolute;font-style:normal;font-size:.32em;color:#fff6b0;-webkit-text-stroke:0;text-shadow:0 0 10px #ffe14d,0 0 22px #ffb300;animation:fwS .9s ease-in-out calc(.15s + var(--i)*110ms) infinite;opacity:0;transform:translate(-50%,-50%)}
+.fwTxt.bad .fwS{display:none}
+@keyframes fwS{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(0)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(90deg)}}
 @media(prefers-reduced-motion:reduce){.fwTxt{animation:fwTxtR 1.8s forwards!important}@keyframes fwTxtR{0%,85%{opacity:1}100%{opacity:0}}}
 .qp .card>.row{margin-top:12px}
 .qp .row button{display:inline-flex;align-items:center;justify-content:center;gap:8px}

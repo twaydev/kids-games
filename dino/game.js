@@ -185,7 +185,7 @@ R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=tru
 R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={speak(){askSpeak(P[0])},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -261,7 +261,7 @@ const unlock=n=>{try{if(n>unl())localStorage.setItem('dinoUnl',n)}catch(e){}};
 const G={get THREE(){return THREE},get V2(){return window.V2},get CH(){return CH},get CHC(){return CHC},get LK(){return LK},get scene(){return scene},get P(){return P},get NET(){return NET},
   get mesh(){return mesh},get S(){return S},get hAt(){return hAt},get rnd(){return rnd},get RS(){return RS},set RS(v){RS=v?1:0},get freeSpot(){return freeSpot},get solids(){return solids},get WR(){return WR},get ISLK(){return ISLK},get AK(){return AK},get WR0(){return WR0},get LAKE(){return LAKE},get LMK(){return LMK},
   get FX(){return FX},get SFX(){return SFX},get panOf(){return panOf},get toast(){return toast},get floatText(){return floatText},get say(){return say},
-  get ask(){return ask},get makeQ(){return makeQ},get feed(){return feed},get world(){return world},get send(){return send},get has(){return has},get dist(){return dist},
+  get ask(){return ask},get cheer(){return cheer},get makeQ(){return makeQ},get feed(){return feed},get world(){return world},get send(){return send},get has(){return has},get dist(){return dist},
   get shells(){return shells},set shells(v){shells=v},get goalN(){return goalN},get castleUpd(){return castleUpd},get EVT(){return EVT},get sky(){return sky},get sun(){return sun},get HEMI(){return HEMI},get sunDisc(){return sunDisc},get jit(){return jit},get dotTex(){return dotTex},get emit(){return emit},get makeDino(){return makeDino},get animDino(){return animDino},get tSec(){return tSec},get DR(){return DR},get drNeed(){return drNeed},get makeOrderQ(){return makeOrderQ},get makeFlyQ(){return makeFlyQ},get bushes(){return bushes},get tree(){return tree},get makeTag(){return makeTag},get V2CH(){return V2CH},get babies(){return babies},get LAY(){return LAY},get CS(){return CS},get FLG(){return FLG},get shuffle(){return shuffle},get nearLmk(){return nearLmk},get water(){return water},get track(){return track},get vils(){return vils},get v2House(){return v2House},get BLDG(){return BLDG},get mergeStatic(){return mergeStatic},get coarse(){return coarse},get TIDE(){return TIDE},get nearNest(){return nearNest},get mapUpd(){return mapUpd},get LV(){return LV},get V2LOD(){return V2LOD},get WATER_Y(){return WATER_Y},get sm(){return sm},get makeCountQ(){return makeCountQ},get makeCritter(){return makeCritter},get G0(){return G0},get faceC(){return faceC},get villager(){return villager},get canopy(){return canopy},get blobShadow(){return blobShadow},get SHADOWLESS(){return SHADOWLESS},get DYNC(){return DYNC},get HOME(){return HOME},get COLS(){return COLS},get HEX(){return HEX},get v2Baby(){return v2Baby},get turn(){return turn},get push(){return push},get ITEMS(){return ITEMS},get saveAll(){return saveAll},get KINDS(){return KINDS},get started(){return started},get paused(){return paused}};
 const CHM=(()=>{const f=window.DCH&&window.DCH[HOME?'home':CH];if(!f){if(HOME)throw new Error('Chưa tải được Tổ của bạn. Kiểm tra mạng rồi mở lại.');if(CHC.mod)throw new Error('Chưa tải được code của chương '+CH+'. Kiểm tra mạng rồi mở lại.');return{}}return f(G)||{}})();
 /* Kỹ năng rơi và biểu cảm của khủng long (dino/buff.js). Không tải được thì mọi móc là 1/không làm gì: luật như cũ */
@@ -1828,10 +1828,19 @@ function fwLoop(){const c=FW.cx,W=FW.cv.width,H=FW.cv.height,d=FW.dpr,now=perfor
     c.strokeStyle='rgba('+p.col+','+a+')';c.lineWidth=p.sz*d*(.5+p.l*.5);c.beginPath();c.moveTo(p.px*d,p.py*d);c.lineTo(p.x*d,p.y*d);c.stroke()}
   if(FW.rk.length||FW.ps.length)FW.raf=requestAnimationFrame(fwLoop);else{FW.raf=0;FW.last=0;c.clearRect(0,0,W,H);FW.cv.hidden=true}}
 /* Dựng chữ lớn giữa cột của bảng và canvas phủ màn; trả về vùng nổ, hoặc null khi máy bật "giảm chuyển động" (chỉ hiện chữ) */
-function fwStage(pn,text,cls){const r=pn.el.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
-  /* Vùng nổ: cột của bảng câu hỏi (cả màn khi chơi một người) */
-  const x0=Math.max(0,r.left),x1=Math.min(vw,r.right)||vw,w=x1-x0,cx=x0+w/2,ty=vh*.3;
-  const t=document.createElement('div');t.className='fwTxt'+(cls?' '+cls:'');t.textContent=text;t.style.left=cx+'px';t.style.maxWidth=w*.94+'px';
+function fwStage(pn,text,cls){const vw=innerWidth,vh=innerHeight;let r=pn.el.getBoundingClientRect();
+  /* Vùng nổ: cột của bảng câu hỏi (cả màn khi chơi một người). Bảng đang ẩn (câu trả lời ngay trên đảo) thì lấy nửa màn của người đó */
+  if(!r.width){const h=LAY.split?vw/2:vw,i=LAY.split&&pn.i?1:0;r={left:i*h,right:i*h+h}}
+  const x0=Math.max(0,r.left),x1=Math.min(vw,r.right)||vw,w=x1-x0,cx=x0+w/2;
+  /* Chữ đặt sát phía trên bảng câu hỏi (bé đang nhìn bảng nên thấy ngay); không có bảng thì ở 30% màn */
+  const cr=r.width?pn.q('card').getBoundingClientRect():null,ty=cr&&cr.height?Math.min(vh*.62,Math.max(vh*.16,cr.top-Math.min(70,vh*.08))):vh*.3;
+  /* Đèn sân khấu: tối dần quanh chữ, bảng câu hỏi mờ đi để chữ nổi bật */
+  const sp=document.createElement('div');sp.className='fwSpot';Object.assign(sp.style,{left:x0+'px',width:w+'px',background:'radial-gradient(ellipse '+Math.round(w*.62)+'px '+Math.round(vh*.2)+'px at '+Math.round(cx-x0)+'px '+Math.round(ty)+'px,rgba(255,240,200,.16) 0,rgba(255,240,200,0) 55%,rgba(8,16,28,.6) 100%)'});
+  document.body.appendChild(sp);setTimeout(()=>sp.remove(),2000);pn.el.classList.add('fwDim');clearTimeout(pn.fwD);pn.fwD=setTimeout(()=>pn.el.classList.remove('fwDim'),1850);
+  /* Chữ: từng chữ cái nảy lên lần lượt rồi lượn sóng, vài ngôi sao lấp lánh quanh chữ */
+  const t=document.createElement('div');t.className='fwTxt'+(cls?' '+cls:'');t.setAttribute('aria-label',text);t.style.left=cx+'px';t.style.top=ty+'px';t.style.maxWidth=w*.94+'px';
+  [...text].forEach((ch,i)=>{const s=document.createElement('span');s.className='fwL';s.textContent=ch;s.style.setProperty('--i',i);t.appendChild(s)});
+  for(let i=0;i<6;i++){const s=document.createElement('i');s.className='fwS';s.textContent='✦';const a=i/6*Math.PI*2+.4;s.style.left=(50+Math.cos(a)*58)+'%';s.style.top=(50+Math.sin(a)*95)+'%';s.style.setProperty('--i',i);t.appendChild(s)}
   document.body.appendChild(t);setTimeout(()=>t.remove(),2000);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return null;
   if(!FW.cv){FW.cv=document.createElement('canvas');FW.cv.id='fwC';FW.cx=FW.cv.getContext('2d');document.body.appendChild(FW.cv)}
@@ -1847,6 +1856,8 @@ function fireworks(pn,text){const S=fwStage(pn,text);if(!S)return;const {x0,w,cx
   for(let i=0;i<N;i++){const fx=x0+w*(.12+.76*((i*.618+.35)%1));
     FW.rk.push({x:fx,sy:vh+8,v:vh*(1.5+Math.random()*.3),ty:vh*(.12+Math.random()*.3),at:now+120+i*190+Math.random()*60,n:sm?50:66,sp:R*(.38+Math.random()*.14),cols:P[(i+2)%P.length]})}
   fwRun()}
+/* Dùng cho câu trả lời ngay trên đảo (chương tự làm, không qua bảng): G.cheer(p, đúng?, chữ) */
+function cheer(p,ok,text){const pn=panelFor(p);if(!pn)return;ok?fireworks(pn,text||CHEER[Math.random()*CHEER.length|0]):oops(pn,text||OOPS[Math.random()*OOPS.length|0])}
 /* Trả lời sai: chữ lớn lắc lắc và cơn mưa nhỏ màu xanh rơi từ đám mây quanh chữ, cũng tự tắt */
 function oops(pn,text){const S=fwStage(pn,text,'bad');if(!S)return;const {cx,w,ty,R,sm}=S,cols=['120,170,255','170,210,255','220,235,255'];
   for(let k=0;k<(sm?44:64);k++){const x=cx+(Math.random()-.5)*w*.7;
@@ -1889,7 +1900,7 @@ function renderSpk(pn){const s=pn.spk,bx=pn.q('spk'),qt=pn.q('qtext');bx.innerHT
 function checkBuild(pn){const s=pn.spk;if(s.pool.length)return;const ok=s.built.map(o=>o.w).join(' ')===s.text;
   if(ok)return endSpk(pn,true,'Chính xác! Giờ đọc to cả câu một lần nữa nhé.');s.tries++;SFX.bad();
   if(s.tries>=3)return endSpk(pn,false,'Câu đúng là: '+s.text);
-  const fb=pn.q('fb');fb.className='fb no';fb.textContent='Chưa đúng thứ tự. Thử lại nhé!';s.mode='read';setTimeout(()=>{if(pn.spk===s){fb.textContent='';renderSpk(pn)}},1400)}
+  const fb=pn.q('fb');fb.className='fb no fw';fb.textContent='Chưa đúng thứ tự. Thử lại nhé!';oops(pn,'Thử lại nhé!');s.mode='read';setTimeout(()=>{if(pn.spk===s){fb.textContent='';fb.className='fb';renderSpk(pn)}},1400)}
 function micBtn(pn){const b=pn.q('micB');if(!b||!pn.spk)return;b.className='mic micB'+(pn.spk.live?' live':'');b.textContent=pn.spk.busyChk?'Đang chấm…':pn.spk.live?'Đang nghe… bấm để dừng':(pn.spk.marks?'Nói lại':'Bấm để nói')}
 function showHeard(pn){const h=pn.q('heard');if(!h||!pn.spk)return;if(pn.spk.marks)return markHeard(pn);h.textContent=(pn.spk.final+' '+pn.spk.partial).trim()||'…'}
 /* ===== Chấm phát âm: ghi âm trên máy, máy chủ (Deepgram Nova-3) nghe từng từ, so với câu mẫu ===== */
@@ -1931,7 +1942,7 @@ async function sttCheck(pn,blob){const s=pn.spk,fb=pn.q('fb'),h=pn.q('heard');s.
   if(res.score>=.7){const bad=res.marks.filter(m=>m.k!=='ok').length;return endSpk(pn,true,(pc>=90?'Xuất sắc! ':'Tốt lắm! ')+pc+'%'+(bad?'. Chạm từ màu để luyện thêm.':''))}
   s.tries++;SFX.bad();
   if(s.tries>=3)return endSpk(pn,false,'Đúng '+pc+'%. Chạm từ màu để nghe, lần sau cố lên nhé!');
-  fb.className='fb no';fb.textContent='Đúng '+pc+'%. Cần 70%. Chạm từ màu để nghe rồi nói lại!'}
+  fb.className='fb no';fb.textContent='Đúng '+pc+'%. Cần 70%. Chạm từ màu để nghe rồi nói lại!';oops(pn,'Thử lại nhé!')}
 /* So câu mẫu với các từ máy nghe được: khớp theo thứ tự (LCS), từ gần giống (sai 1 chữ) tính là "chưa rõ" */
 function gradeWords(text,heard){const T=text.split(/\s+/).filter(Boolean),tw=T.map(w=>w.toLowerCase().replace(/[^a-z0-9']/g,'')),H=heard.map(o=>({w:String(o.w||'').toLowerCase().replace(/[^a-z0-9']/g,''),c:+o.c||0})).filter(o=>o.w);
   const ed=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const d=Array(b.length+1).fill(0).map((_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let k=1;k<=b.length;k++){const t=d[k];d[k]=Math.min(d[k]+1,d[k-1]+1,p+(a[i-1]===b[k-1]?0:1));p=t}}return d[b.length]};
@@ -1955,10 +1966,15 @@ function sim(a,b){a=norm(a);b=norm(b);const dp=Array(b.length+1).fill(0);
 function evalSpeech(pn){const s=pn.spk;if(!s)return;const r=sim(s.text,s.final+' '+s.partial),pc=Math.round(r*100);
   if(r>=.7)return endSpk(pn,true,'Tuyệt! Đúng '+pc+'% câu.');s.tries++;SFX.bad();
   if(s.tries>=3)return endSpk(pn,false,'Đúng '+pc+'%. Lần sau cố lên nhé!');
-  const fb=pn.q('fb');fb.className='fb no';fb.textContent='Đúng '+pc+'%. Cần 70%. Nghe mẫu rồi thử lại!'}
-function endSpk(pn,ok,msg){const s=pn.spk;mark(s.id,ok,s.text);track(s.p,'Nói',s.id,s.text,ok);if(ok)dailyHit(s.p,'spk');ok?SFX.good():SFX.bad();const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no');fb.textContent=msg;
+  const fb=pn.q('fb');fb.className='fb no';fb.textContent='Đúng '+pc+'%. Cần 70%. Nghe mẫu rồi thử lại!';oops(pn,'Thử lại nhé!')}
+/* Kết thúc câu Nói: pháo hoa (đúng) hoặc chữ động viên (sai) giữa màn như câu trắc nghiệm, không hiện câu đúng, bảng tự đóng.
+   Riêng khi máy chấm từng từ và còn từ tô màu (bé chạm để luyện) thì giữ bảng và dòng chữ cho bé luyện, bấm "Tiếp tục" để đi. */
+function endSpk(pn,ok,msg){const s=pn.spk;mark(s.id,ok,s.text);track(s.p,'Nói',s.id,s.text,ok);if(ok)dailyHit(s.p,'spk');ok?SFX.good():SFX.bad();
+  const stay=!!(s.marks&&s.marks.some(m=>m.k!=='ok')),big=ok?((msg.match(/^(Chính xác|Xuất sắc|Tốt lắm|Tuyệt)!/)||[])[0]||CHEER[Math.random()*CHEER.length|0]):OOPS[Math.random()*OOPS.length|0];
+  const fb=pn.q('fb');fb.className='fb '+(ok?'ok':'no')+(stay?'':' fw');fb.textContent=stay?msg:big;ok?fireworks(pn,big):oops(pn,big);
   pn.q('spk').querySelectorAll('button').forEach(b=>b.disabled=true);pn.q('listen').onclick=()=>say(s.text);
-  const n=pn.q('next');n.hidden=false;n.onclick=()=>{pn.spk=null;pn.el.hidden=true;s.p.busy=false;s.cb(ok)}}
+  let gone=0;const end=()=>{if(gone)return;gone=1;clearTimeout(s.auto);pn.spk=null;pn.el.hidden=true;s.p.busy=false;s.cb(ok)};
+  const n=pn.q('next');n.hidden=false;n.onclick=end;if(!stay)s.auto=setTimeout(()=>{if(pn.spk===s)end()},ok?1700:1900)}
 
 /* ================= Vòng lặp ================= */
 let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
