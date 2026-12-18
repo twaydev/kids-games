@@ -1,6 +1,6 @@
 // kids-sync: lưu ảnh chụp đảo và hồ sơ từng bé của game Đảo Khủng Long.
 // GET/PUT /island/:id  — ảnh chụp đảo;  GET/PUT /player/:code — hồ sơ bé (mã khôi phục).
-// GET/PUT /home/me/:code, POST /home/me/:code/collect — tổ riêng của bé;  GET /home/:hid — xem tổ (công khai).
+// GET/PUT /home/me/:code, POST /home/me/:code/(collect|feed|deco) — tổ riêng của bé;  GET /home/:hid — xem tổ (công khai).
 // Mỗi đảo / mỗi hồ sơ là một Durable Object (SQLite) riêng.
 //
 // Chốt chặn chi phí và lạm dụng:
@@ -190,6 +190,11 @@ export const HOME = {
   bank: { fruit: [40, 80, 160, 320], gem: [20, 40, 80, 160] },  // sức chứa két, theo cấp két (safe)
   bld: ['orchard', 'mine', 'safe', 'gate'],                     // các công trình, mỗi cái cấp 0..3
   maxBabies: 30, maxShelf: 60,
+  gift: { fruit: 30, gem: 10 },                                  // quà mở tổ: có sẵn trong két để bé thử cho ăn, trang trí ngay
+  feed: { fruit: 5, step: .1, max: 1, born: .8 },                // cho khủng long con ăn: tốn 5 quả, lớn thêm .1, tối đa 1 (lớn hẳn)
+  // đồ trang trí: giá (trả từ két). roof là sơn mái nhà khủng long con, chọn một màu trong roof
+  deco: { fence: { fruit: 20 }, lamp: { gem: 6 }, flag: { gem: 8 }, roof: { fruit: 15 } },
+  roof: ['green', 'red', 'blue', 'purple', 'orange'],
   maxCalcMs: 7 * 86400000,                                       // mỗi lần tính tối đa 7 ngày (không tràn số)
 };
 const HOME_ID = /^[0-9a-f]{24}$/;
@@ -199,7 +204,27 @@ const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, parseInt(v, 10) || 0))
 const cleanKind = k => String(k || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 10);
 // Tổ mới (chưa ghi lần nào)
 export function homeNew(now = Date.now()) {
-  return { v: 1, ep: DATA_EPOCH, name: '', kind: '', col: 0, babies: [], shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 }, yard: { fruit: 0, gem: 0 }, bank: { fruit: 0, gem: 0 }, t: now };
+  return { v: 1, ep: DATA_EPOCH, name: '', kind: '', col: 0, babies: [], shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 }, yard: { fruit: 0, gem: 0 }, bank: { ...HOME.gift }, deco: homeDeco(), t: now };
+}
+export const homeDeco = d => ({ fence: d && d.fence ? 1 : 0, lamp: d && d.lamp ? 1 : 0, flag: d && d.flag ? 1 : 0, roof: d && HOME.roof.includes(d.roof) ? d.roof : 'green' });
+// Cho khủng long con thứ i ăn (phải đúng loài/màu bé thấy trên máy, để không cho nhầm con khi danh sách vừa đổi). Hàm thuần.
+export function homeFeed(h, i, kind, col) {
+  const b = h.babies[i], c = HOME.feed;
+  if (!b || b.kind !== cleanKind(kind) || b.col !== clampInt(col, 0, 99)) return { err: 'gone' };
+  if (b.s >= c.max) return { err: 'grown' };
+  if ((h.bank.fruit || 0) < c.fruit) return { err: 'poor' };
+  const babies = h.babies.slice(); babies[i] = { ...b, s: Math.round(Math.min(c.max, b.s + c.step) * 100) / 100 };
+  return { h: { ...h, babies, bank: { ...h.bank, fruit: h.bank.fruit - c.fruit } } };
+}
+// Mua đồ trang trí (một lần là có mãi; sơn mái thì mỗi lần sơn màu khác trả tiền). Hàm thuần.
+export function homeBuy(h, id, color) {
+  const price = Object.hasOwn(HOME.deco, id) ? HOME.deco[id] : null, deco = homeDeco(h.deco);
+  if (!price) return { err: 'bad' };
+  if (id === 'roof' ? !HOME.roof.includes(color) || deco.roof === color : deco[id]) return { err: 'owned' };
+  const bank = { ...h.bank };
+  for (const k in price) if ((bank[k] || 0) < price[k]) return { err: 'poor' };
+  for (const k in price) bank[k] -= price[k];
+  return { h: { ...h, bank, deco: { ...deco, [id]: id === 'roof' ? color : 1 } } };
 }
 export const homeCap = b => ({
   yard: { fruit: HOME.yard.fruit[b.orchard], gem: HOME.yard.gem[b.mine] },
@@ -222,15 +247,17 @@ export function homeCollect(h) {
 export function homeClean(d, old) {
   const bld = {};
   for (const k of HOME.bld) { const o = old.bld[k] || 0, n = clampInt(d.bld && d.bld[k], 0, 3); bld[k] = n > o ? o + 1 : o; }
+  // Độ lớn do máy chủ giữ (lớn lên nhờ cho ăn): con đã có (cùng chỗ, cùng loài/màu) giữ số cũ; con mới về từ chương tối đa 0.8
   const babies = (Array.isArray(d.babies) ? d.babies : []).slice(0, HOME.maxBabies).filter(b => b && typeof b === 'object')
-    .map(b => ({ kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99), s: Math.round(Math.max(.2, Math.min(1.2, +b.s || .35)) * 100) / 100 }));
+    .map((b, i) => { const n = { kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99) }, o = (old.babies || [])[i];
+      return { ...n, s: o && o.kind === n.kind && o.col === n.col ? o.s : Math.round(Math.max(.2, Math.min(HOME.feed.born, +b.s || .35)) * 100) / 100 }; });
   const shelf = (Array.isArray(d.shelf) ? d.shelf : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, HOME.maxShelf);
   return { ...old, name: String(d.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), kind: cleanKind(d.kind), col: clampInt(d.col, 0, 99), babies, shelf, bld };
 }
 const fl = o => ({ fruit: Math.floor(o.fruit || 0), gem: Math.floor(o.gem || 0) });
 // Bản cho chủ tổ (đủ mọi thứ) và bản công khai (không có két, không có gì lộ mã bé)
-export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
-export const homePub = (h, id) => ({ v: 1, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, yard: fl(h.yard), t: h.t });
+export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
+export const homePub = (h, id) => ({ v: 1, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), t: h.t });
 
 export class HomeStore {
   constructor(ctx) { this.ctx = ctx; this.last = 0; this.cache = undefined; }
@@ -243,7 +270,7 @@ export class HomeStore {
     return this.cache;
   }
   async save(h) { await this.ctx.storage.put('home', h); this.cache = h; }
-  // Worker gọi vào với x-op (me | put | collect | pub) và x-id (hid). Đối tượng không biết mã bé.
+  // Worker gọi vào với x-op (me | put | collect | feed | deco | pub) và x-id (hid). Đối tượng không biết mã bé.
   async fetch(req) {
     const op = req.headers.get('x-op') || 'pub', id = req.headers.get('x-id') || '', now = Date.now();
     const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -256,6 +283,17 @@ export class HomeStore {
       const { h, got } = homeCollect(cur);
       if (got.fruit || got.gem) await this.save(h);
       return json({ ...homeMe(h, id), got });
+    }
+    if (op === 'feed' || op === 'deco') {
+      // cho ăn / mua trang trí: tiêu của trong két, máy chủ tự trừ; mỗi lần cách nhau ít nhất 2 giây
+      if (!saved) return json({ ...homeMe(cur, id), err: 'gone' });
+      if (now - (this.lastBuy || 0) < 2000) return new Response('slow down', { status: 429 });
+      let d; try { d = JSON.parse(await req.text()); } catch { return new Response('bad json', { status: 400 }); }
+      if (!d || typeof d !== 'object') return new Response('bad data', { status: 400 });
+      const r = op === 'feed' ? homeFeed(cur, clampInt(d.i, 0, HOME.maxBabies), d.kind, d.col) : homeBuy(cur, String(d.id || ''), String(d.c || ''));
+      if (r.err) return json({ ...homeMe(cur, id), err: r.err });
+      this.lastBuy = now; await this.save(r.h);
+      return json(homeMe(r.h, id));
     }
     if (op === 'put') {
       const text = await req.text();
@@ -775,20 +813,20 @@ const app = {
       return new Response(r.body, { status: r.status, headers: h });
     }
     // Tổ riêng: /home/me/:code (chủ tổ, có mã bé) và /home/:hid (ai cũng xem được, không lộ mã)
-    const hm = new URL(req.url).pathname.match(/^\/home\/(?:me\/([\w-]{1,20})(\/collect)?|([0-9a-f]{24}))$/);
+    const hm = new URL(req.url).pathname.match(/^\/home\/(?:me\/([\w-]{1,20})(?:\/(collect|feed|deco))?|([0-9a-f]{24}))$/);
     if (new URL(req.url).pathname.startsWith('/home/')) {
       if (!hm || !env.HOME) return reply('not found', 404);
-      const op = hm[3] ? 'pub' : hm[2] ? 'collect' : req.method === 'PUT' ? 'put' : 'me';
-      if ((op === 'collect' && req.method !== 'POST') || ((op === 'pub' || op === 'me') && req.method !== 'GET')) return reply('not found', 404);
+      const op = hm[3] ? 'pub' : hm[2] || (req.method === 'PUT' ? 'put' : 'me');
+      if ((['collect', 'feed', 'deco'].includes(op) && req.method !== 'POST') || ((op === 'pub' || op === 'me') && req.method !== 'GET')) return reply('not found', 404);
       let hid = hm[3];
       if (!hid) { const code = decodeURIComponent(hm[1]).toUpperCase(); if (!PLAYER_ID.test(code)) return reply('not found', 404); hid = await homeId(code); }
       if (!HOME_ID.test(hid)) return reply('not found', 404);
       if (await limited(env.RL_DATA, 'data:' + ip)) return reply('slow down', 429);
-      if (op === 'put' || op === 'collect') {
+      if (op !== 'pub' && op !== 'me') {
         if (!okOrigin) return reply('forbidden', 403);
         if (Number(req.headers.get('content-length') || 0) > HOME_LIMIT) return reply('too big', 413);
       }
-      const res = await env.HOME.get(env.HOME.idFromName('home:' + hid)).fetch(new Request('https://h/', { method: op === 'put' ? 'PUT' : 'GET', headers: { 'x-op': op, 'x-id': hid }, body: op === 'put' ? await req.text() : undefined }));
+      const res = await env.HOME.get(env.HOME.idFromName('home:' + hid)).fetch(new Request('https://h/', { method: op === 'put' ? 'PUT' : op === 'pub' || op === 'me' ? 'GET' : 'POST', headers: { 'x-op': op, 'x-id': hid }, body: op === 'pub' || op === 'me' ? undefined : await req.text() }));
       const headers = new Headers(res.headers);
       for (const [k, v] of Object.entries(cors)) headers.set(k, v);
       return new Response(res.body, { status: res.status, headers });

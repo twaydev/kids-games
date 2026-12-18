@@ -1,7 +1,7 @@
-// Tổ riêng của từng bé: /home/me/:code (chủ tổ), /home/me/:code/collect, /home/:hid (công khai)
+// Tổ riêng của từng bé: /home/me/:code (chủ tổ), /home/me/:code/(collect|feed|deco), /home/:hid (công khai)
 import { describe, it, expect } from 'vitest';
 import { env, runInDurableObject } from 'cloudflare:test';
-import worker, { HOME, homeTick, homeCollect, homeClean, homeNew, homeId } from '../../cloud/worker.js';
+import worker, { HOME, homeTick, homeCollect, homeClean, homeNew, homeId, homeFeed, homeBuy } from '../../cloud/worker.js';
 import { BASE, O, EP } from './helpers.mjs';
 
 let ipN = 1;
@@ -11,12 +11,13 @@ const body = (o = {}) => ({ v: 1, ep: EP, name: 'Bé An', kind: 'rex', col: 3, b
 // Mở khoá nhịp ghi 10 giây và lùi mốc thời gian của tổ (giả như đã trôi qua `h` giờ)
 const obj = async code => env.HOME.get(env.HOME.idFromName('home:' + await homeId(code)));
 const gap = async code => runInDurableObject(await obj(code), o => { o.last = 0; });
+const zero = async code => runInDurableObject(await obj(code), async o => { const x = await o.load(); x.bank = { fruit: 0, gem: 0 }; await o.save(x); });
 const ago = async (code, h) => runInDurableObject(await obj(code), async o => { const x = await o.load(); x.t -= h * 3600000; await o.save(x); });
 
 describe('tổ riêng: lưu và xem', () => {
   it('tổ chưa có: chủ thấy bản mặc định, người khác thấy null, không tạo dữ liệu', async () => {
     const me = await (await call('/home/me/HOME-0001')).json();
-    expect(me).toMatchObject({ v: 1, ep: EP, name: '', babies: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 }, yard: { fruit: 0, gem: 0 }, bank: { fruit: 0, gem: 0 } });
+    expect(me).toMatchObject({ v: 1, ep: EP, name: '', babies: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 }, yard: { fruit: 0, gem: 0 }, bank: HOME.gift, deco: { fence: 0, lamp: 0, flag: 0, roof: 'green' } });
     expect(me.id).toMatch(/^[0-9a-f]{24}$/);
     expect(me.id).toBe(await homeId('home-0001'));
     expect(await (await call('/home/' + me.id)).json()).toBeNull();
@@ -37,12 +38,12 @@ describe('tổ riêng: lưu và xem', () => {
     const me = await (await put('HOME-0003', body({ yard: { fruit: 999, gem: 999 }, bank: { fruit: 999, gem: 999 }, name: '<b>Bé</b>   Bo', kind: 'REX<x>', col: 500,
       babies: Array.from({ length: 40 }, () => ({ kind: 'tri', col: 1, s: 9 })), shelf: ['hat', 'BAD ID', 'a'.repeat(20), 'boots'] }))).json();
     expect(me.yard).toEqual({ fruit: 0, gem: 0 });
-    expect(me.bank).toEqual({ fruit: 0, gem: 0 });
+    expect(me.bank).toEqual(HOME.gift); // chỉ có quà mở tổ
     expect(me.name).toBe('bBé/b Bo');
     expect(me.kind).toBe('rexx');
     expect(me.col).toBe(99);
     expect(me.babies).toHaveLength(HOME.maxBabies);
-    expect(me.babies[0].s).toBe(1.2);
+    expect(me.babies[0].s).toBe(HOME.feed.born); // bé mới về từ chương: tối đa 0.8, lớn thêm phải cho ăn
     expect(me.shelf).toEqual(['hat', 'boots']);
   });
 
@@ -73,6 +74,7 @@ describe('của cải theo giờ và thu vào két', () => {
   it('kho ngoài đầy dần theo cấp vườn/mỏ và dừng ở sức chứa; thu vào két không vượt sức chứa két', async () => {
     const C = 'HOME-0010';
     await put(C, body());
+    await zero(C); // bỏ quà mở tổ để đếm cho gọn
     await ago(C, 3);
     let me = await (await call('/home/me/' + C)).json();
     expect(me.yard).toEqual({ fruit: 6, gem: 0 }); // vườn cấp 0: 2 quả/giờ, chưa có mỏ
@@ -114,5 +116,73 @@ describe('của cải theo giờ và thu vào két', () => {
     expect(c.yard.fruit).toBeCloseTo(.7);
     // bld máy gửi rác: giữ cấp cũ
     expect(homeClean({ bld: { orchard: 'x', mine: -5 } }, a).bld).toEqual(a.bld);
+  });
+});
+
+describe('cho khủng long con ăn và trang trí (tiêu của trong két)', () => {
+  const post = (code, op, b) => call('/home/me/' + code + '/' + op, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  const buyGap = async code => runInDurableObject(await obj(code), o => { o.lastBuy = 0; o.last = 0; });
+
+  it('cho ăn: trừ 5 quả, bé lớn thêm 0.1; máy bé gửi độ lớn khác thì máy chủ giữ số của mình', async () => {
+    const C = 'HOME-0020';
+    await put(C, body({ babies: [{ kind: 'tri', col: 2, s: .5 }, { kind: 'rex', col: 0, s: .3 }] }));
+    const r = await (await post(C, 'feed', { i: 1, kind: 'rex', col: 0 })).json();
+    expect(r.err).toBeUndefined();
+    expect(r.babies[1].s).toBe(.4);
+    expect(r.bank.fruit).toBe(HOME.gift.fruit - HOME.feed.fruit);
+    // cho nhầm con (danh sách đã đổi): không trừ gì
+    await buyGap(C);
+    const bad = await (await post(C, 'feed', { i: 1, kind: 'tri', col: 0 })).json();
+    expect(bad.err).toBe('gone');
+    expect(bad.bank.fruit).toBe(HOME.gift.fruit - HOME.feed.fruit);
+    // máy bé lưu tổ với độ lớn cũ hoặc gian lận: giữ số của máy chủ
+    await gap(C);
+    const me = await (await put(C, body({ babies: [{ kind: 'tri', col: 2, s: 1.2 }, { kind: 'rex', col: 0, s: .3 }, { kind: 'ptero', col: 1, s: 1.1 }] }))).json();
+    expect(me.babies.map(b => b.s)).toEqual([.5, .4, HOME.feed.born]);
+    // cho ăn liền nhau quá nhanh: 429
+    expect((await post(C, 'feed', { i: 0, kind: 'tri', col: 2 })).status).toBe(200);
+    expect((await post(C, 'feed', { i: 0, kind: 'tri', col: 2 })).status).toBe(429);
+  });
+
+  it('hết quả thì không cho ăn được; lớn hẳn (1.0) thì thôi', () => {
+    const h = { ...homeNew(0), babies: [{ kind: 'rex', col: 0, s: .95 }] };
+    const a = homeFeed(h, 0, 'rex', 0);
+    expect(a.h.babies[0].s).toBe(1);
+    expect(homeFeed(a.h, 0, 'rex', 0).err).toBe('grown');
+    expect(homeFeed({ ...h, bank: { fruit: 4, gem: 0 } }, 0, 'rex', 0).err).toBe('poor');
+  });
+
+  it('mua trang trí: trừ đúng giá, có rồi không mua lại, thiếu thì từ chối; người khác thấy trang trí', async () => {
+    const C = 'HOME-0021';
+    await put(C, body());
+    const a = await (await post(C, 'deco', { id: 'lamp' })).json();
+    expect(a.deco).toMatchObject({ lamp: 1, fence: 0 });
+    expect(a.bank.gem).toBe(HOME.gift.gem - HOME.deco.lamp.gem);
+    await buyGap(C);
+    expect((await (await post(C, 'deco', { id: 'lamp' })).json()).err).toBe('owned');
+    await buyGap(C);
+    expect((await (await post(C, 'deco', { id: 'flag' })).json()).err).toBe('poor'); // còn 4 đá quý, cờ cần 8
+    await buyGap(C);
+    const roof = await (await post(C, 'deco', { id: 'roof', c: 'red' })).json();
+    expect(roof.deco.roof).toBe('red');
+    expect(roof.bank.fruit).toBe(HOME.gift.fruit - HOME.deco.roof.fruit);
+    await buyGap(C);
+    expect((await (await post(C, 'deco', { id: 'roof', c: 'pink' })).json()).err).toBe('owned');
+    expect((await (await post(C, 'deco', { id: '__proto__' })).json()).err).toBeDefined();
+    const pub = await (await call('/home/' + roof.id)).json();
+    expect(pub.deco).toEqual({ fence: 0, lamp: 1, flag: 0, roof: 'red' });
+    expect(pub.bank).toBeUndefined();
+    // máy bé không tự ghi trang trí qua PUT
+    await gap(C);
+    const me = await (await put(C, body({ deco: { fence: 1, lamp: 1, flag: 1, roof: 'blue' } }))).json();
+    expect(me.deco).toEqual({ fence: 0, lamp: 1, flag: 0, roof: 'red' });
+    // GET hoặc khác Origin: không mua được
+    expect((await call('/home/me/' + C + '/deco')).status).toBe(404);
+    expect((await call('/home/me/' + C + '/deco', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{"id":"fence"}' })).status).toBe(403);
+    expect(homeBuy(homeNew(0), 'fence').h.bank.fruit).toBe(HOME.gift.fruit - HOME.deco.fence.fruit);
+  });
+
+  it('tổ chưa lưu lần nào thì không cho ăn, không mua được', async () => {
+    expect((await (await post('HOME-0022', 'deco', { id: 'lamp' })).json()).err).toBe('gone');
   });
 });
