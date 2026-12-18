@@ -1202,22 +1202,24 @@ const GOAL_MK=[];
 function goalMark(p){let m=GOAL_MK[p.i];if(!m){m=new THREE.Mesh(new THREE.RingGeometry(.42,.62,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:p.hex,transparent:true,opacity:.85,depthWrite:false}));m.renderOrder=2;m.visible=false;scene.add(m);GOAL_MK[p.i]=m}return m}
 function goTo(p,x,z){const q={x,z};push(q,.9,has(p,'float'));const d=dist(p.d.g.position,q);if(d<.8)return;
   if(NET.role&&SOC.fol!=null)folStop(true);SFX.init();SFX.click();
-  p.goal={x:q.x,z:q.z,t:performance.now(),best:d,bt:performance.now()};const m=goalMark(p);m.material.color.set(p.hex);m.position.set(q.x,hAt(q.x,q.z)+.08,q.z);m.scale.setScalar(1.4);m.visible=true}
+  p.goal={x:q.x,z:q.z,t:tSec,best:d,bt:tSec};const m=goalMark(p);m.material.color.set(p.hex);m.position.set(q.x,hAt(q.x,q.z)+.08,q.z);m.scale.setScalar(1.4);m.visible=true}
 function goalStop(p){if(!p.goal)return;p.goal=null;const m=GOAL_MK[p.i];if(m)m.visible=false}
-/* Hướng đi tới đích (toạ độ thế giới), null khi không có đích. Tới nơi, bị kẹt (vật cản, hồ, mép đảo) hay quá 15 giây thì thôi */
-function goalStep(p){const G=p.goal;if(!G)return null;const now=performance.now(),a=p.d.g.position,dx=G.x-a.x,dz=G.z-a.z,d=Math.hypot(dx,dz);
-  if(d<G.best-.25){G.best=d;G.bt=now}if(d<.6||now-G.bt>1200||now-G.t>15000){goalStop(p);return null}
-  const m=GOAL_MK[p.i];if(m){const s=m.scale.x;m.scale.setScalar(s>1.01?s-(s-1)*.12:1+.06*Math.sin(now/180))}
+/* Hướng đi tới đích (toạ độ thế giới), null khi không có đích. Tới nơi, bị kẹt (vật cản, hồ, mép đảo) hay quá 15 giây thì thôi.
+   Đo bằng giờ trong game (tSec), không theo đồng hồ thật: máy chậm thì mỗi khung hình đi ít hơn, không được coi là bị kẹt */
+function goalStep(p){const G=p.goal;if(!G)return null;const now=tSec,a=p.d.g.position,dx=G.x-a.x,dz=G.z-a.z,d=Math.hypot(dx,dz);
+  if(d<G.best-.25){G.best=d;G.bt=now}if(d<.6||now-G.bt>1.2||now-G.t>15){goalStop(p);return null}
+  const m=GOAL_MK[p.i];if(m){const s=m.scale.x;m.scale.setScalar(s>1.01?s-(s-1)*.12:1+.06*Math.sin(now*5.5))}
   const k=Math.max(.35,Math.min(1,d/1.6));return[dx/d*k,dz/d*k]}
 {const ptr=new Map();let pd=0;const el=R.domElement;
  el.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,v:viewAt(e.clientX,e.clientY)});el.setPointerCapture(e.pointerId);pd=0});
  el.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const c=CS[p.v],same=[...ptr.values()].filter(q=>q.v===p.v);
    if(same.length===1){c.yaw-=(e.clientX-p.x)*.006;c.pitch=Math.max(.2,Math.min(1.4,c.pitch+(e.clientY-p.y)*.004))}
    p.x=e.clientX;p.y=e.clientY;if(same.length===2){const d=Math.hypot(same[0].x-same[1].x,same[0].y-same[1].y);if(pd&&Math.abs(d-pd)>1.5){c.zoom=zClamp(c.zoom*pd/d);zSave()}if(!pd||Math.abs(d-pd)>1.5)pd=d}});
- const RC=new THREE.Raycaster(),NV=new THREE.Vector2();let dn=null;el.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,t:performance.now(),pop:['#menu','#socP','#taB'].some(q=>{const m=$(q);return m&&!m.hidden})}});
+ const RC=new THREE.Raycaster(),NV=new THREE.Vector2();let dn=null;el.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,t:e.timeStamp,pop:['#menu','#socP','#taB'].some(q=>{const m=$(q);return m&&!m.hidden})}});
  /* Chạm nhanh (không kéo): vào khủng long của bạn khác thì mở menu Nói / Hành động với bạn ấy, vào mặt đất thì đi tới đó */
  const pick=e=>{if(!started||!dn||paused)return;if(e.type!=='pointerup'||(e.pointerType==='mouse'&&e.button!==0))return;
-   if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>10||performance.now()-dn.t>450)return;
+   /* thời điểm của chính sự kiện (máy chậm xử lý trễ vẫn tính đúng là chạm nhanh) */
+   if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>10||e.timeStamp-dn.t>450)return;
    const v=viewAt(e.clientX,e.clientY),r=rectOf(v),cam=cams[v];
    NV.set((e.clientX-r.x)/r.w*2-1,-((e.clientY-r.y)/r.h)*2+1);RC.setFromCamera(NV,cam);RC.camera=cam;
    if(NET.role){let best=null,bd=1e9;
