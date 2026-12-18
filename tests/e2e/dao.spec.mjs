@@ -1,5 +1,5 @@
 // Flow 7: private island (đảo riêng): create a code, join by link, level/chapter lock, wrong code rejected.
-import { test, expect } from './fixtures.mjs';
+import { test, expect, SYNC_PORT } from './fixtures.mjs';
 import { openGame, goMode } from './helpers.mjs';
 
 test.describe.configure({ timeout: process.env.CI ? 3 * 180_000 : 180_000 }); // máy CI chậm hơn
@@ -59,4 +59,59 @@ test('private island: create, join by link, locks, wrong code', async ({ page: a
   await expect(b.locator('#taLv')).toHaveText('Starters');
   await expect(b.locator('#taPn')).toHaveText('2/3', { timeout: 30_000 });
   await expect(a.locator('#taPn')).toHaveText('2/3', { timeout: 30_000 });
+});
+
+// Lỗi 18/12: chơi online một mình trên đảo, xong 1 việc (nở 1 trứng) rồi "Về màn hình chính", vào lại thì đảo về như cũ.
+// Chúa đảo chỉ gửi ảnh chụp cuối khi có bạn khác trên đảo; ảnh chụp định kỳ 30 giây một lần nên việc vừa làm bị mất.
+// Giờ: luôn gửi lúc rời đảo, và giữ bản sao trong máy cho lúc cú gửi không tới (máy chủ báo 429, mất mạng).
+test('chơi online một mình: rời đảo rồi vào lại vẫn giữ việc vừa làm (kể cả khi cú gửi cuối không tới)', async ({ page }) => {
+  const T = process.env.CI ? 80_000 : 40_000;
+  const eggs = () => page.evaluate(() => window.__v2play.babies.length);
+  // Đảo riêng chương 1 cho riêng test này (đảo chung chương 1 có test khác dùng cùng lúc)
+  await openGame(page);
+  await goMode(page, 'online');
+  await page.click('#optBtn');
+  await page.click('#daoSeg button[data-k="pri"]');
+  await page.click('#daoNewB');
+  await page.selectOption('#daoCh', '1');
+  await page.click('#daoMk');
+  const code = (await page.locator('#daoCode').textContent()).trim().replace('-', '');
+  const enter = async () => {
+    await page.goto('/dino/?ch=1&dao=' + code);
+    await expect(page.locator('#scrOnline')).toBeVisible({ timeout: T });
+    await page.click('#mo');
+    await expect(page.locator('#start')).toBeHidden({ timeout: T });
+    await expect(page.locator('#lvl')).toHaveText('Chương 1 · Online');
+  };
+  const leaveHome = async () => {
+    await page.click('#more');
+    await page.click('#goHome');
+    await page.click('#cfmOk');
+    await expect(page.locator('#scrHome')).toBeVisible({ timeout: T });
+  };
+  await page.click('#mo');
+  await expect(page.locator('#start')).toBeHidden({ timeout: T });
+  await expect(page.locator('#misC')).toHaveAttribute('data-n', '0/6');
+
+  // Nở 1 trứng rồi về màn hình chính ngay (chưa tới lượt gửi định kỳ), vào lại: vẫn 1/6
+  await page.evaluate(() => window.__v2play.hatch(1));
+  await expect(page.locator('#misC')).toHaveAttribute('data-n', '1/6');
+  await leaveHome(page);
+  await enter();
+  await expect(page.locator('#misC')).toHaveAttribute('data-n', '1/6', { timeout: T });
+  expect(await eggs()).toBe(1);
+
+  // Cú gửi lúc rời đảo không tới máy chủ: vào lại vẫn thấy 2/6 nhờ bản sao trong máy, rồi bản đó được gửi lên
+  await page.evaluate(() => window.__v2play.hatch(1));
+  await expect(page.locator('#misC')).toHaveAttribute('data-n', '2/6');
+  await page.route('**/island/**', r => (r.request().method() === 'PUT' ? r.abort() : r.fallback()));
+  await leaveHome(page);
+  await page.unroute('**/island/**');
+  await enter();
+  await expect(page.locator('#misC')).toHaveAttribute('data-n', '2/6', { timeout: T });
+  await expect.poll(async () => {
+    const r = await fetch(`http://127.0.0.1:${SYNC_PORT}/island/kidstway-dinoisland-v2-p-${code}`, { cache: 'no-store' });
+    const s = r.ok ? await r.json() : null;
+    return s ? s.eggs.filter(Boolean).length : -1;
+  }, { timeout: T }).toBe(2);
 });
