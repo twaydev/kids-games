@@ -2378,7 +2378,7 @@ function misBar(){const[a,b]=misProg(),n=Math.min(b,10);let h='';for(let i=0;i<n
 function misDraw(){try{const[a,b]=misProg();$('#misC').dataset.n=a+'/'+b}catch(e){}$('#misI').textContent=(MIS[CH]||CHC.mis||['⭐'])[0];$('#misT').textContent=CHM.misT&&CHM.misT()?CHM.misT():(MIS[CH]||CHC.mis||['',''])[1];$('#misB').innerHTML=misBar()}
 function misOpen(on){const P2=$('#misP');if(on){const r=$('#misBox').getBoundingClientRect();P2.style.top=(r.bottom+8)+'px';$('#misBox').classList.remove('mini')}P2.hidden=!on;$('#misC').setAttribute('aria-expanded',on);$('#misBub').hidden=true;if(!on)return;SFX.click();MS.idle=0;
   const I=CHINFO[CH],[a,b]=misProg(),cur=a<=0?0:a<b?1:2;$('#misPT').textContent='Chương '+CH+' · '+$('#misT').textContent;
-  const ol=$('#misSt');ol.innerHTML='';I.how.forEach((t,i)=>{const li=document.createElement('li');li.className=i<cur?'done':i===cur?'cur':'';li.textContent=t;ol.appendChild(li)})}
+  const ol=$('#misSt');ol.innerHTML='';I.how.forEach((t,i)=>{/* chơi online mục tiêu khác (goalOn): đổi số mục tiêu trong câu (lần xuất hiện cuối) cho khớp thanh tiến độ */const g=CHC.goal,n=goalN();if(g&&n&&n!==g)t=t.replace(new RegExp('\\b'+g+'\\b(?!.*\\b'+g+'\\b)'),n);const li=document.createElement('li');li.className=i<cur?'done':i===cur?'cur':'';li.textContent=t;ol.appendChild(li)})}
 /* mục tiêu gần nhất để chỉ đường */
 function misTargets(p){const L=[],pos=o=>o&&(o.g?o.g.position:o.position||o);
   if(CHM.guide)return CHM.guide(p)||[];
@@ -2394,6 +2394,8 @@ function misGuide(){const p=P[NET.role?NET.me:0];if(!p)return;const g=p.d.g.posi
   misOpen(false);toast('Đi theo hình nón vàng nhé!')}
 function misTick(dt){document.body.classList.toggle('playing',!!started);if(navigator.standalone&&!document.body.classList.contains('pwa'))document.body.classList.add('pwa');const on=started&&document.body.classList.contains('hudA');$('#misC').hidden=!on;$('#misBox').hidden=!on;{const tm=$('#tmap');if(!on&&tm.parentNode===$('#misBox'))document.body.appendChild(tm)}document.body.classList.toggle('misOn',on);if(!on){$('#misP').hidden=true;$('#misBub').hidden=true;return}
   const[a]=misProg(),k=a+':'+shells+':'+DR.r;if(k!==MS.last){if(MS.last!==-1&&a>0){const c=$('#misC');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');const pl=document.createElement('span');pl.className='misPlus';pl.textContent='+1';$('#misI').appendChild(pl);setTimeout(()=>pl.remove(),1200);try{SFX.good()}catch(e){}}MS.last=k;MS.idle=0;misDraw()}
+  /* bảng các bước luôn nằm ngay dưới khối nhiệm vụ, kể cả khi khung gợi ý hiện ra hoặc cao lên sau khi bảng đã mở */
+  if(!$('#misP').hidden){const t=Math.round($('#misBox').getBoundingClientRect().bottom+8)+'px';if($('#misP').style.top!==t)$('#misP').style.top=t}
   if(!paused&&$('#misP').hidden){MS.idle+=dt;if(MS.idle>90){MS.idle=-60;{const r=$('#misBox').getBoundingClientRect();$('#misBub').style.top=(r.bottom+8)+'px'}$('#misBub').hidden=false;const c=$('#misC');c.classList.remove('wig');void c.offsetWidth;c.classList.add('wig');setTimeout(()=>$('#misBub').hidden=true,8000)}}
   {const tm=$('#tmap'),bx=$('#misBox'),mc=$('#misC'),j=!tm.hidden;if(tm.parentNode!==bx)bx.appendChild(tm);mc.classList.toggle('joined',j);document.body.classList.toggle('misJoin',j)}
   const A=MS.arrow;if(A){const p=P[NET.role?NET.me:0];MS.at-=dt;const g=p&&p.d.g.position,t=MS.tgt;
@@ -2404,7 +2406,8 @@ function misTick(dt){document.body.classList.toggle('playing',!!started);if(navi
  /* chạm biểu tượng: thu gọn / mở rộng thẻ nhiệm vụ */
  $('#misI').addEventListener('click',e=>{e.stopPropagation();const m=bx.classList.toggle('mini');try{localStorage.setItem('dinoMisMini',m?'1':'0')}catch(x){}misOpen(false);SFX.click()})}
 $('#misC').onclick=()=>misOpen($('#misP').hidden);$('#misX').onclick=()=>misOpen(false);$('#misGo').onclick=misGuide;$('#misBub').onclick=()=>misOpen(true);
-addEventListener('pointerdown',e=>{if(!$('#misP').hidden&&!e.target.closest('#misP')&&!e.target.closest('#misC'))misOpen(false)});
+/* chạm ra ngoài thì đóng bảng các bước; chạm vào khối nhiệm vụ (thẻ + khung gợi ý có nút Nghe) thì không đóng, để nút Nghe nhận đủ cú chạm */
+addEventListener('pointerdown',e=>{if(!$('#misP').hidden&&!e.target.closest('#misP')&&!e.target.closest('#misBox'))misOpen(false)});
 const MAPBASE=location.pathname.endsWith('/')?location.pathname:location.pathname.endsWith('.html')?location.pathname.replace(/[^/]*$/,''):location.pathname+'/';
 const chImg=n=>MAPBASE+'img/ch'+n+'.jpg';
 /* Bản đồ: chặng 1 ở đáy, mỗi chặng cao 118. Nền vẽ tay của 10 chặng đầu cao 1250 nằm ở đáy; có thêm chặng thì bản đồ cao thêm
