@@ -419,6 +419,23 @@ flyers: [["subject","Maths, science and history are these."],["timetable","It sh
 ["science","In this subject you learn about plants, animals and how things work."],["history","In this subject you learn about the past."],
 ["geography","In this subject you learn about countries, rivers and mountains."],["dictionary","You look for the meaning of a word in this book."],
 ["exam","A test at school with lots of questions."],["mistake","Something that is wrong. The teacher puts a red cross next to it."]]
+},
+15: {
+starters: [["bone","Dogs like eating this. Your body has got lots of them inside."],["teeth","You have got lots of these in your mouth."],
+["tail","A dog wags this at the back of its body."],["long","This is the opposite of short."],
+["big","An elephant is this. It's the opposite of small."],["old","This is the opposite of new."],
+["neck","It's between your head and your body."],["head","Your eyes and nose are on this part of your body."],
+["egg","A baby dinosaur comes out of this."],["eat","You do this with food when you are hungry."]],
+movers: [["lived","Dinosaurs ___ a long time ago."],["walked","Yesterday I ___ to school with my mum."],
+["was","The museum ___ closed yesterday."],["were","There ___ lots of dinosaurs a long time ago."],
+["ago","A long time ___, there were no people."],["bottom","It's the lowest part of something, like a hole."],
+["dangerous","A big animal with sharp teeth is this. Be careful!"],["ate","Yesterday I ___ a big sandwich for lunch."],
+["found","I looked for my toy and I ___ it under the bed."],["skeleton","All the bones of a body together."]],
+flyers: [["fossil","A very old animal or plant that is now stone."],["museum","You can see old and interesting things in this building."],
+["scientist","This person does tests to learn about the world."],["million","A thousand thousands."],
+["flew","Yesterday the bird ___ over the house."],["discover","To find something for the first time."],
+["ancient","This means very, very old."],["extinct","An animal is this when there are no more of them in the world."],
+["dig","You do this with a spade to make a hole."],["past","This is the time before now."]]
 }
 }
 };
