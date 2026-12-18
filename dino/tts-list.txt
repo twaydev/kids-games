@@ -7,12 +7,15 @@ A bird with bright colours. It can say words.
 A bottle of juice costs three dollars. A sandwich costs four dollars. Tom buys both. How much does Tom spend?
 A boy blank a Triceratops horn near his house.
 A boy found a Triceratops horn near his house.
+A boy in your family. He has got the same mum and dad as you.
+A card that asks you to come to a party.
 A cheetah runs very blank.
 A clever grey sea animal. It can jump out of the water.
 A dog wags this at the back of its body.
 A family lives in this.
 A farm animal. It gives us milk.
 A girl can wear this to a party. It's a top and a skirt in one.
+A girl in your family. She has got the same mum and dad as you.
 A group of people who play a game together.
 A happy song we sing at Christmas.
 A hen lays this. You can eat it for breakfast.
@@ -23,6 +26,7 @@ A long sock. Santa puts presents in it.
 A long time blank, there were no people.
 A mountain that can send out fire and hot rock.
 A mouse is this. It isn't big.
+A person who comes to your party or your house.
 A person who learns things quickly is this.
 A piece of land with water all around it.
 A red light that hangs in the street at Tet.
@@ -33,6 +37,7 @@ A snake is this. It isn't short.
 A square cake with rice and beans. People make it for Tet.
 A test at school with lots of questions.
 A thousand thousands.
+A toy machine. It can walk and talk.
 A very big grey animal with a long nose.
 A very hot, dry place with lots of sand.
 A very old animal or plant that is now stone.
@@ -102,6 +107,13 @@ Could you tell me the way to the post office?
 Could you wait for me, please?
 Cows, sheep and chickens live here.
 Cows, sheep and horses live here.
+Dad is in the east.
+Dad is in the north.
+Dad is in the south.
+Dad is in the west.
+Dad said: 'I'd like something to take photos of Grandma's party with.'
+Dad wants to take photos at the party.
+Dad would like a camera.
 Did you blank the dinosaur bones at the museum?
 Did you see the dinosaur bones at the museum?
 Did you see the dinosaur? Yes, I blank.
@@ -213,18 +225,27 @@ First I wake up, then I have lunch, then I do my homework, then I go to bed.
 First I wake up, then I have lunch, then I do my homework, then I have dinner.
 First I wake up, then I have lunch, then I have dinner, then I go to bed.
 Follow me!
+Food that tastes very, very good.
 Giraffes are this. Their heads are very high.
 Go to the dentist.
 Go to the stadium. It's in the east.
 Good job!
 Grandma needs a kilo of potatoes, two lemons and a packet of rice. How many lemons does Grandma need?
 Grandpa blank live in the countryside, but now he lives in the city.
+Grandpa is in the east.
 Grandpa is in the garden. He's sitting under a tree. A cat is sleeping next to him. Where is the cat?
+Grandpa is in the north.
+Grandpa is in the south.
+Grandpa is in the west.
+Grandpa said: 'I'd like something sweet with candles on top for Grandma.'
 Grandpa used to live in the countryside, but now he lives in the city.
+Grandpa wants something sweet with candles for Grandma's birthday.
+Grandpa would like a cake.
 Grapes can be this colour.
 Grass and frogs are this colour.
 Happy New Year
 Happy New Year. We say this on the first day of the year.
+Happy birthday, Grandma!
 Have you blank been to Ha Long Bay?
 Have you ever been to Ha Long Bay?
 Have you ever been to a museum?
@@ -248,6 +269,14 @@ He's blank his teeth in the bathroom.
 He's cleaning his teeth in the bathroom.
 Hello!
 Help me!
+Here is your book.
+Here is your cake.
+Here is your camera.
+Here is your flowers.
+Here is your guitar.
+Here is your kite.
+Here is your robot.
+Here is your teddy bear.
 How blank bananas do you want?
 How blank milk is there in the bottle?
 How blank money have you got?
@@ -721,6 +750,7 @@ Look! The dinosaur blank running.
 Look! The dinosaur is running.
 Look, the plate is empty. She has blank eaten her lunch.
 Look, the plate is empty. She has just eaten her lunch.
+Lots of friends come to your house to play, eat and dance.
 Lucy has got a small brown dog. Its name is Bobby. Bobby likes playing with a red ball in the garden. What colour is Bobby's ball?
 Mai has got a cough and a temperature. The doctor said she must stay in bed and drink lots of water. She can't go to school this week. What must Mai do?
 Mai's grandmother is a dentist. She has worked at the same hospital since 1995. She says the most important thing is to brush your teeth twice a day. How often should you brush your teeth?
@@ -738,8 +768,16 @@ Mr Rhino says: 'The music room needs some drums. You must count them first.'
 Mr Rhino says: 'The music room needs some guitars. You must count them first.'
 Mr Rhino says: 'The sports hall needs some balls. You must count them first.'
 Mr Rhino says: 'The sports hall needs some rackets. You must count them first.'
+Mum is in the east.
+Mum is in the north.
+Mum is in the south.
+Mum is in the west.
+Mum loves pretty things from the garden. They smell nice.
+Mum said: 'I'd like something colourful from the garden to put in a vase.'
+Mum would like some flowers.
 Mum, can I blank some ice cream, please?
 Mum, can I have some ice cream, please?
+Mum, dad, brothers and sisters together.
 Mum, dad, grandparents and children together.
 My arm hurts.
 My arm hurts. What do I need?
@@ -853,8 +891,10 @@ Small sea animals live in it. You find it on the beach.
 Snow is this colour.
 Some people wear these on their eyes to see better.
 Some people wear these to see better.
+Someone gives you this on your birthday. It's in a box.
 Someone throws a ball and you do this with your hands.
 Something that is wrong. The teacher puts a red cross next to it.
+Something you didn't know was going to happen.
 Sorry!
 Stay in bed today.
 Students go here after school to study more.
@@ -881,6 +921,7 @@ Take this parcel to the school.
 Temperatures are measured in these.
 Ten tens make one blank.
 Thank you!
+Thank you! See you at the party!
 Thank you! Well done!
 Thank you, doctor!
 That was amazing!
@@ -915,9 +956,11 @@ The cat is sleeping under the bed.
 The cats are under the table.
 The cats blank under the table.
 The chicken is eating.
+The child of your aunt or uncle.
 The circus came to our town on Friday. My favourite part was the clown. He rode a very small bike and fell off three times! What did the clown do?
 The cow is eating.
 The cow is sleeping.
+The day you were born. You have a party on this day every year.
 The dinosaur blank eggs were in the nest was very big.
 The dinosaur is big and green.
 The dinosaur is very big. It is green and it has got a long tail. It is eating leaves from a tree. What is the dinosaur eating?
@@ -1231,7 +1274,10 @@ Those are my books.
 Three blank are in the field.
 Three sheep are in the field.
 Three, two, one, go!
+To do something fun because it's a special day.
 To find something for the first time.
+To make a room pretty for a party with balloons.
+To put paper around a present.
 Tom likes apples and bananas. He doesn't like carrots. His favourite drink is milk. What doesn't Tom like?
 Tom went to the museum with his class yesterday. He saw the bones of a very big dinosaur. It was twelve metres long! After that, they had lunch in the park. Where did Tom's class have lunch?
 Tom's bedroom is small. There's a bed, a desk and a big box of toys. His favourite toy is a green robot. What is Tom's favourite toy?
@@ -1355,6 +1401,7 @@ You came second!
 You came third!
 You can borrow books from this place.
 You can buy one carton of eggs for four dollars or two cartons for seven dollars. How much are two cartons?
+You can fly this in the park on a windy day.
 You can have a drink and a cake here.
 You can look at stars and planets with this.
 You can play basketball and swim here.
@@ -1369,6 +1416,7 @@ You carry this bag on your back when you go walking.
 You carry this bag on your back.
 You carry your books to school in this.
 You clean your teeth with this.
+You close your eyes and do this when you blow out the candles.
 You cook food in this room.
 You cook in this room.
 You do this in the sea or in a pool.
@@ -1390,6 +1438,7 @@ You eat this in the evening.
 You eat this in the middle of the day.
 You eat this in the morning.
 You eat your dinner at this.
+You feel like this at a party. You smile a lot.
 You feel like this when you have got a cold or a temperature.
 You feel like this when you want a drink.
 You feel like this when you want to sleep.
@@ -1456,9 +1505,12 @@ You open this to go into a room.
 You play here next to the sea.
 You play here. There are trees and grass.
 You play here. There are trees, grass and swings.
+You play music on this. It has got six strings.
 You put a letter inside this before you send it.
+You put a letter or a card in this before you send it.
 You put a shoe on this.
 You put lights and a star on this tree in December.
+You put these on a cake and light them.
 You put this on a small cut on your hand.
 You put this on food. It's black or grey and hot.
 You put this on pasta or meat. It's often red.
@@ -1497,6 +1549,7 @@ You stand under this to wash.
 You stay here when you're on holiday in another city.
 You stick this on a letter before you post it.
 You swim here. It isn't the sea.
+You take photos with this.
 You take this when you are ill to feel better.
 You talk to your friends with this.
 You throw a big orange ball into a high basket.
@@ -1541,12 +1594,52 @@ You write and draw with this. It's made of wood.
 You'd better blank a jacket. It's cold outside.
 You'd better take a jacket. It's cold outside.
 You've got lots of these in your mouth. You brush them.
+Your aunt is in the east.
+Your aunt is in the north.
+Your aunt is in the south.
+Your aunt is in the west.
+Your aunt loves reading stories.
+Your aunt said: 'I'd like something with lots of pages and an exciting story.'
+Your aunt would like a book.
+Your brother is in the east.
+Your brother is in the north.
+Your brother is in the south.
+Your brother is in the west.
+Your brother likes flying things in the park on windy days.
+Your brother said: 'I'd like something I can fly when it's windy.'
+Your brother would like a kite.
+Your cousin is in the east.
+Your cousin is in the north.
+Your cousin is in the south.
+Your cousin is in the west.
+Your cousin likes toys that can walk and talk.
+Your cousin said: 'I'd like a toy that moves and talks like a machine.'
+Your cousin would like a robot.
 Your eyes and nose are on this part of your body.
 Your eyes, nose and mouth are on this part of your body.
 Your family watches TV in this room.
 Your food goes here after you eat it.
 Your mum's and dad's parents.
+Your mum's brother or your dad's brother.
+Your mum's dad or your dad's dad.
+Your mum's mum or your dad's mum.
+Your mum's sister or your dad's sister.
+Your sister is in the east.
+Your sister is in the north.
+Your sister is in the south.
+Your sister is in the west.
+Your sister said: 'I'd like a soft brown toy to take to bed with me.'
+Your sister wants a soft toy animal to sleep with.
+Your sister would like a teddy bear.
+Your son's girl or your daughter's girl.
 Your teacher gives you this to do at home.
+Your uncle is in the east.
+Your uncle is in the north.
+Your uncle is in the south.
+Your uncle is in the west.
+Your uncle said: 'I'd like an instrument with strings to play at the party.'
+Your uncle wants to play music and sing songs.
+Your uncle would like a guitar.
 a quarter of an hour
 a quarter of an hour. It's fifteen minutes.
 ago
@@ -1582,6 +1675,8 @@ astronaut. This person travels into space in a rocket.
 astronaut. This person travels into space.
 ate
 ate. Yesterday I blank a big sandwich for lunch.
+aunt
+aunt. Your mum's sister or your dad's sister.
 bag
 bag. You carry your books to school in this.
 balcony
@@ -1633,16 +1728,20 @@ bike. It has got two wheels and you ride it.
 bike. It has got two wheels. You ride it.
 bird
 bird. It has got wings and it can fly.
+birthday
+birthday. The day you were born. You have a party on this day every year.
 biscuit
 biscuit. It's small, flat and sweet.
 biscuit. It's small, flat and sweet. You can have it with milk.
 blank are my shoes.
+blank bag is this? It's Sam's.
 blank dinosaurs is my favourite hobby.
 blank is the ball? It's under the bed.
 blank is your name?
 blank many apples are there?
 blank old are you?
 blank you ever been to a museum?
+blank you like some juice? Yes, please.
 blank your brother play football?
 blanket
 blanket. You put this on your bed to keep warm.
@@ -1680,6 +1779,8 @@ breakfast
 breakfast. You eat this in the morning.
 bridge
 bridge. It goes over a river so you can cross it.
+brother
+brother. A boy in your family. He has got the same mum and dad as you.
 bus
 bus stop
 bus stop. You wait for the bus here.
@@ -1697,8 +1798,11 @@ calendar. It shows all the days, weeks and months of the year.
 calendar. It shows the days, weeks and months of the year.
 camel
 camel. An animal with a hump. It can walk in the desert for days.
+camera
+camera. You take photos with this.
 candle
 candle. It gives light. It is made of wax.
+candle. You put these on a cake and light them.
 car
 car. It has got four wheels. Dad drives it.
 car. It has got four wheels. People drive it.
@@ -1719,6 +1823,8 @@ cave
 cave. It's a big hole in a mountain or under the ground.
 cave. It's a big hole in a mountain.
 cave. It's a big hole in the side of a mountain or under the ground.
+celebrate
+celebrate. To do something fun because it's a special day.
 century
 century. It's one hundred years.
 chair
@@ -1768,6 +1874,8 @@ cook
 cook. This person makes food in a restaurant.
 cough
 cough. You make this noise when your throat hurts.
+cousin
+cousin. The child of your aunt or uncle.
 cow
 cow. A farm animal. It gives us milk.
 cow. It's a big farm animal. It gives us milk.
@@ -1785,10 +1893,14 @@ dangerous. A big animal with sharp teeth is this. Be careful!
 dangerous. This describes something that can hurt you.
 dark
 dark. It's like this at night when there's no light.
+decorate
+decorate. To make a room pretty for a party with balloons.
 deep
 deep. This describes water that goes down a long way.
 degree
 degree. Temperatures are measured in these.
+delicious
+delicious. Food that tastes very, very good.
 dentist
 dentist. This person looks after your teeth.
 dentist. This person looks at your teeth.
@@ -1851,6 +1963,7 @@ engineer
 engineer. This person designs and builds machines, bridges or roads.
 envelope
 envelope. You put a letter inside this before you send it.
+envelope. You put a letter or a card in this before you send it.
 eraser
 eraser. You use this when you make a mistake with your pencil.
 exam
@@ -1871,6 +1984,7 @@ factory. People make things like cars or chocolate in this building.
 fall
 fall. Be careful! Don't blank over when you run.
 family
+family. Mum, dad, brothers and sisters together.
 family. Mum, dad, grandparents and children together.
 famous
 famous. This describes a person everyone knows, who is often on TV.
@@ -1954,6 +2068,12 @@ goat. It's a farm animal with a beard and two horns.
 gold
 gold. It's a yellow metal. It's very expensive.
 gold. The winner gets a medal made of this yellow metal.
+granddaughter
+granddaughter. Your son's girl or your daughter's girl.
+grandfather
+grandfather. Your mum's dad or your dad's dad.
+grandmother
+grandmother. Your mum's mum or your dad's mum.
 grandparents
 grandparents. Your mum's and dad's parents.
 grapes
@@ -1963,6 +2083,10 @@ grass. It's green and cows and sheep eat it.
 green
 green. Grass and frogs are this colour.
 green. Leaves and frogs are this colour.
+guest
+guest. A person who comes to your party or your house.
+guitar
+guitar. You play music on this. It has got six strings.
 hair
 hair. It grows on your head. It can be long or short.
 half an hour
@@ -1970,6 +2094,8 @@ half an hour. It's thirty minutes.
 hand
 hand. It's at the end of your arm. It has got five fingers.
 hand. You write and draw with this. It has got five fingers.
+happy
+happy. You feel like this at a party. You smile a lot.
 hat
 hat. You wear this on your head.
 hay
@@ -2027,6 +2153,8 @@ insect
 insect. A very small animal with six legs, like a beetle or an ant.
 insect. Bees, ants and butterflies are these. They have got six legs.
 insect. It's a small animal with six legs.
+invitation
+invitation. A card that asks you to come to a party.
 island
 island. A piece of land with water all around it.
 island. It's land with water all around it.
@@ -2060,6 +2188,7 @@ kitchen. You cook food in this room.
 kitchen. You cook in this room.
 kite
 kite. It flies in the sky on a windy day. You hold its string.
+kite. You can fly this in the park on a windy day.
 kitten
 kitten. It's a baby cat.
 kumquat tree
@@ -2211,6 +2340,8 @@ park. You play here. There are trees, grass and swings.
 parrot
 parrot. A bird with bright colours. It can say words.
 parrot. It's a colourful bird. It can say words.
+party
+party. Lots of friends come to your house to play, eat and dance.
 passenger
 passenger. This person travels in a bus or plane but doesn't drive it.
 passenger. This person travels in a car, bus or plane but doesn't drive it.
@@ -2269,6 +2400,7 @@ post office. You send letters and parcels from here.
 potato
 potato. It's a vegetable. We make chips from it.
 present
+present. Someone gives you this on your birthday. It's in a box.
 present. You give this to a friend. It is in a box with pretty paper.
 price
 price. This tells you how much something costs.
@@ -2308,6 +2440,7 @@ river
 river. It's long water that goes to the sea.
 river. Long water that goes to the sea.
 robot
+robot. A toy machine. It can walk and talk.
 robot. It's a toy made of metal. It can walk and talk.
 rock
 rock. It's a big, hard stone.
@@ -2387,6 +2520,8 @@ silver. It's a shiny grey metal. Some coins and spoons are made of it.
 silver. The second person gets a medal made of this grey metal.
 singer
 singer. This person sings songs, often on TV or at concerts.
+sister
+sister. A girl in your family. She has got the same mum and dad as you.
 skate
 skate. You do this on ice with special shoes.
 skate. You do this on ice.
@@ -2476,6 +2611,8 @@ sunny. The weather is like this when the sun is shining.
 supermarket
 supermarket. It's a very big shop that sells food.
 supermarket. It's a very big shop. You buy food here.
+surprise
+surprise. Something you didn't know was going to happen.
 swan
 swan. It's a big white bird with a long neck. It swims on lakes.
 sweater
@@ -2560,6 +2697,8 @@ trousers. You wear these long clothes on your legs.
 trousers. You wear these on your legs. They are long.
 tunnel
 tunnel. A long hole that goes under a mountain or a river.
+uncle
+uncle. Your mum's brother or your dad's brother.
 university
 university. Students go here after school to study more.
 university. Students study here after school.
@@ -2600,6 +2739,8 @@ whale. It's the biggest animal in the sea.
 whale. The biggest animal in the sea.
 white
 white. Snow is this colour.
+whose
+whose. blank bag is this? It's Sam's.
 wild
 wild. An animal that does not live with people is this.
 wild. This describes animals that don't live with people.
@@ -2617,12 +2758,18 @@ wing. A bird or a plane uses this to fly.
 wing. Birds and planes have got two of these.
 winter
 winter. It's the coldest season.
+wish
+wish. You close your eyes and do this when you blow out the candles.
 wood
 wood. It comes from trees. Tables are often made of it.
 wood. Tables and chairs are often made of this. It comes from trees.
 wool
 wool. It comes from sheep. We make warm sweaters from it.
 wool. It comes from sheep. We make warm sweaters with it.
+would
+would. blank you like some juice? Yes, please.
+wrap
+wrap. To put paper around a present.
 yellow
 yellow. Bananas and the sun are this colour.
 yesterday
