@@ -28,6 +28,8 @@ test('hồ sơ chưa bị dọn: túi đồ trong máy giữ nguyên', async ({ 
 
 // Thay đồ (18/12): bé gỡ/mặc từng món; mỗi chỗ (mũ, kính, giày, lưng) một món; đồ cất vẫn giữ tác dụng và được lưu.
 test('thay đồ: gỡ kính, đổi mũ, đồ cất vẫn có tác dụng và còn sau khi tải lại', async ({ page }) => {
+  // Mở màn chơi hai lần (trước và sau khi tải lại): trên CI mất ~3,4 phút ở main, sát giới hạn 4 phút chung
+  test.setTimeout(process.env.CI ? 480_000 : 180_000);
   await openGame(page);
   const code = await page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
   await page.evaluate(c => localStorage.setItem('dinoProf:' + c, JSON.stringify({ v: 1, t: Date.now(), code: c, stars: 3, items: ['hat', 'glasses', 'boots', 'skate'] })), code);
