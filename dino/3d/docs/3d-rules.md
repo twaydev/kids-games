@@ -89,7 +89,7 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
 - Cây Quaternius (CommonTree_4, bộ Stylized Nature, giấy phép CC0, file Tung gửi): `tools/bake-quaternius.py` nướng
   `.gltf + .bin` thành `assets/qt-commontree4.js` (thân giảm 3280 -> 387 mặt bằng gộp lưới 0.28 m; lá 786 mặt giữ
   nguyên, tự đổ bóng tán) và ảnh lá trắng `assets/qt/leaves-normaltree.png` (512 px). `src/world/qtree.js` thay một
-  phần cây tán tròn (mức Cao 50%, Thấp 25%, chọn theo vị trí): thân gộp vào mergeStatic như cây cũ, tán lá là
+  phần cây tán tròn (mức Cao 42%, Thấp 25%, chọn theo vị trí): thân gộp vào mergeStatic như cây cũ, tán lá là
   InstancedMesh theo ô 48 m (tô màu lá từng cây). Thân đang nâu trơn vì chưa có `Bark_NormalTree.png`.
 - Cây thân xoắn TwistedTree_3 (file từ Drive của Tung): thân 7389 -> 548 mặt (lưới 0.7 m, màu lấy từ ảnh vỏ
   `Bark_TwistedTree.png`), lá giữ 50% tấm (phóng to tấm còn lại) còn 1344 mặt. 30% số cây Quaternius là cây xoắn.
@@ -99,3 +99,5 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
   chỉ mức Cao. Mức Thấp chỉ dùng cây tán tròn Quaternius (cây xoắn và bụi lá thêm draw call; lần đo 18/12 mức Thấp
   zoom-out 3 bé đã 143/150 draw call, 125k/150k tam giác). Vỏ CommonTree_4 giờ lấy màu từ `Bark_NormalTree.png`.
 - `.github/workflows/chup-anh-thu.yml` chỉ để chụp ảnh trên nhánh thử: bỏ đi trước khi gộp.
+- Đo trên GitHub 18/12 (capture.mjs, chương 1): Thấp 122/134/101 draw call, 121k/123k/117k mặt (mặc định/toàn cảnh/3 bé);
+  Cao 181/216/182 draw call, 286k/308k/296k mặt -> bớt cây Quaternius mức Cao còn 42%, bụi lá 70 x AK.

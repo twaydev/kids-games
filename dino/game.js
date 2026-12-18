@@ -424,7 +424,7 @@ function kitSwap(g,kind,sc){if(!V2CH)return;g.updateMatrixWorld(true);let top=nu
   const color=SCN&&kind==='round'?V2.scenic.leaf(g.position.x,g.position.z):top?top.material.color.getHex():0x4aa043,seed=1+Math.abs(Math.round(g.position.x*7+g.position.z*13))%4;
   [...g.children].forEach(c=>{g.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
   /* khung cảnh tranh vẽ: một phần cây tán tròn là cây Quaternius, tán tròn hoặc thân xoắn (thân gộp như cây cũ, tán lá gom theo ô sau mergeStatic) */
-  const q=SCN&&kind==='round'&&V2.qtree.pick(g.position.x,g.position.z,V2HI?.5:.25,V2HI);if(q){V2.qtree.plant(g,sc,color,q);return}
+  const q=SCN&&kind==='round'&&V2.qtree.pick(g.position.x,g.position.z,V2HI?.42:.25,V2HI);if(q){V2.qtree.plant(g,sc,color,q);return}
   const m=V2.kitMesh(kind,{seed,color,lite:V2LOD});m.scale.setScalar(sc);g.add(m)}
 function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1);
   if(FLORA){const k=FLORA[(rnd()*FLORA.length)|0];flora(g,k,s);if(k==='maple')kitSwap(g,'round',s*2);else if(k==='pine'||k==='spruce')kitSwap(g,'conifer',s*1.6);scene.add(g);return s}
@@ -519,7 +519,7 @@ function tileMake(T,geo,mat,shadow){return Object.values(T).map(t=>{const im=new
      const k=.8+Math.random()*.9;p2.set(x,hAt(x,z)-.02,z);q2.setFromEuler(e2.set(0,Math.random()*6.3,0));s2.set(k,k,k);m4.compose(p2,q2,s2);tileAdd(MT,x,z,m4,w)}
    tileMake(MT,V2.scenic.mushroomGeo(!V2HI),V2.scenic.MUSH_MAT,true);
    /* bụi lá thấp Quaternius (Plant_7_Big) quanh gốc cây và mép cỏ: chỉ mức Cao (mỗi ô thêm một draw call) */
-   if(V2HI){const BT={},NB=90*AK|0,b=V2.qtree.bush(),c3=new THREE.Color();for(let i=0;i<NB;i++){let x,z;do{const a=Math.random()*6.28,d=5+Math.random()*(WR-6);x=Math.cos(a)*d;z=Math.sin(a)*d}while(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearNest(x,z,4)||V2.scenic.pathAt(x,z)>.3);
+   if(V2HI){const BT={},NB=70*AK|0,b=V2.qtree.bush(),c3=new THREE.Color();for(let i=0;i<NB;i++){let x,z;do{const a=Math.random()*6.28,d=5+Math.random()*(WR-6);x=Math.cos(a)*d;z=Math.sin(a)*d}while(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore||nearNest(x,z,4)||V2.scenic.pathAt(x,z)>.3);
      const k=1.3+Math.random()*1;p2.set(x,hAt(x,z)-.03,z);q2.setFromEuler(e2.set(0,Math.random()*6.3,0));s2.set(k,k,k);m4.compose(p2,q2,s2);c3.setHSL(.22+Math.random()*.06,.35,.5+Math.random()*.2);tileAdd(BT,x,z,m4,c3)}
      tileMake(BT,b.geo,b.mat,true)}}}
 
