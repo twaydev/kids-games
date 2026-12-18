@@ -228,6 +228,9 @@ test('tts fallback (server voice missing) logs one warn and speaks with the devi
 });
 
 test('perf: one report when leaving the home screen, with load timings and Web Vitals', async ({ page, context }) => {
+  // Trang chủ gửi báo cáo perf sau 30 giây nếu chưa rời trang. Máy CI bận (vd chạy cùng online.spec) mất >30 giây mới tới
+  // bước rời trang, nên báo cáo đi sớm qua đường 30 giây. Test này kiểm đường rời trang: kéo dài hẹn giờ 30 giây đó.
+  await page.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 30000 ? 3_600_000 : ms, ...a); });
   const T = await telemetry(context, page);
   await openHome(page);
   await expect.poll(() => page.evaluate(() => window.__perf.home || 0)).toBeGreaterThan(0);
