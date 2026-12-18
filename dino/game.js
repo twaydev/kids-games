@@ -424,7 +424,7 @@ function kitSwap(g,kind,sc){if(!V2CH)return;g.updateMatrixWorld(true);let top=nu
   const color=SCN&&kind==='round'?V2.scenic.leaf(g.position.x,g.position.z):top?top.material.color.getHex():0x4aa043,seed=1+Math.abs(Math.round(g.position.x*7+g.position.z*13))%4;
   [...g.children].forEach(c=>{g.remove(c);c.traverse(o=>{if(o.geometry)o.geometry.dispose()})});
   /* khung cảnh tranh vẽ: một phần cây tán tròn là cây Quaternius, tán tròn hoặc thân xoắn (thân gộp như cây cũ, tán lá gom theo ô sau mergeStatic) */
-  const q=SCN&&kind==='round'&&V2.qtree.pick(g.position.x,g.position.z,V2HI?.38:.25,V2HI);if(q){V2.qtree.plant(g,sc,color,q);return}
+  const q=SCN&&kind==='round'&&V2.qtree.pick(g.position.x,g.position.z,V2HI?.3:.25,V2HI);if(q){V2.qtree.plant(g,sc,color,q);return}
   const m=V2.kitMesh(kind,{seed,color,lite:V2LOD});m.scale.setScalar(sc);g.add(m)}
 function tree(x,z,big){const g=new THREE.Group(),y=hAt(x,z);g.position.set(x,y,z);g.rotation.y=rnd()*6;const s=(.85+rnd()*.6)*(big?1.2:1);
   if(FLORA){const k=FLORA[(rnd()*FLORA.length)|0];flora(g,k,s);if(k==='maple')kitSwap(g,'round',s*2);else if(k==='pine'||k==='spruce')kitSwap(g,'conifer',s*1.6);scene.add(g);return s}
