@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as treeRound from '../../lib/skill/nature/tree-round.js';
 import * as treeConifer from '../../lib/skill/nature/tree-conifer.js';
 import * as rockCluster from '../../lib/skill/nature/rock-cluster.js';
+import { packGeometry } from './packdecor.js';
 
 /** Vật liệu dùng chung cho mọi đồ trang trí đã làm phẳng: màu nằm ở màu đỉnh. */
 export const KIT_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
@@ -88,6 +89,8 @@ const hex = c => '#' + new THREE.Color(c).getHexString();
  * opts.color: màu lá / kim / đá theo bảng màu của chương; opts.seed: 1..4 cho vài dáng khác nhau.
  */
 export function kitGeometry(kind, opts = {}) {
+  const pg = packGeometry(kind, opts); // thử nghiệm: chương có bộ asset riêng (packdecor.js) thì lấy mẫu của bộ đó
+  if (pg) return pg;
   const seed = opts.seed ?? 1, color = hex(opts.color ?? (kind === 'rocks' ? 0x8e8b84 : 0x6a9150));
   const key = kind + '|' + seed + '|' + color + '|' + (opts.count ?? '') + (opts.lite ? '|lite' : '');
   if (cache.has(key)) return cache.get(key);

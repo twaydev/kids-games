@@ -293,6 +293,8 @@ if(CHM.sky){const k=CHM.sky,U=sky.material.uniforms;if(k.fog!=null)scene.fog.col
 /* v2: three.js 0.180 tính ánh sáng theo đơn vị vật lý. Chương đã đổi sang hình v2 dùng số của dino/3d/src/render/look.js
    (style-cartoon: đèn chính, đèn trời, viền sáng, IBL từ bầu trời); chương còn hình v1 nhân cường độ cũ với π cho sáng như r128. */
 const V2CH=!!(window.V2&&V2.ch.includes(CH));
+/* v2 thử bộ mẫu: chương nào có bộ asset (KayKit...) thì bật trước khi dựng cây, đá, bụi */
+if(V2CH&&V2.setChapter)V2.setChapter(CH);
 /* v2: mức Cao giữ đủ mặt cho khối cầu, cây (mượt hơn v1 nhờ gộp mesh); mức Thấp mới giảm mặt. Đọc mức đồ họa sớm như applyQ */
 const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra')return v!=='low';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
 V2LOD=V2CH&&!V2HI;
@@ -769,6 +771,8 @@ const bushes=[];for(let n=0;n<NBUSH;n++){RS=n>=24?1:0;const g=new THREE.Group(),
   if(CHM.pick&&CHM.pick.bush){const br=CHM.pick.bush(g,n);scene.add(g);bushes.push({g,br,has:true,t:0,x,z});solids.push({x,z,r:.9});continue}
   if(CHM.bush){const r=CHM.bush(g,n);if(r){scene.add(g);bushes.push({g,br:r[0],has:true,t:0,x,z});if(r[1])solids.push({x,z,r:r[1]});continue}}
   for(let i=0;i<4;i++){const l=mesh(jit(new THREE.IcosahedronGeometry(.75,V2LOD?1:2),.1),[0x2f7d32,0x37903a][i%2],(i%2-.5)*.8,.75+(i>1?.3:0),(i>>1)*.6-.3,g);l.scale.setScalar(1+rnd()*.3)}
+  /* v2 thử bộ mẫu: thay 4 khối lá bằng bụi của bộ asset; 4 lần rnd() ở trên vẫn chạy nên đảo của mọi người chơi vẫn giống nhau */
+  if(V2CH&&V2.packGeometry){const pg=V2.packGeometry('bush',{seed:1+n%4,lite:V2LOD});if(pg){[...g.children].forEach(c=>{g.remove(c);c.geometry.dispose()});const m=new THREE.Mesh(pg,V2.KIT_MAT);m.rotation.y=n*1.7;m.castShadow=true;m.receiveShadow=true;g.add(m)}}
   const br=new THREE.Group();g.add(br);
   for(let k=0;k<11;k++){const a=k*.57,h=.55+((k*37)%5)*.14;mesh(V2CH?BERRY:S(.15,10,8),0xd81f3a,Math.cos(a)*1.15,h+.3,Math.sin(a)*1.05,br,{roughness:.3})}
   scene.add(g);if(V2CH){V2.compactRig(br);g.updateMatrixWorld(true);g.children.forEach(c=>{if(c!==br)BLEAF.push(c)})}
