@@ -46,7 +46,7 @@ async function answer(page, pn, wrong) {
   await page.keyboard.press(`Digit${pickIdx + 1}`);
   await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
   const res = /\bok\b/.test(await pn.locator('.fb').getAttribute('class')) ? 'ok' : 'no';
-  if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
+  await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {}); // bảng có thể đã tự đóng: không bấm F (F lúc bảng đã đóng sẽ mở việc mới)
   return res;
 }
 
@@ -64,7 +64,7 @@ async function playToEnd(page, { wrongFirst = false } = {}) {
     }
     const cls = (await pn.locator('.fb').getAttribute('class')) || '';
     if (/\b(ok|no)\b/.test(cls)) { // đang hiện kết quả câu trước
-      if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
+      await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {}); // bảng có thể đã tự đóng: không bấm F (F lúc bảng đã đóng sẽ mở việc mới)
       await expect(pn.or(end).first()).toBeVisible();
       await frames(page, 2);
       continue;
