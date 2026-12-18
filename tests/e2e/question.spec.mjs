@@ -35,15 +35,14 @@ test('correct answer (keyboard) and wrong answer (mouse) give feedback and updat
   const wrong = (s.idx + 1) % 4;
   await pn.locator('.opts button').nth(wrong).click();
   await expect(pn.locator('.fb')).toHaveClass(/\bno\b/);
-  await expect(pn.locator('.fb')).toContainText('Đáp án là: ' + s.opts[s.idx]);
-  await expect(pn.locator('.fb')).toBeVisible(); // trả lời sai: vẫn hiện dòng đáp án trong bảng, không có pháo hoa
-  await expect(page.locator('.fwTxt')).toHaveCount(0);
+  // Sai: chữ động viên lớn giữa màn thay dòng chữ trong bảng, chỉ tô đỏ ô đã chọn, không lộ đáp án đúng
+  await expect(pn.locator('.fb')).toBeHidden();
   await expect(pn.locator('.opts button').nth(wrong)).toHaveClass('no');
-  await expect(pn.locator('.opts button').nth(s.idx)).toHaveClass('ok');
-  // A wrong answer waits for "Tiếp tục" (F also works).
-  await expect(pn.locator('.next')).toBeVisible();
-  await page.keyboard.press('KeyF');
-  await expect(pn).toBeHidden();
+  await expect(pn.locator('.opts button.ok')).toHaveCount(0);
+  await expect(pn.locator('.opts button:disabled')).toHaveCount(4);
+  // Câu sai cũng tự đóng để chơi tiếp, chữ động viên tự biến mất
+  await expect(pn).toBeHidden({ timeout: 20_000 });
+  await expect(page.locator('.fwTxt')).toHaveCount(0, { timeout: 20_000 });
   expect(+(await page.locator('#taS').textContent())).toBe(stars2);
   expect(await stats(page)).toMatchObject({ n: st1.n + 1, ok: st1.ok });
 });

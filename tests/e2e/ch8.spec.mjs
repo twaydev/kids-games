@@ -40,7 +40,7 @@ async function cmpAnswer(pn) {
 }
 async function pick(pn, idx, wrong) {
   await pn.locator('.opts button').nth(idx).click();
-  if (wrong) { await expect(pn.locator('.next')).toBeVisible(); await pn.locator('.next').click(); } // câu sai chờ "Tiếp tục"
+  if (wrong) await pn.locator('.next:visible').click({ timeout: 5000 }).catch(() => {}); // câu sai cũng tự đóng, bấm "Tiếp tục" nếu còn kịp
   await expect(pn).toBeHidden({ timeout: 15_000 });
 }
 

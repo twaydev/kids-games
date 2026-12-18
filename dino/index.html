@@ -1067,6 +1067,8 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 #fwC{position:fixed;inset:0;width:100vw;height:100vh;z-index:7;pointer-events:none}
 .fwTxt{position:fixed;top:30%;z-index:8;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap;font:900 clamp(40px,11vw,92px)/1 'Nunito',system-ui,sans-serif;color:#ffe14d;-webkit-text-stroke:3px #7a3b00;paint-order:stroke fill;text-shadow:0 6px 0 #c45f00,0 10px 24px rgba(0,0,0,.45),0 0 40px rgba(255,220,90,.8);animation:fwTxt 2s cubic-bezier(.2,.9,.3,1.2) forwards}
 @keyframes fwTxt{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}78%{transform:translate(-50%,-50%) scale(1.04);opacity:1}100%{transform:translate(-50%,-62%) scale(.9);opacity:0}}
+.fwTxt.bad{color:#e3efff;-webkit-text-stroke:3px #2f3f8f;text-shadow:0 6px 0 #4a5fc1,0 10px 24px rgba(0,0,0,.45),0 0 30px rgba(140,180,255,.7);animation:fwBad 2s ease-out forwards}
+@keyframes fwBad{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.1);opacity:1}22%{transform:translate(-56%,-50%) rotate(-4deg)}30%{transform:translate(-44%,-50%) rotate(4deg)}38%{transform:translate(-54%,-50%) rotate(-2deg)}46%{transform:translate(-50%,-50%) rotate(0)}80%{transform:translate(-50%,-48%);opacity:1}100%{transform:translate(-50%,-36%) scale(.92);opacity:0}}
 @media(prefers-reduced-motion:reduce){.fwTxt{animation:fwTxtR 1.8s forwards!important}@keyframes fwTxtR{0%,85%{opacity:1}100%{opacity:0}}}
 .qp .card>.row{margin-top:12px}
 .qp .row button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
