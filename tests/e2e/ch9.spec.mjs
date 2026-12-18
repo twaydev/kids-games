@@ -56,7 +56,7 @@ test('chương 9 từ file chương: bay khinh khí cầu, lấy mảnh sao, ch�
     else {
       await page.keyboard.press('Digit1');
       await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
-      if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
+      await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {}); // bảng có thể đã tự đóng: không bấm F (F lúc bảng đã đóng sẽ mở việc mới)
     }
     await expect(pn).toBeHidden({ timeout: 30_000 });
     if (!got && await page.locator('body').textContent().then(t => t.includes('lấy được mảnh sao'))) got = true;
