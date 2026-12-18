@@ -2406,6 +2406,13 @@ function misTick(dt){document.body.classList.toggle('playing',!!started);if(navi
  /* chạm biểu tượng: thu gọn / mở rộng thẻ nhiệm vụ */
  $('#misI').addEventListener('click',e=>{e.stopPropagation();const m=bx.classList.toggle('mini');try{localStorage.setItem('dinoMisMini',m?'1':'0')}catch(x){}misOpen(false);SFX.click()})}
 $('#misC').onclick=()=>misOpen($('#misP').hidden);$('#misX').onclick=()=>misOpen(false);$('#misGo').onclick=misGuide;$('#misBub').onclick=()=>misOpen(true);
+/* Nút trong khung gợi ý (Nghe…): chạy ngay khi nhấc ngón tay (pointerup), không chờ click. Trên iPhone click của các nút
+   này có lúc không tới (nút Nghe nhiệm vụ không đọc dù các nút Nghe khác vẫn đọc). Click theo sau cú chạm đó thì bỏ để không đọc 2 lần;
+   bấm chuột/bàn phím vẫn đi qua click như cũ. */
+{const tm=$('#tmap');let last=null,lt=0;
+ tm.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'||e.button>0)return;const b=e.target.closest('button');if(!b||!tm.contains(b)||!b.onclick)return;
+   const r=b.getBoundingClientRect();if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8)return;last=b;lt=performance.now();try{b.onclick(e)}catch(x){console.error(x)}});
+ tm.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b===last&&performance.now()-lt<1000){e.stopPropagation();e.preventDefault();last=null}},true)}
 /* chạm ra ngoài thì đóng bảng các bước; chạm vào khối nhiệm vụ (thẻ + khung gợi ý có nút Nghe) thì không đóng, để nút Nghe nhận đủ cú chạm */
 addEventListener('pointerdown',e=>{if(!$('#misP').hidden&&!e.target.closest('#misP')&&!e.target.closest('#misBox'))misOpen(false)});
 const MAPBASE=location.pathname.endsWith('/')?location.pathname:location.pathname.endsWith('.html')?location.pathname.replace(/[^/]*$/,''):location.pathname+'/';
