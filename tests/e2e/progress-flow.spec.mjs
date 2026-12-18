@@ -6,7 +6,7 @@
 // - chương 1: khủng long con gần lớn (s 0.75). Trả lời đúng một câu cho ăn (+0.06, tối đa 0.8) là đủ lớn -> thắng thật.
 // - các test khác: con đã lớn hẳn (0.8) / Rồng lửa đã thua 3 vòng, nên màn kết thúc hiện ngay khi vào lại đảo.
 import { test, expect } from './fixtures.mjs';
-import { openGame, startLocal, openQuestion, solve, panel, frames, goMode } from './helpers.mjs';
+import { openGame, startLocal, openQuestion, solve, panel, frames, goMode, MAXCH } from './helpers.mjs';
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 
@@ -122,7 +122,7 @@ test('chương 1 chơi thật: sai một câu, đúng một câu cho con lớn -
   const B = page.locator('#pgBody');
   await expect(B.locator('.pgName b')).toHaveText(me.name);
   await expect(B.locator('.pgName small')).toContainText('mã ' + me.code);
-  await expect(B.locator('.pgHead .bdg span')).toHaveText('1/10 huy hiệu');
+  await expect(B.locator('.pgHead .bdg span')).toHaveText(`1/${MAXCH} huy hiệu`);
   await expect(B.locator('.pgHead .bdg i.on')).toHaveText(['1']);
   await expect(B.locator('.pgKpi b')).toHaveText([String(st.n), Math.round(st.ok / st.n * 100) + '%', /^\d+$/]);
   const c1 = B.locator('.pgChs > div', { hasText: 'Chương 1' });
@@ -170,7 +170,7 @@ test('chơi lại chương đã có huy hiệu: "Đã có từ trước", không
   await expect(page.locator('#load')).toHaveCount(0, { timeout: RELOAD });
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#scrMap')).toBeVisible();
-  await expect(page.locator('#mapSum')).toHaveText('4/10 huy hiệu · đang mở tới chương 5');
+  await expect(page.locator('#mapSum')).toHaveText(`4/${MAXCH} huy hiệu · đang mở tới chương 5`);
 });
 
 test('"Chơi tiếp" đóng màn kết thúc, game chạy tiếp; menu "Về màn hình chính"; đảo lưu là đã thắng', async ({ page }) => {
@@ -197,14 +197,14 @@ test('"Chơi tiếp" đóng màn kết thúc, game chạy tiếp; menu "Về mà
   await expect(page.locator('#load')).toHaveCount(0, { timeout: RELOAD });
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#scrHome')).toBeVisible();
-  await expect(page.locator('#mapSum')).toHaveText('1/10 huy hiệu · đang mở tới chương 2');
+  await expect(page.locator('#mapSum')).toHaveText(`1/${MAXCH} huy hiệu · đang mở tới chương 2`);
   const saved = await ls(page, 'dinoSave:solo');
   expect(saved.won).toBe(true);
   const p0 = await pos(); // rời đảo thì lưu lại chỗ mới: khủng long đã đi sau khi bấm "Chơi tiếp"
   expect(Math.hypot(p0[0] - atEnd[0], p0[1] - atEnd[1])).toBeGreaterThan(0.5);
 });
 
-test('chương 10: thắng Rồng lửa -> phần thưởng, không còn chương sau, giấy khen mở/in/đóng', async ({ page }) => {
+test('chương 10: thắng Rồng lửa -> phần thưởng, mở chương 11, giấy khen mở/in/đóng', async ({ page }) => {
   await openGame(page, '?ch=10');
   const [me] = await players(page);
   await page.evaluate(c => localStorage.setItem('dinoBadges:' + c, '[1,2,3,4,5,6,7,8,9]'), me.code);
@@ -215,8 +215,8 @@ test('chương 10: thắng Rồng lửa -> phần thưởng, không còn chươn
   await expect(page.locator('#endH')).toHaveText('Cả đội đã thắng Rồng lửa!');
   await expect(page.locator('#endTxt')).toContainText('Phần thưởng: Vương miện lửa cho mỗi khủng long!');
   await expect(page.locator('#endBadge')).toContainText('Huy hiệu: Người hùng Đảo Khủng Long');
-  await expect(page.locator('#nextCh')).toBeHidden();
-  await expect(page.locator('#nextMsg')).toBeHidden();
+  // Hành trình dài hơn 10 chặng: chương 10 không còn là chương cuối
+  await expect(page.locator('#nextCh')).toHaveText('Sang chương 11: Nông trại Bình minh');
   expect(await ls(page, 'dinoBadges:' + me.code)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   // Phần thưởng vào túi và được lưu theo mã bé
   await expect.poll(async () => (await page.evaluate(c => JSON.stringify(localStorage), me.code)).includes('fcrown')).toBe(true);
@@ -231,7 +231,7 @@ test('chương 10: thắng Rồng lửa -> phần thưởng, không còn chươn
   await expect(c.locator('h2')).toHaveText('GIẤY KHEN');
   await expect(c.locator('.nm')).toHaveText(me.name);
   await expect(c.locator('.st')).toHaveText(String(stars));
-  await expect(c.locator('.bd')).toHaveText('10/10');
+  await expect(c.locator('.bd')).toHaveText(`10/${MAXCH}`);
   await expect(c.locator('.bdg i.on')).toHaveCount(10);
   await expect(c.locator('.clv')).toHaveText(/^(Starters|Movers|Flyers)$/);
   await ov.locator('#certPrint').click();

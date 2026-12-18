@@ -40,6 +40,11 @@ DinoCh(N, G => {
 ```
 
 4. Không cần sửa `sw.js`: nó đọc `chapters.js` và tự lưu sẵn mọi file chương có `mod: 1`.
+5. Chương mới (11 trở đi) còn cần: `mis: [biểu tượng, chữ]` trong `chapters.js` (thẻ nhiệm vụ), từ chủ đề `THEME[N]`
+   trong `questions.js` (mỗi cấp 10 từ, gợi ý không lộ đáp án), vật thưởng `{..., rw: N}` trong `ITEMS` của `game.js` kèm
+   hình đeo trong `equip()`, test `tests/e2e/chN.spec.mjs`. Câu tiếng Anh cố định của chương (thẻ nhiệm vụ...) đặt ngoài
+   `DinoCh` và đẩy vào `globalThis.DINO_TTS` để `tools/tts_harvest.py` tạo sẵn tiếng (mẫu: `ch11.js`), rồi thêm vào
+   `tts-list.txt`. Chương 11 là mẫu đầy đủ cho cách làm này.
 
 ## Cổng `G`
 

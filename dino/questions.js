@@ -352,6 +352,23 @@ flyers: [["planet","Earth and Mars are these."],["astronaut","This person travel
 ["pilot","This person flies a plane."],["airport","Planes take off and land here."],
 ["north","This is the opposite of south."],["east","The sun comes up in this direction."],
 ["wing","Birds and planes have got two of these."],["Earth","It's the planet we live on."]]
+},
+11: {
+starters: [["cow","It's a big farm animal. It gives us milk."],["sheep","It's a farm animal. We get wool from it."],
+["goat","It's a farm animal with a beard and two horns."],["chicken","It's a farm bird. It gives us eggs."],
+["duck","It's a bird. It can swim and it says 'quack'."],["horse","It's a big animal. People can ride it."],
+["egg","A hen lays this. You can eat it for breakfast."],["farm","Cows, sheep and horses live here."],
+["tail","A dog wags this at the back of its body."],["milk","It's a white drink. It comes from cows."]],
+movers: [["field","It's a big area of grass where cows eat."],["kitten","It's a baby cat."],["puppy","It's a baby dog."],
+["rabbit","It's a small animal with long ears. It likes carrots."],["grass","It's green and cows and sheep eat it."],
+["farmer","This person works on a farm."],["plant","It's green and it grows in a garden or a field."],
+["leaf","It's green and it grows on a tree."],["thirsty","You feel like this when you want a drink."],
+["tired","You feel like this when you want to sleep."]],
+flyers: [["hay","It's dry grass. Horses and cows eat it in winter."],["wool","It comes from sheep. We make warm sweaters with it."],
+["feed","This means to give food to an animal or a person."],["gate","You open this to go into a field or a garden."],
+["insect","Bees, ants and butterflies are these. They have got six legs."],["nest","Birds make this to put their eggs in."],
+["bee","It's a yellow and black insect. It makes honey."],["fur","Cats, rabbits and bears have got this soft hair on their bodies."],
+["feather","Birds have got lots of these on their bodies."],["wild","An animal that does not live with people is this."]]
 }
 }
 };

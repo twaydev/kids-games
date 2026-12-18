@@ -32,7 +32,7 @@ test('Bài nghe có hình: không có hai từ dùng chung một hình', () => {
 
 test('Bài nghe có hình: mỗi cấp và mỗi chương đủ ít nhất 4 hình khác nhau', () => {
   // Giống picPool(): từ chủ đề chương + VOC của cấp; dưới 8 thì lấy thêm mọi cấp
-  for (const lv of LEVELS) for (let ch = 1; ch <= 10; ch++) {
+  for (const lv of LEVELS) for (let ch = 1; ch <= Math.max(...Object.keys(THEMES).map(Number)); ch++) {
     const out = new Map(), add = L => (L || []).forEach(([w]) => { const k = w.toLowerCase(); if (PICE[k] && !out.has(k)) out.set(k, PICE[k]); });
     add(THEMES[ch] && THEMES[ch][lv]); add(LV[lv].VOC);
     if (out.size < 8) for (const l of LEVELS) { add(LV[l].VOC); for (const c in THEMES) add(THEMES[c][l]); }

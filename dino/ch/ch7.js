@@ -1,15 +1,17 @@
 /* Chương 7: Thị trấn Khủng long. Ra bưu điện (post office) trả lời đúng để lấy bưu kiện, đọc địa chỉ rồi giao đúng nhà.
    Giao đủ bưu kiện thì đài phun nước giữa thị trấn hiện dần. Dời nguyên từ game.js, giữ đúng luật, số sao, thứ tự gọi rnd()
    và khóa `pc` cũ trong tin trạng thái người chơi (meMsg) để máy bản cũ và bản mới chơi chung vẫn hiểu nhau. */
+const PARCEL = {
+  school: ["Take this parcel to the school.", "This parcel is for the teacher.", "It's for the building opposite the hospital, next to the bakery."],
+  hospital: ["Take this parcel to the hospital.", "This parcel is for the nurse.", "It's for the building opposite the school, next to the library."],
+  bakery: ["Take this parcel to the bakery.", "This flour is for the cook who makes bread and cakes.", "It's for the shop next to the school, opposite the library. It smells of fresh bread!"],
+  library: ["Take this parcel to the library.", "These books are for the place where you can borrow books.", "It's for the quiet building opposite the bakery, next to the hospital."],
+  cinema: ["Take this parcel to the cinema.", "This new film is for the place where people watch films.", "Walk past the park to the end of the street. It's the building where people watch films."],
+  police: ["Take this parcel to the police station.", "This parcel is for the police officer.", "It's for the building behind the post office, where the police officers work."]
+};
+// tools/tts_harvest.py nạp mọi file chương và đọc DINO_TTS để tạo sẵn tiếng
+(globalThis.DINO_TTS = globalThis.DINO_TTS || []).push(...Object.values(PARCEL).flat());
 DinoCh(7, G => {
-  const PARCEL = {
-    school: ["Take this parcel to the school.", "This parcel is for the teacher.", "It's for the building opposite the hospital, next to the bakery."],
-    hospital: ["Take this parcel to the hospital.", "This parcel is for the nurse.", "It's for the building opposite the school, next to the library."],
-    bakery: ["Take this parcel to the bakery.", "This flour is for the cook who makes bread and cakes.", "It's for the shop next to the school, opposite the library. It smells of fresh bread!"],
-    library: ["Take this parcel to the library.", "These books are for the place where you can borrow books.", "It's for the quiet building opposite the bakery, next to the hospital."],
-    cinema: ["Take this parcel to the cinema.", "This new film is for the place where people watch films.", "Walk past the park to the end of the street. It's the building where people watch films."],
-    police: ["Take this parcel to the police station.", "This parcel is for the police officer.", "It's for the building behind the post office, where the police officers work."]
-  };
   const $ = s => document.querySelector(s);
   const parcelText = p => { const t = PARCEL[p.parcel]; return t ? t[{ starters: 0, movers: 1 }[p.lv || G.LK] ?? 2] : ''; };
   // hộp bưu kiện trên lưng khủng long (p.box: nhóm 3D, không lưu; p.parcel: tên nơi nhận, đi trong khóa `pc` của tin 'me')

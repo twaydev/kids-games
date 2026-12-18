@@ -18,7 +18,7 @@ for(const lv of lvs){const L=LV[lv];
 for(const c in THEMES)for(const lv in THEMES[c])(THEMES[c][lv]||[]).forEach(([w,d])=>{add(w);add(d);add(w+'. '+d)});
 try{PH.forEach(p=>add(p[0]))}catch(e){}
 try{if(EVN)EVN.words.forEach(([w,d])=>{add(w);add(d);add(w+'. '+d)})}catch(e){}
-try{Object.values(PARCEL).forEach(a=>a.forEach(add))}catch(e){}
+try{(window.DINO_TTS||[]).forEach(add)}catch(e){}
 const take=q=>{if(!q)return;add(q.say);add(q.listen);const qq=String(q.q||'');if(!/[À-ỹ]/.test(qq))add(q.passage?q.passage+' '+qq:qq.replace('___','blank'))};
 for(const lv of lvs){const p={lv};
   for(let i=0;i<600;i++){for(const f of [()=>makeReview(p),()=>makeRoutineQ(p),()=>makeWindQ(p),()=>makeCountQ(p),()=>makeOrderQ(p),()=>makeFlyQ(p)]){try{take(f())}catch(e){}}}
@@ -41,6 +41,9 @@ async def main():
         # Chạy thường, rồi bật từng sự kiện (Giáng sinh, Tết) để lấy thêm từ của sự kiện
         for ev in ('none', 'xmas', 'tet'):
             await pg.goto(f"http://127.0.0.1:{srv.server_port}/dino/index.html?event={ev}"); await pg.wait_for_function("!!window.__e", polling=500, timeout=30000)
+            # câu cố định của các chương (dino/ch/chN.js đẩy vào window.DINO_TTS khi nạp file)
+            for f in sorted(os.listdir(os.path.join(ROOT, 'ch'))):
+                if f.endswith('.js'): await pg.add_script_tag(url=f"/dino/ch/{f}")
             L |= set(await pg.evaluate("window.__e('('+" + repr(JS) + "+')()')"))
         L = sorted(L); await b.close()
     open(os.path.join(ROOT, 'tts-list.txt'), 'w').write('\n'.join(L) + '\n')
