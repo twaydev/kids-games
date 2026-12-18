@@ -841,7 +841,7 @@ details.howto summary:focus,details.howto summary:focus-visible{outline:none}det
 #misC.bump{animation:misBump .6s}#misC.wig{animation:misWig .9s}
 @keyframes misBump{0%{transform:scale(1)}30%{transform:scale(1.12)}60%{transform:scale(.97)}100%{transform:scale(1)}}
 @keyframes misWig{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
-#misP{z-index:8!important;pointer-events:auto;position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(var(--hudH,90px) + 74px);z-index:7;width:min(360px,calc(100vw - 20px));background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 6px 0 rgba(0,0,0,.12),0 12px 30px rgba(0,0,0,.2);animation:popIn .2s;color:var(--deep)}
+#misP{z-index:8!important;pointer-events:auto;position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(var(--hudH,90px) + 74px);z-index:7;width:min(400px,calc(100vw - 20px));box-sizing:border-box;/* cùng chiều rộng với thẻ nhiệm vụ và khung gợi ý */background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 6px 0 rgba(0,0,0,.12),0 12px 30px rgba(0,0,0,.2);animation:popIn .2s;color:var(--deep)}
 #misP[hidden]{display:none}#misP>b{font-size:16px}
 #misP ol{list-style:none;margin:8px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:s}
 #misP li{counter-increment:s;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35;padding:6px 8px;border-radius:10px;color:#5a6b5c}
