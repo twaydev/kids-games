@@ -70,10 +70,58 @@ test('khủng long con trong hàng chờ về Tổ và được lưu lên máy c
   const pub = await page.evaluate(id => fetch('https://sync.tway.dev/home/' + id, { cache: 'no-store' }).then(r => r.text()), srv.id);
   expect(pub).not.toContain(code);
   expect(JSON.parse(pub).bank).toBeUndefined();
-  await goTo(page, 'nursery');
-  await expect(page.locator('#actHint')).toContainText('Thăm khủng long con');
+  // Cho ăn: bé nhỏ nhất (rex 0.35) lớn thêm 0.1, két (quà mở tổ 30 quả) trừ 5 quả; máy chủ giữ độ lớn
+  test.setTimeout(180_000);
+  expect(srv.bank).toEqual({ fruit: 30, gem: 10 });
+  for (let i = 0; i < 6; i++) {
+    await goTo(page, 'nursery');
+    await expect(page.locator('#actHint')).toContainText('Cho ăn (5 🍎)');
+    await page.keyboard.press('KeyF');
+    if (await answer(page)) break;
+  }
+  await expect.poll(() => dbg(page).then(d => [d.H.babies[1].s, d.H.bank.fruit])).toEqual([.45, 25]);
+  await expect(page.locator('body')).toContainText('lớn thêm một chút');
+  const srv2 = await page.evaluate(c => fetch('https://sync.tway.dev/home/me/' + c, { cache: 'no-store' }).then(r => r.json()), code);
+  expect(srv2.babies.map(b => b.s)).toEqual([.5, .45]);
+});
+
+test('quầy trang trí: mua đèn lồng và sơn mái đỏ bằng của trong két, qua một câu hỏi', async ({ page }) => {
+  test.setTimeout(240_000);
+  await openHome(page);
+  const buy = async (sel, check) => {
+    for (let i = 0; i < 6; i++) {
+      await goTo(page, 'shop');
+      await expect(page.locator('#actHint')).toContainText('Quầy trang trí');
+      await page.keyboard.press('KeyF');
+      await expect(page.locator('#homeShop')).toBeVisible();
+      await page.click(sel);
+      await expect(page.locator('#homeShop')).toHaveCount(0);
+      if (await answer(page)) break;
+    }
+    await expect.poll(() => dbg(page).then(check), { timeout: 15_000 }).toBe(true);
+    await page.waitForTimeout(2100);   // máy chủ cho mua cách nhau 2 giây
+  };
+  await goTo(page, 'shop');
   await page.keyboard.press('KeyF');
-  await expect(page.locator('body')).toContainText('Tổ có 2 khủng long con');
+  await expect(page.locator('#homeShop .shBank')).toHaveText('Két: 30 🍎 · 10 💎');
+  await expect(page.locator('#homeShop .shBuy-flag')).toBeEnabled();
+  await page.click('#homeShop .shX');
+  await expect(page.locator('#homeShop')).toHaveCount(0);
+  await buy('#homeShop .shBuy-lamp', d => d.H.deco.lamp === 1 && d.H.bank.gem === 4);
+  await buy('#homeShop .shRoof-red', d => d.H.deco.roof === 'red' && d.H.bank.fruit === 15);
+  // mở lại: đèn đã có, cờ không đủ đá quý, mái đang đỏ
+  await goTo(page, 'shop');
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('#homeShop .shBuy-lamp')).toHaveText('Đã có');
+  await expect(page.locator('#homeShop .shBuy-flag')).toBeDisabled();
+  await expect(page.locator('#homeShop .shRoof-red')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#homeShop')).toHaveCount(0);
+  // người khác xem tổ thấy trang trí; vào lại tổ vẫn còn
+  const pub = await page.evaluate(id => fetch('https://sync.tway.dev/home/' + id, { cache: 'no-store' }).then(r => r.json()), (await dbg(page)).H.id);
+  expect(pub.deco).toEqual({ fence: 0, lamp: 1, flag: 0, roof: 'red' });
+  await openHome(page);
+  expect((await dbg(page)).H.deco).toMatchObject({ lamp: 1, roof: 'red' });
 });
 
 test('xây vườn quả bằng sao và một câu hỏi; thu hoạch khi kho ngoài trống', async ({ page }) => {
@@ -106,12 +154,14 @@ test('xong chương 1: khủng long con của bé vào hàng chờ về Tổ', a
   await expect(page.locator('body')).toContainText('đã về Tổ riêng');
 });
 
-test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ)', async ({ page }) => {
+test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ) và đủ trang trí', async ({ page }) => {
   await openHome(page, true);
   const code = await page.evaluate(() => window.__v2play.P[0].code);
   await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ kind: ['rex', 'tri', 'long'][i % 3], col: i % 8, s: .6 })))), code);
   await openHome(page, true);
   await expect.poll(() => dbg(page).then(d => d.kids)).toBe(4);
+  // đủ mọi trang trí (chỉ vẽ trên máy, không gửi máy chủ)
+  await page.evaluate(() => { const d = window.__v2play.CHM.dbg(); Object.assign(d.H.deco, { fence: 1, lamp: 1, flag: 1, roof: 'purple' }); d.redraw(); });
   // đứng ngay sân trước nhà khủng long con: các bé ở gần nhất, 2 bé vẽ đủ khớp
   await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.nursery, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 9); H.P[0].d.g.rotation.y = Math.PI; });
   await expect.poll(() => dbg(page).then(d => d.full)).toBe(2);
