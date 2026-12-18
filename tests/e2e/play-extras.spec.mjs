@@ -20,7 +20,7 @@ async function openSolvable(page, tries = 6) {
     if (s.idx >= 0) return { pn, s };
     await page.keyboard.press('Digit1');
     await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
-    if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
+    await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {}); // bảng có thể đã tự đóng: không bấm F (F lúc bảng đã đóng sẽ mở việc mới)
     await expect(pn).toBeHidden({ timeout: ciT(30_000) });
   }
   throw new Error('no solvable question after ' + tries + ' tries');

@@ -14,7 +14,7 @@ async function answer(page) {
   const s = await solve(page);
   await page.keyboard.press('Digit' + (s.idx >= 0 ? s.idx + 1 : 1));
   await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
-  if (await pn.locator('.next').isVisible()) await page.keyboard.press('KeyF');
+  await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {}); // bảng có thể đã tự đóng: không bấm F (F lúc bảng đã đóng sẽ mở việc mới)
   await expect(pn).toBeHidden({ timeout: 30_000 });
 }
 

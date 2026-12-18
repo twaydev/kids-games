@@ -39,8 +39,12 @@
  window.__metric=(t,n,v,u,a)=>{if(nm>=120||typeof v!=='number'||!isFinite(v))return;nm++;MB.push({t,n,v:Math.round(v*100)/100,u:u||'',a:a||{}});if(MB.length>=30)mflush()};
  const t0=Date.now();let fr=0,fs=performance.now();(function tick(){fr++;requestAnimationFrame(tick)})();
  setInterval(()=>{const now=performance.now();if(document.visibilityState==='visible'&&now-fs>1000)__metric('distribution','game.fps',fr*1000/(now-fs),'none');fr=0;fs=now},30000);
- addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){__metric('distribution','session.length',(Date.now()-t0)/60000,'minute');mflush()}else{fr=0;fs=performance.now()}});
- addEventListener('pagehide',mflush);
+ /* Rời trang: Chrome gọi pagehide TRƯỚC visibilitychange. Ghi session.length ngay ở lần đầu trong hai sự kiện rồi gửi một gói,
+    để số đo đang chờ (vd game.fps sau 30 giây) đi chung một gói thay vì tách thành hai. sl: đã ghi cho lần ẩn trang này */
+ let sl=0;const hide=()=>{if(!sl){sl=1;__metric('distribution','session.length',(Date.now()-t0)/60000,'minute')}mflush()};
+ addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hide();else{sl=0;fr=0;fs=performance.now()}});
+ addEventListener('pageshow',e=>{if(e.persisted)sl=0});
+ addEventListener('pagehide',hide);
  /* Web Vitals: FCP, LCP, CLS, INP (trình duyệt nào không có thì bỏ qua) */
  const V={},po=(t,f,o)=>{try{new PerformanceObserver(l=>l.getEntries().forEach(f)).observe(Object.assign({type:t,buffered:true},o||{}))}catch(e){}};
  po('paint',e=>{if(e.name==='first-contentful-paint')V.fcp=Math.round(e.startTime)});po('largest-contentful-paint',e=>{V.lcp=Math.round(e.startTime)});
