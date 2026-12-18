@@ -51,7 +51,7 @@ DinoCh(N, G => {
 `G` cho file chương dùng các thứ của `game.js` (xem `const G=` trong `game.js`): `THREE`, `V2`, `CH`, `CHC`, `scene`,
 `P`, `NET`, `mesh`, `S`, `hAt`, `rnd`, `freeSpot`, `solids`, `WR`, `LAKE`, `LMK`, `FX`, `SFX`, `panOf`, `toast`,
 `floatText`, `say`, `ask`, `makeQ`, `feed`, `world`, `send`, `has`, `dist`, `shells` (đọc/ghi), `goalN`, `castleUpd`,
-`EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. Đảo rộng: `ISLK` (hệ số bán kính, √5), `AK` (hệ số diện tích, 5), `WR0` (bán kính gốc của chương), `RS` (chỉ ghi: chọn dòng `rnd()`). Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
+`EVT`, `TIDE`, `tSec`, `track`, `mapUpd`, `LV`, `jit`, `V2LOD`, `WATER_Y`, `started`, `paused`, `makeCountQ`, `makeCritter`, `G0`, `faceC`, `villager`, `canopy`. `DYNC` (vật động ẩn khi ở xa: đẩy nhóm của chương vào đây). Đảo rộng: `ISLK` (hệ số bán kính, √5), `AK` (hệ số diện tích, 5), `WR0` (bán kính gốc của chương), `RS` (chỉ ghi: chọn dòng `rnd()`). Đọc qua getter, nên chỉ dùng **bên trong móc**, không dùng ngay lúc tạo. Cần thêm thứ gì
 thì thêm getter vào `G`, đừng đụng biến của game bằng cách khác.
 
 ## Luật
@@ -71,13 +71,13 @@ Các móc dưới đây sinh ra khi dời chương 2–10 khỏi `game.js`. Mọ
 
 | Nhóm | Móc |
 |---|---|
-| Trời, sương | `sky {fog, top, mid, bot, near, far, gnd}` (màu), `skyc {top, mid, bot}`, `atmo()` (tự đặt trời/sương/nắng), `env()` (chỉnh sương, bầu trời), `look()` (trước IBL), `wxLook()` (trước khi thời tiết lưu màu gốc), `moonSun [màu, cỡ]`, `roof` (có trần: không mặt trời, không mây), `clouds` (số mây), `glare` (màu nắng chói) |
+| Trời, sương | `sky {fog, top, mid, bot, near, far, gnd}` (màu), `skyc {top, mid, bot}`, `atmo()` (tự đặt trời/sương/nắng), `env()` (chỉnh sương, bầu trời), `look()` (trước IBL), `wxLook()` (trước khi thời tiết lưu màu gốc), `moonSun [màu, cỡ]`, `roof` (có trần: không mặt trời, không mây), `clouds` (số mây), `glare` (màu nắng chói), `wx {moon, stars, ffly, rain, glare...}` (thời tiết riêng, chương 19: trăng sao đom đóm) |
 | Đảo, địa hình | `wr` (bán kính đảo), `isl` (đảo nổi; đảo 0 là đảo chính), `coast` (đảo giữa biển), `noFar` (không núi lửa/núi xa/rừng xa), `lift(x,z,d)` (độ cao thêm), `paint(c,x,z,h)` (tô màu đất), `ground` (màu nền xa), `soil [màu, độ pha, độ lệch]`, `tint [màu, mức, nhiễu]`, `grain [micro, scale]`, `smooth`, `mt` / `mtn [hệ số cao, hệ số nâng, màu]` (núi xa), `sea()` (dựng biển), `wrCut()` (bán kính đi lại lúc này) |
 | Cây cỏ, đá, thú | `tone` (bảng màu tán), `palm`, `trees [số cây, bán kính trống]`, `farTrees: 0`, `tufts`, `tuft` (màu bụi cỏ), `grass [tỉ lệ, bán kính]`, `grassK` (hệ số mật độ cỏ), `bare` / `sparse` (cỏ thưa), `flowers`, `flR`, `rock` / `rockC` (màu đá), `clear [x, z, r]` (chỗ không đặt đá), `crit` (loài thú nhỏ), `flakes` |
 | Dựng | `lmk` (địa điểm), `slots` (chỗ đào), `decor()` (đúng chỗ trang trí chương), `landmarks()` (trước gộp tĩnh), `build()`, `castle(g, add, T)` + `castleAt [x, z]`, `castleR`, `castleOpen` (công trình hiện dần theo mục tiêu) |
 | "Bụi" nhặt đồ | `bush(g, n)` → `[br, bán kính chặn]`; `berry {lbl, hint, got}` / `bushTx {lbl, got, hint}` (chữ, bụi tính vào mục tiêu); `bushQ(p)` (câu hỏi); `pick {lbl, name, got, q(p), bush(g, n)}`; `covered(b)` |
 | Cờ chung `FLG` (khóa `fl`) | `flags` (số ô), `flagVis(i, fx)`, `flagMsg` |
-| Luật, giao diện | `right(p)` / `good(p)` (bé vừa trả lời đúng), `cold(p)` (hệ số đói), `warn(p)` (cảnh báo trên thẻ bé), `hud()` (cả dòng mục tiêu; rỗng thì mặc định), `misT()` (dòng nhiệm vụ), `panel(force)` / `map(force)` / `mapUpd(force)` (khung `#tmap`), `peer(p, m)` (tin `me` của máy khác), `shUpd()`, `drUpd()` (đấu rồng, khóa `dr`), `guideMsg`, `mixThemes`, `pl()` (khóa `pl` cũ) |
+| Luật, giao diện | `right(p)` / `good(p)` (bé vừa trả lời đúng), `cold(p)` (hệ số đói), `spd(p)` (hệ số tốc độ chạy, như tăng tốc ở cổng đua chương 13), `warn(p)` (cảnh báo trên thẻ bé), `hud()` (cả dòng mục tiêu; rỗng thì mặc định), `misT()` (dòng nhiệm vụ), `panel(force)` / `map(force)` / `mapUpd(force)` (khung `#tmap`), `peer(p, m)` (tin `me` của máy khác), `shUpd()`, `drUpd()` (đấu rồng, khóa `dr`), `guideMsg`, `mixThemes`, `pl()` (khóa `pl` cũ) |
 
 Thứ cố ý để ở lõi vì nhiều chương dùng: `TIDE` (thủy triều/sương mù/bão tuyết), bụi `bushes`, `FLG`/`flagsSet`,
 `DR`/`drSet`, `ISL` (địa hình), `makeCountQ`/`makeOrderQ`/`makeFlyQ` (chương 10 ôn lại), `villager`/`vils`, khung `#tmap`

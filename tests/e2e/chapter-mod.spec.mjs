@@ -1,8 +1,8 @@
 // Nền cho chương mới: code riêng của chương (dino/ch/chN.js, đăng ký bằng DinoCh) và danh sách chương dino/chapters.js.
 // Test giả một file chương bằng addInitScript (đăng ký trước khi game.js chạy) để kiểm tra mọi móc mà game.js gọi,
-// và giả thêm chương 11 vào chapters.js để kiểm tra bản đồ dài thêm + bé đã xong chương 10 được mở chương mới.
+// và giả thêm một chương sau chương cuối vào chapters.js để kiểm tra bản đồ dài thêm + bé đã xong chương cuối được mở chương mới.
 import { test, expect } from './fixtures.mjs';
-import { quickStartLocal, openGame } from './helpers.mjs';
+import { quickStartLocal, openGame, MAXCH } from './helpers.mjs';
 
 test('móc của file chương: intro, build, tick, evt, cand/act, world, snap lưu vào bản lưu', async ({ page }) => {
   await page.addInitScript(() => {
@@ -56,34 +56,43 @@ test('chương có mod mà không tải được file chương thì báo lỗi r
   await page.close(); // lỗi này là cố ý: bỏ qua bước kiểm tra trang sạch lỗi của fixture
 });
 
-test('thêm chương 11: bản đồ dài thêm một chặng, bé đã xong chương 10 được mở chương 11', async ({ page }) => {
-  await page.route('**/dino/chapters.js', async r => {
-    const body = (await (await r.fetch()).text()).replace(/(\n  \};\n  W\.DINO_CHAPTERS)/,
-      ",\n    11: { n: 'Chương Thử', end: 'Xong!', badge: 'Thử', info: { c: '#123456', how: ['Thử'], sk: 'Thử', rw: 'Thử' } }$1");
-    await r.fulfill({ body, contentType: 'text/javascript' });
-  });
+// Chương thử nối sau chương cuối hiện có (MAXCH + 1), để test vẫn đúng khi thêm chương thật.
+const N = MAXCH + 1;
+const addCh = page => page.route('**/dino/chapters.js', async r => {
+  const body = (await (await r.fetch()).text()).replace(/(\n  \};\n  W\.DINO_CHAPTERS)/,
+    `,\n    ${N}: { n: 'Chương Thử', end: 'Xong!', badge: 'Thử', info: { c: '#123456', how: ['Thử'], sk: 'Thử', rw: 'Thử' } }$1`);
+  await r.fulfill({ body, contentType: 'text/javascript' });
+});
+
+test('thêm chương mới: bản đồ dài thêm một chặng, bé đã xong chương cuối được mở chương mới', async ({ page }) => {
+  await addCh(page);
   await page.goto('/dino/manifest.webmanifest');
-  // Bé đã xong chương 10 từ trước khi có chương 11: đã mở tới 10 và có huy hiệu 10.
-  await page.evaluate(() => { localStorage.setItem('dinoUnl', '10'); localStorage.setItem('dinoBadges:TEST01', JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])); });
+  // Bé đã xong chương cuối từ trước khi có chương mới: đã mở tới MAXCH, có đủ huy hiệu và game đã ghi dinoUnlEnd.
+  await page.evaluate(n => { localStorage.setItem('dinoUnl', String(n)); localStorage.setItem('dinoUnlEnd', String(n)); localStorage.setItem('dinoBadges:TEST01', JSON.stringify(Array.from({ length: n }, (_, i) => i + 1))); }, MAXCH);
   await openGame(page);
   await page.click('#goMap');
   await expect(page.locator('#scrMap')).toBeVisible();
-  await expect(page.locator('#mapSvg g.mnode')).toHaveCount(11);
-  await expect(page.locator('#mapSvg g.mnode').nth(10)).toHaveAttribute('aria-label', 'Chương 11: Chương Thử');
-  await expect(page.locator('#mapSvg g.mnode').nth(10)).not.toHaveClass(/lock/);
-  // Chặng 11 nằm phía trên chặng 10 (bản đồ cao thêm, không chồng lên nhau).
+  await expect(page.locator('#mapSvg g.mnode')).toHaveCount(N);
+  await expect(page.locator('#mapSvg g.mnode').nth(N - 1)).toHaveAttribute('aria-label', `Chương ${N}: Chương Thử`);
+  await expect(page.locator('#mapSvg g.mnode').nth(N - 1)).not.toHaveClass(/lock/);
+  // Chặng mới nằm phía trên chặng cuối cũ (bản đồ cao thêm, không chồng lên nhau).
   const ys = await page.evaluate(() => [...document.querySelectorAll('#mapSvg g.mnode')].map(g => g.getBoundingClientRect().top));
-  expect(ys[10]).toBeLessThan(ys[9] - 50);
+  expect(ys[N - 1]).toBeLessThan(ys[N - 2] - 50);
 });
 
-test('bé mới: thêm chương 11 thì chương 11 vẫn khóa', async ({ page }) => {
-  await page.route('**/dino/chapters.js', async r => {
-    const body = (await (await r.fetch()).text()).replace(/(\n  \};\n  W\.DINO_CHAPTERS)/,
-      ",\n    11: { n: 'Chương Thử', end: 'Xong!', badge: 'Thử', info: { c: '#123456', how: ['Thử'], sk: 'Thử', rw: 'Thử' } }$1");
-    await r.fulfill({ body, contentType: 'text/javascript' });
-  });
+test('bé mới: thêm chương mới thì chương mới vẫn khóa', async ({ page }) => {
+  await addCh(page);
   await openGame(page);
   await page.click('#goMap');
-  await expect(page.locator('#mapSvg g.mnode')).toHaveCount(11);
-  await expect(page.locator('#mapSvg g.mnode').nth(10)).toHaveClass(/lock/);
+  await expect(page.locator('#mapSvg g.mnode')).toHaveCount(N);
+  await expect(page.locator('#mapSvg g.mnode').nth(N - 1)).toHaveClass(/lock/);
+});
+
+test('bé đã xong chương 10 trước khi có dinoUnlEnd: chương 11 tự mở', async ({ page }) => {
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(() => { localStorage.setItem('dinoUnl', '10'); localStorage.setItem('dinoBadges:TEST01', JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])); });
+  await openGame(page);
+  await page.click('#goMap');
+  await expect(page.locator('#mapSvg g.mnode').nth(10)).not.toHaveClass(/lock/);
+  await expect(page.locator('#mapSvg g.mnode').nth(11)).toHaveClass(/lock/);
 });
