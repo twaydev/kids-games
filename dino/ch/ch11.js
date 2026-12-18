@@ -218,7 +218,7 @@
           if (FA >= 0 && FA === t) { toast(FP === p.i ? 'Dẫn con thú đang đi theo về chuồng (barn) trước nhé!' : (P[FP] ? P[FP].name : 'Bạn') + ' đang dẫn thú về chuồng. Chờ chút nhé!', p.i); return true; }
           const s = text(t, lvOf(p));
           track(p, 'Đọc hiểu', 'farm-' + lvOf(p) + '-' + t, s, c.o === t);
-          if (c.o !== t) { SFX.bad(); say(text(c.o, 'movers')); toast('Chưa đúng con. Nghe con này nè, rồi đọc lại thẻ nhé!', p.i); return true; }
+          if (c.o !== t) { SFX.bad(); G.cheer(p, false); say(text(c.o, 'movers')); toast('Chưa đúng con. Nghe con này nè, rồi đọc lại thẻ nhé!', p.i); return true; }
           ask(p, makeQ('v', p), ok => { if (!ok) { toast('Con thú chưa chịu đi. Thử lại nhé!', p.i); return; } world('fol', c.o, p.i); });
         } else if (c.type === 'pen') world('farm', G.shells, p.i);
         else return false;
