@@ -29,7 +29,8 @@ test('chapters.js: số chương liền nhau từ 1, mỗi chương đủ tên, 
 });
 
 test('chapters.js: chương có mod có file dino/ch/chN.js gọi DinoCh(N, …); không có file thừa', () => {
-  const files = fs.readdirSync(new URL('ch/', DINO)).filter(f => f.endsWith('.js'));
+  // home.js là Tổ riêng (?home=1), không phải chương: kiểm tra riêng ở test bên dưới
+  const files = fs.readdirSync(new URL('ch/', DINO)).filter(f => f.endsWith('.js') && f !== 'home.js');
   for (const f of files) {
     const n = +f.match(/^ch(\d+)\.js$/)?.[1];
     assert.ok(CHS[n]?.mod, `dino/ch/${f} không có chương mod tương ứng trong chapters.js`);
@@ -47,4 +48,11 @@ test('sw.js lưu sẵn chapters.js, ảnh và file chương lấy từ chapters.
   assert.match(sw, /importScripts\('\/dino\/chapters\.js'\)/);
   assert.match(sw, /'\/dino\/chapters\.js'/);
   assert.match(sw, /CHMODS/);
+});
+
+test('ch/home.js (Tổ riêng) gọi DinoCh("home", …) và sw.js lưu sẵn để mở khi mất mạng', () => {
+  const reg = vm.createContext({});
+  vm.runInContext(read('chapters.js') + '\n' + read('ch/home.js'), reg);
+  assert.equal(typeof reg.DCH?.home, 'function');
+  assert.match(read('sw.js'), /'\/dino\/ch\/home\.js'/);
 });

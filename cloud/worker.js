@@ -1,5 +1,6 @@
 // kids-sync: lưu ảnh chụp đảo và hồ sơ từng bé của game Đảo Khủng Long.
 // GET/PUT /island/:id  — ảnh chụp đảo;  GET/PUT /player/:code — hồ sơ bé (mã khôi phục).
+// GET/PUT /home/me/:code, POST /home/me/:code/collect — tổ riêng của bé;  GET /home/:hid — xem tổ (công khai).
 // Mỗi đảo / mỗi hồ sơ là một Durable Object (SQLite) riêng.
 //
 // Chốt chặn chi phí và lạm dụng:
@@ -178,6 +179,101 @@ export class IslandStore {
   }
 }
 
+// ---------- Tổ riêng của từng bé (HomeStore) ----------
+// Mỗi bé một tổ, là một Durable Object tên 'home:<hid>'. hid = 24 ký tự đầu của sha('home|' + mã bé), nên
+// ai cũng xem được tổ qua hid (GET /home/:hid) mà không bao giờ thấy mã khôi phục; chỉ người có mã mới sửa được (/home/me/:code).
+// Của cải (quả, đá quý) tự sinh theo giờ và được tính ngay khi đọc/ghi (không chạy nền). Kho ngoài (yard) là phần sau này
+// người khác có thể đột kích; két (bank) là phần đã thu, an toàn. Máy bé không bao giờ ghi được yard/bank.
+export const HOME = {
+  rate: { fruit: [2, 4, 6, 8], gem: [0, 1, 2, 3] },            // mỗi giờ, theo cấp vườn (orchard) / mỏ (mine)
+  yard: { fruit: [30, 45, 60, 80], gem: [0, 15, 25, 40] },      // sức chứa kho ngoài, theo cấp vườn / mỏ
+  bank: { fruit: [40, 80, 160, 320], gem: [20, 40, 80, 160] },  // sức chứa két, theo cấp két (safe)
+  bld: ['orchard', 'mine', 'safe', 'gate'],                     // các công trình, mỗi cái cấp 0..3
+  maxBabies: 30, maxShelf: 60,
+  maxCalcMs: 7 * 86400000,                                       // mỗi lần tính tối đa 7 ngày (không tràn số)
+};
+const HOME_ID = /^[0-9a-f]{24}$/;
+const HOME_LIMIT = 16_000; // byte, một lần PUT tổ
+export const homeId = async code => (await sha('home|' + String(code || '').toUpperCase())).slice(0, 24);
+const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, parseInt(v, 10) || 0));
+const cleanKind = k => String(k || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 10);
+// Tổ mới (chưa ghi lần nào)
+export function homeNew(now = Date.now()) {
+  return { v: 1, ep: DATA_EPOCH, name: '', kind: '', col: 0, babies: [], shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 }, yard: { fruit: 0, gem: 0 }, bank: { fruit: 0, gem: 0 }, t: now };
+}
+export const homeCap = b => ({
+  yard: { fruit: HOME.yard.fruit[b.orchard], gem: HOME.yard.gem[b.mine] },
+  bank: { fruit: HOME.bank.fruit[b.safe], gem: HOME.bank.gem[b.safe] },
+});
+export const homeRate = b => ({ fruit: HOME.rate.fruit[b.orchard], gem: HOME.rate.gem[b.mine] });
+// Cộng của cải sinh ra từ mốc t tới now vào kho ngoài (không vượt sức chứa), dời mốc t. Hàm thuần: trả bản mới.
+export function homeTick(h, now = Date.now()) {
+  const dt = Math.max(0, Math.min(HOME.maxCalcMs, now - (h.t ?? now))) / 3600000, r = homeRate(h.bld), c = homeCap(h.bld).yard, y = {};
+  for (const k of ['fruit', 'gem']) y[k] = Math.max(h.yard[k] || 0, Math.min(c[k], (h.yard[k] || 0) + r[k] * dt)); // đang vượt sức chứa thì giữ, không trừ
+  return { ...h, yard: y, t: Math.max(h.t || 0, now) };
+}
+// Thu kho ngoài vào két (không vượt sức chứa két, phần dư ở lại kho ngoài). Hàm thuần.
+export function homeCollect(h) {
+  const c = homeCap(h.bld).bank, yard = { ...h.yard }, bank = { ...h.bank }, got = {};
+  for (const k of ['fruit', 'gem']) { const n = Math.max(0, Math.min(Math.floor(yard[k]), c[k] - Math.floor(bank[k]))); got[k] = n; yard[k] -= n; bank[k] += n; }
+  return { h: { ...h, yard, bank }, got };
+}
+// Làm sạch phần chủ tổ được sửa; công trình mỗi lần chỉ lên tối đa 1 cấp, không cho giảm. yard/bank/t lấy từ bản đã lưu.
+export function homeClean(d, old) {
+  const bld = {};
+  for (const k of HOME.bld) { const o = old.bld[k] || 0, n = clampInt(d.bld && d.bld[k], 0, 3); bld[k] = n > o ? o + 1 : o; }
+  const babies = (Array.isArray(d.babies) ? d.babies : []).slice(0, HOME.maxBabies).filter(b => b && typeof b === 'object')
+    .map(b => ({ kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99), s: Math.round(Math.max(.2, Math.min(1.2, +b.s || .35)) * 100) / 100 }));
+  const shelf = (Array.isArray(d.shelf) ? d.shelf : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, HOME.maxShelf);
+  return { ...old, name: String(d.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), kind: cleanKind(d.kind), col: clampInt(d.col, 0, 99), babies, shelf, bld };
+}
+const fl = o => ({ fruit: Math.floor(o.fruit || 0), gem: Math.floor(o.gem || 0) });
+// Bản cho chủ tổ (đủ mọi thứ) và bản công khai (không có két, không có gì lộ mã bé)
+export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
+export const homePub = (h, id) => ({ v: 1, id, name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, yard: fl(h.yard), t: h.t });
+
+export class HomeStore {
+  constructor(ctx) { this.ctx = ctx; this.last = 0; this.cache = undefined; }
+  async load() {
+    if (this.cache === undefined) {
+      let v = (await this.ctx.storage.get('home')) || null;
+      if (v && v.ep !== DATA_EPOCH) { await this.ctx.storage.delete('home'); v = null; } // trước lần reset dữ liệu: xoá
+      this.cache = v;
+    }
+    return this.cache;
+  }
+  async save(h) { await this.ctx.storage.put('home', h); this.cache = h; }
+  // Worker gọi vào với x-op (me | put | collect | pub) và x-id (hid). Đối tượng không biết mã bé.
+  async fetch(req) {
+    const op = req.headers.get('x-op') || 'pub', id = req.headers.get('x-id') || '', now = Date.now();
+    const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    const saved = await this.load();
+    if (op === 'pub') return json(saved ? homePub(homeTick(saved, now), id) : null);
+    const cur = homeTick(saved || homeNew(now), now);
+    if (op === 'me') return json(homeMe(cur, id));
+    if (op === 'collect') {
+      if (!saved) return json({ ...homeMe(cur, id), got: { fruit: 0, gem: 0 } });
+      const { h, got } = homeCollect(cur);
+      if (got.fruit || got.gem) await this.save(h);
+      return json({ ...homeMe(h, id), got });
+    }
+    if (op === 'put') {
+      const text = await req.text();
+      if (text.length > HOME_LIMIT) return new Response('too big', { status: 413 });
+      let d; try { d = JSON.parse(text); } catch { return new Response('bad json', { status: 400 }); }
+      if (!d || typeof d !== 'object' || d.v !== 1) return new Response('bad data', { status: 400 });
+      if (d.ep !== DATA_EPOCH) return new Response('old data', { status: 409 }); // máy còn bản game trước lần reset
+      if (now - this.last < MIN_GAP_MS) return new Response('slow down', { status: 429 });
+      const h = homeClean(d, cur), key = o => JSON.stringify([o.name, o.kind, o.col, o.babies, o.shelf, o.bld]);
+      this.last = now;
+      if (saved && key(h) === key(saved)) return json(homeMe(cur, id)); // không đổi: không tốn dòng ghi
+      await this.save(h);
+      return json(homeMe(h, id));
+    }
+    return new Response('bad op', { status: 400 });
+  }
+}
+
 // ---------- Relay: kết nối chơi online qua WebSocket (thay cho WebRTC/PeerJS) ----------
 // Mỗi đảo là một Durable Object. Trình duyệt nối wss://sync.tway.dev/ws/<tên đảo>?id=<mã kết nối>.
 // Durable Object chỉ làm "tổng đài": nhận tin {op, to, ...} và chuyển cho đúng người theo mã kết nối.
@@ -280,7 +376,7 @@ const SENTRY_PERF_DAY = 5000, SENTRY_LOG_DAY = 5000;
 // Metric (Application Metrics, 5 GB/tháng ≈ hàng chục triệu số đo): mỗi gói của game tối đa 40 số đo
 const SENTRY_METRIC_DAY = 10000, METRIC_TYPES = ['counter', 'gauge', 'distribution'];
 const METRIC_UNITS = ['', 'none', 'millisecond', 'second', 'minute', 'byte', 'percent', 'ratio'];
-const WORKER_SAMPLE = 0.1; // 10% request /tts, /stt, /island, /player được ghi thành transaction
+const WORKER_SAMPLE = 0.1; // 10% request /tts, /stt, /island, /player, /home được ghi thành transaction
 // Che mã đảo riêng (-p-XXXXXXX) và mã bé (XXXX-XXXX) trước khi gửi bất cứ thứ gì sang Sentry
 export const scrub = x => String(x == null ? '' : x).replace(/-p-[A-HJ-NP-Z2-9]{7}\b/g, '-p-*******').replace(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/g, '****-****');
 const hex = n => { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); };
@@ -411,11 +507,11 @@ export default {
       const items = [];
       const logs = tel.logs.filter(() => workerBudget()); // trần log trong mỗi isolate
       if (logs.length) items.push([{ type: 'log', item_count: logs.length, content_type: 'application/vnd.sentry.items.log+json' }, { items: logs }]);
-      // Thời gian xử lý mọi request /tts, /stt, /island, /player (không lấy mẫu) + các số đo trong request
-      if (/^\/(tts|stt|island|player)$/.test(route) && req.method !== 'OPTIONS') tel.metrics.push(metricItem('distribution', 'http.server.duration', Date.now() - start, 'millisecond', { route, method: req.method, status: status, side: 'worker' }));
+      // Thời gian xử lý mọi request /tts, /stt, /island, /player, /home (không lấy mẫu) + các số đo trong request
+      if (/^\/(tts|stt|island|player|home)$/.test(route) && req.method !== 'OPTIONS') tel.metrics.push(metricItem('distribution', 'http.server.duration', Date.now() - start, 'millisecond', { route, method: req.method, status: status, side: 'worker' }));
       const mets = tel.metrics.filter(m => m && metricBudget());
       if (mets.length) items.push([{ type: 'trace_metric', item_count: mets.length, content_type: 'application/vnd.sentry.items.trace-metric+json' }, { items: mets }]);
-      if (/^\/(tts|stt|island|player)(\/|$)/.test(path) && req.method !== 'OPTIONS' && Math.random() < WORKER_SAMPLE) {
+      if (/^\/(tts|stt|island|player|home)(\/|$)/.test(path) && req.method !== 'OPTIONS' && Math.random() < WORKER_SAMPLE) {
         const tr = requestTransaction({ method: req.method, path, status, start, end: Date.now(), tags: tel.tags });
         items.push([{ type: 'transaction' }, tr]);
       }
@@ -677,6 +773,25 @@ const app = {
       const r = await st.fetch('https://tts/board' + (/^[0-9a-f]{24}$/.test(me) ? '?me=' + me : ''));
       const h = new Headers(cors); h.set('content-type', 'application/json'); h.set('cache-control', me ? 'no-store' : 'public, max-age=60');
       return new Response(r.body, { status: r.status, headers: h });
+    }
+    // Tổ riêng: /home/me/:code (chủ tổ, có mã bé) và /home/:hid (ai cũng xem được, không lộ mã)
+    const hm = new URL(req.url).pathname.match(/^\/home\/(?:me\/([\w-]{1,20})(\/collect)?|([0-9a-f]{24}))$/);
+    if (new URL(req.url).pathname.startsWith('/home/')) {
+      if (!hm || !env.HOME) return reply('not found', 404);
+      const op = hm[3] ? 'pub' : hm[2] ? 'collect' : req.method === 'PUT' ? 'put' : 'me';
+      if ((op === 'collect' && req.method !== 'POST') || ((op === 'pub' || op === 'me') && req.method !== 'GET')) return reply('not found', 404);
+      let hid = hm[3];
+      if (!hid) { const code = decodeURIComponent(hm[1]).toUpperCase(); if (!PLAYER_ID.test(code)) return reply('not found', 404); hid = await homeId(code); }
+      if (!HOME_ID.test(hid)) return reply('not found', 404);
+      if (await limited(env.RL_DATA, 'data:' + ip)) return reply('slow down', 429);
+      if (op === 'put' || op === 'collect') {
+        if (!okOrigin) return reply('forbidden', 403);
+        if (Number(req.headers.get('content-length') || 0) > HOME_LIMIT) return reply('too big', 413);
+      }
+      const res = await env.HOME.get(env.HOME.idFromName('home:' + hid)).fetch(new Request('https://h/', { method: op === 'put' ? 'PUT' : 'GET', headers: { 'x-op': op, 'x-id': hid }, body: op === 'put' ? await req.text() : undefined }));
+      const headers = new Headers(res.headers);
+      for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+      return new Response(res.body, { status: res.status, headers });
     }
     const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return reply('not found', 404);
