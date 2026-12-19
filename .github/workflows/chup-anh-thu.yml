@@ -28,6 +28,10 @@ jobs:
           timeout 1200 node ../cu/dino/3d/tools/capture.mjs "$PWD/out/cu" 1,3,6,18 || true
       - name: Số đo
         run: for f in out/*/report.json; do echo "== $f"; node -e "const r=require('./'+process.argv[1]);console.log(JSON.stringify(r).replace(/\},/g,'},\n').slice(0,6000))" "$f"; done
+      - name: In ảnh (base64) để xem từ log
+        run: |
+          for v in moi cu; do for n in ch1-low-1-mac-dinh ch1-high-1-mac-dinh ch1-high-3-can-canh ch1-low-3-can-canh ch3-low-1-mac-dinh ch3-high-3-can-canh ch6-high-1-mac-dinh ch18-low-1-mac-dinh ch18-high-3-can-canh ch1-high-4-ba-be ch1-high-6-tra-loi; do
+            f=out/$v/$n.png; [ -f "$f" ] || continue; convert "$f" -resize 900x -quality 70 /tmp/x.jpg; echo "IMG $v-$n $(base64 -w0 /tmp/x.jpg)"; done; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with: { name: anh, path: out, retention-days: 3 }
