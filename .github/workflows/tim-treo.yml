@@ -12,31 +12,40 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ban: [moi, khong-vien]
-        lan: [1, 2, 3, 4, 5]
+        ban: [moi, khong-vien, khong-bong, khong-co]
+        lan: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: tests
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
-      - name: Máy
-        run: lscpu | grep -E 'Model name|Flags' | cut -c1-80; nproc
+      - name: Máy (chỉ chạy tiếp trên AMD EPYC 7763, máy từng bị treo)
+        id: may
+        run: |
+          m=$(lscpu | sed -n 's/^Model name: *//p'); echo "$m"
+          case "$m" in *7763*) echo "chay=1" >> "$GITHUB_OUTPUT" ;; *) echo "bỏ qua: không phải 7763" ;; esac
       - name: Tắt một phần để khoanh vùng
+        if: steps.may.outputs.chay == '1'
         working-directory: dino
         run: |
           case "${{ matrix.ban }}" in
             khong-vien) sed -i 's/if(V2.outline)V2.outline(/if(0)V2.outline(/g' game.js ;;
             khong-bong) sed -i 's/V2CH&&V2.contact/0/g; s/JG&&V2.contact&&V2.jungle.feet/0/g' game.js ;;
+            khong-co) sed -i 's|V2CH?/\* v2: gió thổi|false?/* v2: gió thổi|' game.js ;;
             khong-happy) sed -i 's/if(c.ok)happy(c.p);//' game.js ;;
             khong-sao) sed -i 's/flyStars(b,c.p,gold?10:6)/0/' game.js ;;
             khong-1s) sed -i 's/c.auto=setTimeout(()=>closeQ(pn),1000)/c.auto=setTimeout(()=>closeQ(pn),ok?1700:1900)/; s/},1000)}/},ok?1700:1900)}/' game.js ;;
           esac
           git diff --stat
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.may.outputs.chay == '1'
         with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
       - run: npm ci --legacy-peer-deps
+        if: steps.may.outputs.chay == '1'
       - run: npx playwright install --with-deps chromium
+        if: steps.may.outputs.chay == '1'
       - name: Chạy 3 lần, ghi từng bước
+        if: steps.may.outputs.chay == '1'
         env: { CI: '1', DEBUG: 'pw:api' }
         run: npx playwright test e2e/progress-flow.spec.mjs:245 --repeat-each=2 --retries=0 --reporter=line 2>&1 | grep -E 'pw:api|✘|✓|passed|failed|Error' | cut -c1-220 || true
