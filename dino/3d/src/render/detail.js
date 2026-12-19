@@ -104,7 +104,7 @@ export function waterMat(mat, size = 14, o = {}) {
   };
   mat.customProgramCacheKey = () => 'v2water' + rep;
   mat.needsUpdate = true;
-  WATERS.push(mat);
+  WATERS.push(mat); if (WATERS.length > 24) WATERS.shift(); // đổi chương tại chỗ: không giữ mãi nước của các đảo cũ
   return mat;
 }
 

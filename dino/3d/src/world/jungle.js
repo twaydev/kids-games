@@ -425,7 +425,12 @@ export const KINDS = { bamboo: 1, banana: 1, areca: 1, banyan: 1, oak: 1, birchE
   round: 1, birch: 1, conifer: 1, fruit: 1, palm: 1 };
 
 /** Bật cảnh cây cỏ tự vẽ. o: {ch: số chương (chọn hiệu ứng), snow: tuyết đọng trên lá và đá}. */
-export function enable(v, o = {}) { on = !!v; REC = []; CHN = o.ch || 3; SNOW = !!o.snow; LO = o.hi === false; return on; }
+export function enable(v, o = {}) {
+  on = !!v; REC = []; CHN = o.ch || 3; SNOW = !!o.snow; LO = o.hi === false;
+  /* đảo mới (kể cả đổi chương tại chỗ, không tải lại trang): bỏ rừng của đảo trước, không thêm cây vào nó nữa */
+  BM = null; IDS = {}; CAP = 0; ST = null; SC = null; FOC = null; DIM = {}; acc = 0; SH = null;
+  return on;
+}
 export const isOn = () => on;
 /** Hiệu ứng của chương đang chơi: {shafts, motes, dapple, few}. Mức Thấp bỏ tia nắng và bóng lá lốm đốm (tốn sức vẽ trên máy yếu). */
 export const fx = () => { const f = FXP[CHN] || FXP.def; return LO ? (f.motes ? { motes: f.motes, few: 1 } : {}) : f; };
