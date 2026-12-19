@@ -2427,6 +2427,8 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
     Chạm vào chương là sang chương đó luôn, giữ chế độ đang chơi (một máy: đổi tại chỗ, không tải lại trang, soft.js; online:
     rời đảo và mở đảo online mới ở chương đó). "← Quay lại" về lại đảo đang chơi. Đảo riêng, thăm tổ bạn: không có nút. */
  {const gb=$('#goCh');if(DAO||VISIT)gb.hidden=true;
+  /* leave() chỉ thấy được trong khối này: đưa ra ngoài cho bản đồ (mapGoIG) */
+  mapLeave=n=>leave(NET.role?{m:'on'}:{m:'local',n:HOME?1:(solo?1:2)},n,'');
   gb.onclick=e=>{e.stopPropagation();if(mapIG)return;SFX.click();menuOpen(false);mapIG={p:paused};paused=true;gb.setAttribute('aria-expanded','true');
     $('#scrMap').classList.add('ing');$('#start').classList.add('ing');$('#start').hidden=false;const nt=$('#scrMap .mapNote');if(nt){nt.dataset.t=nt.dataset.t||nt.textContent;nt.textContent='Chạm vào một chương để sang chơi ngay.'}scr('scrMap')};
   addEventListener('keydown',e=>{if(e.key==='Escape'&&mapIG){if(!$('#chSheet').hidden)mapBack();else mapClose()}})}
@@ -2656,7 +2658,7 @@ const chImg=n=>MAPBASE+'img/ch'+n+'.jpg';
 /* Bản đồ: chặng 1 ở đáy, mỗi chặng cao 118. Nền vẽ tay của 10 chặng đầu cao 1250 nằm ở đáy; có thêm chặng thì bản đồ cao thêm
    phía trên (nền trời chung). Vị trí ngang lặp lại theo chu kỳ 10. */
 const MPX0=[86,212,288,186,78,166,284,206,90,190],MPX=[...Array(MAXCH)].map((_,i)=>MPX0[i%10]),MAPH=1250+Math.max(0,MAXCH-10)*118,mpY=n=>MAPH-100-(n-1)*118;
-let mapPick=1,mapIG=null; /* mapIG: đang mở bản đồ ngay trong game (nút Đổi màn): {p: trạng thái tạm dừng trước đó} */
+let mapPick=1,mapIG=null,mapLeave=null; /* mapIG: đang mở bản đồ ngay trong game (nút Đổi màn): {p: trạng thái tạm dừng trước đó} */
 const chOpen=n=>URLCH||n<=unl(),chHas=n=>badgesOf((PL[0]||{}).code).includes(n);
 function mapSum(){const d=[...Array(MAXCH)].filter((_,i)=>chHas(i+1)).length;$('#mapSum').textContent=d+'/'+MAXCH+' huy hiệu · đang mở tới chương '+(URLCH?MAXCH:unl())}
 /* Nền bản đồ: mỗi chặng một vùng cảnh (đồng cỏ, biển, rừng, làng nấm, vườn quả, núi tuyết, thị trấn, hang pha lê, đảo mây, núi lửa) có chuyển động nhẹ */
@@ -2748,7 +2750,7 @@ let mapRz;addEventListener('resize',()=>{clearTimeout(mapRz);mapRz=setTimeout(()
 function mapBack(){$('#chSheet').hidden=true;$('#scrMap').classList.remove('det')}
 function mapClose(){if(!mapIG)return;const p=mapIG.p;mapIG=null;{const nt=$('#scrMap .mapNote');if(nt&&nt.dataset.t)nt.textContent=nt.dataset.t}mapBack();$('#start').hidden=true;$('#start').classList.remove('ing');$('#scrMap').classList.remove('ing');paused=p;$('#goCh').setAttribute('aria-expanded','false')}
 /* bản đồ trong game: chạm vào chương đã mở là sang chương đó luôn, giữ chế độ đang chơi (một máy 1–2 người, hoặc online) */
-function mapGoIG(n){if(!chOpen(n))return;SFX.click();if(n===CH&&!HOME){mapClose();return}const on=!!NET.role;mapClose();leave(on?{m:'on'}:{m:'local',n:HOME?1:(solo?1:2)},n,'')}
+function mapGoIG(n){if(!chOpen(n))return;SFX.click();if(n===CH&&!HOME){mapClose();return}mapClose();mapLeave(n)}
 const mapPlay=mode=>{const n=mapPick;mapBack();if(n===CH)scr(mode);else gotoCh(n,{scr:mode,n:nLocal})};
 {const b=$('#scrMap .scrTop .back');if(b){const f=b.onclick;b.onclick=e=>{if(mapIG){SFX.click();mapClose()}else if(f)f(e)}}}
 $('#shLocal').onclick=()=>mapPlay('scrLocal');$('#shOnline').onclick=()=>mapPlay('scrOnline');$('#shClose').onclick=()=>{SFX.click();mapBack()};$('#shPrev').onclick=()=>{SFX.click();mapSheet(mapPick-1)};$('#shNext').onclick=()=>{SFX.click();mapSheet(mapPick+1)};
