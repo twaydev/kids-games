@@ -63,26 +63,30 @@ DinoCh(4, G => {
     },
     build() { /* tháp đồng hồ, chuồng gà, giếng, vườn hoa, lò bánh, chuông, dây phơi đồ, dân làng, nhà nấm quanh làng */
       const { THREE, mesh, S, solids, G0, faceC, villager, makeCritter, rnd, nearLmk, nearNest, LAKE, LMK: L } = G;
-        {const g=G0(L.clock.x,L.clock.z,faceC(L.clock.x,L.clock.z));mesh(new THREE.BoxGeometry(2.4,7,2.4),0xd8c39a,0,3.5,0,g);const rf=mesh(new THREE.ConeGeometry(2.1,2,4),0xc0392b,0,8,0,g);rf.rotation.y=Math.PI/4;
-    for(const s of[1,-1]){const f=mesh(new THREE.CircleGeometry(.95,28),0xffffff,0,5.6,s*1.22,g);f.rotation.y=s>0?0:Math.PI;const hg=new THREE.Group();hg.position.set(0,5.6,s*1.26);hg.rotation.y=s>0?0:Math.PI;g.add(hg);
-      for(let k=0;k<12;k++){const tk=mesh(new THREE.BoxGeometry(.06,.16,.02),0x333333,Math.sin(k/12*Math.PI*2)*.8,Math.cos(k/12*Math.PI*2)*.8,0,hg);tk.rotation.z=-k/12*Math.PI*2;tk.castShadow=false}
+      /* v2: các địa điểm đứng yên (giếng, vườn hoa, lò bánh, chuông, dây phơi, nhà nấm) gộp lại cuối build(); tháp đồng hồ gộp trừ hai kim quay (tách ra
+         trước), dân làng không gộp */
+      const T0 = G.scene.children.length, stat = [], hands = [], GS = (...a) => { const g = G0(...a); stat.push(g); return g };
+        {const g=GS(L.clock.x,L.clock.z,faceC(L.clock.x,L.clock.z));mesh(new THREE.BoxGeometry(2.4,7,2.4),0xd8c39a,0,3.5,0,g);const rf=mesh(new THREE.ConeGeometry(2.1,2,4),0xc0392b,0,8,0,g);rf.rotation.y=Math.PI/4;
+    for(const s of[1,-1]){const f=mesh(new THREE.CircleGeometry(.95,28),0xffffff,0,5.6,s*1.22,g);f.rotation.y=s>0?0:Math.PI;const hg=new THREE.Group(),tg=new THREE.Group();hg.position.set(0,5.6,s*1.26);hg.rotation.y=s>0?0:Math.PI;tg.position.copy(hg.position);tg.rotation.copy(hg.rotation);g.add(hg,tg);hands.push(hg); /* tg: vạch giờ (đứng yên, gộp được); hg: chỉ còn hai kim quay */
+      for(let k=0;k<12;k++){const tk=mesh(new THREE.BoxGeometry(.06,.16,.02),0x333333,Math.sin(k/12*Math.PI*2)*.8,Math.cos(k/12*Math.PI*2)*.8,0,tg);tk.rotation.z=-k/12*Math.PI*2;tk.castShadow=false}
       const hh=new THREE.Group(),mm=new THREE.Group();hg.add(hh,mm);mesh(new THREE.BoxGeometry(.1,.5,.03),0x222222,0,.25,.03,hh);mesh(new THREE.BoxGeometry(.06,.75,.03),0xc0392b,0,.37,.05,mm);clockHands.push([hh,mm])}
     solids.push({x:L.clock.x,z:L.clock.z,r:1.8})}
-  {const g=G0(L.coop.x,L.coop.z,faceC(L.coop.x,L.coop.z));mesh(new THREE.BoxGeometry(3,2,2.4),0xc0392b,0,1,0,g);const rf=mesh(new THREE.ConeGeometry(2.3,1.3,4),0x6b4a2a,0,2.6,0,g);rf.rotation.y=Math.PI/4;mesh(new THREE.BoxGeometry(.8,1,.1),0x3a2a1a,0,.5,1.22,g);
+  {const g=GS(L.coop.x,L.coop.z,faceC(L.coop.x,L.coop.z));mesh(new THREE.BoxGeometry(3,2,2.4),0xc0392b,0,1,0,g);const rf=mesh(new THREE.ConeGeometry(2.3,1.3,4),0x6b4a2a,0,2.6,0,g);rf.rotation.y=Math.PI/4;mesh(new THREE.BoxGeometry(.8,1,.1),0x3a2a1a,0,.5,1.22,g);
     for(let k=0;k<3;k++){const c=makeCritter('chick');c.g.position.set(-1+k,0,2.2);c.g.rotation.y=k;g.add(c.g)}solids.push({x:L.coop.x,z:L.coop.z,r:1.9})}
-  {const g=G0(L.well.x,L.well.z);mesh(new THREE.CylinderGeometry(1.1,1.2,1,16,1,true),0x8d8a82,0,.5,0,g,{side:THREE.DoubleSide});const w=mesh(new THREE.CircleGeometry(1,16),0x1f5f8a,0,.6,0,g);w.rotation.x=-Math.PI/2;
+  {const g=GS(L.well.x,L.well.z);mesh(new THREE.CylinderGeometry(1.1,1.2,1,16,1,true),0x8d8a82,0,.5,0,g,{side:THREE.DoubleSide});const w=mesh(new THREE.CircleGeometry(1,16),0x1f5f8a,0,.6,0,g);w.rotation.x=-Math.PI/2;
     for(const x of[-1,1])mesh(new THREE.CylinderGeometry(.08,.08,2.4,6),0x6b4a2a,x,1.2,0,g);const rf=mesh(new THREE.ConeGeometry(1.6,.8,4),0x8b5a2b,0,2.7,0,g);rf.rotation.y=Math.PI/4;mesh(new THREE.BoxGeometry(.4,.4,.4),0x8b5a2b,0,1.3,0,g);solids.push({x:L.well.x,z:L.well.z,r:1.4})}
-  {const g=G0(L.flowers.x,L.flowers.z);mesh(new THREE.BoxGeometry(3.4,.3,2.2),0x6b4a2a,0,.15,0,g);for(let k=0;k<16;k++){const x=(k%4-1.5)*.8,z=((k>>2)-1.5)*.5;mesh(new THREE.CylinderGeometry(.03,.03,.5,4),0x3f8f3a,x,.5,z,g);mesh(S(.16,8,6),[0xff6b8a,0xffd23f,0xb99cff,0xff8c1a][k%4],x,.8,z,g)}}
-  {const g=G0(L.bakery.x,L.bakery.z,faceC(L.bakery.x,L.bakery.z));const dm=mesh(new THREE.SphereGeometry(1.7,18,10,0,Math.PI*2,0,Math.PI/2),0xd9733a,0,0,0,g);mesh(new THREE.CylinderGeometry(.25,.3,1.4,8),0x8a4a2a,.6,1.9,-.4,g);
+  {const g=GS(L.flowers.x,L.flowers.z);mesh(new THREE.BoxGeometry(3.4,.3,2.2),0x6b4a2a,0,.15,0,g);for(let k=0;k<16;k++){const x=(k%4-1.5)*.8,z=((k>>2)-1.5)*.5;mesh(new THREE.CylinderGeometry(.03,.03,.5,4),0x3f8f3a,x,.5,z,g);mesh(S(.16,8,6),[0xff6b8a,0xffd23f,0xb99cff,0xff8c1a][k%4],x,.8,z,g)}}
+  {const g=GS(L.bakery.x,L.bakery.z,faceC(L.bakery.x,L.bakery.z));const dm=mesh(new THREE.SphereGeometry(1.7,18,10,0,Math.PI*2,0,Math.PI/2),0xd9733a,0,0,0,g);mesh(new THREE.CylinderGeometry(.25,.3,1.4,8),0x8a4a2a,.6,1.9,-.4,g);
     mesh(new THREE.CircleGeometry(.6,16,0,Math.PI),0x2a1a10,0,.02,1.68,g);[0,1,2].forEach(k=>mesh(S(.25,10,6),0xe0b060,-.8+k*.8,.2,2.3,g).scale.set(1.4,.6,.8));solids.push({x:L.bakery.x,z:L.bakery.z,r:1.8})}
-  {const g=G0(L.bell.x,L.bell.z,faceC(L.bell.x,L.bell.z));for(const x of[-1.1,1.1])mesh(new THREE.BoxGeometry(.25,3.4,.25),0x6b4a2a,x,1.7,0,g);mesh(new THREE.BoxGeometry(2.6,.25,.3),0x6b4a2a,0,3.4,0,g);
+  {const g=GS(L.bell.x,L.bell.z,faceC(L.bell.x,L.bell.z));for(const x of[-1.1,1.1])mesh(new THREE.BoxGeometry(.25,3.4,.25),0x6b4a2a,x,1.7,0,g);mesh(new THREE.BoxGeometry(2.6,.25,.3),0x6b4a2a,0,3.4,0,g);
     mesh(new THREE.ConeGeometry(.55,.9,16,1,true),0xffc83d,0,2.75,0,g,{metalness:.7,roughness:.3,side:THREE.DoubleSide});mesh(S(.12,8,6),0x8a6420,0,2.3,0,g);solids.push({x:L.bell.x,z:L.bell.z,r:1.4})}
-  {const g=G0(L.clothes.x,L.clothes.z,faceC(L.clothes.x,L.clothes.z));for(const x of[-1.8,1.8])mesh(new THREE.CylinderGeometry(.08,.08,2.6,6),0x6b4a2a,x,1.3,0,g);const ln=mesh(new THREE.CylinderGeometry(.02,.02,3.6,4),0xffffff,0,2.45,0,g);ln.rotation.z=Math.PI/2;
+  {const g=GS(L.clothes.x,L.clothes.z,faceC(L.clothes.x,L.clothes.z));for(const x of[-1.8,1.8])mesh(new THREE.CylinderGeometry(.08,.08,2.6,6),0x6b4a2a,x,1.3,0,g);const ln=mesh(new THREE.CylinderGeometry(.02,.02,3.6,4),0xffffff,0,2.45,0,g);ln.rotation.z=Math.PI/2;
     [0xe63946,0x2f6fd6,0xffd23f,0x7cc35a].forEach((c,k)=>mesh(new THREE.BoxGeometry(.6,.7,.03),c,-1.2+k*.8,2.05,0,g))}
   for(const k in L)if(k!=='clock'){const S2=L[k],a=faceC(S2.x,S2.z)+1.2;villager(S2.x+Math.sin(a)*2.6,S2.z+Math.cos(a)*2.6)}
   for(let n=0,t=0;n<9&&t<300;t++){const a=rnd()*6.28,d=30+rnd()*18,x=Math.cos(a)*d,z=Math.sin(a)*d;if(nearLmk(x,z,8)||nearNest(x,z,7)||Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+3||solids.some(s=>Math.hypot(s.x-x,s.z-z)<3))continue;
-    const g=G0(x,z,faceC(x,z));mesh(new THREE.CylinderGeometry(1.1,1.3,2.2,14),0xf4ecdc,0,1.1,0,g);mesh(new THREE.BoxGeometry(.7,1.1,.1),0x8b5a2b,0,.55,1.18,g);const cp=mesh(new THREE.SphereGeometry(2,18,10,0,Math.PI*2,0,Math.PI/2),n%2?0x4a7fd6:0xd93b3b,0,2.1,0,g);cp.scale.y=.75;
+    const g=GS(x,z,faceC(x,z));mesh(new THREE.CylinderGeometry(1.1,1.3,2.2,14),0xf4ecdc,0,1.1,0,g);mesh(new THREE.BoxGeometry(.7,1.1,.1),0x8b5a2b,0,.55,1.18,g);const cp=mesh(new THREE.SphereGeometry(2,18,10,0,Math.PI*2,0,Math.PI/2),n%2?0x4a7fd6:0xd93b3b,0,2.1,0,g);cp.scale.y=.75;
     for(let i=0;i<6;i++){const aa=i*1.05,r=.9+(i%2)*.5;mesh(S(.2,8,6),0xffffff,Math.cos(aa)*r,2.1+Math.sqrt(Math.max(0,4-r*r))*.75,Math.sin(aa)*r,g)}solids.push({x,z,r:1.5});n++}
+      if (G.V2CH) { hands.forEach(h => G.scene.attach(h)); const T1 = G.scene.children.length, oth = G.scene.children.slice(T0, T1).filter(o => !stat.includes(o) && !o.userData.dyn); oth.forEach(o => o.userData.dyn = 1); G.mergeStatic(T0, T1); oth.forEach(o => delete o.userData.dyn) }
     },
     tick(dt) { const m = vNowF(), { vils, animDino } = G; clockHands.forEach(([h, mi]) => { mi.rotation.z = -(m % 60) / 60 * Math.PI * 2; h.rotation.z = -(m % 720) / 720 * Math.PI * 2 }); vils.forEach(d => animDino(d, 0, dt)); jobTick(dt) },
     evt(t) { /* chợ phiên: 25 giây cuối mỗi 120 giây */
