@@ -46,6 +46,15 @@ export function patch(mat) {
   return mat;
 }
 
+/** Vật liệu bóng đổ cho khối có viền: bỏ hẳn phần vỏ (vỏ không cần đổ bóng, vẽ thêm vào bản đồ bóng rất tốn). */
+export const DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+DEPTH.onBeforeCompile = sh => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float ol;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\n  if (ol > .5) gl_Position = vec4(0., 0., 2., 1.);');
+};
+DEPTH.customProgramCacheKey = () => 'ol-depth';
+
 const OLM = new WeakMap();
 /** Bản vật liệu có viền của một vật liệu gốc. Dùng chung màu (Color) với vật liệu gốc nên game đổi màu
  *  (khủng long mệt xám dần, đổi màu da) vẫn thấy ngay. */
@@ -119,7 +128,7 @@ export function outline(root, o = {}) {
     if (!m.isMesh || m.isInstancedMesh || m === skip || Array.isArray(m.material)) return;
     const mt = m.material;
     if (!mt || mt.transparent || !mt.isMeshStandardMaterial || !m.geometry.attributes.position) return;
-    if (m.geometry.attributes.ol) { m.material = olMat(mt); return; } // đã có vỏ (gọi lại sau khi đổi vật liệu)
+    if (m.geometry.attributes.ol) { m.material = olMat(mt); m.customDepthMaterial = DEPTH; return; } // đã có vỏ (gọi lại sau khi đổi vật liệu)
     if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
     m.getWorldScale(_s);
     const rad = m.geometry.boundingSphere.radius * Math.min(_s.x, _s.y, _s.z) / rs;
@@ -127,6 +136,7 @@ export function outline(root, o = {}) {
     const hull = m.castShadow !== false && !m.userData.noOl && rad >= min && mt.side === THREE.FrontSide;
     m.geometry = withHull(m.geometry, hull);
     m.material = olMat(mt);
+    m.customDepthMaterial = DEPTH;
   });
   return root;
 }

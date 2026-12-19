@@ -106,6 +106,7 @@ export function compactRig(root, { colors = false } = {}) {
       list.forEach(m => g.remove(m));
       const mesh = new THREE.Mesh(merged, mat);
       mesh.castShadow = true;
+      if (list[0].customDepthMaterial) mesh.customDepthMaterial = list[0].customDepthMaterial; // khối có viền: bóng đổ bỏ phần vỏ
       g.add(mesh);
     }
   }
