@@ -26,6 +26,20 @@ test('hồ sơ chưa bị dọn: túi đồ trong máy giữ nguyên', async ({ 
   await expect(page.locator('#bag0 i')).toHaveCount(2);
 });
 
+// Bé chơi trên máy khác (sao, đồ nhiều hơn trên mây): máy này gộp bản mây, không ghi đè mây bằng số cũ (19/12).
+test('hồ sơ trên mây nhiều sao và đồ hơn bản trong máy: gộp lại, túi đồ và sao không mất', async ({ page }) => {
+  await openGame(page);
+  const code = await page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
+  await page.evaluate(c => localStorage.setItem('dinoProf:' + c, JSON.stringify({ v: 1, t: Date.now(), code: c, stars: 3, items: ['hat'] })), code);
+  await page.route(new RegExp('^https://sync\\.tway\\.dev/player/' + code), r => r.request().method() === 'GET'
+    ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, t: Date.now() - 5000, code, stars: 40, items: ['hat', 'crown', 'boots'] }) })
+    : r.fallback());
+  await startLocal(page);
+  await expect(page.locator('#bag0 i')).toHaveCount(3, { timeout: 15_000 });
+  await expect.poll(() => page.evaluate(c => JSON.parse(localStorage.getItem('dinoProf:' + c)).stars, code)).toBe(40);
+  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoProf:' + c)).items.length, code)).toBe(3);
+});
+
 // Thay đồ (18/12): bé gỡ/mặc từng món; mỗi chỗ (mũ, kính, giày, lưng) một món; đồ cất vẫn giữ tác dụng và được lưu.
 test('thay đồ: gỡ kính, đổi mũ, đồ cất vẫn có tác dụng và còn sau khi tải lại', async ({ page }) => {
   // Mở màn chơi hai lần (trước và sau khi tải lại): trên CI mất ~3,4 phút ở main, sát giới hạn 4 phút chung
