@@ -151,6 +151,7 @@
         .then(([code]) => {
           /* chạy lại game.js từ bản đã đọc sẵn trong bộ nhớ (không chờ mạng); dựng xong thì có mốc dino-ge, thiếu là có lỗi */
           const n0 = performance.getEntriesByName('dino-ge').length;
+          W.__frameMarked = 0; // game.js ghi mốc khung hình đầu một lần mỗi lần chạy
           let msg = '';
           const onErr = e => { if (!msg) msg = (e.message || 'lỗi') + ' @' + (e.lineno || 0) + ':' + (e.colno || 0); };
           oAdd.call(W, 'error', onErr);
