@@ -636,4 +636,4 @@ export function tick(t) {
 }
 
 /** Số liệu để test và báo cáo. */
-export function stats() { return { instances: REC.length, shown: ST ? ST.reduce((a, s) => a + (s > 0), 0) : 0, near: ST ? ST.reduce((a, s) => a + (s === 2), 0) : 0 }; }
+export function stats() { const kinds = {}; for (const r of REC) kinds[r.kind] = (kinds[r.kind] || 0) + 1; return { kinds, instances: REC.length, shown: ST ? ST.reduce((a, s) => a + (s > 0), 0) : 0, near: ST ? ST.reduce((a, s) => a + (s === 2), 0) : 0 }; }
