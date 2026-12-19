@@ -580,9 +580,9 @@ mergeStatic(S0,scene.children.length);
 if(JG)V2.jungle.build(scene,{hi:V2HI,cast:V2HI,cams:()=>{try{return views().map(i=>cams[i])}catch(e){return[cams[0]]}},focus:()=>over||!started?null:views().map(i=>CS[i].T),reach:()=>Math.max(...views().map(i=>CS[i].D))-18,sunDir:SUNDIR,hAt,WR,avoid:(x,z)=>Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+3||nearLmk(x,z,4)});
 /* v2: bóng chân và bóng tán của rừng tự vẽ: cây cao có tán, đá có bóng sát chân rộng, cây bụi nhỏ chỉ một vệt nhạt */
 if(JG&&V2.contact&&V2.jungle.feet){for(const f of V2.jungle.feet()){if(f.kind==='grass'||f.kind==='tuft')continue;
-  if(f.kind==='rock'||f.kind==='stone')V2.contact.foot(f.x,f.z,f.r*1.3+.2,.62);
+  if(f.kind==='rock'||f.kind==='stone')V2.contact.foot(f.x,f.z,f.r*1.3+.2,.62,0,0,true);
   else if(f.h>2.5)V2.contact.foot(f.x,f.z,Math.min(1.6,.45+f.r*.32),.78,f.r*1.1,.45);
-  else V2.contact.foot(f.x,f.z,f.r*.9+.2,.38)}V2.contact.flush()}
+  else V2.contact.foot(f.x,f.z,f.r*.9+.2,.38,0,0,true)}V2.contact.flush()}
 Object.values(LMK).forEach(L=>{const sp=makeTag(L.n,'#ffe9a8',false);sp.scale.multiplyScalar(.8);sp.position.set(L.x,hAt(L.x,L.z)+(L.h||7.6),L.z);sp.userData.s0=sp.scale.clone();sp.userData.y0=sp.position.y;scene.add(sp);signs.push(sp)});
 /* bảng tên địa điểm: máy quay càng xa thì bảng càng to (tới 5 lần) để zoom ra / toàn cảnh vẫn đọc được tên nhà, đáy bảng giữ trên mái */
 function signFit(cm){for(const sp of signs){const u=sp.userData;if(!u.s0)continue;const k=Math.max(1,Math.min(5,cm.position.distanceTo(sp.position)/30));sp.scale.copy(u.s0).multiplyScalar(k);sp.position.y=u.y0+(k-1)*u.s0.y*.5}}
@@ -604,7 +604,7 @@ function tileMake(T,geo,mat,shadow){return Object.values(T).map(t=>{const im=new
    /* v2: lá cỏ đậm ở gốc, sáng ở ngọn (giống cỏ thật dưới nắng), làm thảm cỏ có chiều sâu mà không thêm draw call */
    if(V2CH){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vGH;varying float vGu;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGH=clamp(position.y/.7,0.,1.);');
      /* gốc tối hơi lam (lẫn vào đất), ngọn ngả vàng ấm; lá bị gió đè nghiêng thì sáng lên (lật mặt lá ra nắng) */
-     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGH;varying float vGu;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.6,.66,.66),vec3(1.2,1.15,.84),vGH)*(1.+vGu*vGH*.22);')}};
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGH;varying float vGu;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(.7,.76,.74),vec3(1.18,1.14,.86),vGH)*(1.+vGu*vGH*.22);')}};
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),c=new THREE.Color();
  for(let i=0;i<N;i++){let x,z;for(let t=0;t<20;t++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(CHM.grass?CHM.grass[1]*ISLK:WR+2);x=Math.cos(a)*d;z=Math.sin(a)*d;
      if(Math.hypot(x-LAKE.x,z-LAKE.z)>LAKE.r+1.3&&!nearNest(x,z,2.6))break}

@@ -25,7 +25,7 @@ function sprite(rgb) {
  */
 export function begin(wr, o = {}) {
   HALF = wr + 14; S = wr > 120 ? 1024 : 512;
-  if (!CV) { CV = document.createElement('canvas'); SPR = { foot: sprite([0, 255, 255]), shade: sprite([255, 0, 255]) }; }
+  if (!CV) { CV = document.createElement('canvas'); SPR = { foot: sprite([0, 255, 255]), shade: sprite([255, 0, 255]), small: sprite([255, 255, 0]) }; }
   if (CV.width !== S) { CV.width = CV.height = S; if (TEX) { TEX.dispose(); TEX = null; } }
   CX = CV.getContext('2d');
   CX.globalAlpha = 1; CX.globalCompositeOperation = 'source-over'; CX.fillStyle = '#fff'; CX.fillRect(0, 0, S, S);
@@ -36,7 +36,7 @@ export function begin(wr, o = {}) {
   }
   U.uCM.value = TEX;
   U.uCMX.value.set(HALF, HALF, 1 / (2 * HALF), 0);
-  // [độ đậm bóng chân, độ đậm bóng tán]
+  // [độ đậm bóng chân, độ đậm bóng tán]; kênh lam (vật nhỏ) mờ dần từ 30 tới 44 m
   U.uCMK.value.set(1, o.hi ? .45 : 1);
   dirty = true;
 }
@@ -45,16 +45,17 @@ const px = v => (v + HALF) / (2 * HALF) * S;
 
 /**
  * Ghi một chỗ đứng. r: bán kính bóng chân (m); k: độ đậm (0..1); shade: bán kính tán (m, 0 = không có tán);
- * sk: độ đậm bóng tán.
+ * sk: độ đậm bóng tán. small: vật nhỏ (đá, bụi) mà máy ẩn khi ở xa: ghi vào kênh lam, bóng mờ dần theo khoảng cách
+ * để không còn vệt tối ở chỗ vật đã ẩn.
  */
-export function foot(x, z, r, k = .7, shade = 0, sk = .4) {
+export function foot(x, z, r, k = .7, shade = 0, sk = .4, small = false) {
   if (!CX) return;
   if (shade > 0) {
     const d = shade * 2 / (2 * HALF) * S; CX.globalAlpha = Math.min(1, sk);
     CX.drawImage(SPR.shade, px(x) - d / 2, px(z) - d / 2, d, d);
   }
   const d = Math.max(2, r * 2 / (2 * HALF) * S); CX.globalAlpha = Math.min(1, k);
-  CX.drawImage(SPR.foot, px(x) - d / 2, px(z) - d / 2, d, d);
+  CX.drawImage(small ? SPR.small : SPR.foot, px(x) - d / 2, px(z) - d / 2, d, d);
   dirty = true;
 }
 
@@ -65,7 +66,11 @@ export function foot(x, z, r, k = .7, shade = 0, sk = .4) {
 export function objects(list, hAt) {
   if (!CX) return;
   for (const o of list) {
-    _b.setFromObject(o); if (_b.isEmpty()) continue;
+    if (!o.visible) continue;
+    // chỉ tính khối đang hiện (vật ẩn chờ hiện sau như rương, dấu vết thì không có bóng)
+    _b.makeEmpty();
+    o.traverseVisible(m => { if (m.isMesh && m.geometry && m.geometry.attributes.position && !(m.material && m.material.transparent && m.material.opacity < .5)) _b.expandByObject(m, false); });
+    if (_b.isEmpty()) continue;
     _b.getSize(_s); _b.getCenter(_c);
     const w = Math.max(_s.x, _s.z);
     if (_s.y < .3 || w > 30 || w < .15) continue;
@@ -100,8 +105,9 @@ export function apply(mat, o = {}) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uCM;\nuniform vec2 uCMK;\nvarying vec2 vCMuv;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  { vec2 cm = texture2D(uCM, vCMuv).rg;
-    float ft = mix(1., cm.r, uCMK.x), sd = mix(1., cm.g, uCMK.y);
+  { vec3 cm = texture2D(uCM, vCMuv).rgb;
+    float far = smoothstep(30., 44., length(vViewPosition));
+    float ft = mix(1., cm.r * mix(cm.b, 1., far), uCMK.x), sd = mix(1., cm.g, uCMK.y);
     float ao = ft * sd;
     // ánh sáng trời (gián tiếp) tối pha tím xanh; nắng trực tiếp bị tán che nhiều, chân vật che ít hơn
     reflectedLight.indirectDiffuse *= mix(vec3(.5, .5, .68), vec3(1.), ao);
