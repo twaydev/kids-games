@@ -13,10 +13,15 @@
    - Đi cướp đồ (ở cổng): máy chủ gợi ý 3 tổ bạn khác, lính gác hỏi 3 câu (máy chủ ra đề và chấm, q.remote trong game.js),
      đúng 2 câu thì lấy 30% kho ngoài của bạn ấy về két mình. 3 lần/ngày; tổ bị lấy của có khiên 8 giờ; bị ghé thì có
      nhật ký và một lần Đòi lại. Máy chủ: POST /raid/(find|start|answer|end)/<mã>.
+   - Thăm tổ bạn (?home=1&visit=<mã tổ>, nút "Ghé thăm" ở bảng đi cướp): dựng tổ của bạn ấy từ bản công khai GET /home/<mã tổ>,
+     chỉ xem; ở cổng tặng 3 quả (POST /raid/gift/<mã>), ở cột đi cướp thì đột kích chính tổ này. Online qua phòng Relay
+     kidstway-home-<mã tổ>: chủ tổ đang ở trong tổ nối bằng mã 'own', khách nối mã ngẫu nhiên, gửi vị trí cho chủ; chủ gửi lại
+     vị trí của mình và các khách khác (4 lần/giây). Thấy nhau đi lại, chủ nghe báo khi có bạn đến, tặng quà, đột kích.
    Dữ liệu ở máy chủ (cloud/worker.js, HomeStore): GET/PUT /home/me/<mã>, POST /home/me/<mã>/(collect|feed|deco). Của cải,
    độ lớn khủng long con và trang trí do máy chủ tính, máy bé không ghi được. Máy giữ bản sao dinoHome:<mã> để mở nhanh và xem được khi mất mạng. */
 (function () {
-  const API = 'https://sync.tway.dev/home/me/', RAPI = 'https://sync.tway.dev/raid/';
+  const API = 'https://sync.tway.dev/home/me/', RAPI = 'https://sync.tway.dev/raid/', PUB = 'https://sync.tway.dev/home/', WS = 'wss://sync.tway.dev/ws/kidstway-home-';
+  const GIFT = 3;                                      // quả tặng mỗi lần (khớp HOME_GIFT ở cloud/worker.js)
   const COST = [30, 60, 100];                         // sao để lên cấp 1, 2, 3
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
@@ -40,17 +45,24 @@
     let H = blank(), me = null, at = Date.now(), inited = 0, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
     /* wseq tăng mỗi khi bé đổi tổ trên máy (lên cấp): câu trả lời của request gửi đi trước đó là bản cũ, bỏ qua */
     const kids = [], grp = {};                          // khủng long con đang hiện; nhóm hình của từng công trình
-    const code = () => me && me.code;
+    const code = () => me && me.code, VISIT = G.VISIT || '';
     /* của cải ở kho ngoài lúc này (máy chủ tính lúc tải, máy cộng thêm theo thời gian để số chạy đều) */
     const yardNow = () => { const h = (Date.now() - at) / 3600000, o = {}; for (const k of ['fruit', 'gem']) o[k] = Math.floor(Math.min(H.cap.yard[k], (H.yard[k] || 0) + (H.rate[k] || 0) * h)) || 0; return o; };
-    const cache = () => { if (code()) LS.set('dinoHome:' + code(), H); };
-    const queue = () => (code() && LS.get('dinoNestQ:' + code())) || [];
+    const cache = () => { if (code() && !VISIT) LS.set('dinoHome:' + code(), H); };
+    const queue = () => (!VISIT && code() && LS.get('dinoNestQ:' + code())) || [];
 
     async function req(path, opt) {
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
       try { const r = await fetch(API + encodeURIComponent(code()) + path, { cache: 'no-store', signal: ac.signal, ...opt }); clearTimeout(tm); return r; } catch (e) { clearTimeout(tm); return null; }
     }
-    function take(d) { if (!d || d.v !== 1) return false; H = { ...blank(), ...d }; at = Date.now(); online = true; cache(); return true; }
+    function take(d) { if (!d || d.v !== 1 || VISIT) return false; H = { ...blank(), ...d }; at = Date.now(); online = true; cache(); return true; }
+    /* thăm tổ bạn: bản công khai (không có két), dựng như tổ của mình */
+    async function loadPub() {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
+      let d = null; try { const r = await fetch(PUB + VISIT, { cache: 'no-store', signal: ac.signal }); d = r.ok ? await r.json() : null; } catch (e) { } clearTimeout(tm);
+      if (!d || d.v !== 1) return false;
+      H = { ...blank(), ...d, bank: { fruit: 0, gem: 0 } }; at = Date.now(); online = true; return true;
+    }
     /* bản bé muốn lưu: khủng long con (cả hàng chờ), đồ trên kệ, tên và dáng khủng long của bé, cấp công trình */
     const want = () => ({ v: 1, ep: window.DINO_EPOCH || '', name: me.name || '', kind: me.kind || '', col: me.col || 0, babies: H.babies.concat(queue()).slice(-30), shelf: me.items.slice(0, 60), bld: H.bld, lv: me.lv || 'starters' });
     async function put() {
@@ -61,21 +73,29 @@
       return false;
     }
     async function load() {
+      if (VISIT) {
+        // khách vào từ cổng, không đứng chồng lên chủ tổ (ai cũng xuất hiện ở giữa tổ)
+        try { const g = G.P[0].d.g; g.position.set(AT.gate[0] + 1.6, hAt(AT.gate[0] + 1.6, AT.gate[1] - 5.5), AT.gate[1] - 5.5); g.rotation.y = Math.PI; } catch (e) { }
+        render(); const ok = await loadPub(); render(); try { G.misDraw(); } catch (e) { }
+        if (!ok) { G.toast('Không mở được tổ của bạn ấy. Kiểm tra mạng rồi thử lại nhé!'); return; }
+        G.toast('Bạn đang thăm Tổ của ' + H.name + '. Ra cổng để tặng quà, tới cột kiếm để đột kích!'); net.start(); return;
+      }
       const c = LS.get('dinoHome:' + code()); if (c && c.v === 1) { H = { ...blank(), ...c }; at = Date.now(); }
       render();
       const s0 = wseq, r = await req(''); if (r && r.ok) { const d = await r.json().catch(() => null); if (s0 === wseq) take(d); }
       if (online) await put();                         // mỗi lần vào tổ ghi một lần: gộp khủng long con trong hàng chờ, đồ mới trên kệ
       render();
       if (!online) G.toast('Chưa nối được máy chủ. Tổ đang hiện bản lưu trên máy, chưa thu hoạch được.');
-      else visitors();
+      else { visitors(); net.start(); }
     }
     /* vào tổ: báo bạn nào đã ghé từ lần trước (nhật ký do máy chủ ghi) */
     function visitors() {
       const k = 'dinoHomeSeen:' + code(), seen = LS.get(k) || 0, log = ((H.raid && H.raid.log) || []).filter(e => e.t > seen);
       if (log.length) LS.set(k, log[0].t);
       if (!log.length || !seen) return;
-      const won = log.filter(e => e.got), lost = log.length - won.length, sum = { fruit: 0, gem: 0 }; won.forEach(e => { sum.fruit += e.got.fruit; sum.gem += e.got.gem; });
-      G.toast((won.length ? won.map(e => e.name).slice(0, 3).join(', ') + ' đã lấy ' + sum.fruit + ' 🍎' + (sum.gem ? ', ' + sum.gem + ' 💎' : '') + ' ở kho ngoài. Ra cổng để Đòi lại! ' : '') +
+      const won = log.filter(e => e.got), gift = log.filter(e => e.gift), lost = log.length - won.length - gift.length, sum = { fruit: 0, gem: 0 }; won.forEach(e => { sum.fruit += e.got.fruit; sum.gem += e.got.gem; });
+      G.toast((gift.length ? gift.map(e => e.name).slice(0, 3).join(', ') + ' đến thăm và tặng ' + gift.length * GIFT + ' 🍎! ' : '') +
+        (won.length ? won.map(e => e.name).slice(0, 3).join(', ') + ' đã lấy ' + sum.fruit + ' 🍎' + (sum.gem ? ', ' + sum.gem + ' 💎' : '') + ' ở kho ngoài. Ra cột kiếm để Đòi lại! ' : '') +
         (lost ? lost + ' bạn bị lính gác đuổi ra' + (won.length ? '.' : ', tổ được thưởng đá quý!') : ''));
     }
 
@@ -102,7 +122,7 @@
       const wood = 0x9a6a3a; for (const s of [-1, 1]) box(.2, 3, .8, wood, s * 1.9, 1.5, 0, g);
       for (let t = 0; t < 3; t++) box(4, .15, .9, 0xb98550, 0, .5 + t * 1, 0, g);
       g.rotation.y = -Math.PI / 2.4;                                                     // mặt kệ quay vào giữa tổ
-      me && me.items.slice(0, 18).forEach((id, i) => {
+      (VISIT ? H.shelf || [] : me ? me.items : []).slice(0, 18).forEach((id, i) => {
         let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
         const c = new G.THREE.Color().setHSL((h % 360) / 360, .65, .55).getHex(), t = Math.floor(i / 6), x = -1.5 + (i % 6) * .6;
         const m = h % 3 ? G.mesh(G.S(.22, 10, 8), c, x, .8 + t, 0, g) : box(.36, .36, .36, c, x, .76 + t, 0, g); m.rotation.y = h;
@@ -145,7 +165,8 @@
     });
       /* biển tên tổ (sprite, không gộp được) */
       if (grp.gate.userData.tag) grp.gate.remove(grp.gate.userData.tag);
-      if (me && G.makeTag) { const t = G.makeTag('Tổ của ' + me.name, me.hex || '#fff'); t.position.y = 4.6; t.scale.multiplyScalar(.9); grp.gate.add(t); grp.gate.userData.tag = t; } }
+      const nm = VISIT ? H.name : me && me.name;
+      if (nm && G.makeTag) { const t = G.makeTag('Tổ của ' + nm, VISIT ? (G.HEX && G.HEX[H.col]) || '#fff' : me.hex || '#fff'); t.position.y = 4.6; t.scale.multiplyScalar(.9); grp.gate.add(t); grp.gate.userData.tag = t; } }
     const BUILD = { orchard: buildOrchard, mine: buildMine, safe: buildSafe, gate: buildGate };
     /* quầy trang trí: bàn gỗ, mái sọc, vài món bày mẫu */
     function buildShop() { place('shop', (g) => {
@@ -221,7 +242,7 @@
     let shown = '', kidsK = '';
     function render() {
       if (!G.scene) return;
-      const k = JSON.stringify([H.bld, H.deco, H.babies.length + queue().length, me ? me.items.length : 0, me && me.name]);
+      const k = JSON.stringify([H.bld, H.deco, H.babies.length + queue().length, VISIT ? H.shelf : me ? me.items.length : 0, VISIT ? H.name : me && me.name]);
       if (k !== shown) { shown = k; buildNursery(); buildShelf(); for (const n in BUILD) BUILD[n](); buildShop(); buildRaidPost(); buildDeco(); }
       const kk = JSON.stringify(H.babies.map(b => b.s).concat(queue().length));          // cho ăn làm bé to ra: dựng lại khủng long con
       if (kk !== kidsK) { kidsK = kk; spawnKids(); }
@@ -286,12 +307,15 @@
       card.insertBefore(txt('p', 'Hôm nay còn ' + left + ' lượt.', 'margin:0 0 8px', 'rdLeft'), x);
       const row = (label, sub, b) => { const r = txt('div', '', 'display:flex;align-items:center;gap:10px;margin:6px 0'); r.className = 'rdRow'; const t = txt('div', '', 'flex:1'); t.append(txt('b', label), txt('small', sub, 'display:block;opacity:.75')); r.append(t, b); card.insertBefore(r, x); return r; };
       if (!f.list.length) card.insertBefore(txt('p', 'Chưa có tổ nào để ghé. Quay lại sau nhé!', 'margin:6px 0', 'rdNone'), x);
-      for (const t of f.list) row('🦖 Tổ của ' + t.name, 'Kho ngoài: ' + t.yard.fruit + ' 🍎 · ' + t.yard.gem + ' 💎', btn('Đột kích', left > 0, () => go(p, t, false), 'rdGo'));
+      for (const t of f.list) {
+        const r = row((t.home ? '🟢 ' : '🦖 ') + 'Tổ của ' + t.name, (t.home ? 'Bạn ấy đang ở nhà · ' : '') + 'Kho ngoài: ' + t.yard.fruit + ' 🍎 · ' + t.yard.gem + ' 💎', btn('Đột kích', left > 0, () => go(p, t, false), 'rdGo'));
+        const v = btn('Ghé thăm', true, () => { raidClose(p); visit(t.hid); }, 'rdVisit', '#9fd8ff'); v.style.minWidth = '80px'; r.append(v);
+      }
       const log = (f.raid && f.raid.log) || [];
       if (log.length) {
         card.insertBefore(txt('b', '📜 Ai đã ghé tổ bạn', 'display:block;margin-top:12px'), x);
-        for (const e of log.slice(0, 6)) row(e.name + (e.got ? ' lấy ' + e.got.fruit + ' 🍎' + (e.got.gem ? ', ' + e.got.gem + ' 💎' : '') : ' bị lính gác đuổi ra'), hhmm(e.t),
-          e.back ? btn('Đòi lại', true, () => go(p, { hid: e.hid, name: e.name }, true), 'rdBack', '#ff9f6b') : txt('span', e.used ? 'Đã đòi' : '', 'min-width:92px;text-align:center;opacity:.6'));
+        for (const e of log.slice(0, 6)) row(e.name + (e.gift ? ' đến thăm, tặng ' + e.gift.fruit + ' 🍎' : e.got ? ' lấy ' + e.got.fruit + ' 🍎' + (e.got.gem ? ', ' + e.got.gem + ' 💎' : '') : ' bị lính gác đuổi ra'), hhmm(e.t),
+          e.gift ? btn('Ghé thăm', true, () => { raidClose(p); visit(e.hid); }, 'rdVisit', '#9fd8ff') : e.back ? btn('Đòi lại', true, () => go(p, { hid: e.hid, name: e.name }, true), 'rdBack', '#ff9f6b') : txt('span', e.used ? 'Đã đòi' : '', 'min-width:92px;text-align:center;opacity:.6'));
       }
     }
     async function go(p, t, rev) {
@@ -299,6 +323,7 @@
       const s = await rreq('start', { target: t.hid, rev });
       if (s.err) { raiding = 0; G.toast(RERR[s.err] || RERR.net, p.i); return; }
       G.SFX.roar(0, true); G.toast('Lính gác tổ của ' + s.tname + ' hỏi 3 câu. Đúng 2 câu là vào được kho!', p.i);
+      if (VISIT) net.ev({ e: 'raid0' });
       let n = 0;
       const next = () => {
         if (n >= s.qs.length) { finish(p, s); return; }
@@ -312,13 +337,121 @@
     async function finish(p, s) {
       const e = await rreq('end', { id: s.id }); raiding = 0;
       if (e.err) { G.toast(RERR[e.err] || RERR.net, p.i); return; }
-      if (e.me) { take(e.me); render(); }
+      if (VISIT) { net.ev({ e: 'raid', win: e.win ? 1 : 0, got: e.got }); if (await loadPub()) render(); }
+      else if (e.me) { take(e.me); render(); }
       const g = e.got || {}, q = p.d.g.position;
       if (e.win && (g.fruit || g.gem)) {
         G.SFX.good(); G.FX.sparkle(q.x, q.y + 1, q.z); G.floatText(q, '+' + g.fruit + ' 🍎' + (g.gem ? ' +' + g.gem + ' 💎' : ''), '#ffd23f', p.i);
         G.toast('Vào được kho tổ của ' + s.tname + '! Lấy được ' + g.fruit + ' quả' + (g.gem ? ' và ' + g.gem + ' đá quý' : '') + ', đã cất vào két.', p.i);
       } else if (e.win) G.toast('Vào được kho tổ của ' + s.tname + ' nhưng kho trống trơn!', p.i);
       else { G.SFX.roar(0, true); G.toast('Lính gác đuổi bạn ra rồi (đúng ' + e.ok + '/3). Lần sau cố lên nhé!', p.i); }
+    }
+    /* ---------- Thăm tổ bạn ---------- */
+    function visit(hid) { try { G.saveAll(true); } catch (e) { } G.gotoCh(1, { m: 'local', n: 1, home: 1, visit: hid }, ''); }
+    const GERR = { poor: 'Két của bạn chưa đủ ' + GIFT + ' quả. Về tổ thu hoạch rồi quay lại nhé!', gifts: 'Hôm nay bạn tặng quà đủ 3 lần rồi. Mai tặng tiếp nhé!',
+      gave: 'Hôm nay bạn đã tặng quà cho tổ này rồi.', gone: 'Không tìm thấy tổ này.', bad: 'Không tặng được cho tổ này.' };
+    async function gift(p) {
+      if (busy) return; busy = 1; const g = await rreq('gift', { target: VISIT }); busy = 0;
+      if (g.err) { G.toast(GERR[g.err] || RERR[g.err] || RERR.net, p.i); return; }
+      const q = grp.gate.position; G.FX.sparkle(q.x, q.y + 2, q.z); G.SFX.good();
+      G.floatText(p.d.g.position, '-' + GIFT + ' 🍎', '#ffd23f', p.i);
+      G.toast('Đã tặng ' + GIFT + ' quả cho ' + H.name + '! Quả đã vào két của bạn ấy.', p.i);
+      net.ev({ e: 'gift' });
+    }
+    /* ---------- Thăm tổ online: phòng Relay của tổ (chủ = 'own', khách = mã ngẫu nhiên) ---------- */
+    const net = (() => {
+      let ws = null, mine = '', owner = 0, dead = 0, wait = 3000, helloT = 0, sendT = 0;
+      const peers = new Map();                          // mã kết nối -> { n, k, c, p:[x,z,góc,đi], seen, av }
+      const room = () => VISIT || H.id || '';
+      const send = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch (e) { } };
+      let lx = 0, lz = 0;
+      const self = () => { const g = me.d.g.position, mv = Math.hypot(g.x - lx, g.z - lz) > .05 ? 1 : 0; lx = g.x; lz = g.z; return [Math.round(g.x * 100) / 100, Math.round(g.z * 100) / 100, Math.round(me.d.g.rotation.y * 100) / 100, mv]; };
+      const who = () => ({ n: me.name || '', k: me.kind || '', c: me.col || 0 });
+      function drop(id) { const q = peers.get(id); if (!q) return; if (q.av) G.scene.remove(q.av.d.g); peers.delete(id); }
+      function clear() { [...peers.keys()].forEach(drop); }
+      function see(id, o) {
+        let q = peers.get(id); const fresh = !q;
+        if (!q) { q = { n: '', k: '', c: 0, p: null }; peers.set(id, q); }
+        if (o.n != null) { q.n = String(o.n).slice(0, 24); q.k = String(o.k || ''); q.c = +o.c || 0; }
+        if (Array.isArray(o.p) && o.p.length === 4 && o.p.every(Number.isFinite)) q.p = o.p;
+        q.seen = Date.now(); return fresh;
+      }
+      function open() {
+        if (dead || ws || !/^[0-9a-f]{24}$/.test(room())) return;
+        try { ws = new WebSocket(WS + room() + '?id=' + mine); } catch (e) { ws = null; return; }
+        const w = ws;
+        w.onmessage = e => { let o; try { o = JSON.parse(e.data); } catch (x) { return; } if (ws === w) msg(o); };
+        w.onclose = () => { if (ws !== w) return; ws = null; owner = 0; clear(); if (!dead) { setTimeout(open, wait); wait = Math.min(30000, wait * 2); } };
+      }
+      const hello = () => { clearTimeout(helloT); if (!VISIT || !ws) return; send({ op: 'conn', to: 'own', cid: 'h', ...who() }); helloT = setTimeout(hello, 15000); };
+      function msg(o) {
+        if (o.op === 'open') { wait = 3000; hello(); return; }
+        if (o.op === 'taken') { dead = 1; return; }      // tổ đang mở ở máy/tab khác
+        if (o.op === 'nopeer') { owner = 0; return; }
+        if (o.op === 'gone') { if (VISIT && o.id === 'own') { if (owner) G.toast(H.name + ' vừa rời tổ.'); owner = 0; clear(); } else drop(o.id); return; }
+        const from = o.from || '';
+        if (VISIT) {                                     // khách: chỉ nghe chủ tổ
+          if (from !== 'own') return;
+          if (o.op === 'hi' && !owner) G.toast(H.name + ' đang ở nhà! Chào bạn ấy nhé 👋');
+          if (o.op === 'hi' || o.op === 'w') { clearTimeout(helloT); owner = 1; }
+          if (o.op === 'w' && Array.isArray(o.all)) { const ids = new Set(); for (const a of o.all) if (Array.isArray(a) && a.length === 5) { const id = String(a[0]); ids.add(id); see(id, { n: a[1], k: a[2], c: a[3], p: a[4] }); } [...peers.keys()].filter(k => !ids.has(k)).forEach(drop); }
+          return;
+        }
+        if (!/^v[a-z0-9]{4,12}$/.test(from)) return;     // chủ tổ: nghe khách
+        if (o.op === 'conn' || o.op === 'st') { if (see(from, o) && o.op === 'conn') { G.toast((o.n || 'Một bạn') + ' đến thăm tổ của bạn! 👋'); G.SFX.good(); } if (o.op === 'conn') send({ op: 'hi', to: from }); }
+        else if (o.op === 'ev') {
+          const q = peers.get(from), n = (q && q.n) || 'Một bạn';
+          if (o.e === 'gift') { G.toast(n + ' tặng bạn ' + GIFT + ' 🍎! Quả đã vào két.'); G.SFX.good(); refresh(1); }
+          else if (o.e === 'raid0') { G.toast(n + ' đang đột kích tổ bạn! Lính gác đang hỏi bài…'); G.SFX.roar(0, true); }
+          else if (o.e === 'raid') { G.toast(o.win ? n + ' qua được lính gác, lấy ' + ((o.got && o.got.fruit) || 0) + ' 🍎 ở kho ngoài. Ra cột kiếm để Đòi lại!' : n + ' bị lính gác đuổi ra! Tổ được thưởng 1 💎.'); refresh(1); }
+        }
+      }
+      /* khủng long của bạn khác: vẽ đủ khớp cho con gần nhất (Thấp 1, Cao 2), các con khác dùng bản một mesh */
+      function avatars(dt) {
+        const { makeDino, COLS, HEX, scene, hAt, turn, animDino } = G, now = Date.now(), q0 = me.d.g.position, near = [];
+        for (const [id, q] of peers) {
+          if (!VISIT && now - q.seen > 8000) { drop(id); continue; }
+          if (!q.p) continue;
+          if (!q.av) {
+            const col = COLS[q.c] ? q.c : 0, d0 = makeDino(...COLS[col], null, q.k || 'rex');
+            d0.g.traverse(m => { if (m.isMesh && m.material.map === G.dotTex) m.userData.keep = 1; });   // giữ bóng tròn dưới chân (như đàn khủng long)
+            const d = G.v2Baby(d0);                                // rig gọn như đàn khủng long (~11 draw call thay vì ~35)
+            d.g.position.set(q.p[0], hAt(q.p[0], q.p[1]), q.p[1]); scene.add(d.g);
+            const L = G.V2 && G.V2CH ? G.V2.farLod(d.g) : null;
+            if (G.makeTag && q.n) { const t = G.makeTag(q.n, HEX[col] || '#fff'); t.position.y = 3.2; d.g.add(t); }
+            q.av = { d, L };
+          }
+          const g = q.av.d.g, dx = q.p[0] - g.position.x, dz = q.p[1] - g.position.z, dd = Math.hypot(dx, dz);
+          if (dd > 12) g.position.set(q.p[0], 0, q.p[1]); else { const k = Math.min(1, dt * 8); g.position.x += dx * k; g.position.z += dz * k; }
+          g.position.y = hAt(g.position.x, g.position.z); turn(g, q.p[2], Math.min(1, dt * 8));
+          near.push([Math.hypot(g.position.x - q0.x, g.position.z - q0.z), q]);
+          if (q.av.full !== false) animDino(q.av.d, q.p[3] || dd > .15 ? 2 : 0, dt);
+        }
+        near.sort((a, b) => a[0] - b[0]).forEach(([dd, q], i) => { const L = q.av.L; if (!L) return; const full = i < (G.V2LOD ? 1 : 2) && dd < 16; L.hi.visible = full; L.lo.visible = !full; q.av.full = full; });
+      }
+      return {
+        start() { if (ws || dead) return; mine = VISIT ? 'v' + Math.random().toString(36).slice(2, 10) : 'own'; open(); },
+        ev(o) { if (VISIT && owner) send({ op: 'ev', to: 'own', ...o }); },
+        tick(dt) {
+          if (!me || !ws) return; avatars(dt);
+          if ((sendT -= dt) > 0) return; sendT = .25;
+          if (VISIT) { if (owner) send({ op: 'st', to: 'own', p: self(), ...who() }); return; }
+          if (!peers.size) return;
+          const all = [['own', me.name || '', me.kind || '', me.col || 0, self()]].concat([...peers].filter(([, q]) => q.p).map(([id, q]) => [id, q.n, q.k, q.c, q.p]));
+          for (const id of peers.keys()) send({ op: 'w', to: id, all: all.filter(a => a[0] !== id) });
+        },
+        get owner() { return owner; }, get n() { return peers.size; }, get on() { return !!ws && ws.readyState === 1; },
+        get av() { return [...peers.values()].filter(q => q.av).map(q => { const g = q.av.d.g; return { x: g.position.x, z: g.position.z, full: q.av.full, inScene: g.parent === G.scene }; }); },
+      };
+    })();
+    /* chủ tổ: tải lại tổ (bạn vừa tặng quà / đột kích) và báo nhật ký mới */
+    function refresh(quiet) {
+      if (VISIT || !online) return; const s0 = wseq;
+      req('').then(r => r && r.ok ? r.json() : null).then(d => {
+        if (!d || s0 !== wseq) return; take(d); render();
+        const log = (H.raid && H.raid.log) || [];
+        if (quiet) { if (log.length) LS.set('dinoHomeSeen:' + code(), log[0].t); } else visitors();   // vừa báo qua mạng rồi thì không báo lại
+      }).catch(() => { });
     }
     /* quầy trang trí: bảng chọn món, mua bằng một câu hỏi */
     let shopEl = null;
@@ -393,7 +526,7 @@
     }
 
     return {
-      intro: 'Đây là Tổ của bạn! Thu hoạch quả, xây vườn và mỏ bằng sao, thăm các bé khủng long con.',
+      intro: G.VISIT ? '' : 'Đây là Tổ của bạn! Thu hoạch quả, xây vườn và mỏ bằng sao, thăm các bé khủng long con.',
       wr: 26, islk: 1, nprey: 0, nbush: 0, nchest: 0, nests: [], noBig: 1,
       lake: { x: -15, z: -6, r: 4, shore: 6 },
       slots: Object.fromEntries(Object.entries(AT).map(([k, v]) => [k, [v[0], v[1], v[2] + 3]])),
@@ -407,7 +540,8 @@
       tick(dt) {
         tt += dt; const { P, started, hAt, turn, animDino } = G;
         if (!inited && started && P[0] && P[0].code) { inited = 1; me = P[0]; load(); }
-        if (inited && (refT -= dt) <= 0) { refT = 60; if (online) { const s0 = wseq; req('').then(r => r && r.ok ? r.json() : null).then(d => { if (d && s0 === wseq) { take(d); render(); } }).catch(() => { }); } }
+        if (inited && (refT -= dt) <= 0) { refT = 60; if (VISIT) { if (online) loadPub().then(ok => ok && render()); } else refresh(); }
+        net.tick(dt);
         if (grp.yard && grp.yard.userData.y !== (y => y.fruit + ':' + y.gem)(yardNow())) buildYard();
         if (me && sig && JSON.stringify(want()) !== sig && !putT) putT = setTimeout(() => { putT = 0; put(); }, 1500);   // đồ mới, đổi tên/khủng long: gửi lại
         if (Math.floor(tt / 40) !== Math.floor((tt - dt) / 40) && H.babies.length + queue().length > SHOW()) spawnKids();
@@ -423,6 +557,16 @@
       },
       cand(p, q, k) {
         const near = (n, r) => Math.hypot(q.x - AT[n][0], q.z - AT[n][1]) < (AT[n][2] + r) * k, pos = n => grp[n] ? grp[n].position : { x: AT[n][0], y: 0, z: AT[n][1] };
+        if (VISIT) {                                     // thăm tổ bạn: chỉ xem, tặng quà, đột kích
+          if (!online) return;
+          if (near('gate', 2.6)) return { type: 'h_gift', pos: pos('gate'), lbl: 'Tặng quà (' + GIFT + ' 🍎)' };
+          if (near('raid', 2.4)) return { type: 'h_vraid', pos: pos('raid'), lbl: 'Đột kích tổ này' };
+          if (near('yard', 2.4)) { const y = yardNow(); return { type: 'h_vyard', pos: pos('yard'), lbl: 'Kho ngoài: ' + y.fruit + ' 🍎' + (y.gem ? ', ' + y.gem + ' 💎' : '') }; }
+          if (near('nursery', 2.6)) return { type: 'h_vkids', pos: pos('nursery'), lbl: 'Chào khủng long con' };
+          if (near('shelf', 2.4)) return { type: 'h_shelf', pos: pos('shelf'), lbl: 'Xem kệ đồ' };
+          for (const n in BUILD) if (near(n, 2.6)) return { type: 'h_vbld', o: n, pos: pos(n), lbl: BN[n] + (lv(n) ? ' cấp ' + lv(n) : ' (chưa xây)') };
+          return;
+        }
         if (near('yard', 2.4)) { const y = yardNow(); return { type: 'h_yard', pos: pos('yard'), lbl: 'Thu hoạch (' + y.fruit + ' 🍎' + (y.gem ? ', ' + y.gem + ' 💎' : '') + ')' }; }
         if (near('shelf', 2.4)) return { type: 'h_shelf', pos: pos('shelf'), lbl: 'Xem kệ đồ' };
         if (near('nursery', 2.6)) return { type: 'h_kids', pos: pos('nursery'), lbl: hungry() >= 0 ? 'Cho ăn (' + FEED + ' 🍎)' : 'Thăm khủng long con' };
@@ -433,21 +577,27 @@
       act(p, c) {
         if (c.type === 'h_yard') collect(p);
         else if (c.type === 'h_up') upgrade(p, c.o);
+        else if (c.type === 'h_gift') gift(p);
+        else if (c.type === 'h_vraid') { if (!raiding) go(p, { hid: VISIT, name: H.name }, false); }
+        else if (c.type === 'h_vyard') G.toast('Kho ngoài của ' + H.name + '. Muốn lấy của thì tới cột kiếm đột kích nhé!', p.i);
+        else if (c.type === 'h_vkids') { kids.forEach(k => { k.d.roar = .8; }); G.SFX.roar(0, true); G.toast(H.babies.length ? H.name + ' có ' + H.babies.length + ' bé khủng long con. Các bé chào bạn đấy!' : 'Tổ của ' + H.name + ' chưa có khủng long con.', p.i); }
+        else if (c.type === 'h_vbld') G.toast(BN[c.o] + (lv(c.o) ? ' cấp ' + lv(c.o) + ': ' + BFX[c.o] + '.' : ' chưa xây.'), p.i);
         else if (c.type === 'h_shelf') {
-          const n = p.items.map(id => (G.ITEMS.find(it => it.id === id) || {}).n).filter(Boolean);
-          G.toast(n.length ? 'Kệ có ' + n.length + ' món: ' + n.slice(0, 6).join(', ') + (n.length > 6 ? '…' : '') : 'Kệ còn trống. Mở rương, xong chương để có đồ nhé!', p.i);
+          const n = (VISIT ? H.shelf || [] : p.items).map(id => (G.ITEMS.find(it => it.id === id) || {}).n).filter(Boolean);
+          G.toast(n.length ? (VISIT ? 'Kệ của ' + H.name + ' có ' : 'Kệ có ') + n.length + ' món: ' + n.slice(0, 6).join(', ') + (n.length > 6 ? '…' : '') : 'Kệ còn trống. Mở rương, xong chương để có đồ nhé!', p.i);
         } else if (c.type === 'h_kids') feedKid(p);
         else if (c.type === 'h_shop') shopOpen(p);
         else if (c.type === 'h_raid') raidOpen(p);
         else return false;
         return true;
       },
-      hud() { const y = yardNow(), n = Math.min(30, H.babies.length + queue().length); return n + '/30 khủng long con · 🍎 ' + (H.bank.fruit + y.fruit) + ' · 💎 ' + (H.bank.gem + y.gem) + (H.raid && H.raid.shield > 0 ? ' · 🛡️' : ''); },
-      misT() { return 'Tổ của ' + (me ? me.name : 'bạn'); },
+      hud() { if (VISIT) { const y = yardNow(); return 'Thăm tổ · ' + H.babies.length + ' khủng long con · kho ngoài 🍎 ' + y.fruit + (y.gem ? ' · 💎 ' + y.gem : '') + (net.owner ? ' · 🟢 chủ ở nhà' : ''); }
+        const y = yardNow(), n = Math.min(30, H.babies.length + queue().length); return n + '/30 khủng long con · 🍎 ' + (H.bank.fruit + y.fruit) + ' · 💎 ' + (H.bank.gem + y.gem) + (H.raid && H.raid.shield > 0 ? ' · 🛡️' : ''); },
+      misT() { return 'Tổ của ' + (VISIT ? H.name || 'bạn' : me ? me.name : 'bạn'); },
       done() { return false; },
-      guide() { const y = yardNow(); const n = y.fruit >= 5 || y.gem >= 2 ? 'yard' : 'nursery'; return [{ x: AT[n][0], z: AT[n][1] }]; },
+      guide() { if (VISIT) return [{ x: AT.gate[0], z: AT.gate[1] - 2 }]; const y = yardNow(); const n = y.fruit >= 5 || y.gem >= 2 ? 'yard' : 'nursery'; return [{ x: AT[n][0], z: AT[n][1] }]; },
       guideMsg: 'Đi tới kho ngoài để thu hoạch nhé!',
-      dbg: () => ({ H, online, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
+      dbg: () => ({ H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
     };
   });
 })();
