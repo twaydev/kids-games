@@ -2425,8 +2425,8 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
  if(HOME&&!VISIT){const b=$('#goNest');b.title='Quay lại chơi';b.setAttribute('aria-label','Quay lại chơi');b.firstChild.textContent='🏝️'}
  let mapIG=null; /* đang mở bản đồ ngay trong game (nút Đổi màn): {p: trạng thái tạm dừng trước đó} */
  /* Nút Đổi màn (trên nút Về Tổ): mở Bản đồ phiêu lưu ngay trong game, giống bản đồ ở màn đầu (chỉ hiện các chương đã mở).
-    Chọn chương rồi "Một máy" thì vào chơi luôn chương đó (đổi tại chỗ, không tải lại trang: soft.js); "Nhiều máy", hoặc đang
-    online, thì rời đảo và mở đảo online mới ở chương đó. "← Quay lại" về lại đảo đang chơi. Đảo riêng, thăm tổ bạn: không có nút. */
+    Chạm vào chương là sang chương đó luôn, giữ chế độ đang chơi (một máy: đổi tại chỗ, không tải lại trang, soft.js; online:
+    rời đảo và mở đảo online mới ở chương đó). "← Quay lại" về lại đảo đang chơi. Đảo riêng, thăm tổ bạn: không có nút. */
  {const gb=$('#goCh');if(DAO||VISIT)gb.hidden=true;
   gb.onclick=e=>{e.stopPropagation();if(mapIG)return;SFX.click();menuOpen(false);mapIG={p:paused};paused=true;gb.setAttribute('aria-expanded','true');
     $('#scrMap').classList.add('ing');$('#start').classList.add('ing');$('#start').hidden=false;scr('scrMap')};
@@ -2742,15 +2742,15 @@ function mapDraw(){roomsLoad();const sv=$('#mapSvg'),NS='http://www.w3.org/2000/
     const k=op&&ROOMS.n[n];if(k){const t=k+' bạn',bw=t.length*7+18;el('rect',{x:x+8,y:y+18,width:bw,height:20,rx:10,fill:'#2f6fd6',stroke:'#fff','stroke-width':2},gN);const tk=el('text',{x:x+8+bw/2,y:y+32,'text-anchor':'middle','font-size':11.5,'font-weight':900,fill:'#fff'},gN);tk.textContent=t}
     const open=()=>{SFX.click();mapSheet(n)};gN.addEventListener('click',open);gN.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})}}
   const w=$('#mapWrap');requestAnimationFrame(()=>{const r=sv.getBoundingClientRect(),k=r.height/MAPH;w.scrollTop=Math.max(0,mpY(CH)*k-w.clientHeight/2)})}
-function mapSheet(n){mapPick=n;const I=CHINFO[n],op=chOpen(n);$('#shImg').src=chImg(n);$('#shImg').alt='Ảnh chương '+n;$('#shNum').textContent='Chương '+n;$('#shNum').style.background=I.c;$('#shName').textContent=CHS[n].n;
+function mapSheet(n){if(mapIG){mapGoIG(n);return}mapPick=n;const I=CHINFO[n],op=chOpen(n);$('#shImg').src=chImg(n);$('#shImg').alt='Ảnh chương '+n;$('#shNum').textContent='Chương '+n;$('#shNum').style.background=I.c;$('#shName').textContent=CHS[n].n;
   const ul=$('#shHow');ul.innerHTML='';I.how.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li)});$('#shSkill').textContent=I.sk;$('#shRw').textContent=I.rw;
   $('#shDone').hidden=!chHas(n);$('#shLock').hidden=op;$('#shLock').textContent='Hoàn thành Chương '+(n-1)+' để mở chương này.';$('#shLocal').disabled=$('#shOnline').disabled=!op;$('#shPrev').disabled=n<=1;$('#shNext').disabled=n>=MAXCH;$('#chSheet').hidden=false;roomsSheet();roomsLoad();$('#scrMap').classList.add('det');try{$('#start').scrollTop=0;$('#scrMap').scrollIntoView({block:'start'})}catch(e){}}
 let mapRz;addEventListener('resize',()=>{clearTimeout(mapRz);mapRz=setTimeout(()=>{if(!$('#scrMap').hidden&&!$('#scrMap').classList.contains('det'))mapDraw()},250)});
 function mapBack(){$('#chSheet').hidden=true;$('#scrMap').classList.remove('det')}
 function mapClose(){if(!mapIG)return;const p=mapIG.p;mapIG=null;mapBack();$('#start').hidden=true;$('#start').classList.remove('ing');$('#scrMap').classList.remove('ing');paused=p;$('#goCh').setAttribute('aria-expanded','false')}
-const mapPlay=mode=>{const n=mapPick;mapBack();
-  if(mapIG){if(n===CH&&!HOME&&!(mode==='scrOnline'&&!NET.role)){mapClose();return}const on=mode==='scrOnline'||!!NET.role;mapClose();leave(on?{m:'on'}:{m:'local',n:HOME?1:(solo?1:2)},n,'');return}
-  if(n===CH)scr(mode);else gotoCh(n,{scr:mode,n:nLocal})};
+/* bản đồ trong game: chạm vào chương đã mở là sang chương đó luôn, giữ chế độ đang chơi (một máy 1–2 người, hoặc online) */
+function mapGoIG(n){if(!chOpen(n))return;SFX.click();if(n===CH&&!HOME){mapClose();return}const on=!!NET.role;mapClose();leave(on?{m:'on'}:{m:'local',n:HOME?1:(solo?1:2)},n,'')}
+const mapPlay=mode=>{const n=mapPick;mapBack();if(n===CH)scr(mode);else gotoCh(n,{scr:mode,n:nLocal})};
 {const b=$('#scrMap .scrTop .back');if(b){const f=b.onclick;b.onclick=e=>{if(mapIG){SFX.click();mapClose()}else if(f)f(e)}}}
 $('#shLocal').onclick=()=>mapPlay('scrLocal');$('#shOnline').onclick=()=>mapPlay('scrOnline');$('#shClose').onclick=()=>{SFX.click();mapBack()};$('#shPrev').onclick=()=>{SFX.click();mapSheet(mapPick-1)};$('#shNext').onclick=()=>{SFX.click();mapSheet(mapPick+1)};
 

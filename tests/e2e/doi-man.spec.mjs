@@ -1,5 +1,5 @@
 // Nút Đổi màn (trên nút Về Tổ): mở Bản đồ phiêu lưu ngay trong game (giống bản đồ ở màn đầu), chỉ hiện chương đã mở.
-// "← Quay lại" về lại đảo đang chơi; chọn chương rồi "Một máy" thì vào chơi luôn chương đó (đổi tại chỗ, không tải lại trang).
+// "← Quay lại" về lại đảo đang chơi; chạm vào chương là sang chơi luôn chương đó với chế độ đang chơi (không tải lại trang).
 import { test, expect } from './fixtures.mjs';
 import { quickStartLocal, reopen } from './helpers.mjs';
 
@@ -22,11 +22,9 @@ test('nút Đổi màn: bản đồ trong game, chỉ chương đã mở, chọn
   await expect(page.locator('#start')).toBeHidden();
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 1 người');
 
+  // Chạm vào chương đã mở: sang luôn, giữ chế độ đang chơi (không có thẻ chương, không phải chọn Một máy / Nhiều máy)
   await page.click('#goCh');
-  await nodes.nth(2).click();
-  await expect(page.locator('#chSheet')).toBeVisible();
-  console.log('IMG doi-man 1 ' + (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64'));
-  await reopen(page, () => page.click('#shLocal'), 60_000);
+  await reopen(page, () => nodes.nth(2).click(), 60_000);
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 60_000 });
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
   await expect(page.locator('#lvl')).toHaveText('Chương 3 · 1 người');
