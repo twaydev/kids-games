@@ -12,13 +12,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ban: [moi, khong-vien, khong-happy, khong-sao, khong-1s]
+        ban: [moi, khong-vien]
+        lan: [1, 2, 3, 4, 5]
     defaults:
       run:
         working-directory: tests
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { fetch-depth: 0 }
+      - name: Máy
+        run: lscpu | grep -E 'Model name|Flags' | cut -c1-80; nproc
       - name: Tắt một phần để khoanh vùng
         working-directory: dino
         run: |
@@ -36,4 +39,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Chạy 3 lần, ghi từng bước
         env: { CI: '1', DEBUG: 'pw:api' }
-        run: npx playwright test e2e/progress-flow.spec.mjs:245 --repeat-each=6 --retries=0 --reporter=line 2>&1 | grep -E 'pw:api|✘|✓|passed|failed|Error' | cut -c1-220 || true
+        run: npx playwright test e2e/progress-flow.spec.mjs:245 --repeat-each=2 --retries=0 --reporter=line 2>&1 | grep -E 'pw:api|✘|✓|passed|failed|Error' | cut -c1-220 || true
