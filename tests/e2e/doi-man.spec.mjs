@@ -8,7 +8,7 @@ test('nút Đổi màn: chọn chương đã mở và sang chơi luôn, chương
   await page.evaluate(() => localStorage.setItem('dinoUnl', '3'));
   await expect(page.locator('#goCh')).toBeVisible();
   await page.click('#goCh');
-  await expect(page.locator('#chPick')).toBeVisible();
+  await expect(page.locator('#chpOv')).toBeVisible();
   const tiles = page.locator('#chpGrid button');
   await expect(tiles).toHaveCount(MAXCH);
   await expect(tiles.nth(0)).toHaveClass(/\bcur\b/);
@@ -21,10 +21,10 @@ test('nút Đổi màn: chọn chương đã mở và sang chơi luôn, chương
 
   // Đóng rồi mở lại: nút × và bấm ra ngoài
   await page.click('#chpX');
-  await expect(page.locator('#chPick')).toBeHidden();
+  await expect(page.locator('#chpOv')).toBeHidden();
   await page.click('#goCh');
   await tiles.nth(2).click();
-  await expect(page.locator('#chPick')).toBeHidden();
+  await expect(page.locator('#chpOv')).toBeHidden();
   await expect(page.locator('#cfmT')).toHaveText('Sang Chương 3?');
   await reopen(page, () => page.click('#cfmOk'), 60_000);
   await expect(page.locator('#load')).toHaveCount(0, { timeout: 60_000 });
