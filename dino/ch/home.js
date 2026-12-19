@@ -254,15 +254,17 @@
       const { makeDino, COLS, v2Baby, scene, hAt } = G;
       kids.forEach(k => scene.remove(k.d.g)); kids.length = 0;
       const all = H.babies.concat(queue()).slice(-30); if (!all.length) return;
-      const n = SHOW(), off = Math.floor(tt / 40) % Math.max(1, Math.ceil(all.length / n)), pick = all.slice(off * n, off * n + n);
-      const [px, pz] = AT.pen, fresh = tt < freshUntil ? freshFrom : 1e9;
+      const n = SHOW(), [px, pz] = AT.pen, fresh = tt < freshUntil ? freshFrom : 1e9;
+      // bé vừa về luôn hiện trước (tổ có thể có hàng chục bé, mỗi lúc chỉ hiện vài bé và đổi ca mỗi 40 giây)
+      const newer = all.filter((_, i) => i >= fresh).slice(-n), older = all.filter((_, i) => i < fresh), m = n - newer.length;
+      const off = m > 0 ? Math.floor(tt / 40) % Math.max(1, Math.ceil(older.length / m)) : 0, pick = older.slice(off * m, off * m + Math.max(0, m)).concat(newer);
       pick.forEach((b, i) => {
         const col = COLS[b.col] ? b.col : 0, d = v2Baby(makeDino(...COLS[col], null, b.kind || 'rex')), a = i / pick.length * 6.28;
         const x = px + Math.cos(a) * 1.7, z = pz - .4 + Math.sin(a) * 1.5;                          // trong chuồng
         const arrive = all.indexOf(b) >= fresh, sx = arrive ? AT.nursery[0] : x, sz = arrive ? AT.nursery[1] + 3.6 : z;   // bé vừa về: đi từ cửa nhà ấp tới chuồng
         d.g.position.set(sx, hAt(sx, sz), sz); d.g.scale.setScalar(Math.max(.3, Math.min(.9, b.s || .35))); scene.add(d.g);
         const L = G.V2 && G.V2CH ? G.V2.farLod(d.g) : null;               // bản một mesh cho con ở xa
-        kids.push({ d, L, s: d.g.scale.x, hx: x, hz: z, ph: i * 1.7, dir: a, go: arrive ? [[px, pz + PEN_H + .8], [x, z]] : [] });
+        kids.push({ d, L, arr: arrive, s: d.g.scale.x, hx: x, hz: z, ph: i * 1.7, dir: a, go: arrive ? [[px, pz + PEN_H + .8], [x, z]] : [] });
       });
     }
     let shown = '', kidsK = '', freshFrom = 1e9, freshUntil = 0;
@@ -629,7 +631,7 @@
       done() { return false; },
       guide() { if (VISIT) return [{ x: AT.gate[0], z: AT.gate[1] - 2 }]; const y = yardNow(), kids = H.babies.length + queue().length; const n = hungry() >= 0 && H.bank.fruit >= FEED ? 'pen' : y.fruit >= 5 || y.gem >= 2 ? 'yard' : kids ? 'pen' : 'yard'; return [{ x: AT[n][0], z: AT[n][1] }]; },
       guideMsg: 'Đi tới chuồng để cho bé khủng long con ăn, hoặc ra kho ngoài để thu hoạch nhé!',
-      dbg: () => ({ H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
+      dbg: () => ({ H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, arrived: kids.filter(k => k.arr).length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
     };
   });
 })();
