@@ -2423,6 +2423,22 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
  $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
  /* Tổ <-> màn chơi: trong chương thì về Tổ, trong Tổ thì quay lại chương chơi gần nhất (một máy) */
  if(HOME&&!VISIT){const b=$('#goNest');b.title='Quay lại chơi';b.setAttribute('aria-label','Quay lại chơi');b.firstChild.textContent='🏝️'}
+ /* Nút Đổi màn (cạnh Về Tổ): bảng chọn chương ngay trong game. Chọn chương đã mở thì hỏi lại rồi sang chương đó
+    (đổi tại chỗ, không tải lại trang: soft.js). Đang online, đảo riêng hay thăm tổ bạn thì không có nút này. */
+ {const gb=$('#goCh'),pk=$('#chPick'),grid=$('#chpGrid');if(DAO||VISIT)gb.hidden=true;
+  const shut=()=>{pk.hidden=true;gb.setAttribute('aria-expanded','false')};
+  const open=()=>{grid.innerHTML='';for(let n=1;n<=MAXCH;n++){const b=document.createElement('button'),op=chOpen(n),cur=!HOME&&n===CH;
+      b.type='button';b.dataset.ch=n;if(cur)b.classList.add('cur');b.disabled=!op||cur;
+      const im=document.createElement('img');im.src=chImg(n);im.alt='';im.loading='lazy';b.appendChild(im);
+      const t=document.createElement('i');t.textContent=cur?'Đang chơi':!op?'🔒 Chưa mở':chHas(n)?'🏅':'';if(t.textContent)b.appendChild(t);
+      const h=document.createElement('b');h.textContent='Chương '+n;b.appendChild(h);const nm=document.createElement('span');nm.textContent=CHS[n].n;b.appendChild(nm);
+      b.setAttribute('aria-label','Chương '+n+': '+CHS[n].n+(cur?' (đang chơi)':!op?' (chưa mở)':''));
+      b.onclick=()=>{shut();sure('Sang Chương '+n+'?',CHS[n].n+'. Đảo đang chơi đã được lưu, lúc nào cũng quay lại được.','Đi thôi',()=>leave({m:'local',n:HOME?1:(solo?1:2)},n,''))};
+      grid.appendChild(b)}
+    pk.hidden=false;gb.setAttribute('aria-expanded','true');const c=grid.querySelector('.cur')||grid.querySelector('button:not(:disabled)');if(c)try{c.scrollIntoView({block:'nearest'})}catch(e){}};
+  gb.onclick=e=>{e.stopPropagation();SFX.click();if(NET.role){toast('Đang chơi online: rời đảo trước rồi mới đổi màn được nhé.');return}menuOpen(false);open()};
+  $('#chpX').onclick=()=>{SFX.click();shut()};pk.onclick=e=>{if(e.target===pk)shut()};
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!pk.hidden)shut()})}
  $('#goNest').onclick=e=>{e.stopPropagation();if(VISIT){sure('Về Tổ của bạn?','Rời tổ của bạn ấy, về Tổ của mình.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''));return}if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));if(l.m==='on'){sure('Quay lại chơi?','Vào lại đảo online đang chơi. Tổ đã được lưu.','Đi thôi',()=>leave({m:'on'},n,/^[A-Z0-9]+$/.test(l.dao||'')?l.dao:''));return}sure('Quay lại chơi?','Mở lại chương '+n+', chơi tiếp chỗ đang dở. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1,r:1},n,''));return}
    sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>{P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>nestSend(p));leave({m:'local',n:1,home:1},1,'')})};
  $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2,home:HOME?1:0,visit:VISIT}))};
