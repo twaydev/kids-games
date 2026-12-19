@@ -60,10 +60,11 @@ function olMat(src) {
 }
 
 const GEO = new WeakMap();
-/** Geometry kèm vỏ: bản gốc (ol = 0) + bản sao lật mặt, pháp tuyến mượt (ol = 1). hull = false: chỉ thêm cờ 0. */
+/** Geometry kèm vỏ: bản gốc (ol = 0) + bản sao lật mặt, pháp tuyến mượt (ol = 1). hull = false: chỉ thêm cờ 0.
+ *  Giữ nguyên kiểu có chỉ số (index) nếu bản gốc có: không nhân số đỉnh phải xử lý lên (máy vẽ bằng CPU rất nhạy chỗ này). */
 function withHull(geo, hull) {
   const c = GEO.get(geo); if (c && c[hull ? 1 : 0]) return c[hull ? 1 : 0];
-  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  const g = geo.clone();
   if (!g.attributes.normal) g.computeVertexNormals();
   const n = g.attributes.position.count;
   let out;
@@ -77,20 +78,24 @@ function withHull(geo, hull) {
     for (let i = 0; i < n; i++) {
       const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]);
       // pháp tuyến triệt nhau (mặt mỏng hai lớp): dùng pháp tuyến gốc, không để vector 0 (NaN trong shader)
-      if (l < .15) { const m = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; sm[i * 3] = N[i * 3] / m; sm[i * 3 + 1] = N[i * 3 + 1] / m || (m === 1 && !N[i * 3] && !N[i * 3 + 2] ? 1 : 0); sm[i * 3 + 2] = N[i * 3 + 2] / m; }
+      if (l < .15) { const m = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); if (m > 1e-6) { sm[i * 3] = N[i * 3] / m; sm[i * 3 + 1] = N[i * 3 + 1] / m; sm[i * 3 + 2] = N[i * 3 + 2] / m; } else sm[i * 3 + 1] = 1; }
       else { sm[i * 3] = a[0] / l; sm[i * 3 + 1] = a[1] / l; sm[i * 3 + 2] = a[2] / l; }
     }
     out = new THREE.BufferGeometry();
+    // đỉnh: bản gốc rồi bản sao (bản sao dùng pháp tuyến mượt)
     for (const name of Object.keys(g.attributes)) {
       const a = g.attributes[name], s = a.itemSize, src = a.array, dst = new src.constructor(n * 2 * s);
-      dst.set(src, 0);
-      // bản sao: đảo thứ tự đỉnh 2 và 3 của mỗi tam giác (lật mặt)
-      for (let t = 0; t < n; t += 3) for (const [d, f] of [[0, 0], [1, 2], [2, 1]]) {
-        const from = name === 'normal' ? sm : src;
-        for (let k = 0; k < s; k++) dst[(n + t + d) * s + k] = from[(t + f) * s + k];
-      }
+      dst.set(src, 0); dst.set(name === 'normal' ? sm : src.subarray(0, n * s), n * s);
       out.setAttribute(name, new THREE.BufferAttribute(dst, s, a.normalized));
     }
+    // mặt: bản sao đảo thứ tự đỉnh 2 và 3 của mỗi tam giác (lật mặt)
+    const I = g.index ? g.index.array : null, m = I ? I.length : n, idx = new (n * 2 > 65535 ? Uint32Array : Uint16Array)(m * 2);
+    for (let t = 0; t < m; t += 3) {
+      const a = I ? I[t] : t, b = I ? I[t + 1] : t + 1, d = I ? I[t + 2] : t + 2;
+      idx[t] = a; idx[t + 1] = b; idx[t + 2] = d;
+      idx[m + t] = a + n; idx[m + t + 1] = d + n; idx[m + t + 2] = b + n;
+    }
+    out.setIndex(new THREE.BufferAttribute(idx, 1));
     const ol = new Float32Array(n * 2); ol.fill(1, n);
     out.setAttribute('ol', new THREE.BufferAttribute(ol, 1));
     g.dispose();
