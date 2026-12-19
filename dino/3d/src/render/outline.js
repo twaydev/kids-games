@@ -1,0 +1,118 @@
+// outline.js - nét viền hoạt hình quanh khủng long, KHÔNG thêm draw call.
+// Kỹ thuật "vỏ lộn ngược" (inverted hull) nhưng gộp ngay vào hình của từng khối:
+//  - mỗi khối đủ to được nhân đôi hình, bản sao lật chiều mặt (chỉ thấy mặt sau) và mang cờ ol = 1;
+//  - shader đẩy bản sao ra ngoài theo pháp tuyến mượt, tính trên màn hình (nét dày đều tính bằng điểm ảnh,
+//    mỏng dần khi con vật ở xa), rồi tô màu tối cùng tông với khối đó thay cho ánh sáng.
+// Vì vỏ nằm chung geometry và chung vật liệu với khối gốc, compactRig gộp như cũ: số draw call giữ nguyên,
+// chỉ số tam giác của khủng long tăng (khối nhỏ như mắt, đốm, móng không có viền).
+// Game gọi outline(nhóm khủng long) sau farLod, trước compactRig; setSize(w, h) khi đổi cỡ màn hình.
+import * as THREE from 'three';
+
+// uOlS: độ dày nét (đơn vị NDC theo x, y); uOlF: khoảng cách (m) bắt đầu mỏng dần
+const U = { uOlS: { value: new THREE.Vector2(.005, .005) }, uOlF: { value: 16 } };
+let PX = 2.2;
+
+/** Cỡ vùng vẽ (điểm ảnh CSS) để nét dày đúng PX điểm ảnh. px: độ dày mong muốn. */
+export function setSize(w, h, px = PX) { PX = px; U.uOlS.value.set(2 * px / Math.max(1, w), 2 * px / Math.max(1, h)); }
+
+/** Gắn shader viền vào một vật liệu (dùng chung được: khối không có cờ ol vẫn vẽ như cũ). */
+export function patch(mat) {
+  if (mat.userData.olPatched) return mat;
+  mat.userData.olPatched = 1; mat.userData.ol = 1;
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float ol;\nuniform vec2 uOlS;\nuniform float uOlF;\nvarying float vOl;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  vOl = ol;
+  if (ol > .5) {
+    vec4 cn = projectionMatrix * vec4(normalize(normalMatrix * objectNormal), 0.);
+    float l = length(cn.xy);
+    if (l > 1e-5) gl_Position.xy += cn.xy / l * uOlS * gl_Position.w * min(1., uOlF / max(gl_Position.w, 1.));
+  }`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vOl;')
+      // nét màu nâu sẫm cùng tông với khối (không đen tuyền), không nhận ánh sáng
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+  if (vOl > .5) gl_FragColor.rgb = diffuseColor.rgb * .2 + vec3(.045, .028, .02);`);
+  };
+  mat.customProgramCacheKey = () => key() + '|ol';
+  mat.needsUpdate = true;
+  return mat;
+}
+
+const OLM = new WeakMap();
+/** Bản vật liệu có viền của một vật liệu gốc. Dùng chung màu (Color) với vật liệu gốc nên game đổi màu
+ *  (khủng long mệt xám dần, đổi màu da) vẫn thấy ngay. */
+function olMat(src) {
+  if (src.userData.olPatched) return src;
+  let m = OLM.get(src);
+  if (!m) {
+    m = src.clone(); m.color = src.color; if (src.emissive) m.emissive = src.emissive;
+    patch(m); OLM.set(src, m);
+  }
+  return m;
+}
+
+const GEO = new WeakMap();
+/** Geometry kèm vỏ: bản gốc (ol = 0) + bản sao lật mặt, pháp tuyến mượt (ol = 1). hull = false: chỉ thêm cờ 0. */
+function withHull(geo, hull) {
+  const c = GEO.get(geo); if (c && c[hull ? 1 : 0]) return c[hull ? 1 : 0];
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const n = g.attributes.position.count;
+  let out;
+  if (!hull) {
+    out = g; out.setAttribute('ol', new THREE.BufferAttribute(new Float32Array(n), 1));
+  } else {
+    // pháp tuyến mượt: gom các đỉnh trùng vị trí (khối góc cạnh không bị hở nét ở cạnh sắc)
+    const P = g.attributes.position.array, N = g.attributes.normal.array, acc = new Map(), sm = new Float32Array(n * 3);
+    const key = i => `${P[i * 3].toFixed(3)},${P[i * 3 + 1].toFixed(3)},${P[i * 3 + 2].toFixed(3)}`;
+    for (let i = 0; i < n; i++) { const k = key(i), a = acc.get(k) || [0, 0, 0]; a[0] += N[i * 3]; a[1] += N[i * 3 + 1]; a[2] += N[i * 3 + 2]; acc.set(k, a); }
+    for (let i = 0; i < n; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; sm[i * 3] = a[0] / l; sm[i * 3 + 1] = a[1] / l; sm[i * 3 + 2] = a[2] / l; }
+    out = new THREE.BufferGeometry();
+    for (const name of Object.keys(g.attributes)) {
+      const a = g.attributes[name], s = a.itemSize, src = a.array, dst = new src.constructor(n * 2 * s);
+      dst.set(src, 0);
+      // bản sao: đảo thứ tự đỉnh 2 và 3 của mỗi tam giác (lật mặt)
+      for (let t = 0; t < n; t += 3) for (const [d, f] of [[0, 0], [1, 2], [2, 1]]) {
+        const from = name === 'normal' ? sm : src;
+        for (let k = 0; k < s; k++) dst[(n + t + d) * s + k] = from[(t + f) * s + k];
+      }
+      out.setAttribute(name, new THREE.BufferAttribute(dst, s, a.normalized));
+    }
+    const ol = new Float32Array(n * 2); ol.fill(1, n);
+    out.setAttribute('ol', new THREE.BufferAttribute(ol, 1));
+    g.dispose();
+  }
+  out.computeBoundingSphere(); out.computeBoundingBox();
+  GEO.set(geo, Object.assign(c || [], { [hull ? 1 : 0]: out }));
+  return out;
+}
+
+const _s = new THREE.Vector3(), _r = new THREE.Vector3();
+/**
+ * Thêm viền cho mọi khối đặc trong root (khủng long). o.min: bán kính tối thiểu (m, tính theo tỉ lệ của root)
+ * để có viền; khối nhỏ hơn (mắt, đốm, răng, móng) và khối không đổ bóng (đốm dán, má hồng) chỉ đổi vật liệu.
+ * o.skip: mesh không đụng tới (bản LOD xa).
+ */
+export function outline(root, o = {}) {
+  const min = o.min ?? .2, skip = o.skip || null;
+  root.updateMatrixWorld(true); root.getWorldScale(_r);
+  const rs = Math.max(1e-6, (_r.x + _r.y + _r.z) / 3);
+  root.traverse(m => {
+    if (!m.isMesh || m.isInstancedMesh || m === skip || Array.isArray(m.material)) return;
+    const mt = m.material;
+    if (!mt || mt.transparent || !mt.isMeshStandardMaterial || !m.geometry.attributes.position) return;
+    if (m.geometry.attributes.ol) { m.material = olMat(mt); return; } // đã có vỏ (gọi lại sau khi đổi vật liệu)
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    m.getWorldScale(_s);
+    const rad = m.geometry.boundingSphere.radius * Math.min(_s.x, _s.y, _s.z) / rs;
+    const hull = m.castShadow !== false && !m.userData.noOl && rad >= min;
+    m.geometry = withHull(m.geometry, hull);
+    m.material = olMat(mt);
+  });
+  return root;
+}
