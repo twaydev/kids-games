@@ -102,6 +102,7 @@ test('quầy trang trí: mua đèn lồng và sơn mái đỏ bằng của trong
     await page.waitForTimeout(2100);   // máy chủ cho mua cách nhau 2 giây
   };
   await goTo(page, 'shop');
+  await expect(page.locator('#actHint')).toContainText('Quầy trang trí');   // chờ nút F đổi sang quầy rồi mới bấm
   await page.keyboard.press('KeyF');
   await expect(page.locator('#homeShop .shBank')).toHaveText('Két: 30 🍎 · 10 💎');
   await expect(page.locator('#homeShop .shBuy-flag')).toBeEnabled();
@@ -111,6 +112,7 @@ test('quầy trang trí: mua đèn lồng và sơn mái đỏ bằng của trong
   await buy('#homeShop .shRoof-red', d => d.H.deco.roof === 'red' && d.H.bank.fruit === 15);
   // mở lại: đèn đã có, cờ không đủ đá quý, mái đang đỏ
   await goTo(page, 'shop');
+  await expect(page.locator('#actHint')).toContainText('Quầy trang trí');
   await page.keyboard.press('KeyF');
   await expect(page.locator('#homeShop .shBuy-lamp')).toHaveText('Đã có');
   await expect(page.locator('#homeShop .shBuy-flag')).toBeDisabled();
@@ -258,4 +260,65 @@ test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng t
   await page.keyboard.press('KeyF');
   await expect(page.locator('#homeRaid .rdLeft')).toHaveText('Hôm nay còn 1 lượt.');
   await page.keyboard.press('Escape');
+});
+
+test('thăm tổ bạn online: thấy nhau đi lại, chủ nghe báo, tặng quà ở cổng, đột kích ngay tại tổ bạn', async ({ page, newPlayer }) => {
+  test.setTimeout(240_000);
+  // chủ tổ (máy khác) đang ở trong tổ của mình
+  const own = await newPlayer();
+  await openHome(own);
+  await expect.poll(() => dbg(own).then(d => d.net.on), { timeout: 15_000 }).toBe(true);
+  const O = await dbg(own), hid = O.H.id, oname = O.H.name;
+  // khách: vào tổ mình, bảng đi cướp có nút Ghé thăm
+  await openHome(page);
+  await goTo(page, 'raid');
+  await expect(page.locator('#actHint')).toContainText('Đi cướp đồ');
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('#homeRaid .rdVisit').first()).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  // sang thăm tổ của chủ (như bấm Ghé thăm)
+  await page.evaluate(h => window.__v2play.CHM.dbg && sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1, visit: h })), hid);
+  await page.goto('/dino/?home=1&visit=' + hid + '&event=none');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  await expect(page.locator('#misT')).toContainText('Tổ của ' + oname);
+  await expect(page.locator('body')).toContainText('Bạn đang thăm Tổ của ' + oname);
+  // gặp nhau: khách biết chủ ở nhà, chủ nghe báo có bạn đến; hai bên thấy khủng long của nhau
+  const vname = (await page.evaluate(() => window.__v2play.P[0].name));
+  await expect.poll(() => dbg(page).then(d => d.net.owner), { timeout: 20_000 }).toBe(1);
+  await expect(own.locator('body')).toContainText(vname + ' đến thăm tổ của bạn', { timeout: 15_000 });
+  await expect.poll(() => dbg(own).then(d => d.net.n)).toBe(1);
+  await expect.poll(() => dbg(page).then(d => d.net.n)).toBe(1);
+  // tặng quà ở cổng: két chủ +3 quả, chủ nghe báo
+  await goTo(page, 'gate');
+  await expect(page.locator('#actHint')).toContainText('Tặng quà');
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('body')).toContainText('Đã tặng 3 quả cho ' + oname);
+  await expect(own.locator('body')).toContainText(vname + ' tặng bạn 3', { timeout: 15_000 });
+  await expect.poll(() => dbg(own).then(d => d.H.bank.fruit), { timeout: 15_000 }).toBe(33);
+  // tặng lần nữa trong ngày: không được
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('body')).toContainText('đã tặng quà cho tổ này rồi');
+  // đột kích ngay tại tổ bạn: chủ nghe báo lúc bắt đầu và kết quả
+  await goTo(page, 'raid');
+  await expect(page.locator('#actHint')).toContainText('Đột kích tổ này');
+  await page.keyboard.press('KeyF');
+  await expect(own.locator('body')).toContainText(vname + ' đang đột kích tổ bạn', { timeout: 15_000 });
+  for (let n = 0; n < 3; n++) {
+    const pn = page.locator('body > .qp', { has: page.locator('.kind', { hasText: 'Lính gác ' + (n + 1) + '/3' }) });
+    await expect(pn).toBeVisible({ timeout: 15_000 });
+    const s = await solve(page);
+    await page.keyboard.press('Digit' + ((s.idx + 1) % 4 + 1));
+    await expect(pn.locator('.fb')).toHaveClass(/\bno\b/);
+    await expect(pn).toBeHidden({ timeout: 30_000 });
+  }
+  await expect(page.locator('body')).toContainText('Lính gác đuổi bạn ra rồi');
+  await expect(own.locator('body')).toContainText(vname + ' bị lính gác đuổi ra', { timeout: 15_000 });
+  // rời tổ bạn qua menu: về Tổ của mình
+  await page.click('#more');
+  await expect(page.locator('#goNest')).toHaveText(/Về Tổ của tôi/);
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(u => /[?&]home=1/.test(u.search) && !/visit=/.test(u.search));
+  await expect.poll(() => dbg(own).then(d => d.net.n), { timeout: 20_000 }).toBe(0);
 });

@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { env, runInDurableObject } from 'cloudflare:test';
 import worker, { HOME, homeId, raidQs, raidHit, raidGain, homeNew, vnDay } from '../../cloud/worker.js';
-import { BASE, O, EP } from './helpers.mjs';
+import { BASE, O, EP, connect } from './helpers.mjs';
 
 let ipN = 1;
 const waits = [];
@@ -127,5 +127,53 @@ describe('đột kích tổ bạn', () => {
     const g = raidGain({ ...homeNew(0), bank: { fruit: 35, gem: 0 } }, { fruit: 9, gem: 2 });
     expect(g.bank.fruit).toBe(40); expect(g.yard.fruit).toBe(4); expect(g.bank.gem).toBe(2);
     expect(vnDay(Date.UTC(2026, 11, 18, 17, 30))).toBe('2026-12-19');   // 0 giờ 30 ở Việt Nam đã sang ngày mới
+  });
+});
+
+describe('thăm tổ bạn: tặng quà, phòng Relay của tổ, chủ đang ở nhà', () => {
+  it('tặng 3 quả từ két mình sang két bạn, 1 lần/ngày mỗi tổ, 3 lần/ngày; nhật ký ghi quà', async () => {
+    const A = 'GIFT-000A', B = 'GIFT-000B';
+    await mk(A, 'An'); const b = await mk(B, 'Bi');
+    const g = await raid(A, 'gift', { target: b.id });
+    expect(g.gift).toEqual({ fruit: 3 });
+    expect(g.me.bank.fruit).toBe(HOME.gift.fruit - 3);
+    const bm = await (await call('/home/me/' + B)).json();
+    expect(bm.bank.fruit).toBe(HOME.gift.fruit + 3);
+    expect(bm.raid.log[0]).toMatchObject({ name: 'An', gift: { fruit: 3 }, back: 0 });
+    expect(bm.raid.log[0].got).toBeUndefined();
+    expect(await raid(A, 'gift', { target: b.id })).toEqual({ err: 'gave' });
+    for (const c of ['GIFT-001C', 'GIFT-001D']) { const t = await mk(c, 'Bạn ' + c.slice(-1)); expect((await raid(A, 'gift', { target: t.id })).gift).toBeTruthy(); }
+    const e = await mk('GIFT-001E', 'Em');
+    expect(await raid(A, 'gift', { target: e.id })).toEqual({ err: 'gifts' });
+    // ngày mới: tặng lại được
+    await runInDurableObject(await obj(A), async o => { const x = await o.load(); x.gift.day = '2000-01-01'; await o.save(x); });
+    expect((await raid(A, 'gift', { target: b.id })).gift).toBeTruthy();
+  });
+
+  it('hết quả trong két, tổ không có, tự tặng mình: không trừ gì', async () => {
+    const A = 'GIFT-002A', a = await mk(A, 'An'), B = 'GIFT-002B', b = await mk(B, 'Bi');
+    expect(await raid(A, 'gift', { target: a.id })).toEqual({ err: 'bad' });
+    expect(await raid(A, 'gift', { target: 'f'.repeat(24) })).toEqual({ err: 'gone' });
+    const me = await (await call('/home/me/' + A)).json();
+    expect(me.bank.fruit).toBe(HOME.gift.fruit);             // tổ bạn không có: trả lại quả
+    await runInDurableObject(await obj(A), async o => { const x = await o.load(); x.bank.fruit = 2; await o.save(x); });
+    expect(await raid(A, 'gift', { target: b.id })).toEqual({ err: 'poor' });
+    expect(await raid('GIFT-002Z', 'gift', { target: b.id })).toEqual({ err: 'nohome' });
+  });
+
+  it('phòng Relay kidstway-home-<mã tổ> mở được; gợi ý đột kích báo chủ tổ đang ở nhà', async () => {
+    const A = 'GIFT-003A', B = 'GIFT-003B';
+    await mk(A, 'An'); const b = await mk(B, 'Bi');
+    expect((await connect('kidstway-home-' + 'z'.repeat(24), 'own')).res.status).toBe(404);
+    const f0 = await raid(A, 'find');
+    expect(f0.list.find(x => x.hid === b.id)).toMatchObject({ home: 0 });
+    const own = await connect('kidstway-home-' + b.id, 'own');
+    expect(await own.next()).toEqual({ op: 'open', id: 'own' });
+    const f1 = await raid(A, 'find');
+    expect(f1.list[0]).toMatchObject({ hid: b.id, home: 1 });   // chủ đang ở nhà lên đầu
+    const v = await connect('kidstway-home-' + b.id, 'v1'); await v.next();
+    v.send({ op: 'conn', to: 'own', cid: 'c', n: 'An' });
+    expect(await own.next()).toMatchObject({ op: 'conn', from: 'v1', n: 'An' });
+    own.close(); v.close();
   });
 });
