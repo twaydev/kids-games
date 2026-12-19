@@ -244,7 +244,9 @@ const view=$('#view');
 /* Đổi chương tại chỗ (soft.js): dùng lại bộ vẽ của lần trước để không phải dịch lại shader */
 const R=window.__dinoR||(window.__dinoR=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}));R.setRenderTarget(null);R.setScissorTest(false);R.autoClear=true;
 R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
+R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;
+/* v2: máy không có card đồ hoạ (vẽ bằng CPU: SwiftShader, llvmpipe) chậm hẳn khi vẽ thêm vỏ viền khủng long: bỏ viền ở đó. ?vien=1 để bật lại (chụp ảnh) */
+const OLON=(()=>{if(/[?&]vien=1(&|$)/.test(location.search))return true;try{const gl=R.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),rn=String((x&&gl.getParameter(x.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'');return!/swiftshader|llvmpipe|softpipe|software/i.test(rn)}catch(e){return true}})();R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
 window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,P[0],true);babies[babies.length-1].fresh=true}}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
@@ -802,7 +804,7 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
     for(const[x,y,z]of[[-.5,1.0,.85],[.5,1.0,.85],[-.55,1.25,-.75],[.55,1.25,-.75]]){const L=dinoLeg(b,x,y,z,MC,MB,.25);hips.push(L.h);fts.push(L.ft)}
     neck={y:1.2,z:1.4,rx:1.05};back={y:2.5,z:.5};tagY=3.9}
   /* v2: gộp các mesh cứng cùng khớp (ít draw call); thân, mí mắt, cung mắt nháy vẫn để riêng vì còn cử động */
-  if(V2CH){body.userData.keep=1;lids.forEach(l=>l.userData.keep=1);(lids.arcs||[]).forEach(a=>a.userData.keep=1);LODS.push(g.userData.lod=V2.farLod(g,{skin:col}));/* v2: nét viền hoạt hình (outline.js), gộp chung hình nên không thêm draw call */if(V2.outline)V2.outline(g,{skip:g.userData.lod.lo});V2.compactRig(g,{colors:true});blobShadow(g,kind==='long'||kind==='anky'||kind==='steg'?1.6:1.2).visible=SHADOWLESS}
+  if(V2CH){body.userData.keep=1;lids.forEach(l=>l.userData.keep=1);(lids.arcs||[]).forEach(a=>a.userData.keep=1);LODS.push(g.userData.lod=V2.farLod(g,{skin:col}));/* v2: nét viền hoạt hình (outline.js), gộp chung hình nên không thêm draw call */if(V2.outline&&OLON)V2.outline(g,{skip:g.userData.lod.lo});V2.compactRig(g,{colors:true});blobShadow(g,kind==='long'||kind==='anky'||kind==='steg'?1.6:1.2).visible=SHADOWLESS}
   return{g,b,t:torso,wink:0,body,hips,tail,head,jaw,lids,fts,arms,MC,MB,kind,neck,back,tagY,legPh:hips.length>2?[0,Math.PI,Math.PI,0]:[0,Math.PI],
     base:[new THREE.Color(col),new THREE.Color(belly)],ph:0,chomp:0,roar:0,lastS:1,seed:Math.random()*9,look:0,blink:2,tired:0,happy:0}}
 function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3),s=Math.sin(d.ph),t=performance.now()/1000,quad=d.hips.length>2;
@@ -823,7 +825,7 @@ function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3
 function v2Baby(d){if(!V2CH)return d;d.g.updateMatrixWorld(true);const at=(from,to)=>[...from.children].forEach(c=>{if(c.isMesh&&!c.userData.keep)to.attach(c)});
   d.arms.forEach(a=>at(a,d.b));d.tail.slice(1).forEach(t=>at(t,d.tail[0]));
   d.g.traverse(m=>{if(m.isMesh&&m.material.map&&!m.userData.keep)m.material=M(m.material.color.getHex())});
-  if(V2.outline)V2.outline(d.g,{skip:d.g.userData.lod&&d.g.userData.lod.lo});V2.compactRig(d.g,{colors:true});return d}
+  if(V2.outline&&OLON)V2.outline(d.g,{skip:d.g.userData.lod&&d.g.userData.lod.lo});V2.compactRig(d.g,{colors:true});return d}
 const COLS=[[0x58ad3c,0xdcf0a8,0x2e6a27],[0xf2813a,0xffdcae,0xa84a14]];
 for(const c of[0x3f8fe0,0x9b6ad6,0xf06ba8,0xe9c230,0x2bb5a6,0xd9483b,0x9c6b3e,0x8f9aa6]){const a=new THREE.Color(c);COLS.push([c,a.clone().lerp(new THREE.Color(0xffffff),.6).getHex(),a.clone().lerp(new THREE.Color(0x000000),.45).getHex()])}
 const HEX=COLS.map((c,i)=>i===0?'#7fd35a':i===1?'#ff8a3d':'#'+new THREE.Color(c[0]).lerp(new THREE.Color(0xffffff),.25).getHexString());
