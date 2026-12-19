@@ -349,7 +349,7 @@ const V2CH=!!(window.V2&&V2.ch.includes(CH));
 const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra')return v!=='low';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
 V2LOD=V2CH&&!V2HI;
 /* Mọi chương: cây, đá, bụi cỏ vẽ bằng code (dino/3d/src/world/jungle.js), gom vào một BatchedMesh, hiệu ứng theo chương; ?look=old để so */
-const JG=V2CH&&!HOME&&!/[?&]look=old/.test(location.search)&&!!(V2.jungle&&V2.jungle.enable(true,{ch:CH,snow:CH===6,hi:V2HI}));
+const JG=V2CH&&!/[?&]look=old/.test(location.search)&&!!(V2.jungle&&V2.jungle.enable(true,{ch:CH,snow:CH===6,hi:V2HI}));
 /* Máy quay bám sau lưng: tự xoay ra sau hướng khủng long đang đi, thấp và gần, nhìn trước mặt, góc rộng hơn khi chạy */
 /* Máy quay bám sau lưng: mặc định bật ở mức Cao; mức Thấp mặc định nhìn từ trên như cũ (máy quay thấp thấy nhiều vật hơn, đo trên GitHub: chương 7 từ 94 lên 193 draw call), bé vẫn bật được bằng nút máy quay */
 let CHASE=JG&&(()=>{try{const v=localStorage.getItem('dinoChase');return v?v!=='0':V2HI}catch(e){return V2HI}})();
