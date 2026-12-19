@@ -121,6 +121,8 @@
     dt.forEach(t => { if (!useT.has(t)) { try { t.dispose(); } catch (e) {} } });
   }
 
+  /* lỗi thì ghi lại (để xem sau) rồi tải lại trang ở chương mới như cũ */
+  const fail = m => { try { sessionStorage.setItem('dinoSoftErr', String(m).slice(0, 300)); } catch (e) {} location.reload(); };
   let popped = false, busy = false;
   /* game.js gọi khi đổi chương. Trả về true nếu tự lo đổi chương tại chỗ, false để game tải lại trang như cũ. */
   W.dinoSoft = function (url) {
@@ -137,7 +139,7 @@
         if (!popped) { popped = true; oAdd.call(W, 'popstate', () => location.reload()); }
         restore();
         W.dinoLoadInit(); W.dinoLoad(45);
-      } catch (e) { busy = false; go(); return; }
+      } catch (e) { try { sessionStorage.setItem('dinoSoftErr', String(e && e.message || e).slice(0, 300)); } catch (x) {} busy = false; go(); return; }
       W.__dinoStarted = () => { W.__dinoStarted = null; oST(() => { try { disposeOld(old, W.__v2play && W.__v2play.scene); } catch (e) {} old = null; }, 0); };
       const home = /[?&]home=1(&|$)/.test(location.search) && !/[?&]dao=/.test(location.search);
       const n = W.dinoChOf ? dinoChOf() : 1, key = home ? 'home' : n;
@@ -147,11 +149,15 @@
         .then(code => {
           /* chạy lại game.js từ bản đã đọc sẵn trong bộ nhớ (không chờ mạng); dựng xong thì có mốc dino-ge, thiếu là có lỗi */
           const n0 = performance.getEntriesByName('dino-ge').length;
+          let msg = '';
+          const onErr = e => { if (!msg) msg = (e.message || 'lỗi') + ' @' + (e.lineno || 0) + ':' + (e.colno || 0); };
+          oAdd.call(W, 'error', onErr);
           const s = D.createElement('script'); s.textContent = code + '\n//# sourceURL=' + new URL('game.js', location.href).href;
           D.body.appendChild(s); s.remove(); busy = false;
-          if (performance.getEntriesByName('dino-ge').length === n0) location.reload();
+          oRem.call(W, 'error', onErr);
+          if (performance.getEntriesByName('dino-ge').length === n0) fail(msg || 'game.js không dựng xong');
         })
-        .catch(() => location.reload());
+        .catch(e => fail(String(e && e.message || e)));
     }, 0));
     return true;
   };
