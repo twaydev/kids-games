@@ -7,6 +7,7 @@
   try{Object.keys(sessionStorage).forEach(function(k){if(k.indexOf('dino')===0)sessionStorage.removeItem(k)})}catch(e){}
   localStorage.setItem('dinoEpoch',E)}}catch(e){}})();</script>
 <!-- Bản đồ import phải đứng trước mọi modulepreload/module, nếu không trình duyệt không hiểu "three" -->
+<script defer src="soft.js"></script>
 <script type="importmap">{"imports":{"three":"./3d/vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./3d/vendor/addons/BufferGeometryUtils.js"}}</script>
 <!-- Tải song song ngay từ đầu: code game và các module 3D (trước đây phải chờ lần lượt từng tầng import) -->
 <link rel="preconnect" href="https://sync.tway.dev" crossorigin><link rel="preload" href="game.js" as="script"><link rel="modulepreload" href="/dino/3d/vendor/three.module.min.js"><link rel="modulepreload" href="/dino/3d/vendor/three.core.min.js"><link rel="modulepreload" href="/dino/3d/vendor/addons/BufferGeometryUtils.js"><link rel="modulepreload" href="/dino/3d/src/v1bridge.js"><link rel="modulepreload" href="/dino/3d/src/render/look.js"><link rel="modulepreload" href="/dino/3d/src/render/bake.js"><link rel="modulepreload" href="/dino/3d/src/render/detail.js"><link rel="modulepreload" href="/dino/3d/src/dinos/skin.js"><link rel="modulepreload" href="/dino/3d/src/world/kitdecor.js"><link rel="modulepreload" href="/dino/3d/src/world/chapterdecor.js"><link rel="modulepreload" href="/dino/3d/src/world/jungle.js"><link rel="modulepreload" href="/dino/3d/lib/skill/kit-core.js"><link rel="modulepreload" href="/dino/3d/lib/skill/kit-walk.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/tree-round.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/tree-conifer.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/rock-cluster.js">
@@ -1145,12 +1146,13 @@ html.pwa .ov,html.pwa #busy,html.pwa #certOv{bottom:auto;height:var(--fullH,100v
 </style>
 <div id="load" role="status" aria-live="polite" aria-busy="true"><div class="ldCard"><img src="img/mascot.svg" alt="" width="52" height="56"><div class="ldT"><b>Mầm đang dựng đảo…</b><div class="ldRow"><i><span></span></i><em>0%</em></div></div></div></div>
 <script>/* Phần trăm dựng đảo: dinoLoad(p) đặt mốc thật (0–100); giữa hai mốc số tăng chậm dần, không vượt mốc kế tiếp */
-(function(){var l=document.getElementById('load'),bar=l.querySelector('span'),num=l.querySelector('em'),shown=0,at=2,next=20,M=[0,20,45,70,85,100];
+window.dinoLoadInit=function(){var l=document.getElementById('load'),bar=l.querySelector('span'),num=l.querySelector('em'),shown=0,at=2,next=20,M=[0,20,45,70,85,100];
  function draw(){var p=Math.round(shown);bar.style.width=p+'%';num.textContent=p+'%'}
- window.dinoLoad=function(p){if(!document.getElementById('load'))return;at=Math.max(at,p);next=100;for(var k=0;k<M.length;k++)if(M[k]>at){next=M[k];break}if(shown<at)shown=at;draw()};
- var t=setInterval(function(){if(!document.getElementById('load')){clearInterval(t);return}var cap=next-1;if(shown<cap){shown+=Math.max(.15,(cap-shown)*.05);if(shown>cap)shown=cap;draw()}},120);draw()})();
-/* bấm khi đảo chưa dựng xong: nền mờ chặn bấm, thẻ rung nhẹ để bé biết phải chờ */document.addEventListener('click',function f(e){var l=document.getElementById('load');if(!l){document.removeEventListener('click',f,true);return}if(e.target.closest('.ldRe'))return;e.preventDefault();e.stopPropagation();l.classList.remove('nudge');void l.offsetWidth;l.classList.add('nudge');l.querySelector('b').textContent='Chờ chút nhé, đảo sắp xong!'},true);
-/* quá 25 giây vẫn chưa xong (mạng rớt): cho bé nút tải lại */setTimeout(function(){var l=document.getElementById('load');if(!l)return;l.querySelector('b').textContent='Mạng hơi chậm…';var r=document.createElement('button');r.className='ldRe';r.textContent='Tải lại';r.onclick=function(){location.reload()};l.querySelector('.ldCard').appendChild(r)},25000)</script>
+ window.dinoLoad=function(p){if(!l.isConnected)return;at=Math.max(at,p);next=100;for(var k=0;k<M.length;k++)if(M[k]>at){next=M[k];break}if(shown<at)shown=at;draw()};
+ var t=setInterval(function(){if(!l.isConnected){clearInterval(t);return}var cap=next-1;if(shown<cap){shown+=Math.max(.15,(cap-shown)*.05);if(shown>cap)shown=cap;draw()}},120);draw();
+/* bấm khi đảo chưa dựng xong: nền mờ chặn bấm, thẻ rung nhẹ để bé biết phải chờ */document.addEventListener('click',function f(e){if(!l.isConnected){document.removeEventListener('click',f,true);return}if(e.target.closest('.ldRe'))return;e.preventDefault();e.stopPropagation();l.classList.remove('nudge');void l.offsetWidth;l.classList.add('nudge');l.querySelector('b').textContent='Chờ chút nhé, đảo sắp xong!'},true);
+/* quá 25 giây vẫn chưa xong (mạng rớt): cho bé nút tải lại */setTimeout(function(){if(!l.isConnected)return;l.querySelector('b').textContent='Mạng hơi chậm…';var r=document.createElement('button');r.className='ldRe';r.textContent='Tải lại';r.onclick=function(){location.reload()};l.querySelector('.ldCard').appendChild(r)},25000)};
+dinoLoadInit();</script>
 
 <script src="chapters.js"></script>
 <script src="questions.js"></script>

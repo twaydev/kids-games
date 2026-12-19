@@ -1,5 +1,6 @@
 {
 try{performance.mark('dino-gs')}catch(e){}
+/* soft.js: từ đây ghi lại những gì game để lại chạy ngầm, để đổi chương tại chỗ thì dọn được */try{window.dinoSoftRec&&dinoSoftRec()}catch(e){}
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;
 
@@ -229,12 +230,13 @@ function say(text){
 
 /* ================= Renderer, trời, ánh sáng ================= */
 const view=$('#view');
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+/* Đổi chương tại chỗ (soft.js): dùng lại bộ vẽ của lần trước để không phải dịch lại shader */
+const R=window.__dinoR||(window.__dinoR=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}));R.setRenderTarget(null);R.setScissorTest(false);R.autoClear=true;
 R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -323,7 +325,11 @@ const hop=()=>{let a=[];try{a=JSON.parse(sessionStorage.getItem('dinoHop')||'[]'
 function busyShow(t){try{const b=document.getElementById('busy');if(!b)return;if(b.hidden){const x=document.getElementById('busyTxt');if(x&&t)x.textContent=t;const sm=b.querySelector('small');if(sm)sm.textContent='Chờ một chút nhé!';b.hidden=false}}catch(e){}}
 addEventListener('pageshow',e=>{if(e.persisted){gotoCh.go=0;try{document.getElementById('busy').hidden=true}catch(x){}document.querySelectorAll('[data-busy]').forEach(b=>{b.disabled=false;b.removeAttribute('data-busy')})}});
 function gotoCh(n,auto,dao){if(gotoCh.go)return;gotoCh.go=1;busyShow(auto&&auto.visit?'Đang sang thăm tổ bạn…':auto&&auto.home?'Đang về Tổ của bạn…':auto&&auto.scr==='scrHome'?'Đang về màn hình chính…':auto&&auto.scr==='scrMap'?'Đang mở bản đồ…':'Đang mở chương '+n+'…');if(dao===undefined)dao=DAO&&DAO.code;try{sessionStorage.setItem('dinoAuto',JSON.stringify(auto||{}));sessionStorage.setItem('dinoNav',String(n))}catch(e){}
-  const q=[];if(n>1)q.push('ch='+n);if(dao)q.push('dao='+dao);if(auto&&auto.home)q.push('home=1');if(auto&&auto.home&&/^[0-9a-f]{24}$/.test(auto.visit||''))q.push('visit='+auto.visit);location.href=location.pathname+(q.length?'?'+q.join('&'):'')}
+  const q=[];if(n>1)q.push('ch='+n);if(dao)q.push('dao='+dao);if(auto&&auto.home)q.push('home=1');if(auto&&auto.home&&/^[0-9a-f]{24}$/.test(auto.visit||''))q.push('visit='+auto.visit);const url=location.pathname+(q.length?'?'+q.join('&'):'');
+  /* đổi chương tại chỗ khi an toàn (không đảo riêng, không thăm tổ bạn, không đang online); còn lại tải lại trang như cũ */
+  let net=true;try{net=!!(NET.peer||NET.role)}catch(e){}
+  if(!dao&&!DAO&&!VISIT&&!(auto&&auto.visit)&&!net&&window.dinoSoft&&window.dinoSoft(url))return;
+  location.href=url}
 /* Chương 3: mốc và chỗ giấu kho báu (hướng cửa nhà: +z) */
 const LMK=CHM.lmk||{};
 const SLOTS=CHM.slots||{};
@@ -2333,7 +2339,7 @@ const PV={R:null,scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1.2,
    Renderer xem trước là context WebGL riêng nên không dùng chung IBL của đảo: cộng phần IBL vào đèn fill. */
 function v2Lights(s){const K=V2.LOOK.lights,dir=(o,L)=>{const e=L.elevationDeg*Math.PI/180,a=L.azimuthDeg*Math.PI/180;o.position.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a)).multiplyScalar(8);s.add(o)};
   s.add(new THREE.HemisphereLight(K.fill.sky,K.fill.ground,K.fill.intensity+V2.LOOK.environmentIntensity*4));dir(new THREE.DirectionalLight(K.key.color,K.key.intensity),K.key);dir(new THREE.DirectionalLight(K.rim.color,K.rim.intensity*1.6),K.rim)}
-function pvRenderer(){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=V2CH?V2.LOOK.toneMapping.exposure:1.05}catch(e){PV.R=false}}
+function pvRenderer(){try{PV.R=window.__dinoPVR||(window.__dinoPVR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}));PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=V2CH?V2.LOOK.toneMapping.exposure:1.05}catch(e){PV.R=false}}
 {const s=PV.scene;if(V2CH)v2Lights(s);else{s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);s.add(l)}
  const gd=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x8fcf63,roughness:1}));gd.rotation.x=-Math.PI/2;s.add(gd);
  for(let k=0;k<26;k++){const a=k*2.4,r=1.6+(k%5)*.35,b=new THREE.Mesh(new THREE.ConeGeometry(.05,.35,3),new THREE.MeshStandardMaterial({color:0x4f9a35,roughness:1}));b.position.set(Math.cos(a)*r,.17,Math.sin(a)*r);s.add(b)}}
@@ -2756,7 +2762,7 @@ try{performance.mark('dino-ge')}catch(e){}layout();try{window.dinoLoad&&dinoLoad
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{P.forEach(p=>{if(p.tag)setTag(p)});});
 /* Dịch shader của cả cảnh song song (KHR_parallel_shader_compile) trước khung hình đầu, thay vì dịch lần lượt và đứng hình lúc vẽ
    lần đầu. Trong lúc chờ, thẻ dựng đảo vẫn hiện và phần trăm vẫn chạy; quá 8 giây thì vẽ luôn. */
-{let fired=0;const done=()=>{if(fired++)return;try{performance.mark('dino-compiled');window.dinoLoad&&dinoLoad(100)}catch(e){}const l=$('#load');if(l)l.remove();requestAnimationFrame(loop)};
+{let fired=0;const done=()=>{if(fired++)return;try{performance.mark('dino-compiled');window.dinoLoad&&dinoLoad(100)}catch(e){}const l=$('#load');if(l)l.remove();requestAnimationFrame(loop);try{window.__dinoStarted&&window.__dinoStarted()}catch(e){}};
  let p=null;try{p=R.compileAsync?R.compileAsync(scene,cams[0]):null}catch(e){p=null}
  if(p)Promise.race([p,new Promise(f=>setTimeout(f,8000))]).then(done,done);else done()}
 }

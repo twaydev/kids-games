@@ -77,6 +77,23 @@ for (const [vp, q, tag] of [[{ width: 390, height: 844 }, 'low', 'dien-thoai-tha
     top(self).forEach(l => console.log('PROF-SELF ' + tag + ' ' + l)); top(incl).forEach(l => console.log('PROF-INCL ' + tag + ' ' + l));
   }
   await open('?event=none&ch=3', { m: 'local', n: 1 }, '5-quay-lai-chuong-3');
+  // đổi chương bằng nút trong game (gotoCh): tải lại trang (dinoSoft=0) so với đổi tại chỗ (soft.js)
+  const sw = async (n, name, hard) => {
+    await page.evaluate(h => localStorage.setItem('dinoSoft', h ? '0' : '1'), hard);
+    const n0 = await page.evaluate(() => performance.getEntriesByName('dino-frame').length);
+    const t0 = Date.now(); const p0 = await page.evaluate(() => performance.now());
+    await page.evaluate(n => window.__v2play.goto(n, { m: 'local', n: 1 }), n);
+    if (hard) await page.waitForURL(u => u.href.includes('ch=' + n), { timeout: 60_000 });
+    await page.waitForFunction(k => performance.getEntriesByName('dino-frame').length > k && document.getElementById('start') && document.getElementById('start').offsetParent === null, hard ? 0 : n0, { timeout: 60_000, polling: 20 });
+    const wall = Date.now() - t0;
+    const r = await page.evaluate(p0 => { const L = n => { const a = performance.getEntriesByName('dino-' + n); return a.length ? Math.round(a[a.length - 1].startTime - (a[a.length - 1].startTime > p0 ? p0 : 0)) : null; };
+      const R = window.__dinoR, m = R && R.info; return { soft: L('soft'), gs: L('gs'), ge: L('ge'), compiled: L('compiled'), frame: L('frame'), url: location.search,
+        prog: m ? m.programs.length : 0, geo: m ? m.memory.geometries : 0, tex: m ? m.memory.textures : 0 }; }, hard ? -1 : p0);
+    console.log('SPEED ' + tag + ' ' + name, JSON.stringify({ wall, ...r }));
+  };
+  for (const [n, name] of [[5, 'nut-5'], [3, 'nut-3'], [7, 'nut-7']]) await sw(n, '6-tai-lai-' + name, true);
+  for (const [n, name] of [[5, 'nut-5'], [3, 'nut-3'], [7, 'nut-7'], [5, 'nut-5-lan-2'], [1, 'nut-1'], [12, 'nut-12'], [3, 'nut-3-lan-2']]) await sw(n, '7-tai-cho-' + name, false);
+  { const errs = []; page.on('pageerror', e => errs.push(String(e))); await sw(9, '8-tai-cho-nut-9', false); console.log('SPEED ' + tag + ' loi', JSON.stringify(errs.slice(0, 5))); }
   await ctx.close();
 }
 await browser.close(); server.close();
