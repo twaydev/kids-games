@@ -174,22 +174,55 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
   return{onPartial(f){cP=f},onFinal(f){cF=f},onState(f){cS=f},
     start(){return new Promise((res,rej)=>{rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
       rec.onresult=e=>{let im='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cF&&cF({text:r[0].transcript});else im+=r[0].transcript}cP&&cP({text:im})};
-      rec.onstart=()=>{cS&&cS({state:'listening'});res()};rec.onerror=e=>{rej({code:e.error})};rec.onend=()=>cS&&cS({state:'idle',reason:'stopped'});
+      rec.onstart=()=>{cS&&cS({state:'listening'});res()};rec.onerror=e=>{rej({code:e.error})};rec.onend=()=>{aSess('playback');cS&&cS({state:'idle',reason:'stopped'})};
       try{rec.start()}catch(e){rej(e)}})},
     stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}}}
 const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
 /* Giọng đọc: phát file mp3 từ máy chủ (Cloudflare) bằng <audio> vì iPhone hay không đọc speechSynthesis; lỗi thì quay về giọng của máy */
 /* Gọi máy chủ có giới hạn thời gian: mạng treo thì bỏ sau ms, không giữ kết nối mãi */
 const fetchT=(u,o={},ms=8000)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))};
-const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true;
+const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true,ttsN=0;
 function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.preload='auto'}return ttsA}
 function ttsUnlock(){try{const a=ttsEl();if(a.dataset.u)return;a.dataset.u=1;a.src='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-function ttsPlay(text,fb){const t=String(text||'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/_{2,}/g,'blank').replace(/[^A-Za-z0-9 .,!?'":;()\-]/g,' ').replace(/\s+/g,' ').trim().slice(0,220);
-  if(!t||!ttsOk){fb();return}let done=false;const a=ttsEl();const fail=why=>{if(done)return;done=true;try{a.pause()}catch(e){}window.__log&&__log('warn','tts: dùng giọng của máy ('+why+')',{why,online:navigator.onLine});window.__metric&&__metric('counter','tts.device_voice',1,'',{why});fb()};
-  try{a.pause();a.onerror=()=>{ttsOk=false;setTimeout(()=>ttsOk=true,60000);fail('error')};a.onplaying=()=>{done=true};a.src=TTSU+encodeURIComponent(t);a.playbackRate=.9;try{a.preservesPitch=true}catch(e){}
-    const p=a.play();if(p&&p.catch)p.catch(e=>fail(e&&e.name||'play'));setTimeout(()=>{if(!done&&(a.paused||a.readyState<2))fail('timeout')},7000)}catch(e){fail('exception')}}
+/* Tiếng đọc nhanh hơn: tải mp3 bằng fetch rồi phát từ bộ nhớ (blob) thay vì để <audio> tự tải từ máy chủ.
+   - iPhone tải <audio> qua đường riêng (xin từng khúc, chờ đệm) nên câu hỏi hiện ra rất lâu mới nghe tiếng, hay quá 7 giây rồi rơi về giọng máy.
+   - Câu đã nghe được lưu vào Cache Storage (TTSC) nên lần sau phát ngay, mất mạng vẫn nghe được.
+   - Câu hỏi vừa hiện là tải trước (ttsPre) luôn câu "Nghe đáp án", "Nghe đoạn văn" để bấm là nghe. */
+const TTSC='tts-v4',ttsMem=new Map();let ttsTrim=0;
+const ttsNorm=text=>String(text||'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/_{2,}/g,'blank').replace(/[^A-Za-z0-9 .,!?'":;()\-]/g,' ').replace(/\s+/g,' ').trim().slice(0,220);
+function ttsGet(t){let p=ttsMem.get(t);if(p)return p;
+  p=(async()=>{const url=TTSU+encodeURIComponent(t);let c=null,r=null;
+    try{c=await caches.open(TTSC);r=await c.match(url)}catch(e){c=null}
+    if(!r){r=await fetchT(url,{mode:'cors'},6000);if(!r.ok)throw new Error('http '+r.status);
+      if(c){c.put(url,r.clone()).catch(()=>{});
+        /* giữ tối đa ~400 câu (khoảng vài MB), xoá câu cũ nhất */
+        if(!ttsTrim++)c.keys().then(ks=>{for(const k of ks.slice(0,Math.max(0,ks.length-400)))c.delete(k)}).catch(()=>{})}}
+    const b=await r.blob();if(!b.size)throw new Error('empty');return{u:URL.createObjectURL(b),e:r.headers.get('x-tts-engine')||''}})();
+  ttsMem.set(t,p);p.catch(()=>{if(ttsMem.get(t)===p)ttsMem.delete(t)});
+  if(ttsMem.size>40){const k=ttsMem.keys().next().value,o=ttsMem.get(k);ttsMem.delete(k);o.then(x=>setTimeout(()=>URL.revokeObjectURL(x.u),60000),()=>{})}
+  return p}
+/* Tải trước một câu sẽ đọc (không phát) */
+function ttsPre(text){if(tts||!ttsOk)return;const t=ttsNorm(text);if(t)ttsGet(t).catch(()=>{})}
+/* Ngừng câu đang đọc (kể cả câu còn đang tải) */
+function ttsStop(){ttsN++;try{ttsEl().pause()}catch(e){}}
+function ttsPlay(text,fb){const t=ttsNorm(text);
+  if(!t||!ttsOk){fb();return}const n=++ttsN,a=ttsEl();let done=false;
+  const fail=why=>{if(done||n!==ttsN)return;done=true;try{a.pause()}catch(e){}window.__log&&__log('warn','tts: dùng giọng của máy ('+why+')',{why,online:navigator.onLine});window.__metric&&__metric('counter','tts.device_voice',1,'',{why});fb()};
+  try{a.pause()}catch(e){}
+  const wait=setTimeout(()=>fail('timeout'),6500);
+  const go=x=>{if(done||n!==ttsN)return;
+    /* iPhone: sau khi dùng micro, tiếng hay bị đẩy ra loa thoại (rất nhỏ). Đặt lại phiên âm thanh 'playback' để phát ra loa ngoài */
+    if(!micPn)aSess('playback');
+    try{a.onerror=()=>fail('error');a.onplaying=()=>{done=true};a.src=x.u;
+      /* Kokoro đã đọc chậm sẵn (speed 0.9) nên phát đúng tốc độ; giọng Aura hơi nhanh thì giảm nhẹ */
+      a.playbackRate=x.e==='kokoro'?1:.95;try{a.preservesPitch=true}catch(e){}
+      /* File đã nằm trong máy (blob) nên không còn chờ mạng: chỉ quay về giọng máy khi play() bị từ chối hoặc file lỗi.
+         Không hẹn giờ ở đây: máy chậm báo 'playing' trễ thì sẽ thành đọc chồng hai giọng. */
+      const p=a.play();if(p&&p.then)p.then(()=>{if(n===ttsN)done=true},e=>fail(e&&e.name||'play'))}catch(e){fail('exception')}};
+  ttsGet(t).then(x=>{clearTimeout(wait);go(x)},e=>{clearTimeout(wait);if(n!==ttsN||done)return;
+    if(!(e&&e.name==='AbortError')){ttsOk=false;setTimeout(()=>ttsOk=true,60000)}fail(e&&e.name==='AbortError'?'timeout':'error')})}
 function say(text){
-  const fb=()=>{try{const S=speechSynthesis,go=()=>{try{const u=new SpeechSynthesisUtterance(text);const vs=S.getVoices(),v=vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=.75;S.resume();S.speak(u)}catch(e){}};
+  const fb=()=>{try{const S=speechSynthesis,go=()=>{try{const u=new SpeechSynthesisUtterance(text);const vs=S.getVoices(),v=vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=.85;S.resume();S.speak(u)}catch(e){}};
     if(S.speaking||S.pending){S.cancel();setTimeout(go,150)}else go()}catch(e){}};
   if(tts)tts.speak(text,{language:'en',rate:.75}).catch(e=>{if(e&&e.code==='not_granted')tts=null;if(!e||e.code!=='viewer_stopped')ttsPlay(text,fb)});else ttsPlay(text,fb)}
 
@@ -1413,7 +1446,7 @@ function floatText(p,txt,col,who){for(const i of(who==null||!LAY.split?views():[
 
 const LBL={mam:'Giúp Mầm đọc',egift:EVENT==='tet'?'Nhặt lì xì':'Mở quà',chest:'Mở rương',prey:'Bắt mồi',berry:CHM.berry?CHM.berry.lbl:CHM.bushTx?CHM.bushTx.lbl:CHM.pick?CHM.pick.lbl:'Hái quả',water:'Uống nước',egg:'Ấp trứng',big:'Săn mồi lớn',fstar:'Nhặt sao rơi',herd:'Chào đàn khủng long'};
 function findCand(p){const q=p.d.g.position,k=(has(p,'glasses')?1.45:1)*BUF.reach(p);
-  if(dist(q,big.g.position)<5.4*k)return{type:'big',pos:big.g.position,o:big};
+  if(!CHM.noBig&&dist(q,big.g.position)<5.4*k)return{type:'big',pos:big.g.position,o:big};/* Tổ: con mồi lớn vẫn chạy trong vòng lặp (bị kéo về mép đảo) nhưng không săn được */
   for(const r of prey)if(r.alive&&dist(q,r.g.position)<2.5*k)return{type:'prey',pos:r.g.position,o:r};
   for(const c of chests)if(c.on&&dist(q,c.g.position)<2.6*k)return{type:'chest',pos:c.g.position,o:c};
   for(const e of EGIFT)if(e.on&&dist(q,e.g.position)<2.4*k)return{type:'egift',pos:e.g.position,o:e};
@@ -1671,10 +1704,16 @@ function snapshot(){P.filter(p=>!p.off&&p.name).forEach(p=>NET.store.set(p.code|
     players:[...NET.store.values()].slice(-60)}}
 /* Chỉ gửi ảnh chụp đảo khi tiến độ thật sự thay đổi (bỏ qua vị trí con mồi, bụi cây, rương) để tiết kiệm lượt ghi */
 let snapSig='',snapLast=0,snapW=0,snapCh=0;
-async function pushSnap(final){if(NET.role!=='host')return;const s=snapshot(),sig=JSON.stringify([s.ch,s.sh,s.dr,s.pl,s.cx,s.fl,s.eggs,s.babies,s.chief,s.players.map(p=>[p.code,p.name,p.lv,p.kind,p.col,p.stars,p.items])]);
-  if(sig===snapSig)return;/* máy chủ chỉ nhận 1 lần ghi mỗi 10 giây: chờ đủ rồi gửi bản mới nhất */
+/* Bản sao đảo trong máy của chúa đảo (un=1: chưa chắc đã lên máy chủ). Máy chủ chỉ nhận 1 lần ghi mỗi 10 giây và cú ghi lúc rời trang
+   có thể không tới (mất mạng, 429): lần sau giữ lại đảo này mà ảnh chụp trên máy chủ cũ hơn bản sao thì dùng bản sao, để việc vừa làm không mất */
+const ISL_K='dinoIsl:'+ROOM_BASE;
+function islKeep(s){if(NET.role==='host')LS.set(ISL_K,Object.assign({},s,{un:1}))}
+function islPick(s){const L=LS.get(ISL_K);if(!L||!L.un||L.v!==1||L.ep!==(window.DINO_EPOCH||'')||(L.ch||1)!==CH)return s;return !s||(L.t||0)>(s.t||0)?L:s}
+const snapSigOf=s=>JSON.stringify([s.ch,s.sh,s.dr,s.pl,s.cx,s.fl,s.eggs,s.babies,s.chief,s.players.map(p=>[p.code,p.name,p.lv,p.kind,p.col,p.stars,p.items])]);
+async function pushSnap(final){if(NET.role!=='host')return;const s=snapshot(),sig=snapSigOf(s);
+  if(sig===snapSig)return;if(sig!==pushSnap.kept||final){pushSnap.kept=sig;islKeep(s)}/* máy chủ chỉ nhận 1 lần ghi mỗi 10 giây: chờ đủ rồi gửi bản mới nhất */
   const w=10500-(Date.now()-snapLast);if(w>0&&!final&&s.ch===snapCh){if(!snapW)snapW=setTimeout(()=>{snapW=0;pushSnap()},w);return}
-  snapSig=sig;snapLast=Date.now();snapCh=s.ch;try{const r=await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(s),keepalive:!!final});if(r.status===429)snapSig=''}catch(e){}}
+  snapSig=sig;snapLast=Date.now();snapCh=s.ch;try{const r=await fetch(SYNC_URL,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(s),keepalive:!!final});if(r.status===429)snapSig='';else if(r.ok){const L=LS.get(ISL_K);if(L&&L.t===s.t){L.un=0;LS.set(ISL_K,L)}}}catch(e){}}
 async function pullSnap(){try{const r=await fetchT(SYNC_URL,{cache:'no-store'});if(!r.ok)return null;const s=await r.json();return s&&s.v===1?s:null}catch(e){return null}}
 function applySnap(s,full){if(!s)return;if((s.ch||1)!==CH)full=false;if(full&&s.sh>shells){shells=s.sh;castleUpd()}if(full){chApply(s);flagsSet(s.fl);drSet(s.dr)}(s.players||[]).forEach(x=>{const k=x&&(x.code||x.name);if(k&&!NET.store.has(k))NET.store.set(k,x)});if(!full)return;
   (s.bush||[]).forEach((h,i)=>{const b=bushes[i];if(b){b.has=!!h;b.br.visible=!!h;if(!h)b.t=10}});
@@ -1691,7 +1730,8 @@ function adoptBabies(p){babies.forEach(b=>{if(b.par===p&&!isMom(b,p))b.par=null;
 function restoreFor(p){const x=NET.store.get(p.code)||(!p.code&&NET.store.get(p.name));if(!x||p.restored)return;p.restored=true;if(p.i===NET.me)applyRestore(x);else deliver(p.i,{t:'restore',stars:x.stars,items:x.items,hid:x.hid,food:x.food})}
 function applyRestore(x){const p=P[NET.me];if(!x||p.restoredSelf)return;p.restoredSelf=true;if((x.stars||0)>p.stars)p.stars=x.stars;if(x.food)p.food=Math.max(p.food,x.food);
   {const re=hidSet(p,x.hid);(x.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);if(!re&&worn(p,id))equip(p.d,id)}});if(re)redress(p)}bagHud(p);if(x.stars||(x.items||[]).length)toast('Chào mừng '+p.name+' quay lại! Sao và túi đồ đã được khôi phục.')}
-addEventListener('pagehide',()=>{if(NET.role==='host'&&others())pushSnap(true)});
+/* rời trang: chúa đảo luôn gửi ảnh chụp cuối, kể cả khi chơi một mình trên đảo (trước đây chỉ gửi khi có bạn khác nên việc vừa làm bị mất) */
+addEventListener('pagehide',()=>{if(NET.role==='host')pushSnap(true)});
 
 function onNet(m,src){if(!m||!m.t)return;const h=NET.role==='host';
   if(m.t==='full'){netFail('Đảo đã đủ '+(m.max||10)+' người. Bạn chọn chơi 1 người hoặc thử lại sau nhé.');try{NET.peer.destroy()}catch(e){}NET.conn=null}
@@ -1755,7 +1795,7 @@ function acceptConn(conn){conn.on('open',()=>{let want=conn.metadata&&conn.metad
     if(!(conn.metadata&&conn.metadata.back)){SFX.good();toast('Có bạn mới vào đảo!')}})}
 function tryHost(){NT.n++;const peer=mkPeer(ROOM);NET.peer=peer;NET.conns=new Map();
   peer.on('open',()=>{if(NET.role)return;NET.me=0;goOnline('host');setChief(0);
-    pullSnap().then(s=>{if(!s)return;if(DAO&&!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
+    pullSnap().then(s=>{s=islPick(s);if(!s)return;if(DAO&&!URLCH&&s.ch&&s.ch!==CH&&Date.now()-s.t<7*864e5&&!others()&&hop()){gotoCh(s.ch,{m:'on'});return}applySnap(s,Date.now()-s.t<7*864e5);restoreFor(P[NET.me])})});
   peer.on('connection',acceptConn);peer.on('disconnected',()=>hostLost(peer));
   peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();tryJoin()}else if(!NET.role)netFail('Chưa vào được đảo ('+(e.type||e.message)+'). Kiểm tra mạng rồi bấm Vào đảo lần nữa nhé.')})}
 /* Chúa đảo mất kết nối tới máy chủ (đổi mạng, máy ngủ): thử giữ lại đảo, nếu người khác đã giữ thì vào làm khách */
@@ -1811,10 +1851,12 @@ function ask(p,q,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};c
   const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.06+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
   const l=pn.q('listen');l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(q.passage?q.passage+' '+q.q:q.q.replace('___','blank'));
   if(q.order){renderOrder(pn,q);l.textContent='Nghe gợi ý';l.onclick=()=>say(q.say)}
-  if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},350)}
+  if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},350)}
   /* Tự đọc câu hỏi tiếng Anh khi bảng hiện ra (bài đọc chỉ đọc câu hỏi, không đọc cả đoạn văn để bé tự đọc).
      Câu hướng dẫn tiếng Việt, bài nghe (đã tự đọc ở trên) và bài xếp câu (đọc ra là lộ đáp án) thì không đọc. */
-  else if(!q.order&&q.q&&!VI_RE.test(q.q)){const t=q.q.replace(/_{2,}/g,'blank');setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},350)}}
+  else if(!q.order&&q.q&&!VI_RE.test(q.q)){const t=q.q.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},350)}
+  /* Tải trước các câu sẽ đọc tiếp (câu tự đọc ở trên đã tải từ lúc gọi say) để bấm "Nghe" là có tiếng ngay */
+  ttsPre(q.say);if(q.passage)ttsPre(q.passage+' '+q.q)}
 const VI_RE=/[ăâđêôơưạảãàáậầấẩẫằắẳẵặèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
 const OOPS=['Tiếc quá!','Chưa đúng rồi!','Cố lên nào!','Lần sau nhé!'];
 const CHEER=['Giỏi quá!','Tuyệt vời!','Đúng rồi, siêu thật!','Xuất sắc!','Hoan hô!','Quá đỉnh!'];
@@ -1904,11 +1946,11 @@ function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)
   frame(pn,p,'Nói');pn.q('tbar').hidden=true;{const pa=pn.q('passage');pa.hidden=true;pa.textContent=''}
   /* Dọn hẳn đáp án của câu trước (hình, chip xếp câu) để câu Nói không hiện lẫn nội dung cũ */
   {const o=pn.q('opts');o.hidden=true;o.innerHTML='';o.classList.remove('pics','ord')}
-  const l=pn.q('listen');l.textContent='Nghe mẫu';l.onclick=()=>say(text);renderSpk(pn)}
+  const l=pn.q('listen');l.textContent='Nghe mẫu';l.onclick=()=>say(text);ttsPre(text);renderSpk(pn)}
 function renderSpk(pn){const s=pn.spk,bx=pn.q('spk'),qt=pn.q('qtext');bx.innerHTML='';pn.q('next').hidden=true;
   if(s.mode==='mic'){qt.textContent=s.text;
     bx.innerHTML='<div class="row"><button class="mic micB"></button><button class="ghost swap">Không dùng micro</button></div><div class="heard"></div><p class="note">Bấm nút, đọc to câu trên, rồi bấm lại để dừng.</p>';
-    pn.q('micB').onclick=()=>(canRec()?recMic(pn):mic(pn));pn.q('swap').onclick=()=>{if(s.rec){try{s.rec.onstop=null;s.rec.stop();s.rec.stream.getTracks().forEach(t=>t.stop())}catch(e){}aSess('auto');s.rec=null;s.live=false;micPn=null}else if(s.live&&micPn===pn)dict.stop().catch(()=>{});s.mode='read';renderSpk(pn)};micBtn(pn);showHeard(pn)}
+    pn.q('micB').onclick=()=>(canRec()?recMic(pn):mic(pn));pn.q('swap').onclick=()=>{if(s.rec){try{s.rec.onstop=null;s.rec.stop();s.rec.stream.getTracks().forEach(t=>t.stop())}catch(e){}aSess('playback');s.rec=null;s.live=false;micPn=null}else if(s.live&&micPn===pn)dict.stop().catch(()=>{});s.mode='read';renderSpk(pn)};micBtn(pn);showHeard(pn)}
   else if(s.mode==='read'){qt.textContent=s.text;
     bx.innerHTML='<p class="note">Nghe mẫu, đọc to câu này 2 lần cho nhớ. Sau đó câu sẽ ẩn đi và bạn xếp lại từ trí nhớ.</p><div class="row"><button class="go rd">Mình đọc xong rồi</button></div>';
     pn.q('rd').onclick=()=>{SFX.click();s.mode='build';s.built=[];s.pool=shuffle(s.text.split(' ').map((w,i)=>({w,i})));renderSpk(pn)}}
@@ -1933,7 +1975,7 @@ async function getMic(){aSess('play-and-record');const go=c=>navigator.mediaDevi
   try{return await go({echoCancellation:true,noiseSuppression:true})}catch(e){
     if(e&&(e.name==='OverconstrainedError'||e.name==='TypeError'))return await go(true);
     if(e&&e.name==='InvalidStateError'){aSess('auto');await new Promise(r=>setTimeout(r,250));aSess('play-and-record');try{return await go(true)}catch(e2){aSess('auto');throw e2}}
-    aSess('auto');throw e}}
+    aSess('playback');throw e}}
 
 function canRec(){try{return !!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)}catch(e){return false}}
 function recType(){const c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];for(const t of c)try{if(MediaRecorder.isTypeSupported(t))return t}catch(e){}return ''}
@@ -1941,14 +1983,14 @@ async function recMic(pn){const s=pn.spk,fb=pn.q('fb');
   if(s.rec){if(s.rec.state==='recording')s.rec.stop();return}
   if(s.busyChk)return;
   if(micPn&&micPn!==pn){fb.className='fb no';fb.textContent='Micro đang được bạn kia dùng. Chờ chút hoặc chọn "Không dùng micro".';return}
-  micPn=pn;fb.textContent='';s.marks=null;try{ttsEl().pause();speechSynthesis.cancel()}catch(e){}
+  micPn=pn;fb.textContent='';s.marks=null;try{ttsStop();speechSynthesis.cancel()}catch(e){}
   let st;try{st=await getMic()}catch(e){micPn=null;const den=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
     fb.className='fb no';fb.textContent=micErrMsg(e)+(den?'':' Chuyển sang xếp câu nhé.');if(!den)setTimeout(()=>{if(pn.spk===s){s.mode='read';renderSpk(pn)}},1300);return}
   if(pn.spk!==s){st.getTracks().forEach(t=>t.stop());micPn=null;return}
   const ty=recType(),ch=[];let rec;try{rec=ty?new MediaRecorder(st,{mimeType:ty}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(t=>t.stop());micPn=null;return mic(pn)}
   s.rec=rec;s.live=true;s.final='';s.partial='';micBtn(pn);pn.q('heard').classList.remove('marks');pn.q('heard').textContent='Đang nghe…';const t0=Date.now();
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());aSess('auto');clearTimeout(s.to);s.rec=null;s.live=false;micPn=null;micBtn(pn);if(pn.spk!==s)return;
+  rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());aSess('playback');clearTimeout(s.to);s.rec=null;s.live=false;micPn=null;micBtn(pn);if(pn.spk!==s)return;
     if(Date.now()-t0<700){fb.className='fb no';fb.textContent='Bấm nút rồi đọc to cả câu nhé!';pn.q('heard').textContent='…';return}
     sttCheck(pn,new Blob(ch,{type:(rec.mimeType||ty||'audio/mp4')}))};
   rec.start();clearTimeout(s.to);s.to=setTimeout(()=>{if(rec.state==='recording')rec.stop()},12000)}
@@ -2069,7 +2111,7 @@ function update(dt){tSec+=dt;
     r.legs.forEach((l,i)=>l.rotation.x=Math.sin(r.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.8);if(r.fleeing&&sp&&Math.random()<dt*6)FX.dust(g.x,g.y,g.z,1)}
   updChests(dt,tSec);
   if(NET.role!=='guest')for(const b of bushes)if(!b.has&&(b.t-=dt)<=0){b.has=true;b.br.visible=true;FX.berry(b.x,b.g.position.y,b.z)}
-  if(NET.role!=='guest'){const g=big.g.position;big.scare=Math.max(0,big.scare-dt);if(Math.random()<dt*.3)big.dir+=(Math.random()-.5)*2;
+  if(NET.role!=='guest'&&!CHM.noBig){const g=big.g.position;big.scare=Math.max(0,big.scare-dt);if(Math.random()<dt*.3)big.dir+=(Math.random()-.5)*2;
     const held=P.some(p=>p.busy&&p.cand&&p.cand.o===big)&&!big.scare,sp=held?0:big.scare?4:.9;
     g.x+=Math.sin(big.dir)*sp*dt;g.z+=Math.cos(big.dir)*sp*dt;const ox=g.x,oz=g.z;push(g,2.2);if(ox!==g.x||oz!==g.z)big.dir+=2;g.y=hAt(g.x,g.z);
     turn(big.g,big.dir,dt*2);const prev=Math.sin(big.ph);big.ph+=dt*sp*2.2;const s=Math.sin(big.ph);big.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?s:-s)*.35);
@@ -2129,12 +2171,19 @@ function renderBoard(on){const list=on.slice().sort((a,b)=>b.stars-a.stars||a.i-
     const st=document.createElement('span');st.className='bs';st.textContent=p.stars;
     r.append(rk,dot,nm,st);box.appendChild(r)});
   if(list.length<2){const w=document.createElement('div');w.className='bwait';w.textContent='Chờ bạn ở máy khác vào…';box.appendChild(w)}box.classList.toggle('many',list.length>2)}
-/* Xong chương: khủng long con của bé về Tổ riêng. Ghi vào hàng chờ trên máy (dinoNestQ:<mã>); dino/ch/home.js gửi lên máy chủ khi bé vào Tổ */
-function nestSend(p){if(!p||!p.code||HOME)return 0;const mine=babies.filter(b=>b.pc?b.pc===p.code:b.par===p);if(!mine.length)return 0;
+/* Khủng long con của bé về Tổ riêng: lúc bé từ màn chơi về Tổ (chưa xong chương) và lúc xong chương. Ghi vào hàng chờ trên máy
+   (dinoNestQ:<mã>); dino/ch/home.js gửi lên máy chủ khi bé vào Tổ. Bé vẫn theo mẹ trên đảo. dinoNestSent:<mã> nhớ mỗi đảo đã gửi
+   mấy bé (theo thứ tự nở) để về Tổ rồi quay lại chơi, xong chương không gửi trùng; xong chương thì xoá số đếm (lượt chơi mới nở lại từ đầu). */
+const nestIk=()=>CH+'|'+(NET.role?(DAO&&DAO.code)||'pub':'local'+(solo?1:2));
+/* chơi lại từ đầu (không tiếp tục bản lưu): đảo mới, đếm lại từ 0 */
+function nestReset(){P.forEach(p=>{if(!p||!p.code)return;const sk='dinoNestSent:'+p.code,sent=LS.get(sk);if(sent&&nestIk() in sent){delete sent[nestIk()];LS.set(sk,sent)}})}
+function nestSend(p,end){if(!p||!p.code||HOME)return 0;const all=babies.filter(b=>b.pc?b.pc===p.code:b.par===p),sk='dinoNestSent:'+p.code,sent=LS.get(sk)||{},
+  ik=nestIk(),n0=Math.min(+sent[ik]||0,all.length),mine=all.slice(n0);
+  if(end)delete sent[ik];else sent[ik]=all.length;LS.set(sk,sent);if(!mine.length)return 0;
   const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-30));return mine.length}
 function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);
-   mine.forEach(p=>{const n=nestSend(p);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});
+   mine.forEach(p=>{const n=nestSend(p,1);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});
    const bx=$('#endBadge');bx.innerHTML='';const b=document.createElement('div');b.className='badge big';b.innerHTML='<i>'+CH+'</i><span><b>Huy hiệu: '+BADGE[CH]+'</b><small>'+(nb.length?'Mới cho '+nb.map(x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')).join(', '):'Đã có từ trước')+'</small></span>';bx.appendChild(b);
    $('#cert').hidden=!CHC.cert}
   const rw=ITEMS.find(it=>it.rw===CH);if(rw)P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>{if(!has(p,rw.id)){gain(p,rw.id);bagHud(p)}});if(rw)saveAll(true);
@@ -2218,7 +2267,7 @@ function restoreLocal(s){if(!s)return;won=!!s.won;shells=s.sh||0;castleUpd();chA
   (s.babies||[]).forEach(b=>{const e=eggs[b.ei]&&!eggs[b.ei].done?eggs[b.ei]:eggs.find(z=>!z.done);if(!e)return;e.done=true;e.m.visible=false;
     const par=P[b.pi]||P[0],d=makeDino(...COLS[COLS[b.col]?b.col:0],null,b.kind),g=par.d.g.position;d.g.position.set(g.x-1.5,hAt(g.x-1.5,g.z-1.5),g.z-1.5);d.g.scale.setScalar(b.s||.35);scene.add(d.g);
     babies.push({d,par,pname:par.name,pc:par.code||'',kind:b.kind,col:COLS[b.col]?b.col:0,s:b.s||.35,egg:e})})}
-function saveAll(cloud){if(!started)return;if(NET.role){saveProf(P[NET.me],cloud)}else{saveProf(P[0],cloud);if(!solo)saveProf(P[1],cloud);LS.set(saveKey(solo),localWorld())}}
+function saveAll(cloud){if(!started)return;if(NET.role){saveProf(P[NET.me],cloud);if(NET.role==='host')try{const s=snapshot(),g=snapSigOf(s);if(g!==snapSig&&g!==pushSnap.kept){pushSnap.kept=g;islKeep(s)}}catch(e){}}else{saveProf(P[0],cloud);if(!solo)saveProf(P[1],cloud);LS.set(saveKey(solo),localWorld())}}
 let saveT=3,cloudN=5;
 /* đếm theo giờ thật (không theo dt đã chặn 0,05 s/khung): máy vẽ chậm vẫn lưu đúng 10 giây một lần; tối đa 1 giây mỗi khung
    để tab ẩn quay lại không tính cả quãng ẩn */
@@ -2313,7 +2362,7 @@ function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row]
   if(p.code)fetchProf(p.code).then(d=>{if(d&&d.ir&&d.ir!==(p.ir||'')){restoreStats(p,d);saveProf(p,false)}})}
 /* Lần chơi gần nhất (chương + chế độ) cho nút "Chơi ngay" */
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
-const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
+const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else{LS.del(saveKey(s));if(!HOME)nestReset()}started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=1;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank','scrKid'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal'||id==='scrKid';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
@@ -2330,12 +2379,12 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
 /* Menu ⋯: về màn hình chính, tải lại màn đang chơi. Chạm 2 lần để chắc chắn (tránh bé bấm nhầm). */
 {const sure=(title,msg,ok,fn)=>{menuOpen(false);SFX.click();const o=$('#cfmOv');$('#cfmT').textContent=title;$('#cfmM').textContent=msg;$('#cfmOk').textContent=ok;o.hidden=false;$('#cfmNo').focus();
    $('#cfmOk').disabled=$('#cfmNo').disabled=false;const close=()=>{o.hidden=true;$('#cfmOk').onclick=$('#cfmNo').onclick=o.onclick=null};$('#cfmNo').onclick=()=>{SFX.click();close()};o.onclick=e=>{if(e.target===o)close()};$('#cfmOk').onclick=()=>{$('#cfmOk').disabled=$('#cfmNo').disabled=true;close();fn()}};
- const leave=(auto,n,dao)=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.home?'Đang về Tổ của bạn…':n?'Đang mở chương '+n+'…':auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host'&&others())pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(n||CH,auto,dao),150)};
+ const leave=(auto,n,dao)=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.home?'Đang về Tổ của bạn…':n?'Đang mở chương '+n+'…':auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host')pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(n||CH,auto,dao),150)};
  $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
  /* Tổ <-> màn chơi: trong chương thì về Tổ, trong Tổ thì quay lại chương chơi gần nhất (một máy) */
  if(HOME)$('#goNest .lb').textContent='Quay lại chơi';
- $('#goNest').onclick=e=>{e.stopPropagation();if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+'. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1},n,''));return}
-   sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''))};
+ $('#goNest').onclick=e=>{e.stopPropagation();if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+', chơi tiếp chỗ đang dở. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1,r:1},n,''));return}
+   sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>{P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>nestSend(p));leave({m:'local',n:1,home:1},1,'')})};
  $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2,home:HOME?1:0}))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cfmOv').hidden)$('#cfmNo').click()})}
 /* Nút cài PWA: Android/Chrome có lời mời cài; iPhone/iPad chỉ hiện hướng dẫn */

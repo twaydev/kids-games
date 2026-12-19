@@ -92,6 +92,9 @@ test('bảng đáp án đang ẩn không hiện lẫn hình/chip của câu trư
 test('câu Nói: xếp đúng hay sai đều có hiệu ứng lớn, không lộ câu đúng, bảng tự đóng', async ({ page }) => {
   await quickStartLocal(page, 1, 1);
   const pn = page.locator('body > .qp').first();
+  // Lời nhận xét chỉ hiện ~1,4 giây: máy CI chậm có khi không kịp thấy lớp no/ok. Ghi lại mọi lớp .fb từng có rồi kiểm trên bản ghi.
+  await page.evaluate(() => { const fb = document.querySelector('body > .qp .fb'); window.__fbLog = []; new MutationObserver(() => window.__fbLog.push(fb.className)).observe(fb, { attributes: true, attributeFilter: ['class'] }); });
+  const sawFb = async re => { await expect.poll(() => page.evaluate(src => window.__fbLog.some(c => new RegExp(src).test(c)), re.source)).toBe(true); await page.evaluate(() => { window.__fbLog = []; }); };
   const build = async wrong => {
     if (await pn.locator('.swap').isVisible()) await pn.locator('.swap').click();
     await pn.locator('.rd').click();
@@ -111,16 +114,16 @@ test('câu Nói: xếp đúng hay sai đều có hiệu ứng lớn, không lộ
   await open();
   for (let i = 0; i < 3; i++) {
     await build(true);
-    if (i < 2) { await expect(pn.locator('.fb')).toHaveClass(/\bno\b/); await expect(pn.locator('.fb')).toBeHidden(); await expect(pn.locator('.rd')).toBeVisible({ timeout: 10_000 }); }
+    if (i < 2) { await sawFb(/\bno\b/); await expect(pn.locator('.fb')).toBeHidden(); await expect(pn.locator('.rd')).toBeVisible({ timeout: 10_000 }); }
   }
-  await expect(pn.locator('.fb')).toHaveClass(/\bno\b/);
+  await sawFb(/\bno\b/);
   await expect(pn.locator('.fb')).toBeHidden();
   await expect(page.locator('body')).not.toContainText('Câu đúng là');
   await expect(pn).toBeHidden({ timeout: 20_000 });
   // Đúng
   await open();
   await build(false);
-  await expect(pn.locator('.fb')).toHaveClass(/\bok\b/);
+  await sawFb(/\bok\b/);
   await expect(pn.locator('.fb')).toBeHidden();
   await expect(pn).toBeHidden({ timeout: 20_000 });
   await expect(page.locator('.fwTxt')).toHaveCount(0, { timeout: 20_000 });

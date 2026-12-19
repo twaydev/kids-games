@@ -154,6 +154,34 @@ test('xong chương 1: khủng long con của bé vào hàng chờ về Tổ', a
   await expect(page.locator('body')).toContainText('đã về Tổ riêng');
 });
 
+test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào Tổ từ màn chơi; quay lại chơi, xong chương không gửi trùng', async ({ page }) => {
+  test.setTimeout(180_000);
+  await quickStartLocal(page, 1);
+  const code = await page.evaluate(() => { const H = window.__v2play; H.hatch(2); return H.P[0].code; });
+  await page.click('#more');
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(/[?&]home=1/);
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  // 2 bé hiện trong Tổ (hàng chờ gửi lên máy chủ khi vào Tổ)
+  await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(2);
+  await expect(page.locator('#eggs')).toContainText('2/30 khủng long con');
+  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({ '1|local1': 2 });
+  await expect.poll(() => page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]').length, code), { timeout: 20_000 }).toBe(0);
+  // quay lại chơi: 2 bé vẫn theo mẹ trên đảo; nở thêm 1 bé, xong chương thì chỉ bé mới về Tổ
+  await page.click('#more');
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(u => !/home=1/.test(u.search));
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => window.__v2play.babies.length), { timeout: 15_000 }).toBe(2);
+  await page.evaluate(() => { const H = window.__v2play; H.hatch(1); H.babies.forEach(b => { b.s = 1; }); });
+  await expect(page.locator('#endH')).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]').length, code)).toBe(1);
+  await expect(page.locator('body')).toContainText('1 khủng long con của');
+  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({});   // xong chương: lượt sau đếm lại
+});
+
 test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ) và đủ trang trí', async ({ page }) => {
   await openHome(page, true);
   const code = await page.evaluate(() => window.__v2play.P[0].code);
