@@ -2412,7 +2412,7 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
  $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
  /* Tổ <-> màn chơi: trong chương thì về Tổ, trong Tổ thì quay lại chương chơi gần nhất (một máy) */
  if(HOME&&!VISIT){const b=$('#goNest');b.title='Quay lại chơi';b.setAttribute('aria-label','Quay lại chơi');b.firstChild.textContent='🏝️'}
- $('#goNest').onclick=e=>{e.stopPropagation();if(VISIT){sure('Về Tổ của bạn?','Rời tổ của bạn ấy, về Tổ của mình.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''));return}if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+', chơi tiếp chỗ đang dở. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1,r:1},n,''));return}
+ $('#goNest').onclick=e=>{e.stopPropagation();if(VISIT){sure('Về Tổ của bạn?','Rời tổ của bạn ấy, về Tổ của mình.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''));return}if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));if(l.m==='on'){sure('Quay lại chơi?','Vào lại đảo online đang chơi. Tổ đã được lưu.','Đi thôi',()=>leave({m:'on'},n,/^[A-Z0-9]+$/.test(l.dao||'')?l.dao:''));return}sure('Quay lại chơi?','Mở lại chương '+n+', chơi tiếp chỗ đang dở. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1,r:1},n,''));return}
    sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>{P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>nestSend(p));leave({m:'local',n:1,home:1},1,'')})};
  $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2,home:HOME?1:0,visit:VISIT}))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cfmOv').hidden)$('#cfmNo').click()})}
@@ -2475,7 +2475,8 @@ if(DAO||NETMODE==='lan'){$('#optBox').hidden=false;$('#optBtn').setAttribute('ar
 daoUi();
 $('#mo').onclick=()=>{if($('#mo').disabled||!$('#busy').hidden)return;if(!needNames(1))return;SFX.init();
   const want=daoKind==='pri'?daoParse($('#daoIn').value):null;
-  if(!(daoKind==='pri'&&!want))lastSet({ch:CH,m:'on'});
+  /* nhớ cả mã đảo riêng: từ Tổ bấm "Quay lại chơi" thì vào lại đúng đảo online đang chơi */
+  if(!(daoKind==='pri'&&!want))lastSet({ch:want&&want.ch?want.ch:CH,m:'on',dao:want?want.code:''});
   if(daoKind==='pri'&&!want){$('#daoInfo').classList.add('bad');$('#daoInfo').textContent='Hãy nhập mã đảo riêng, hoặc chọn Đảo chung.';$('#daoIn').focus();return}
   const cur=DAO?DAO.code:null,wc=want?want.code:null;
   if(wc!==cur){plSave();netBusy(true,want?'Đang tìm đảo riêng '+daoFmt(wc)+'…':'Đang tìm đảo chung…');gotoCh(want&&want.ch?want.ch:CH,{m:'on'},wc||'');return}

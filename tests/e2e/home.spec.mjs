@@ -55,6 +55,29 @@ test('từ màn chơi về Tổ bằng nút tròn trên màn chơi, Tổ không 
   expect(errors).toEqual([]);
 });
 
+test('đang chơi đảo online riêng: về Tổ rồi bấm "Quay lại chơi" thì vào lại đúng đảo online, nút Nói vẫn còn', async ({ page }) => {
+  test.setTimeout(180_000);
+  const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code = Array.from({ length: 4 }, () => ABC[Math.floor(Math.random() * 32)]).join('') + 'ABA';
+  await page.goto('/dino/?dao=' + code);
+  await expect(page.locator('#scrOnline')).toBeVisible({ timeout: 30_000 });
+  await page.click('#mo');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 40_000 });
+  await expect(page.locator('#socB')).toBeVisible();
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(/[?&]home=1/);
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('#goNest')).toHaveAttribute('aria-label', 'Quay lại chơi');
+  await page.click('#goNest');
+  await expect(page.locator('#cfmM')).toContainText('đảo online');
+  await page.click('#cfmOk');
+  await page.waitForURL(u => !/home=1/.test(u.search) && new RegExp('dao=' + code).test(u.search));
+  await expect(page.locator('#start')).toBeHidden({ timeout: 40_000 });
+  await expect(page.locator('#lvl')).toHaveText(/Online/);
+  await expect(page.locator('#socB')).toBeVisible();
+});
+
 test('khủng long con trong hàng chờ về Tổ và được lưu lên máy chủ', async ({ page }) => {
   await openHome(page);
   const code = await page.evaluate(() => window.__v2play.P[0].code);
