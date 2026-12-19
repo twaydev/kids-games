@@ -41,7 +41,8 @@ const shot = async (vp, q, look, tag) => {
   await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e.message).slice(0, 140)));
   try {
-    // như test Tổ: vào chương 1 một lần trước để có bé (hồ sơ), rồi mới mở Tổ
+    // như capture.mjs: mở màn hình chính trước (lần đầu tạo bé mặc định); như test Tổ: vào chương 1 một lần, rồi mới mở Tổ
+    await page.goto(base + '?event=none'); await page.waitForSelector('#start', { state: 'visible', timeout: 90_000 }); await page.waitForTimeout(2500);
     await page.goto(base + 'manifest.webmanifest');
     await page.evaluate(q => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', q); }, q);
     await page.goto(base + '?event=none');
@@ -58,7 +59,7 @@ const shot = async (vp, q, look, tag) => {
     await page.waitForTimeout(800); const b = await m(); await page.screenshot({ path: path.join(OUT, tag + '-2.png') });
     for (let i = 0; i < 6; i++) await page.click('#zout'); await page.waitForTimeout(1500); const c = await m(); await page.screenshot({ path: path.join(OUT, tag + '-3-toan-canh.png') });
     console.log('TO ' + tag, JSON.stringify({ a, b, c, errs }));
-  } catch (e) { console.log('TO ' + tag, JSON.stringify({ fail: String(e.message).slice(0, 200), errs })); }
+  } catch (e) { console.log('TO ' + tag, JSON.stringify({ fail: String(e.message).slice(0, 200), errs })); await page.screenshot({ path: path.join(OUT, tag + '-loi.png') }).catch(() => {}); }
   await ctx.close();
 };
 await shot({ width: 1100, height: 620 }, 'high', '', 'may-tinh-cao');
@@ -74,6 +75,7 @@ const timing = async (q, vp, tag) => {
   await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 9e6 / 8, uploadThroughput: 3e6 / 8 });
   await page.addInitScript(() => { window.__T = {}; new MutationObserver(() => { if (!window.__T.load && !document.getElementById('load') && document.body) window.__T.load = performance.now(); }).observe(document, { childList: true, subtree: true });
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__T.lt = (window.__T.lt || 0) + e.duration; window.__T.ltMax = Math.max(window.__T.ltMax || 0, e.duration); } }).observe({ type: 'longtask', buffered: true }); } catch (e) {} });
+  await page.goto(base + '?event=none'); await page.waitForSelector('#start', { state: 'visible', timeout: 90_000 }); await page.waitForTimeout(2500);
   await page.goto(base + 'manifest.webmanifest');
   await page.evaluate(q => { localStorage.setItem('dinoQm', q); }, q);
   for (const [ch, run] of [[1, 'dau'], [3, 'dau'], [3, 'lai'], [7, 'dau'], [12, 'dau']]) {
@@ -82,7 +84,7 @@ const timing = async (q, vp, tag) => {
     await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })));
     const t0 = Date.now();
     await page.goto(base + '?event=none&ch=' + ch);
-    await page.waitForSelector('#start', { state: 'hidden', timeout: 120_000 });
+    try { await page.waitForSelector('#start', { state: 'hidden', timeout: 120_000 }); } catch (e) { console.log('TIME ' + tag + ' ch' + ch + ' fail'); await page.screenshot({ path: path.join(OUT, 'time-loi-' + tag + ch + '.png') }); continue; }
     const wall = Date.now() - t0;
     const r = await page.evaluate(() => { const nav = performance.getEntriesByType('navigation')[0], res = performance.getEntriesByType('resource');
       const big = res.map(e => [e.name.replace(location.origin, ''), Math.round(e.transferSize / 1024), Math.round(e.responseEnd - e.startTime)]).sort((a, b) => b[1] - a[1]).slice(0, 8);
