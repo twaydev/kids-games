@@ -16,6 +16,8 @@ test('nút Đổi màn: chọn chương đã mở và sang chơi luôn, chương
   await expect(tiles.nth(2)).toBeEnabled();
   await expect(tiles.nth(3)).toBeDisabled();
   await expect(tiles.nth(3)).toContainText('Chưa mở');
+  // TẠM (bỏ trước khi gộp): in ảnh bảng chọn chương ra log CI để xem lại
+  console.log('IMG doi-man 0 ' + (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64'));
 
   // Đóng rồi mở lại: nút × và bấm ra ngoài
   await page.click('#chpX');
@@ -31,4 +33,5 @@ test('nút Đổi màn: chọn chương đã mở và sang chơi luôn, chương
   expect(new URL(page.url()).searchParams.get('ch')).toBe('3');
   await page.click('#goCh');
   await expect(page.locator('#chpGrid button').nth(2)).toHaveClass(/\bcur\b/);
+  console.log('IMG doi-man 1 ' + (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64'));
 });
