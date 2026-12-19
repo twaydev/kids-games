@@ -52,10 +52,10 @@ test('thay đồ: gỡ kính, đổi mũ, đồ cất vẫn có tác dụng và 
   await page.locator('#ward').click();
   const P = page.locator('#wardP');
   await expect(P).toBeVisible();
-  // ván trượt không có trong bảng (hình của nó là tác dụng), diều thì có
-  await expect(P.locator('.wG button')).toHaveCount(4);
+  // ván trượt và diều đều có trong bảng
+  await expect(P.locator('.wG button')).toHaveCount(5);
   await expect(P.locator('[data-id="kite"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(P.locator('[data-id="skate"]')).toHaveCount(0);
+  await expect(P.locator('[data-id="skate"]')).toHaveAttribute('aria-pressed', 'true');
   for (const id of ['hat', 'glasses', 'boots']) await expect(P.locator(`[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
   // gỡ kính
   await P.locator('[data-id="glasses"]').click();

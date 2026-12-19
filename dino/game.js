@@ -947,12 +947,12 @@ const ITEMS=[{id:'claws',n:'Móng vuốt dài',fx:'Bắt mồi được thêm 10
   {id:'santahat',n:'Mũ Noel',fx:'Thưởng sự kiện Giáng sinh.',ach:'event'},{id:'tetlantern',n:'Đèn lồng Tết',fx:'Thưởng sự kiện Tết.',ach:'event'}];
 const has=(p,id)=>p.items.includes(id);
 /* Thay đồ (Tung 18/12): bé gỡ hoặc mặc lại đồ đã có. p.hid là danh sách đồ đang cất; đồ cất vẫn giữ tác dụng (has) để không đổi luật chơi.
-   Mỗi chỗ (mũ, kính, giày, lưng) chỉ đeo một món: mặc món khác cùng chỗ thì món cũ tự cất. Ván trượt không cất được vì hình của nó là tác dụng (p.skating). Diều cất được: cất thì diều biến mất, không chỉ đường nữa. */
+   Mỗi chỗ (mũ, kính, giày, lưng) chỉ đeo một món: mặc món khác cùng chỗ thì món cũ tự cất. Ván trượt và diều đều cất được: cất thì hình biến mất và tác dụng (trượt nhanh, chỉ đường) cũng tắt. */
 const SLOT={head:['hat','santahat','crown','fcrown','straw','safari','postcap','nightcap','lamp','bow'],eyes:['glasses','mask'],feet:['boots','trainers'],back:['bag','satchel','basket']};
 const SLOTN={head:'Mũ',eyes:'Kính, mặt nạ',feet:'Giày',back:'Đeo lưng',other:'Đồ khác'};
 const WIC={claws:'🐾',hat:'🥳',boots:'🥾',scarf:'🧣',glasses:'🕶️',bag:'🎒',crown:'👑',float:'🛟',safari:'🤠',watch:'⌚',basket:'🧺',sweater:'🧶',postcap:'🧢',lamp:'🔦',wings:'🪽',fcrown:'🔥',straw:'👒',steth:'🩺',trainers:'👟',satchel:'💼',loupe:'🔍',bow:'🎀',headph:'🎧',canteen:'💧',nightcap:'🌙',trident:'🔱',
-  kite:'🪁',horn:'📯',bubble:'🫧',drum:'🥁',firework:'🎆',sparkle:'✨',balloon:'🎈',mask:'🎭',cape:'🦸',dwings:'🐉',halo:'🌈',goldegg:'🥚',santahat:'🎅',tetlantern:'🏮'};
-const NOWEAR=['skate'];
+  kite:'🪁',skate:'🛹',horn:'📯',bubble:'🫧',drum:'🥁',firework:'🎆',sparkle:'✨',balloon:'🎈',mask:'🎭',cape:'🦸',dwings:'🐉',halo:'🌈',goldegg:'🥚',santahat:'🎅',tetlantern:'🏮'};
+const NOWEAR=[];
 const slotOf=id=>Object.keys(SLOT).find(k=>SLOT[k].includes(id))||'other';
 const worn=(p,id)=>NOWEAR.includes(id)||!(p.hid||[]).includes(id);
 /* Dựng lại khủng long (đồ đang cất thì không gắn hình) */
@@ -1017,7 +1017,7 @@ const KITE_T={t:0,pos:null};
 function itemTick(dt){const t=tSec;BUF.tick(dt);
   for(const p of P){if(p.off||!p.d)continue;const d=p.d,g=d.g.position;const lx=p._lx??g.x,lz=p._lz??g.z;const v=dt>0?Math.min(12,Math.hypot(g.x-lx,g.z-lz)/dt):0;p._lx=g.x;p._lz=g.z;p._v=(p._v||0)+(v-(p._v||0))*Math.min(1,dt*6);const sp=p._v;
     if(p.dance>0){p.dance-=dt;const k=Math.min(1,p.dance);d.b.position.y+=Math.abs(Math.sin(t*9))*.35*k;d.b.rotation.z+=Math.sin(t*9)*.22*k;d.happy=1}
-    if(d.skate){p.runT=sp>3?(p.runT||0)+dt:0;const on=p.runT>1.2;if(on&&!d.skate.visible){d.skate.visible=true;FX.dust(g.x,g.y,g.z,5)}if(!on&&d.skate.visible&&sp<1.5)d.skate.visible=false;p.skating=d.skate.visible;if(p.skating){d.b.position.y+=.22;d.skate.rotation.z=Math.sin(t*3)*.04}}
+    if(d.skate){p.runT=sp>3?(p.runT||0)+dt:0;const on=p.runT>1.2;if(on&&!d.skate.visible){d.skate.visible=true;FX.dust(g.x,g.y,g.z,5)}if(!on&&d.skate.visible&&sp<1.5)d.skate.visible=false;p.skating=d.skate.visible;if(p.skating){d.b.position.y+=.22;d.skate.rotation.z=Math.sin(t*3)*.04}}else p.skating=false
     if(d.cape){d.cape.rotation.x=(1.0+Math.min(.45,sp*.07))+Math.sin(t*(4+sp)+p.i)*.06*(.3+sp*.15)}
     if(d.dw){const a=Math.sin(t*(sp>1?9:2.5))*(sp>1?.45:.15);d.dw[0].rotation.z=-a;d.dw[1].rotation.z=a}
     if(d.halo)d.halo.rotation.y+=dt*1.5;
