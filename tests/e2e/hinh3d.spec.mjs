@@ -41,7 +41,7 @@ test('/dino/ chương 1: zoom-out hết cỡ với 3 bé vẫn trong ngân sách
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => !!window.__v2play && window.__v2play.V2CH)).toBe(true);
   await page.evaluate(() => window.__v2play.hatch(3));
-  for (let i = 0; i < 7; i++) await page.click('#zout');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Minus');
   await page.waitForTimeout(800);
   const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
     const H = window.__v2play, i = H.R.info.render; r({ calls: i.calls, tris: i.triangles, far: H.LODS.filter(l => l.lo.visible).length });

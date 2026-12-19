@@ -79,13 +79,13 @@ for (const q of ['high', 'low']) for (const { ch, old } of CHS) {
   await page.keyboard.down('KeyD'); await page.waitForTimeout(1200); await page.keyboard.up('KeyD');
   await page.waitForTimeout(900); await shot('1b-dang-chay'); row.run = await render(page);
   await page.keyboard.up('KeyW'); await page.waitForTimeout(600);
-  for (let i = 0; i < 7; i++) await page.click('#zout');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Minus');
   await page.waitForTimeout(900);
   await shot('2-toan-canh'); row.far = await render(page);
-  for (let i = 0; i < 10; i++) await page.click('#zin');
+  for (let i = 0; i < 10; i++) await page.keyboard.press('Equal');
   await page.waitForTimeout(900);
   await shot('3-can-canh');
-  for (let i = 0; i < 3; i++) await page.click('#zout');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Minus');
   await page.evaluate(() => window.__v2play.hatch(3));
   await page.waitForTimeout(900);
   await shot('4-ba-be'); row.babies = await render(page);

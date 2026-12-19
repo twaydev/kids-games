@@ -233,7 +233,7 @@ R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=tru
 R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={speak(){askSpeak(P[0])},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -1394,7 +1394,8 @@ const zoomBy=(i,f)=>{CS[i].zoom=zClamp(CS[i].zoom*f);zSave()};
 const camAll=fn=>{views().forEach(fn);SFX.click()};
 {const b=$('#camB');if(b&&JG){b.hidden=false;const u=()=>{b.classList.toggle('on',!!CHASE);b.setAttribute('aria-pressed',String(!!CHASE))};u();
   b.onclick=()=>{CHASE=!CHASE;try{localStorage.setItem('dinoChase',CHASE?'1':'0')}catch(e){}u();toast(CHASE?'Máy quay bám sau lưng khủng long':'Máy quay nhìn từ trên như cũ')}}}
-$('#zin').onclick=()=>camAll(i=>zoomBy(i,.8));$('#zout').onclick=()=>camAll(i=>zoomBy(i,1.25));
+/* nút +/− đã bỏ (thanh nút gọn trên điện thoại): zoom bằng hai ngón, con lăn chuột hoặc phím + / − */
+addEventListener('keydown',e=>{if(paused||/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;if(e.code==='Minus'||e.code==='NumpadSubtract')camAll(i=>zoomBy(i,1.25));else if(e.code==='Equal'||e.code==='NumpadAdd')camAll(i=>zoomBy(i,.8))});
 $('#rl').onclick=()=>camAll(i=>CS[i].yaw+=.5);$('#rr').onclick=()=>camAll(i=>CS[i].yaw-=.5);
 const ovw=()=>{over=!over;$('#ovw').classList.toggle('on',over);SFX.click()};$('#ovw').onclick=ovw;
 $('#snd').onclick=()=>{SFX.init();const on=SFX.toggle();$('#snd').classList.toggle('on',on);$('#snd .lb').textContent='Âm thanh: '+(on?'Bật':'Tắt')};
@@ -2085,7 +2086,7 @@ function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try
     const fp=fp0&&c.zoom<2.2?fp0:null;if(fp0&&!fp)c.pitch+=(P0-c.pitch)*Math.min(1,dt*4);
     if(fp&&fp.d){const v=Math.hypot(fp.vx||0,fp.vz||0),ry=fp.d.g.rotation.y,k=Math.min(1,dt*3);c.sp=(c.sp||0)+(Math.min(1,v/5)-(c.sp||0))*k;
       /* xoay dần ra sau lưng khi đang đi; đi ngược về phía máy quay thì không xoay (tránh quay vòng) */
-      if(v>.4&&started){let dl=Math.atan2(fp.vx,fp.vz)+Math.PI-c.yaw;dl=Math.atan2(Math.sin(dl),Math.cos(dl));if(Math.abs(dl)<2.5)c.yaw+=dl*Math.min(1,dt*1.7*Math.min(1,v/3))}
+      if(v>.4&&started){let dl=Math.atan2(fp.vx,fp.vz)+Math.PI-c.yaw;dl=Math.atan2(Math.sin(dl),Math.cos(dl));if(Math.abs(dl)<2.5)c.yaw+=dl*Math.min(1,dt*1.05*Math.min(1,v/3))/* xoay chậm hơn (1.7 → 1.05) cho đỡ chóng mặt */}
       tx+=Math.sin(ry)*v*.5;tz+=Math.cos(ry)*v*.5;/* lùi xa (zoom ra) thì ngẩng dần máy quay lên */const pt=.46+Math.max(0,Math.min(1,c.zoom-1.2))*Math.max(0,P0-.46);if(c.pitch>pt||c.zoom>1.2&&c.pitch<pt)c.pitch+=(pt-c.pitch)*Math.min(1,dt*(c.pitch<pt?2.5:.8));
       /* khoảng cách giữ nguyên (cây chắn thì rừng ẩn cây đó đi), góc nhìn chỉ rộng ra chút khi chạy: trên điện thoại kéo gần/xa liên tục rất khó chịu */
       D*=.95;cm.fov=48+3*c.sp}else cm.fov=48;
@@ -2738,7 +2739,7 @@ $('#playNow').onclick=()=>{if(!$('#busy').hidden)return;SFX.init();SFX.click();c
   if(P_.m==='local'){nLocal=P_.n;segSync();resumeSync();if(P_.ch===CH){scr('scrLocal');go(P_.n===1,!!LS.get(saveKey(P_.n===1)))}else gotoCh(P_.ch,{m:'local',n:P_.n,r:1})}
   else if(P_.ch===CH){scr('scrOnline');$('#mo').click()}else gotoCh(P_.ch,{m:'on'})};
 playNowSync();
-layout();$('#load').remove();
+layout();try{window.dinoLoad&&dinoLoad(100)}catch(e){}$('#load').remove();
 {let a=null;try{a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');sessionStorage.removeItem('dinoAuto')}catch(e){}
  if(a&&a.n){nLocal=a.n;segSync();resumeSync()}
  const unboot=()=>document.documentElement.classList.remove('boot');setTimeout(unboot,9000);

@@ -41,8 +41,13 @@ const shot = async (vp, q, look, tag) => {
   await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e.message).slice(0, 140)));
   try {
+    // như test Tổ: vào chương 1 một lần trước để có bé (hồ sơ), rồi mới mở Tổ
     await page.goto(base + 'manifest.webmanifest');
-    await page.evaluate(q => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })); localStorage.setItem('dinoQm', q); }, q);
+    await page.evaluate(q => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', q); }, q);
+    await page.goto(base + '?event=none');
+    await page.waitForSelector('#start', { state: 'hidden', timeout: 90_000 });
+    await page.goto(base + 'manifest.webmanifest');
+    await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })));
     await page.goto(base + '?home=1&event=none' + look);
     await page.waitForSelector('#start', { state: 'hidden', timeout: 90_000 });
     await page.waitForFunction(() => window.__v2play && window.__v2play.V2CH, null, { timeout: 30_000 });
@@ -61,4 +66,32 @@ await shot({ width: 1100, height: 620 }, 'high', '&look=old', 'may-tinh-cao-cu')
 await shot({ width: 1100, height: 620 }, 'low', '', 'may-tinh-thap');
 await shot({ width: 390, height: 844 }, 'high', '', 'dien-thoai-cao');
 await shot({ width: 390, height: 844 }, 'low', '', 'dien-thoai-thap');
+// Đo thời gian mở chương (mỗi lần đổi chương là tải lại trang): lần đầu (không có bộ nhớ đệm) và lần sau, mạng như 4G.
+const timing = async (q, vp, tag) => {
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, isMobile: vp.width < 500, hasTouch: vp.width < 500, serviceWorkers: 'block' });
+  await ctx.route(/^https?:\/\/(?!localhost)/, r => r.abort());
+  const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 9e6 / 8, uploadThroughput: 3e6 / 8 });
+  await page.addInitScript(() => { window.__T = {}; new MutationObserver(() => { if (!window.__T.load && !document.getElementById('load') && document.body) window.__T.load = performance.now(); }).observe(document, { childList: true, subtree: true });
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__T.lt = (window.__T.lt || 0) + e.duration; window.__T.ltMax = Math.max(window.__T.ltMax || 0, e.duration); } }).observe({ type: 'longtask', buffered: true }); } catch (e) {} });
+  await page.goto(base + 'manifest.webmanifest');
+  await page.evaluate(q => { localStorage.setItem('dinoQm', q); }, q);
+  for (const [ch, run] of [[1, 'dau'], [3, 'dau'], [3, 'lai'], [7, 'dau'], [12, 'dau']]) {
+    if (run === 'dau') await cdp.send('Network.clearBrowserCache');
+    await page.goto(base + 'manifest.webmanifest');
+    await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })));
+    const t0 = Date.now();
+    await page.goto(base + '?event=none&ch=' + ch);
+    await page.waitForSelector('#start', { state: 'hidden', timeout: 120_000 });
+    const wall = Date.now() - t0;
+    const r = await page.evaluate(() => { const nav = performance.getEntriesByType('navigation')[0], res = performance.getEntriesByType('resource');
+      const big = res.map(e => [e.name.replace(location.origin, ''), Math.round(e.transferSize / 1024), Math.round(e.responseEnd - e.startTime)]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      return { dcl: Math.round(nav.domContentLoadedEventEnd), loadGone: Math.round(window.__T.load || -1), longTasks: Math.round(window.__T.lt || 0), longest: Math.round(window.__T.ltMax || 0),
+        kb: Math.round(res.reduce((a, e) => a + e.transferSize, 0) / 1024), files: res.length, big }; });
+    console.log('TIME ' + tag + ' ch' + ch + ' ' + run, JSON.stringify({ wallMs: wall, ...r }));
+  }
+  await ctx.close();
+};
+await timing('high', { width: 1100, height: 620 }, 'may-tinh-cao');
+await timing('low', { width: 390, height: 844 }, 'dien-thoai-thap');
 await browser.close(); server.close();
