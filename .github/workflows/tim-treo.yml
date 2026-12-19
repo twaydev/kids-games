@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ban: [moi, khong-vien, khong-bong, khong-co]
-        lan: [1, 2, 3, 4]
+        ban: [moi]
+        lan: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     defaults:
       run:
         working-directory: tests

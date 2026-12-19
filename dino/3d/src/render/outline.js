@@ -28,9 +28,10 @@ export function patch(mat) {
       .replace('#include <project_vertex>', `#include <project_vertex>
   vOl = ol;
   if (ol > .5) {
-    vec4 cn = projectionMatrix * vec4(normalize(normalMatrix * objectNormal), 0.);
-    float l = length(cn.xy);
-    if (l > 1e-5) gl_Position.xy += cn.xy / l * uOlS * gl_Position.w * min(1., uOlF / max(gl_Position.w, 1.));
+    vec3 on = normalMatrix * objectNormal; float ln = length(on);
+    vec2 cd = (projectionMatrix * vec4(on / max(ln, 1e-4), 0.)).xy;
+    float l = length(cd);
+    if (ln > 1e-4 && l > 1e-4 && gl_Position.w > .05) gl_Position.xy += cd / l * uOlS * gl_Position.w * min(1., uOlF / max(gl_Position.w, 1.));
   }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vOl;')
@@ -71,7 +72,12 @@ function withHull(geo, hull) {
     const P = g.attributes.position.array, N = g.attributes.normal.array, acc = new Map(), sm = new Float32Array(n * 3);
     const key = i => `${P[i * 3].toFixed(3)},${P[i * 3 + 1].toFixed(3)},${P[i * 3 + 2].toFixed(3)}`;
     for (let i = 0; i < n; i++) { const k = key(i), a = acc.get(k) || [0, 0, 0]; a[0] += N[i * 3]; a[1] += N[i * 3 + 1]; a[2] += N[i * 3 + 2]; acc.set(k, a); }
-    for (let i = 0; i < n; i++) { const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1; sm[i * 3] = a[0] / l; sm[i * 3 + 1] = a[1] / l; sm[i * 3 + 2] = a[2] / l; }
+    for (let i = 0; i < n; i++) {
+      const a = acc.get(key(i)), l = Math.hypot(a[0], a[1], a[2]);
+      // pháp tuyến triệt nhau (mặt mỏng hai lớp): dùng pháp tuyến gốc, không để vector 0 (NaN trong shader)
+      if (l < .15) { const m = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; sm[i * 3] = N[i * 3] / m; sm[i * 3 + 1] = N[i * 3 + 1] / m || (m === 1 && !N[i * 3] && !N[i * 3 + 2] ? 1 : 0); sm[i * 3 + 2] = N[i * 3 + 2] / m; }
+      else { sm[i * 3] = a[0] / l; sm[i * 3 + 1] = a[1] / l; sm[i * 3 + 2] = a[2] / l; }
+    }
     out = new THREE.BufferGeometry();
     for (const name of Object.keys(g.attributes)) {
       const a = g.attributes[name], s = a.itemSize, src = a.array, dst = new src.constructor(n * 2 * s);
@@ -110,7 +116,8 @@ export function outline(root, o = {}) {
     if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
     m.getWorldScale(_s);
     const rad = m.geometry.boundingSphere.radius * Math.min(_s.x, _s.y, _s.z) / rs;
-    const hull = m.castShadow !== false && !m.userData.noOl && rad >= min;
+    // vật liệu hai mặt (cánh màng, lá) không có viền: vỏ sẽ phủ kín cả mặt trước
+    const hull = m.castShadow !== false && !m.userData.noOl && rad >= min && mt.side === THREE.FrontSide;
     m.geometry = withHull(m.geometry, hull);
     m.material = olMat(mt);
   });
