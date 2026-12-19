@@ -5,7 +5,7 @@
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v115';
+const V='dino-v116';
 /* Danh sách chương (dino/chapters.js): lấy số chương để lưu sẵn ảnh, và các file code riêng của chương (mod) */
 importScripts('/dino/chapters.js');
 const CHN=Object.keys(self.DINO_CHAPTERS||{}),CHMODS=CHN.filter(n=>self.DINO_CHAPTERS[n].mod).map(n=>'/dino/ch/ch'+n+'.js');
@@ -43,6 +43,8 @@ async function fresh(req){const c=await caches.open(V);const net=fetch(req,{cach
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const u=new URL(req.url);
   if(u.origin===location.origin){if(u.pathname.startsWith('/fonts/'))return e.respondWith(lib(req));/* phông chữ không đổi: lưu một lần */if(!u.pathname.startsWith('/dino'))return;
     if(req.mode==='navigate')return e.respondWith(page(req));
+    /* three.js để sẵn (chỉ đổi khi nâng phiên bản): dùng bản đã lưu ngay, cập nhật ngầm, đổi chương không phải chờ mạng */
+    if(u.pathname.startsWith('/dino/3d/vendor/'))return e.respondWith(swr(req));
     if(/\.(js|webmanifest)$/.test(u.pathname))return e.respondWith(fresh(req));
     if(/\.(png|jpg|jpeg|webp|svg)$/.test(u.pathname))return e.respondWith(swr(req));return}
   if(LIB_HOSTS.includes(u.hostname))return e.respondWith(lib(req));});

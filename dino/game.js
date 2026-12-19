@@ -2339,13 +2339,17 @@ function pvRenderer(){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:tru
  for(let k=0;k<26;k++){const a=k*2.4,r=1.6+(k%5)*.35,b=new THREE.Mesh(new THREE.ConeGeometry(.05,.35,3),new THREE.MeshStandardMaterial({color:0x4f9a35,roughness:1}));b.position.set(Math.cos(a)*r,.17,Math.sin(a)*r);s.add(b)}}
 /* Ảnh nhỏ của từng loài theo màu đang chọn, để bé nhìn hình mà chọn */
 const KT={c:{},S:null,cam:new THREE.PerspectiveCamera(32,4/3,.1,100)};
-function kindThumb(kind,col){const key=kind+':'+col;if(KT.c[key])return KT.c[key];
+/* Vẽ ảnh nhỏ tốn ~2 giây trên máy chậm (thêm một máy vẽ WebGL, dịch shader, đọc ảnh): giữ trong sessionStorage để đổi chương
+   (tải lại trang) không vẽ lại; lúc dựng đảo thì chỉ lấy ảnh đã giữ (only=1), vẽ mới để màn hình chính tự làm khi đang hiện. */
+function kindThumb(kind,col,only){const key=kind+':'+col;if(KT.c[key])return KT.c[key];
+  const sk='dinoKT1:'+(V2CH?2:1)+':'+key;try{const v=sessionStorage.getItem(sk);if(v)return KT.c[key]=v}catch(e){}
+  if(only)return'';
   if(PV.R===null)pvRenderer();
   if(!PV.R)return'';if(!KT.S){KT.S=new THREE.Scene();if(V2CH)v2Lights(KT.S);else{KT.S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.1*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);KT.S.add(l)}}
   const d=makeDino(...COLS[col],'kt'+col,kind);d.g.rotation.y=.75;KT.S.add(d.g);const h=d.tagY;KT.cam.position.set(h*.95,h*.62,h*1.5+1.4);KT.cam.lookAt(0,h*.38,0);
   const sz=PV.R.getSize(new THREE.Vector2());PV.R.setSize(200,150,false);PV.R.render(KT.S,KT.cam);const url=PV.R.domElement.toDataURL('image/png');PV.R.setSize(sz.x,sz.y,false);KT.S.remove(d.g);
-  return KT.c[key]=url}
-function kindTiles(){{const im=$('#kcDino'),k=PL[0];if(im&&im.offsetParent!==null||im&&im.hidden){const u=kindThumb(k.kind,k.col);if(u&&im.src!==u){im.src=u;im.hidden=false}}}[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
+  try{sessionStorage.setItem(sk,url)}catch(e){}return KT.c[key]=url}
+function kindTiles(){{const im=$('#kcDino'),k=PL[0];if(im&&(im.hidden?im.parentElement&&im.parentElement.offsetParent!==null:im.offsetParent!==null)){/* chỉ vẽ khi thẻ chào bé đang hiện */const u=kindThumb(k.kind,k.col);if(u&&im.src!==u){im.src=u;im.hidden=false}}}[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
 function pvTick(dt){if($('#start').hidden)return;if((pvTick.kt=(pvTick.kt||0)+dt)>.5){pvTick.kt=0;try{kindTiles()}catch(e){}}PV.acc+=dt;if(PV.acc<1/30)return;dt=PV.acc;PV.acc=0;
   if(PV.R===null)pvRenderer();
   if(!PV.R)return;PV.t+=dt;
@@ -2361,7 +2365,7 @@ const lvSync=()=>{[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').
   r.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===PL[i].kind));r.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',+b.dataset.c===PL[i].col));
   r.querySelector('.dot').style.background='#'+new THREE.Color(COLS[PL[i].col][0]).getHexString();const cv=r.querySelector('.code .cv');if(cv)cv.textContent=PL[i].code;const bg=r.querySelector('.code .bdg');if(bg)bg.innerHTML=badgeRow(PL[i].code)});kcSync()};
 function kcSync(){setTimeout(()=>{try{dailyRender();window.__perfMark&&__perfMark('home')}catch(e){}},0);const k=PL[0];$('#kcName').textContent='Chào '+(k.name||'bé')+'!';$('#kcWho').textContent=k.name||'bé';$('#kcCode').textContent=k.code;
-  /* nút Đổi: hình khủng long hiện tại của bé */const im=$('#kcDino');if(im){const u=(()=>{try{return kindThumb(k.kind,k.col)}catch(e){return''}})();if(u){im.src=u;im.hidden=false}else im.hidden=true}}
+  /* nút Đổi: hình khủng long hiện tại của bé */const im=$('#kcDino');if(im){const u=(()=>{try{return kindThumb(k.kind,k.col,1)}catch(e){return''}})();if(u){im.src=u;im.hidden=false}else im.hidden=true}}
 lvSync();
 [0,1].forEach(i=>{const r=$('#pl'+i),inp=r.querySelector('input');inp.addEventListener('input',()=>{const v=nameFix(inp.value);if(v!==inp.value)inp.value=v;PL[i].name=v.trim();inp.classList.remove('need');plSave();kcSync()});
   inp.addEventListener('keydown',e=>e.stopPropagation());
@@ -2740,7 +2744,7 @@ $('#playNow').onclick=()=>{if(!$('#busy').hidden)return;SFX.init();SFX.click();c
   if(P_.m==='local'){nLocal=P_.n;segSync();resumeSync();if(P_.ch===CH){scr('scrLocal');go(P_.n===1,!!LS.get(saveKey(P_.n===1)))}else gotoCh(P_.ch,{m:'local',n:P_.n,r:1})}
   else if(P_.ch===CH){scr('scrOnline');$('#mo').click()}else gotoCh(P_.ch,{m:'on'})};
 playNowSync();
-try{performance.mark('dino-ge')}catch(e){}layout();try{window.dinoLoad&&dinoLoad(100)}catch(e){}$('#load').remove();
+try{performance.mark('dino-ge')}catch(e){}layout();try{window.dinoLoad&&dinoLoad(85)}catch(e){}
 {let a=null;try{a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');sessionStorage.removeItem('dinoAuto')}catch(e){}
  if(a&&a.n){nLocal=a.n;segSync();resumeSync()}
  const unboot=()=>document.documentElement.classList.remove('boot');setTimeout(unboot,9000);
@@ -2750,5 +2754,9 @@ try{performance.mark('dino-ge')}catch(e){}layout();try{window.dinoLoad&&dinoLoad
  else if(DAO)setTimeout(()=>{scr('scrOnline');unboot()},100);
  else unboot()}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{P.forEach(p=>{if(p.tag)setTag(p)});});
-requestAnimationFrame(loop);
+/* Dịch shader của cả cảnh song song (KHR_parallel_shader_compile) trước khung hình đầu, thay vì dịch lần lượt và đứng hình lúc vẽ
+   lần đầu. Trong lúc chờ, thẻ dựng đảo vẫn hiện và phần trăm vẫn chạy; quá 8 giây thì vẽ luôn. */
+{let fired=0;const done=()=>{if(fired++)return;try{performance.mark('dino-compiled');window.dinoLoad&&dinoLoad(100)}catch(e){}const l=$('#load');if(l)l.remove();requestAnimationFrame(loop)};
+ let p=null;try{p=R.compileAsync?R.compileAsync(scene,cams[0]):null}catch(e){p=null}
+ if(p)Promise.race([p,new Promise(f=>setTimeout(f,8000))]).then(done,done);else done()}
 }
