@@ -2404,6 +2404,8 @@ function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row]
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
 const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else{LS.del(saveKey(s));if(!HOME)nestReset()}started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=1;
+/* Bản đồ mở ngay trong game (nút Đổi màn): mapIG = {p: trạng thái tạm dừng trước đó}; mapLeave(n) sang chương n giữ chế độ đang chơi */
+let mapIG=null,mapLeave=null;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank','scrKid'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal'||id==='scrKid';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
 $('#kcSw').onclick=()=>{const b=$('#kcIn');b.hidden=!b.hidden;$('#kcSw').setAttribute('aria-expanded',!b.hidden);if(!b.hidden)$('#kcInp').focus()};
@@ -2658,7 +2660,7 @@ const chImg=n=>MAPBASE+'img/ch'+n+'.jpg';
 /* Bản đồ: chặng 1 ở đáy, mỗi chặng cao 118. Nền vẽ tay của 10 chặng đầu cao 1250 nằm ở đáy; có thêm chặng thì bản đồ cao thêm
    phía trên (nền trời chung). Vị trí ngang lặp lại theo chu kỳ 10. */
 const MPX0=[86,212,288,186,78,166,284,206,90,190],MPX=[...Array(MAXCH)].map((_,i)=>MPX0[i%10]),MAPH=1250+Math.max(0,MAXCH-10)*118,mpY=n=>MAPH-100-(n-1)*118;
-let mapPick=1,mapIG=null,mapLeave=null; /* mapIG: đang mở bản đồ ngay trong game (nút Đổi màn): {p: trạng thái tạm dừng trước đó} */
+let mapPick=1;
 const chOpen=n=>URLCH||n<=unl(),chHas=n=>badgesOf((PL[0]||{}).code).includes(n);
 function mapSum(){const d=[...Array(MAXCH)].filter((_,i)=>chHas(i+1)).length;$('#mapSum').textContent=d+'/'+MAXCH+' huy hiệu · đang mở tới chương '+(URLCH?MAXCH:unl())}
 /* Nền bản đồ: mỗi chặng một vùng cảnh (đồng cỏ, biển, rừng, làng nấm, vườn quả, núi tuyết, thị trấn, hang pha lê, đảo mây, núi lửa) có chuyển động nhẹ */
