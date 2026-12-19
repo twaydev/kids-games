@@ -1,0 +1,31 @@
+# TẠM (bỏ trước khi gộp): tìm chỗ treo của bài 2 người một máy, so nhánh với main
+name: Tim treo
+on:
+  push:
+    branches: [bong-co]
+permissions:
+  contents: read
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        ban: [moi, cu]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - if: matrix.ban == 'cu'
+        working-directory: .
+        run: git checkout -q origin/main -- dino
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - name: Chạy 3 lần, ghi từng bước
+        env: { CI: '1', DEBUG: 'pw:api' }
+        run: npx playwright test e2e/progress-flow.spec.mjs:245 --repeat-each=3 --retries=0 --reporter=line 2>&1 | grep -E 'pw:api|✘|✓|passed|failed|Error' | cut -c1-220 || true
