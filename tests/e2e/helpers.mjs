@@ -176,3 +176,11 @@ export async function openSolvable(page, tries = 6) {
   }
   throw new Error('no solvable question after ' + tries + ' tries');
 }
+
+/* Đổi chương / về màn hình chính: game đổi tại chỗ (dino/soft.js) hoặc tải lại trang (khi không đổi tại chỗ được).
+   Chờ tới khi game mới đã dựng xong theo cả hai cách: trang mới (mất biến __reo) hoặc thêm một mốc dino-ge. */
+export async function reopen(page, act, timeout) {
+  await page.evaluate(() => { window.__reo = performance.getEntriesByName('dino-ge').length; });
+  await act();
+  await page.waitForFunction(() => window.__reo === undefined || performance.getEntriesByName('dino-ge').length > window.__reo, null, { timeout });
+}

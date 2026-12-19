@@ -6,7 +6,7 @@
 // - chương 1: khủng long con gần lớn (s 0.75). Trả lời đúng một câu cho ăn (+0.06, tối đa 0.8) là đủ lớn -> thắng thật.
 // - các test khác: con đã lớn hẳn (0.8) / Rồng lửa đã thua 3 vòng, nên màn kết thúc hiện ngay khi vào lại đảo.
 import { test, expect } from './fixtures.mjs';
-import { openGame, startLocal, openQuestion, solve, panel, frames, goMode, MAXCH } from './helpers.mjs';
+import { openGame, startLocal, openQuestion, solve, panel, frames, goMode, MAXCH, reopen } from './helpers.mjs';
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 
@@ -167,7 +167,7 @@ test('chơi lại chương đã có huy hiệu: "Đã có từ trước", không
   expect(await ls(page, 'dinoBadges:' + me.code)).toEqual([1, 2, 3, 4]);
 
   await expect(page.locator('#again')).toHaveText('Về bản đồ');
-  await Promise.all([page.waitForEvent('load', { timeout: RELOAD }), page.locator('#again').click()]); // trang được mở lại
+  await reopen(page, () => page.locator('#again').click(), RELOAD); // game mở lại (tại chỗ hoặc tải lại trang)
   await expect(page.locator('#load')).toHaveCount(0, { timeout: RELOAD });
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#scrMap')).toBeVisible();
@@ -194,7 +194,7 @@ test('"Chơi tiếp" đóng màn kết thúc, game chạy tiếp; menu "Về mà
   await page.locator('#goHome').click();
   await expect(page.locator('#cfmOv')).toBeVisible();
   await expect(page.locator('#cfmT')).toHaveText('Về màn hình chính?');
-  await Promise.all([page.waitForEvent('load', { timeout: RELOAD }), page.locator('#cfmOk').click()]); // trang được mở lại
+  await reopen(page, () => page.locator('#cfmOk').click(), RELOAD); // game mở lại (tại chỗ hoặc tải lại trang)
   await expect(page.locator('#load')).toHaveCount(0, { timeout: RELOAD });
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#scrHome')).toBeVisible();

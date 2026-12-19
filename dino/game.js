@@ -1,4 +1,6 @@
 {
+try{performance.mark('dino-gs')}catch(e){}
+/* soft.js: từ đây ghi lại những gì game để lại chạy ngầm, để đổi chương tại chỗ thì dọn được */try{window.dinoSoftRec&&dinoSoftRec()}catch(e){}
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;
 
@@ -228,12 +230,13 @@ function say(text){
 
 /* ================= Renderer, trời, ánh sáng ================= */
 const view=$('#view');
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+/* Đổi chương tại chỗ (soft.js): dùng lại bộ vẽ của lần trước để không phải dịch lại shader */
+const R=window.__dinoR||(window.__dinoR=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}));R.setRenderTarget(null);R.setScissorTest(false);R.autoClear=true;
 R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -322,7 +325,11 @@ const hop=()=>{let a=[];try{a=JSON.parse(sessionStorage.getItem('dinoHop')||'[]'
 function busyShow(t){try{const b=document.getElementById('busy');if(!b)return;if(b.hidden){const x=document.getElementById('busyTxt');if(x&&t)x.textContent=t;const sm=b.querySelector('small');if(sm)sm.textContent='Chờ một chút nhé!';b.hidden=false}}catch(e){}}
 addEventListener('pageshow',e=>{if(e.persisted){gotoCh.go=0;try{document.getElementById('busy').hidden=true}catch(x){}document.querySelectorAll('[data-busy]').forEach(b=>{b.disabled=false;b.removeAttribute('data-busy')})}});
 function gotoCh(n,auto,dao){if(gotoCh.go)return;gotoCh.go=1;busyShow(auto&&auto.visit?'Đang sang thăm tổ bạn…':auto&&auto.home?'Đang về Tổ của bạn…':auto&&auto.scr==='scrHome'?'Đang về màn hình chính…':auto&&auto.scr==='scrMap'?'Đang mở bản đồ…':'Đang mở chương '+n+'…');if(dao===undefined)dao=DAO&&DAO.code;try{sessionStorage.setItem('dinoAuto',JSON.stringify(auto||{}));sessionStorage.setItem('dinoNav',String(n))}catch(e){}
-  const q=[];if(n>1)q.push('ch='+n);if(dao)q.push('dao='+dao);if(auto&&auto.home)q.push('home=1');if(auto&&auto.home&&/^[0-9a-f]{24}$/.test(auto.visit||''))q.push('visit='+auto.visit);location.href=location.pathname+(q.length?'?'+q.join('&'):'')}
+  const q=[];if(n>1)q.push('ch='+n);if(dao)q.push('dao='+dao);if(auto&&auto.home)q.push('home=1');if(auto&&auto.home&&/^[0-9a-f]{24}$/.test(auto.visit||''))q.push('visit='+auto.visit);const url=location.pathname+(q.length?'?'+q.join('&'):'');
+  /* đổi chương tại chỗ khi an toàn (không đảo riêng, không thăm tổ bạn, không đang online); còn lại tải lại trang như cũ */
+  let net=true;try{net=!!(NET.peer||NET.role)}catch(e){}
+  if(!dao&&!DAO&&!VISIT&&!(auto&&auto.visit)&&!net&&window.dinoSoft&&window.dinoSoft(url))return;
+  location.href=url}
 /* Chương 3: mốc và chỗ giấu kho báu (hướng cửa nhà: +z) */
 const LMK=CHM.lmk||{};
 const SLOTS=CHM.slots||{};
@@ -2052,7 +2059,7 @@ function endSpk(pn,ok,msg){const s=pn.spk;mark(s.id,ok,s.text);track(s.p,'Nói',
 
 /* ================= Vòng lặp ================= */
 let last=performance.now(),hudT=0,smokeT=0,chirpT=3,ripT=1;
-function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try{__perfMark('frame');__perfDone()}catch(e){}}requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;if(V2CH){V2.tick(t);v2Dpr(now)}
+function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try{performance.mark('dino-frame');__perfMark('frame');__perfDone()}catch(e){}}requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;uT.value=t;if(V2CH){V2.tick(t);v2Dpr(now)}
   for(const pn of PN){const c=pn.cur;if(c&&!c.done&&c.q.time){c.t-=dt;pn.q('tfill').style.width=Math.max(0,c.t/c.q.time*100)+'%';pn.q('tbar').classList.toggle('hurry',c.t<6);if(c.t<5&&Math.ceil(c.t)<c.tk){c.tk=Math.ceil(c.t);SFX.tick()}if(c.t<=0)choose(pn,-1)}}
   if(!paused){update(dt);watchFps(dt);netTick(dt);itemTick(dt);evTick(dt);mamTick(dt)}socTick(dt);
   saveTick();
@@ -2332,19 +2339,23 @@ const PV={R:null,scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1.2,
    Renderer xem trước là context WebGL riêng nên không dùng chung IBL của đảo: cộng phần IBL vào đèn fill. */
 function v2Lights(s){const K=V2.LOOK.lights,dir=(o,L)=>{const e=L.elevationDeg*Math.PI/180,a=L.azimuthDeg*Math.PI/180;o.position.set(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a)).multiplyScalar(8);s.add(o)};
   s.add(new THREE.HemisphereLight(K.fill.sky,K.fill.ground,K.fill.intensity+V2.LOOK.environmentIntensity*4));dir(new THREE.DirectionalLight(K.key.color,K.key.intensity),K.key);dir(new THREE.DirectionalLight(K.rim.color,K.rim.intensity*1.6),K.rim)}
-function pvRenderer(){try{PV.R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=V2CH?V2.LOOK.toneMapping.exposure:1.05}catch(e){PV.R=false}}
+function pvRenderer(){try{PV.R=window.__dinoPVR||(window.__dinoPVR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}));PV.R.setPixelRatio(1);PV.R.setSize(360,300,false);PV.R.toneMapping=THREE.ACESFilmicToneMapping;PV.R.toneMappingExposure=V2CH?V2.LOOK.toneMapping.exposure:1.05}catch(e){PV.R=false}}
 {const s=PV.scene;if(V2CH)v2Lights(s);else{s.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.05*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);s.add(l)}
  const gd=new THREE.Mesh(new THREE.CircleGeometry(3.4,48),new THREE.MeshStandardMaterial({color:0x8fcf63,roughness:1}));gd.rotation.x=-Math.PI/2;s.add(gd);
  for(let k=0;k<26;k++){const a=k*2.4,r=1.6+(k%5)*.35,b=new THREE.Mesh(new THREE.ConeGeometry(.05,.35,3),new THREE.MeshStandardMaterial({color:0x4f9a35,roughness:1}));b.position.set(Math.cos(a)*r,.17,Math.sin(a)*r);s.add(b)}}
 /* Ảnh nhỏ của từng loài theo màu đang chọn, để bé nhìn hình mà chọn */
 const KT={c:{},S:null,cam:new THREE.PerspectiveCamera(32,4/3,.1,100)};
-function kindThumb(kind,col){const key=kind+':'+col;if(KT.c[key])return KT.c[key];
+/* Vẽ ảnh nhỏ tốn ~2 giây trên máy chậm (thêm một máy vẽ WebGL, dịch shader, đọc ảnh): giữ trong sessionStorage để đổi chương
+   (tải lại trang) không vẽ lại; lúc dựng đảo thì chỉ lấy ảnh đã giữ (only=1), vẽ mới để màn hình chính tự làm khi đang hiện. */
+function kindThumb(kind,col,only){const key=kind+':'+col;if(KT.c[key])return KT.c[key];
+  const sk='dinoKT1:'+(V2CH?2:1)+':'+key;try{const v=sessionStorage.getItem(sk);if(v)return KT.c[key]=v}catch(e){}
+  if(only)return'';
   if(PV.R===null)pvRenderer();
   if(!PV.R)return'';if(!KT.S){KT.S=new THREE.Scene();if(V2CH)v2Lights(KT.S);else{KT.S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,1.1*Math.PI));const l=new THREE.DirectionalLight(0xfff3d6,1.3*Math.PI);l.position.set(3,7,5);KT.S.add(l)}}
   const d=makeDino(...COLS[col],'kt'+col,kind);d.g.rotation.y=.75;KT.S.add(d.g);const h=d.tagY;KT.cam.position.set(h*.95,h*.62,h*1.5+1.4);KT.cam.lookAt(0,h*.38,0);
   const sz=PV.R.getSize(new THREE.Vector2());PV.R.setSize(200,150,false);PV.R.render(KT.S,KT.cam);const url=PV.R.domElement.toDataURL('image/png');PV.R.setSize(sz.x,sz.y,false);KT.S.remove(d.g);
-  return KT.c[key]=url}
-function kindTiles(){{const im=$('#kcDino'),k=PL[0];if(im&&im.offsetParent!==null||im&&im.hidden){const u=kindThumb(k.kind,k.col);if(u&&im.src!==u){im.src=u;im.hidden=false}}}[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
+  try{sessionStorage.setItem(sk,url)}catch(e){}return KT.c[key]=url}
+function kindTiles(){{const im=$('#kcDino'),k=PL[0];if(im&&(im.hidden?im.parentElement&&im.parentElement.offsetParent!==null:im.offsetParent!==null)){/* chỉ vẽ khi thẻ chào bé đang hiện */const u=kindThumb(k.kind,k.col);if(u&&im.src!==u){im.src=u;im.hidden=false}}}[0,1].forEach(i=>{const r=$('#pl'+i);if(!r||r.offsetParent===null)return;r.querySelectorAll('.kinds button').forEach(b=>{if(!b.querySelector('img'))b.innerHTML='<img alt=""><span>'+b.textContent+'</span>';const im=b.querySelector('img'),u=kindThumb(b.dataset.k,PL[i].col);if(u&&im.src!==u)im.src=u})})}
 function pvTick(dt){if($('#start').hidden)return;if((pvTick.kt=(pvTick.kt||0)+dt)>.5){pvTick.kt=0;try{kindTiles()}catch(e){}}PV.acc+=dt;if(PV.acc<1/30)return;dt=PV.acc;PV.acc=0;
   if(PV.R===null)pvRenderer();
   if(!PV.R)return;PV.t+=dt;
@@ -2360,7 +2371,7 @@ const lvSync=()=>{[0,1].forEach(i=>{const r=$('#pl'+i);r.querySelector('input').
   r.querySelectorAll('.kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===PL[i].kind));r.querySelectorAll('.sw button').forEach(b=>b.classList.toggle('on',+b.dataset.c===PL[i].col));
   r.querySelector('.dot').style.background='#'+new THREE.Color(COLS[PL[i].col][0]).getHexString();const cv=r.querySelector('.code .cv');if(cv)cv.textContent=PL[i].code;const bg=r.querySelector('.code .bdg');if(bg)bg.innerHTML=badgeRow(PL[i].code)});kcSync()};
 function kcSync(){setTimeout(()=>{try{dailyRender();window.__perfMark&&__perfMark('home')}catch(e){}},0);const k=PL[0];$('#kcName').textContent='Chào '+(k.name||'bé')+'!';$('#kcWho').textContent=k.name||'bé';$('#kcCode').textContent=k.code;
-  /* nút Đổi: hình khủng long hiện tại của bé */const im=$('#kcDino');if(im){const u=(()=>{try{return kindThumb(k.kind,k.col)}catch(e){return''}})();if(u){im.src=u;im.hidden=false}else im.hidden=true}}
+  /* nút Đổi: hình khủng long hiện tại của bé */const im=$('#kcDino');if(im){const u=(()=>{try{return kindThumb(k.kind,k.col,1)}catch(e){return''}})();if(u){im.src=u;im.hidden=false}else im.hidden=true}}
 lvSync();
 [0,1].forEach(i=>{const r=$('#pl'+i),inp=r.querySelector('input');inp.addEventListener('input',()=>{const v=nameFix(inp.value);if(v!==inp.value)inp.value=v;PL[i].name=v.trim();inp.classList.remove('need');plSave();kcSync()});
   inp.addEventListener('keydown',e=>e.stopPropagation());
@@ -2740,7 +2751,7 @@ $('#playNow').onclick=()=>{if(!$('#busy').hidden)return;SFX.init();SFX.click();c
   if(P_.m==='local'){nLocal=P_.n;segSync();resumeSync();if(P_.ch===CH){scr('scrLocal');go(P_.n===1,!!LS.get(saveKey(P_.n===1)))}else gotoCh(P_.ch,{m:'local',n:P_.n,r:1})}
   else if(P_.ch===CH){scr('scrOnline');$('#mo').click()}else gotoCh(P_.ch,{m:'on'})};
 playNowSync();
-layout();try{window.dinoLoad&&dinoLoad(100)}catch(e){}$('#load').remove();
+try{performance.mark('dino-ge')}catch(e){}layout();try{window.dinoLoad&&dinoLoad(85)}catch(e){}
 {let a=null;try{a=JSON.parse(sessionStorage.getItem('dinoAuto')||'null');sessionStorage.removeItem('dinoAuto')}catch(e){}
  if(a&&a.n){nLocal=a.n;segSync();resumeSync()}
  const unboot=()=>document.documentElement.classList.remove('boot');setTimeout(unboot,9000);
@@ -2750,5 +2761,9 @@ layout();try{window.dinoLoad&&dinoLoad(100)}catch(e){}$('#load').remove();
  else if(DAO)setTimeout(()=>{scr('scrOnline');unboot()},100);
  else unboot()}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{P.forEach(p=>{if(p.tag)setTag(p)});});
-requestAnimationFrame(loop);
+/* Dịch shader của cả cảnh song song (KHR_parallel_shader_compile) trước khung hình đầu, thay vì dịch lần lượt và đứng hình lúc vẽ
+   lần đầu. Trong lúc chờ, thẻ dựng đảo vẫn hiện và phần trăm vẫn chạy; quá 8 giây thì vẽ luôn. */
+{let fired=0;const done=()=>{if(fired++)return;try{performance.mark('dino-compiled');window.dinoLoad&&dinoLoad(100)}catch(e){}const l=$('#load');if(l)l.remove();requestAnimationFrame(loop);try{window.__dinoStarted&&window.__dinoStarted()}catch(e){}};
+ let p=null;try{p=R.compileAsync?R.compileAsync(scene,cams[0]):null}catch(e){p=null}
+ if(p)Promise.race([p,new Promise(f=>setTimeout(f,8000))]).then(done,done);else done()}
 }
