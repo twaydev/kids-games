@@ -1395,7 +1395,7 @@ const camAll=fn=>{views().forEach(fn);SFX.click()};
 {const b=$('#camB');if(b&&JG){b.hidden=false;const u=()=>{b.classList.toggle('on',!!CHASE);b.setAttribute('aria-pressed',String(!!CHASE))};u();
   b.onclick=()=>{CHASE=!CHASE;try{localStorage.setItem('dinoChase',CHASE?'1':'0')}catch(e){}u();toast(CHASE?'Máy quay bám sau lưng khủng long':'Máy quay nhìn từ trên như cũ')}}}
 /* nút +/− đã bỏ (thanh nút gọn trên điện thoại): zoom bằng hai ngón, con lăn chuột hoặc phím + / − */
-addEventListener('keydown',e=>{if(paused||/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;if(e.code==='Minus'||e.code==='NumpadSubtract')camAll(i=>zoomBy(i,1.25));else if(e.code==='Equal'||e.code==='NumpadAdd')camAll(i=>zoomBy(i,.8))});
+addEventListener('keydown',e=>{const tg=e.target;if(paused||tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName)&&tg.getClientRects().length)return;/* ô nhập đang hiện thì phím là chữ; ô đã ẩn (màn chọn tên vừa đóng) thì không tính */if(e.code==='Minus'||e.code==='NumpadSubtract')camAll(i=>zoomBy(i,1.25));else if(e.code==='Equal'||e.code==='NumpadAdd')camAll(i=>zoomBy(i,.8))});
 $('#rl').onclick=()=>camAll(i=>CS[i].yaw+=.5);$('#rr').onclick=()=>camAll(i=>CS[i].yaw-=.5);
 const ovw=()=>{over=!over;$('#ovw').classList.toggle('on',over);SFX.click()};$('#ovw').onclick=ovw;
 $('#snd').onclick=()=>{SFX.init();const on=SFX.toggle();$('#snd').classList.toggle('on',on);$('#snd .lb').textContent='Âm thanh: '+(on?'Bật':'Tắt')};
