@@ -377,7 +377,6 @@ body.split .qtext{font-size:clamp(17px,2.3vw,22px)}body.split .opts button{font-
   </div>
 </div>
 <div id="actHint" hidden></div>
-<div id="chpOv" hidden><div class="chpCard" role="dialog" aria-modal="true" aria-labelledby="chpT"><div class="chpTop"><h3 id="chpT">Chọn màn chơi</h3><button id="chpX" aria-label="Đóng">×</button></div><div class="chpGrid" id="chpGrid"></div></div></div>
 <div id="cfmOv" hidden><div class="cfm" role="alertdialog" aria-modal="true" aria-labelledby="cfmT" aria-describedby="cfmM"><h3 id="cfmT"></h3><p id="cfmM"></p><div class="cfmB"><button id="cfmNo">Quay lại</button><button id="cfmOk"></button></div></div></div>
 <div id="tmap" hidden><div class="th"><b id="tmT">Bản đồ kho báu</b><span id="tmClk"></span><span id="tmN"></span></div><div id="tmL"></div></div>
 <div id="certOv" hidden><div id="certBox"></div><div class="row noprint"><button class="go" id="certPrint">In giấy khen</button><button class="ghost" id="certX">Đóng</button></div></div>
@@ -708,18 +707,8 @@ details.howto .keys{background:#f4f9f0;border-radius:14px;padding:6px 10px;margi
 #socB{background:#2f6fd6;box-shadow:0 4px 0 #1d4a9a,0 8px 18px rgba(47,111,214,.35)}
 /* Nút Đổi màn (ngay trên nút Về Tổ) và bảng chọn chương ngay trong game */
 #goCh{background:#3aa676;box-shadow:0 4px 0 #23704d,0 8px 18px rgba(58,166,118,.35);font-size:27px;line-height:1}#goCh span{display:block;transform:translateY(1px)}#goCh:active{transform:translateY(2px)}#goCh[hidden]{display:none}
-#chpOv{position:fixed;inset:0;z-index:30;background:rgba(12,30,22,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
-#chpOv[hidden]{display:none}
-.chpCard{background:#fff;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
-.chpTop{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px 18px}.chpTop h3{margin:0;font-size:22px;color:var(--deep)}
-#chpX{width:40px;height:40px;border-radius:50%;background:#eef3ee;color:var(--deep);font-size:26px;line-height:1;padding:0}
-.chpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;padding:6px 14px 16px;overflow:auto;overscroll-behavior:contain}
-.chpGrid button{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;border-radius:16px;background:#f4f8f2;color:var(--ink);text-align:left;box-shadow:0 3px 0 #d5e3cf;min-height:0}
-.chpGrid img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:#dfe9da}
-.chpGrid b{font-size:13px;color:var(--deep)}.chpGrid span{font-size:14px;font-weight:800;line-height:1.2}
-.chpGrid i{position:absolute;top:10px;left:10px;font-style:normal;font-size:12px;font-weight:900;background:#fff;color:var(--deep);border-radius:10px;padding:2px 7px}
-.chpGrid button.cur{outline:3px solid #3aa676}.chpGrid button.cur i{background:#3aa676;color:#fff}
-.chpGrid button:disabled{opacity:.55;filter:grayscale(.7)}.chpGrid button.cur:disabled{opacity:1;filter:none}
+/* Bản đồ mở ngay trong game (nút Đổi màn): chỉ hiện các chương đã mở */
+#scrMap.ing .mnode.lock{display:none}
 #socB[hidden],#goNest[hidden]{display:none}#socB svg{width:30px;height:30px}#socB.on{background:#173a2a;box-shadow:0 4px 0 #0c2418}
 #socB .dot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#ff5a3c;border:3px solid #fff;display:none}#socB.ping .dot{display:block}
 #socB.new:not(.on)::after,#socB.near:not(.on)::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid #2f6fd6;animation:socRing 1.8s ease-out infinite;pointer-events:none}
@@ -729,7 +718,7 @@ details.howto .keys{background:#f4f9f0;border-radius:14px;padding:6px 10px;margi
 @keyframes socWig{0%,82%,100%{transform:rotate(0)}86%{transform:rotate(-9deg) scale(1.06)}90%{transform:rotate(8deg) scale(1.06)}94%{transform:rotate(-5deg)}}
 @keyframes socHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px) scale(1.08)}70%{transform:translateY(0) scale(.97)}}
 @media(prefers-reduced-motion:reduce){#socB,#socB::after{animation:none!important}}
-@media(max-height:520px) and (orientation:landscape){#tools .rb{width:46px;height:46px;min-height:46px}#goNest{font-size:23px}#goCh{font-size:22px}.chpGrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}#socB svg{width:24px;height:24px}}
+@media(max-height:520px) and (orientation:landscape){#tools .rb{width:46px;height:46px;min-height:46px}#goNest{font-size:23px}#goCh{font-size:22px}#socB svg{width:24px;height:24px}}
 #socP{position:fixed;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:6;width:min(360px,calc(100vw - 24px));max-height:calc(100% - 150px);overflow:auto;background:#fff;border-radius:18px;padding:8px 10px 10px;box-shadow:0 6px 0 rgba(0,0,0,.14),0 12px 30px rgba(0,0,0,.2);animation:popIn .2s;transform-origin:bottom right}
 body.twopad #socP{bottom:calc(356px + env(safe-area-inset-bottom))}
 #socP .sHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}#socP .sHd b{color:var(--deep);font-size:16px}
