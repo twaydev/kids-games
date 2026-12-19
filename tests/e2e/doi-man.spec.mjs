@@ -14,8 +14,6 @@ test('nút Đổi màn: bản đồ trong game, chỉ chương đã mở, chọn
   await expect(nodes.nth(0)).toHaveClass(/\bcur\b/);
   await expect(nodes.nth(2)).toBeVisible();
   await expect(nodes.nth(3)).toBeHidden(); // chương 4 chưa mở: không hiện
-  // TẠM (bỏ trước khi gộp): in ảnh bản đồ trong game ra log CI để xem lại
-  console.log('IMG doi-man 0 ' + (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64'));
 
   // Quay lại: về đảo đang chơi
   await page.click('#scrMap .scrTop .back');
