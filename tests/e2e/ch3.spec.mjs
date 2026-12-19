@@ -12,7 +12,7 @@ const clockAtStart = () => {
   Date.now = () => real() - window.__dOff;
   setInterval(() => { if (window.__noPin) return; const t = (Date.now() / 1000) % 95; if (t > 2 && t < 70) window.__dOff += (t - 2) * 1000; }, 1000);
 };
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c3') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c3')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 
 // Như trong ch3.js: chỗ đào và thứ tự bản đồ cố định (kho báu thứ n dùng bản đồ TORD[n])

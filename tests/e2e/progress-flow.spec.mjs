@@ -10,7 +10,8 @@ import { openGame, startLocal, openQuestion, solve, panel, frames, goMode, MAXCH
 // Game v2 vẽ 3D nặng: trên máy CI cho gấp đôi thời gian.
 const V2X = process.env.CI ? 2 : 1;
 
-const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), k);
+// Đảo một máy lưu theo mã bé: khoá dinoSave:solo|duo[:cN] thêm ':<mã bé>' (hai người: '<mã 1>+<mã 2>')
+const ls = (page, k) => page.evaluate(k => JSON.parse(localStorage.getItem(k.startsWith('dinoSave:') ? (k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))(k) : k) || 'null'), k);
 const players = page => ls(page, 'dinoPl');
 // Mở lại trang (đổi chương, về bản đồ/màn hình chính) trên máy CI chậm lâu hơn nhiều.
 const RELOAD = process.env.CI ? 90_000 : 30_000;
@@ -23,7 +24,7 @@ function seedSave(page, { key = 'dinoSave:solo', ch = 1, babies = [], dr, sh = 0
     babies: babies.map(([pi, s], ei) => ({ ei, pi, kind: 'rex', col: pi, s })),
     ...(dr ? { dr } : {}),
   };
-  return page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [key, save]);
+  return page.evaluate(([k, v]) => localStorage.setItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))(k), JSON.stringify(v)), [key, save]);
 }
 
 /**

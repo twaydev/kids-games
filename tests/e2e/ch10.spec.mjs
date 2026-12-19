@@ -12,7 +12,7 @@ const clockAtStart = () => {
   setInterval(() => { const t = (Date.now() / 1000) % 80; if (t > 2 && t < 60) window.__dOff += (t - 2) * 1000; }, 1000);
 };
 // Game tự lưu mỗi 10 giây thời gian chơi; máy CI vẽ chậm thì lâu hơn nhiều, nên chờ tới 90 giây.
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c10') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c10')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 
 async function act(page, label) {
@@ -62,7 +62,7 @@ test('chương 10 từ file chương: lấy đá bằng câu ôn tập, Rồng l
   // Chơi tiếp với tường đã xong (6 khối) và vòng 1 đã trúng 2 câu: rồng thức dậy, ô mục tiêu hiện tiến độ đấu
   // (sửa bản lưu sau khi mở lại trang: lúc rời trang game tự lưu đè)
   await openGame(page, '?ch=10');
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('dinoSave:solo:c10')); s.sh = 6; s.dr = [0, 2]; localStorage.setItem('dinoSave:solo:c10', JSON.stringify(s)); });
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c10'))); s.sh = 6; s.dr = [0, 2]; localStorage.setItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c10'), JSON.stringify(s)); });
   await startLocal(page, { resume: true });
   // (bản lưu đã có tiến độ `dr` nên rồng hiện luôn, không có thông báo thức dậy, như bản cũ)
   await expect(page.locator('#eggs')).toHaveText('vòng 1/3 · 2/3');

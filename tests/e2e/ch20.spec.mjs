@@ -4,7 +4,7 @@ import { test, expect } from './fixtures.mjs';
 import { quickStartLocal, openGame, startLocal, panel, solve } from './helpers.mjs';
 
 // Game tự lưu mỗi 10 giây thời gian chơi; máy CI vẽ chậm thì lâu hơn nhiều, nên chờ tới 90 giây.
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c20') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c20')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 
 async function act(page, label) {
@@ -58,7 +58,7 @@ test('chương 20 từ file chương: thắp hải đăng bằng câu ôn tập,
 
   // Chơi tiếp với 6 hải đăng đã sáng và vòng 1 đã trúng 2 câu: bạch tuộc hiện, thẻ báo vòng đấu
   await openGame(page, '?ch=20');
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('dinoSave:solo:c20')); s.sh = 6; s.dr = [0, 2]; localStorage.setItem('dinoSave:solo:c20', JSON.stringify(s)); });
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c20'))); s.sh = 6; s.dr = [0, 2]; localStorage.setItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c20'), JSON.stringify(s)); });
   await startLocal(page, { resume: true });
   await expect(page.locator('#eggs')).toHaveText('vòng 1/3 · 2/3');
   await expect.poll(async () => (await page.evaluate(() => window.__v2play.CHM.dbg())).oct).toBe(true);

@@ -14,7 +14,7 @@ const clockAtStart = () => {
   setInterval(() => { if (window.__noPin) return; const t = (Date.now() / 1000) % 100; if (t > 2 && t < 80) window.__dOff += (t - 2) * 1000; }, 1000);
 };
 // Game tự lưu mỗi 10 giây thời gian chơi (dt, bị chặn trên mỗi khung): máy CI vẽ chậm thì lâu hơn nhiều, nên chờ tới 90 giây.
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c5') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c5')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 
 async function act(page, label) {

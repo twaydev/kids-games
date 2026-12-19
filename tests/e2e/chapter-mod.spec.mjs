@@ -42,7 +42,7 @@ test('móc của file chương: intro, build, tick, evt, cand/act, world, snap l
   expect(await page.evaluate(() => window.__ch.world)).toBe(3);
   await expect.poll(() => page.evaluate(() => window.__ch.toasts.join('\n')), { timeout: 15_000 }).toContain('Móc giới thiệu của chương thử.');
   // Bản lưu "chơi tiếp" mang trạng thái riêng của chương (khóa cx), và mở lại thì apply() nhận lại đúng nó.
-  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c2') || '{}').cx), { timeout: 30_000 }).toEqual({ thu: 3 });
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c2')) || '{}').cx), { timeout: 30_000 }).toEqual({ thu: 3 });
   expect(errors).toEqual([]);
 });
 

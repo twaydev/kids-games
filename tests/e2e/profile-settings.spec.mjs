@@ -259,7 +259,7 @@ test('menu confirm dialog: "Quay lại", Escape and the backdrop cancel; "Về n
 
   // 4) "Về ngay": về trang đầu, đảo đã được lưu nên có "Chơi tiếp".
   await goHomeConfirmed(page);
-  expect(await page.evaluate(() => !!localStorage.getItem('dinoSave:solo'))).toBe(true);
+  expect(await page.evaluate(() => !!localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo')))).toBe(true);
   await goMode(page, 'local');
   await page.click('#seg button[data-n="1"]');
   await expect(page.locator('#mResume')).toBeVisible();

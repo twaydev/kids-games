@@ -13,7 +13,7 @@ const clockPinned = () => {
   Date.now = () => real() - window.__dOff;
   setInterval(() => { const t = (Date.now() / 1000) % 220; if (t > 10 && t < 100) window.__dOff += (t - 10) * 1000; }, 1000);
 };
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c8') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c8')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 const stars = page => page.evaluate(() => window.__v2play.P[0].stars);
 // cột bị đá chắn ở lượt hiện tại (cùng công thức với ch8.js): chọn trong các cột chưa sáng lúc lượt bắt đầu

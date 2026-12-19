@@ -17,7 +17,7 @@ const fakeClock = () => {
     .observe(document.body, { childList: true, subtree: true, characterData: false }));
   setInterval(() => { const p = window.__pin; if (!p) return; const t = (Date.now() / 1000) % 80; if (t > p[0] && t < p[1]) window.__dOff += (t - p[0]) * 1000; }, 1000);
 };
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c2') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c2')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 // các vỏ sò còn nhặt được, gần tâm đảo (không bị thủy triều che); cái xa con mồi nhất lên đầu (con mồi gần thì nút
 // thành "Bắt mồi")
