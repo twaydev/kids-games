@@ -1,0 +1,17 @@
+# Tạm (nhánh tai-nhanh): đo thời gian mở và đổi chương. Bỏ trước khi gộp.
+name: Đo tốc độ (tạm)
+on:
+  pull_request:
+    paths: ['dino/**', '.github/workflows/tocdo.yml']
+jobs:
+  tocdo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: tests } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: tests/package-lock.json }
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - run: node ../dino/3d/tools/tocdo.mjs
