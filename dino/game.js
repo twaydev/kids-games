@@ -2005,7 +2005,7 @@ function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)
   const l=pn.q('listen');l.textContent='Nghe mẫu';l.onclick=()=>say(text);ttsPre(text);renderSpk(pn)}
 function renderSpk(pn){const s=pn.spk,bx=pn.q('spk'),qt=pn.q('qtext');bx.innerHTML='';pn.q('next').hidden=true;
   if(s.mode==='mic'){qt.textContent=s.text;
-    bx.innerHTML='<div class="row"><button class="mic micB"></button><button class="ghost swap">Không dùng micro</button></div><div class="heard"></div><p class="note">Bấm nút, đọc to câu trên, rồi bấm lại để dừng.</p>';
+    bx.innerHTML='<div class="row"><button class="mic micB"></button><button class="ghost swap">Không dùng micro</button></div><div class="heard"></div><p class="note micNote">Bấm nút, đọc to câu trên, rồi bấm lại để dừng.</p>';
     pn.q('micB').onclick=()=>(canRec()?recMic(pn):mic(pn));pn.q('swap').onclick=()=>{if(s.rec){try{s.rec.onstop=null;s.rec.stop();s.rec.stream.getTracks().forEach(t=>t.stop())}catch(e){}aSess('playback');s.rec=null;s.live=false;micPn=null}else if(s.live&&micPn===pn)dict.stop().catch(()=>{});s.mode='read';renderSpk(pn)};micBtn(pn);showHeard(pn)}
   else if(s.mode==='read'){qt.textContent=s.text;
     bx.innerHTML='<p class="note">Nghe mẫu, đọc to câu này 2 lần cho nhớ. Sau đó câu sẽ ẩn đi và bạn xếp lại từ trí nhớ.</p><div class="row"><button class="go rd">Mình đọc xong rồi</button></div>';
@@ -2017,8 +2017,8 @@ function checkBuild(pn){const s=pn.spk;if(s.pool.length)return;const ok=s.built.
   if(ok)return endSpk(pn,true,'Chính xác! Giờ đọc to cả câu một lần nữa nhé.');s.tries++;SFX.bad();
   if(s.tries>=3)return endSpk(pn,false,'Câu đúng là: '+s.text);
   const fb=pn.q('fb');fb.className='fb no fw';fb.textContent='Chưa đúng thứ tự. Thử lại nhé!';oops(pn,'Thử lại nhé!');s.mode='read';setTimeout(()=>{if(pn.spk===s){fb.textContent='';fb.className='fb';renderSpk(pn)}},1400)}
-function micBtn(pn){const b=pn.q('micB');if(!b||!pn.spk)return;b.className='mic micB'+(pn.spk.live?' live':'');b.textContent=pn.spk.busyChk?'Đang chấm…':pn.spk.live?'Đang nghe… bấm để dừng':(pn.spk.marks?'Nói lại':'Bấm để nói')}
-function showHeard(pn){const h=pn.q('heard');if(!h||!pn.spk)return;if(pn.spk.marks)return markHeard(pn);h.textContent=(pn.spk.final+' '+pn.spk.partial).trim()||'…'}
+function micBtn(pn){const b=pn.q('micB');if(!b||!pn.spk)return;b.className='mic micB'+(pn.spk.live?' live':'');b.textContent=pn.spk.busyChk?'Đang chấm…':pn.spk.live?'Đang nghe… bấm dừng':(pn.spk.marks?'Nói lại':'Bấm để nói')}
+function showHeard(pn){const h=pn.q('heard');if(!h||!pn.spk)return;if(pn.spk.marks)return markHeard(pn);h.textContent=(pn.spk.final+' '+pn.spk.partial).trim()}
 /* ===== Chấm phát âm: ghi âm trên máy, máy chủ (Deepgram Nova-3) nghe từng từ, so với câu mẫu ===== */
 const STTU='https://sync.tway.dev/stt';
 function micErrMsg(e){return micErrMsg0(e)+' ['+((e&&e.name)||'?')+(e&&e.message?': '+String(e.message).slice(0,80):'')+']'}
@@ -2047,13 +2047,13 @@ async function recMic(pn){const s=pn.spk,fb=pn.q('fb');
   s.rec=rec;s.live=true;s.final='';s.partial='';micBtn(pn);pn.q('heard').classList.remove('marks');pn.q('heard').textContent='Đang nghe…';const t0=Date.now();
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());aSess('playback');clearTimeout(s.to);s.rec=null;s.live=false;micPn=null;micBtn(pn);if(pn.spk!==s)return;
-    if(Date.now()-t0<700){fb.className='fb no';fb.textContent='Bấm nút rồi đọc to cả câu nhé!';pn.q('heard').textContent='…';return}
+    if(Date.now()-t0<700){fb.className='fb no';fb.textContent='Bấm nút rồi đọc to cả câu nhé!';pn.q('heard').textContent='';return}
     sttCheck(pn,new Blob(ch,{type:(rec.mimeType||ty||'audio/mp4')}))};
   rec.start();clearTimeout(s.to);s.to=setTimeout(()=>{if(rec.state==='recording')rec.stop()},12000)}
 async function sttCheck(pn,blob){const s=pn.spk,fb=pn.q('fb'),h=pn.q('heard');s.busyChk=true;h.textContent='Đang chấm…';const b=pn.q('micB');if(b)b.textContent='Đang chấm…';
   let j=null;try{const ct=(blob.type||'audio/mp4').split(';')[0];const r=await fetch(STTU,{method:'POST',headers:{'content-type':ct},body:blob});if(r.ok)j=await r.json();else console.warn('stt',r.status,await r.text())}catch(e){console.warn('stt',e)}
   s.busyChk=false;micBtn(pn);if(pn.spk!==s)return;
-  if(!j){fb.className='fb no';fb.textContent='Chưa chấm được (mạng chậm). Thử lại nhé!';h.textContent='…';return}
+  if(!j){fb.className='fb no';fb.textContent='Chưa chấm được (mạng chậm). Thử lại nhé!';h.textContent='';return}
   const res=gradeWords(s.text,j.words||[]);s.marks=res.marks;s.final=j.text||'';markHeard(pn);const pc=Math.round(res.score*100);
   if(res.score>=.7){const bad=res.marks.filter(m=>m.k!=='ok').length;return endSpk(pn,true,(pc>=90?'Xuất sắc! ':'Tốt lắm! ')+pc+'%'+(bad?'. Chạm từ màu để luyện thêm.':''))}
   s.tries++;SFX.bad();
