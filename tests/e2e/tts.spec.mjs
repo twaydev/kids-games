@@ -69,3 +69,22 @@ test('server voice: a newer sentence wins over one still loading; ttsPre loads w
   expect(hits).toEqual(['The answer is blue.', 'First one']);
   expect(await page.evaluate(() => window.__said)).toEqual([]);
 });
+
+// iOS hiện trình phát "tway.dev" ở màn hình khoá nếu thẻ audio còn giữ file hoặc còn đường âm thanh mở sau khi rời game
+test('server voice: thẻ audio nhả file khi đọc xong và khi rời game (không để lại trình phát ở màn hình khoá)', async ({ page, context }) => {
+  await serveTts(context);
+  await openGame(page);
+  await page.evaluate(() => say('Hello there'));
+  await expect.poll(() => played(page)).toHaveLength(1);
+  // đọc xong (đoạn wav 0,4 giây): không còn src
+  await expect.poll(() => page.evaluate(() => ttsEl().hasAttribute('src')), { timeout: 15_000 }).toBe(false);
+  // đang đọc dở mà trang bị ẩn (khoá máy, chuyển app): dừng và nhả ngay
+  await page.evaluate(() => say('The answer is blue.'));
+  await expect.poll(() => played(page)).toHaveLength(2);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(() => page.evaluate(() => ttsEl().hasAttribute('src') || !ttsEl().paused)).toBe(false);
+  // quay lại thì đọc được tiếp
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); say('Hello there'); });
+  await expect.poll(() => played(page)).toHaveLength(3);
+  expect(await page.evaluate(() => window.__said)).toEqual([]);
+});

@@ -105,7 +105,11 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
     const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=o.f0*3;const lg=ctx.createGain();lg.gain.value=.25;rough.connect(lp);lp.connect(lg);lg.connect(g);
     g.connect(out(o.pan));src.start(t);src.stop(end);ns.start(t,Math.random()*1.5);ns.stop(end);
     if(o.sub){const sb=ctx.createOscillator(),sg=ctx.createGain();sb.frequency.setValueAtTime(58,t);sb.frequency.exponentialRampToValueAtTime(38,t+d);env(sg,t,.1,.35*o.vol,d);sb.connect(sg);sg.connect(out(o.pan));sb.start(t);sb.stop(end)}}
-  return{init,toggle(){on=!on;if(master)master.gain.value=on?.8:0;return on},
+  /* Khi rời game (khoá máy, chuyển app, đóng PWA): tắt hẳn đường âm thanh để iOS bỏ trình phát "tway.dev" ở màn hình khoá.
+     Âm thanh lặng lặp (iOS cũ) và AudioContext đang chạy đều khiến iOS coi trang là đang phát nhạc. */
+  function sleep(){try{if(mute)mute.pause()}catch(e){}try{if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{})}catch(e){}}
+  function wake(){try{if(mute){const pr=mute.play();if(pr&&pr.catch)pr.catch(()=>{})}}catch(e){}init()}
+  return{init,sleep,wake,toggle(){on=!on;if(master)master.gain.value=on?.8:0;return on},
     /* tiếng mưa: tiếng ồn lọc, chạy liên tục, âm lượng theo độ mưa */
     rain(v){if(!ctx||!nb)return;if(!this._rg){const n=ctx.createBufferSource();n.buffer=nb;n.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.5;
       const h=ctx.createBiquadFilter();h.type='highshelf';h.frequency.value=4000;h.gain.value=-6;const g=ctx.createGain();g.gain.value=0;n.connect(f);f.connect(h);h.connect(g);g.connect(master);n.start();this._rg=g}
@@ -166,7 +170,8 @@ let ttsWarm=false;
   /* iOS chỉ cho đọc tiếng Anh sau khi đã đọc một lần trong lúc chạm: đọc một câu rỗng để mở khoá */
   try{ttsUnlock()}catch(e){}
   if(!ttsWarm){ttsWarm=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}},{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>SFX.init(),50)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audioRelease();else setTimeout(()=>SFX.wake(),50)});
+addEventListener('pagehide',()=>audioRelease());addEventListener('pageshow',e=>{if(e.persisted)setTimeout(()=>SFX.wake(),50)});
 
 /* ================= Giọng đọc & nhận giọng (Claude) ================= */
 function tryUse(n){return new Promise(res=>{let t=0;const iv=setInterval(()=>{if(window.claude&&window.claude.use){clearInterval(iv);window.claude.use(n).then(res,()=>res(null))}else if(++t>40){clearInterval(iv);res(null)}},150)})}
@@ -184,7 +189,13 @@ const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
 /* Gọi máy chủ có giới hạn thời gian: mạng treo thì bỏ sau ms, không giữ kết nối mãi */
 const fetchT=(u,o={},ms=8000)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))};
 const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true,ttsN=0;
-function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.preload='auto'}return ttsA}
+function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.setAttribute('x-webkit-airplay','deny');ttsA.disableRemotePlayback=true;ttsA.preload='auto';
+  /* Câu đọc xong là nhả file ngay: thẻ audio còn giữ file thì iOS cứ hiện trình phát "tway.dev" (nút phát, 0:00) ở màn hình khoá */
+  ttsA.addEventListener('ended',()=>ttsFree());}return ttsA}
+/* Nhả thẻ audio và xoá thông tin Đang phát (Now Playing) */
+function ttsFree(){const a=ttsA;if(a){try{a.pause();a.removeAttribute('src');a.load()}catch(e){}}
+  try{const m=navigator.mediaSession;if(m){m.metadata=null;m.playbackState='none';for(const k of['play','pause','previoustrack','nexttrack','seekbackward','seekforward','stop'])try{m.setActionHandler(k,null)}catch(e){}}}catch(e){}}
+function audioRelease(){try{ttsN++;ttsFree()}catch(e){}try{SFX.sleep()}catch(e){}}
 function ttsUnlock(){try{const a=ttsEl();if(a.dataset.u)return;a.dataset.u=1;a.src='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 /* Tiếng đọc nhanh hơn: tải mp3 bằng fetch rồi phát từ bộ nhớ (blob) thay vì để <audio> tự tải từ máy chủ.
    - iPhone tải <audio> qua đường riêng (xin từng khúc, chờ đệm) nên câu hỏi hiện ra rất lâu mới nghe tiếng, hay quá 7 giây rồi rơi về giọng máy.
