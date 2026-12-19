@@ -2054,8 +2054,8 @@ async function sttCheck(pn,blob){const s=pn.spk,fb=pn.q('fb'),h=pn.q('heard');s.
   let j=null;try{const ct=(blob.type||'audio/mp4').split(';')[0];const r=await fetch(STTU,{method:'POST',headers:{'content-type':ct},body:blob});if(r.ok)j=await r.json();else console.warn('stt',r.status,await r.text())}catch(e){console.warn('stt',e)}
   s.busyChk=false;micBtn(pn);if(pn.spk!==s)return;
   if(!j){fb.className='fb no';fb.textContent='Chưa chấm được (mạng chậm). Thử lại nhé!';h.textContent='';return}
-  const res=gradeWords(s.text,j.words||[]);s.marks=res.marks;s.final=j.text||'';markHeard(pn);const pc=Math.round(res.score*100);
-  if(res.score>=.7){const bad=res.marks.filter(m=>m.k!=='ok').length;return endSpk(pn,true,(pc>=90?'Xuất sắc! ':'Tốt lắm! ')+pc+'%'+(bad?'. Chạm từ màu để luyện thêm.':''))}
+  const res=gradeWords(s.text,j.words||[]);s.marks=res.marks;s.final=j.text||'';markHeard(pn);/* tải trước giọng đọc các từ tô màu để bé chạm là nghe ngay */res.marks.forEach(m=>{if(m.k!=='ok')ttsPre(m.w.replace(/[^A-Za-z0-9' -]/g,''))});const pc=Math.round(res.score*100);
+  if(res.score>=.7){const bad=res.marks.filter(m=>m.k!=='ok').length;return endSpk(pn,true,(pc>=90?'Xuất sắc! ':'Tốt lắm! ')+pc+'%'+(bad?'. Chạm từ màu để luyện.':''))}
   s.tries++;SFX.bad();
   if(s.tries>=3)return endSpk(pn,false,'Đúng '+pc+'%. Chạm từ màu để nghe, lần sau cố lên nhé!');
   fb.className='fb no';fb.textContent='Đúng '+pc+'%. Cần 70%. Chạm từ màu để nghe rồi nói lại!';oops(pn,'Thử lại nhé!')}
