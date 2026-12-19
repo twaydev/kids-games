@@ -11,7 +11,7 @@ test('bé mới: Chơi ngay vào chương 1 chơi online, khủng long và màu 
   await page.click('#playNow');
   await expect(page.locator('#start')).toBeHidden({ timeout: 40_000 });
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · Online');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dinoLast')))).toEqual({ ch: 1, m: 'on' });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dinoLast')))).toMatchObject({ ch: 1, m: 'on' }); // dinoLast còn có dao (đảo đang chơi), không so cả khối
   // khủng long và màu được lưu vào hồ sơ bé
   const pl = await page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0]);
   expect(pl.kind).toMatch(/^(rex|tri|long|steg|anky|raptor|spino|pachy|para|ptero)$/);

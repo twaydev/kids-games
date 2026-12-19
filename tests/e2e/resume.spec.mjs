@@ -36,6 +36,7 @@ test('autosave then reload offers and resumes "Chơi tiếp"', async ({ page }) 
 // Đảo một máy lưu riêng theo từng bé (18/12): đổi bé trên cùng máy thì không thấy đảo của bé kia.
 // Đảo lưu theo khoá cũ (chưa có mã bé) được chuyển cho bé đang chọn lúc mở game.
 test('một máy: mỗi bé một đảo lưu riêng; đảo lưu kiểu cũ chuyển cho bé đang chọn', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 480_000 : 90_000); // mở game 4 lần (3 lần tải lại): ~1 phút ở máy 1 nhân, CI chậm gấp 4–5
   await openGame(page);
   const pl = () => page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl')));
   const A = (await pl())[0].code, B = 'BBBB-2222';

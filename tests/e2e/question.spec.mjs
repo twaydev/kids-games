@@ -90,6 +90,7 @@ test('bảng đáp án đang ẩn không hiện lẫn hình/chip của câu trư
 // Câu Nói (không micro: đọc rồi xếp lại câu): đúng hay sai cũng hiện hiệu ứng lớn giữa màn như câu trắc nghiệm,
 // không hiện câu đúng khi sai hết lượt, bảng tự đóng.
 test('câu Nói: xếp đúng hay sai đều có hiệu ứng lớn, không lộ câu đúng, bảng tự đóng', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 480_000 : 90_000); // trả lời đúng + sai, mỗi lần xếp từng chữ: CI chậm hơn 4 phút
   await quickStartLocal(page, 1, 1);
   const pn = page.locator('body > .qp').first();
   // Lời nhận xét chỉ hiện ~1,4 giây: máy CI chậm có khi không kịp thấy lớp no/ok. Ghi lại mọi lớp .fb từng có rồi kiểm trên bản ghi.
