@@ -60,6 +60,22 @@ for (const [vp, q, tag] of [[{ width: 390, height: 844 }, 'low', 'dien-thoai-tha
   await open('?event=none', { m: 'local', n: 1 }, '2-vao-chuong-1');
   await open('?event=none&ch=3', { m: 'local', n: 1 }, '3-doi-sang-chuong-3');
   await open('?event=none&ch=7', { m: 'local', n: 1 }, '4-doi-sang-chuong-7');
+  { // hồ sơ CPU lúc đổi sang chương 5: hàm nào tốn thời gian nhất (thời gian tự thân, ms)
+    await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })));
+    await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
+    await page.goto(base + '?event=none&ch=5'); await page.waitForSelector('#start', { state: 'hidden', timeout: 120_000 });
+    await page.waitForFunction(() => performance.getEntriesByName('dino-frame').length > 0, null, { timeout: 60_000 }).catch(() => {});
+    const { profile } = await cdp.send('Profiler.stop');
+    const dt = (profile.endTime - profile.startTime) / 1000 / Math.max(1, profile.samples.length), self = {}, byId = {}, par = {};
+    for (const n of profile.nodes) { byId[n.id] = n; for (const c of n.children || []) par[c] = n.id; }
+    const key = n => { const f = n.callFrame; return (f.functionName || '(anon)') + ' ' + f.url.replace(/^.*\/dino\//, '') + ':' + (f.lineNumber + 1); };
+    const cnt = {}; for (const s of profile.samples) cnt[s] = (cnt[s] || 0) + 1;
+    const incl = {};
+    for (const id in cnt) { const n = byId[id], k = key(n); self[k] = (self[k] || 0) + cnt[id] * dt; const seen = new Set(); let x = +id; while (x != null) { const kk = key(byId[x]); if (!seen.has(kk)) { seen.add(kk); incl[kk] = (incl[kk] || 0) + cnt[id] * dt; } x = par[x]; } }
+    const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => Math.round(v) + 'ms ' + k);
+    console.log('PROF ' + tag + ' total ' + Math.round(dt * profile.samples.length) + 'ms');
+    top(self).forEach(l => console.log('PROF-SELF ' + tag + ' ' + l)); top(incl).forEach(l => console.log('PROF-INCL ' + tag + ' ' + l));
+  }
   await open('?event=none&ch=3', { m: 'local', n: 1 }, '5-quay-lai-chuong-3');
   await ctx.close();
 }
