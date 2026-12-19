@@ -12,10 +12,25 @@ let L=LV[LK];
 /* ================= Lặp lại ngắt quãng ================= */
 let box={};try{box=JSON.parse(localStorage.getItem('dinoEng1')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('dinoEng1',JSON.stringify(box))}catch(e){}};
-const recent=[],missed=new Map();
-function pick(k,n){let w=[],tot=0;for(let i=0;i<n;i++){const id=k+i,x=recent.includes(id)?0:Math.max(1,5-(box[id]||0));w.push(x);tot+=x}
-  let r=Math.random()*tot,b=0;for(let i=0;i<n;i++){r-=w[i];if(r<=0){b=i;break}}recent.push(k+b);if(recent.length>8)recent.shift();return b}
-function mark(id,ok,label){box[id]=ok?Math.min(5,(box[id]||0)+1):0;if(ok)missed.delete(id);else missed.set(id,label);save()}
+const missed=new Map();
+/* Chọn câu ít lặp (18/12): mỗi bể câu là một "túi bốc thăm" lưu trong máy (dinoDeck1), bốc hết mọi câu trong túi
+   rồi mới đổ đầy lại, nên tắt game mở lại vẫn không gặp lại câu cũ sớm. Trong túi vẫn ưu tiên câu bé chưa thuộc
+   (box thấp, như luật cũ). Câu trả lời sai được bỏ lại vào túi để ôn lại trong vòng này.
+   QDK.r nhớ 40 từ/câu vừa hỏi ở MỌI bể: cùng một từ không quay lại qua bể khác (chủ đề chương, nghe, hình) trừ khi túi chỉ còn từ vừa hỏi. */
+let QDK={};try{QDK=JSON.parse(localStorage.getItem('dinoDeck1')||'{}')||{}}catch(e){}if(!QDK.b||typeof QDK.b!=='object')QDK.b={};if(!Array.isArray(QDK.r))QDK.r=[];
+const saveDQ=()=>{try{localStorage.setItem('dinoDeck1',JSON.stringify(QDK))}catch(e){}},bagOf=new Map(),RN=40;
+/* k: khoá bể; n: số câu; o.id(i): mã câu (mặc định k+i, dùng cho box và để biết câu nào còn trong túi); o.w(i): nội dung để tránh lặp giữa các bể */
+function pick(k,n,o){const idOf=o&&o.id||(i=>k+i),wOf=o&&o.w||(i=>k+'#'+i),ids=[],at=new Map();for(let i=0;i<n;i++){const id=idOf(i);ids.push(id);if(!at.has(id))at.set(id,i)}
+  let bag=(QDK.b[k]||[]).filter(id=>at.has(id));if(!bag.length)bag=[...at.keys()];
+  const R=QDK.r,ix=bag.map(id=>at.get(id));let c=ix.filter(i=>!R.includes(wOf(i)));
+  /* cả túi đều vừa hỏi: lấy câu hỏi lâu nhất */
+  if(!c.length){let b=ix[0],bo=1e9;for(const i of ix){const r=R.indexOf(wOf(i));if(r<bo){bo=r;b=i}}c=[b]}
+  let tot=0;const w=c.map(i=>{const x=Math.max(1,5-(box[ids[i]]||0));tot+=x;return x});
+  let r=Math.random()*tot,b=c[c.length-1];for(let j=0;j<c.length;j++){r-=w[j];if(r<=0){b=c[j];break}}
+  QDK.b[k]=bag.filter(id=>id!==ids[b]);bagOf.set(ids[b],k);const ww=wOf(b),ri=R.indexOf(ww);if(ri>=0)R.splice(ri,1);R.push(ww);if(R.length>RN)R.splice(0,R.length-RN);saveDQ();return b}
+/* Từ dùng để tránh lặp giữa các bể: chữ thường của từ/câu */
+const wkey=x=>String(x).toLowerCase().trim();
+function mark(id,ok,label){box[id]=ok?Math.min(5,(box[id]||0)+1):0;if(ok)missed.delete(id);else{missed.set(id,label);const k=bagOf.get(id);if(k&&QDK.b[k]&&!QDK.b[k].includes(id)){QDK.b[k].push(id);saveDQ()}}save()}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 /* Từ theo chủ đề chương: 6/10 câu từ vựng lấy từ bộ của chương; chương 10 ôn lẫn các chủ đề */
 function themePool(lv){let c=CH;if(CHM.mixThemes){const ks=Object.keys(THEMES);if(!ks.length)return null;c=+ks[Math.random()*ks.length|0]}const pl=THEMES[c]&&THEMES[c][lv];
@@ -32,14 +47,14 @@ shop:'🏬',school:'🏫',park:'🎡',house:'🏡',bus:'🚌',cinema:'🎬',hosp
 cat:'🐱',dog:'🐶',duck:'🦆',goat:'🐐',hippo:'🦛',mouse:'🐭',sheep:'🐑',zebra:'🦓',egg:'🥚',cake:'🎂',chocolate:'🍫','ice cream':'🍦',juice:'🧃',rice:'🍚',lamp:'💡',phone:'📱',kite:'🪁',doll:'🪆',robot:'🤖',bee:'🐝',panda:'🐼',snail:'🐌',swan:'🦢',dress:'👗',ear:'👂',eye:'👁️',nose:'👃',mouth:'👄',hand:'✋',foot:'🦶',hair:'💇',teeth:'🦷',puppy:'🐕',kitten:'🐈'};
 function picPool(lv){const out=new Map(),addL=L=>(L||[]).forEach(([w,d])=>{const k=String(w).toLowerCase();if(PICE[k]&&!out.has(k))out.set(k,[w,d])});
   addL(THEMES[CH]&&THEMES[CH][lv]);addL(LV[lv].VOC);if(out.size<8)Object.keys(LV).forEach(l=>{addL(LV[l].VOC);for(const c in THEMES)addL(THEMES[c][l])});return[...out.values()]}
-function makePicQ(p){const lv=p&&p.lv||LK,pool=picPool(lv);if(pool.length<4)return null;const K=lv+'-pic-',i=pick(K,pool.length),[w,d]=pool[i],e=PICE[String(w).toLowerCase()];
+function makePicQ(p){const lv=p&&p.lv||LK,pool=picPool(lv);if(pool.length<4)return null;const K=lv+'-pic-',i=pick(K,pool.length,{id:j=>K+String(pool[j][0]).toLowerCase().replace(/\s+/g,'_'),w:j=>wkey(pool[j][0])}),[w,d]=pool[i],e=PICE[String(w).toLowerCase()];
   const ds=shuffle(pool.filter((x,j)=>j!==i&&PICE[String(x[0]).toLowerCase()]!==e)).slice(0,3);if(ds.length<3)return null;
   const opts=shuffle([e,...ds.map(x=>PICE[String(x[0]).toLowerCase()])]);
   return{id:K+String(w).toLowerCase().replace(/\s+/g,'_'),label:w+' – '+d,tag:'Nghe hình',listen:d,q:'Nghe rồi chọn hình đúng.',opts,ans:e,ansTxt:e+' '+w,pics:1,say:w+'. '+d,time:lv==='starters'?30:35}}
 function makeQ(k,p){if(k==='v'&&Math.random()<.3){const pq=makePicQ(p);if(pq)return pq}const LKp=p&&p.lv||LK,L=LV[LKp],K=LKp+'-'+k;
-  if((k==='v'&&CHC.listen)||k==='l'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'l':K,i=pick(KK,V.length),[w,d]=V[i],st=LKp==='starters';const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
+  if((k==='v'&&CHC.listen)||k==='l'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'l':K,i=pick(KK,V.length,{w:j=>wkey(V[j][0])}),[w,d]=V[i],st=LKp==='starters';const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
     return{id:KK+i,label:w+' – '+d,tag:'Nghe',listen:st?w:d,q:st?'Nghe và chọn từ bạn nghe thấy.':'Nghe gợi ý rồi chọn từ đúng.',opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:st?30:35}}
-  if(k==='v'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'v':K,i=pick(KK,V.length),[w,d]=V[i];const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
+  if(k==='v'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'v':K,i=pick(KK,V.length,{w:j=>wkey(V[j][0])}),[w,d]=V[i];const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
     return{id:KK+i,label:w+' – '+d,tag:'Từ vựng',q:d,opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:25}}
   if(k==='g'){const i=pick(K,L.GRA.length),[s,a,...d]=L.GRA[i];const full=s.replace('___',a);
     return{id:K+i,label:full,tag:'Ngữ pháp',q:s,opts:shuffle([a,...d]),ans:a,say:full,time:25}}
@@ -279,6 +294,8 @@ if(DAO&&DAO.ch&&DAO.ch!==CH){let a={};try{a=JSON.parse(sessionStorage.getItem('d
 if(DAO&&DAO.ch)URLCH=false;
 /* Tổ riêng của bé (?home=1, dino/ch/home.js): cảnh nhỏ riêng, nền là chương 1, không có nhiệm vụ chương, không chơi online */
 const HOME=!DAO&&/[?&]home=1(&|$)/.test(location.search);if(HOME){CH=1;URLCH=false}
+/* Thăm tổ bạn (?home=1&visit=<mã tổ 24 hex>): cùng cảnh Tổ, dựng theo tổ của bạn ấy (dino/ch/home.js) */
+const VISIT=HOME&&(location.search.match(/[?&]visit=([0-9a-f]{24})(&|$)/)||[])[1]||'';
 const CHC=CHS[CH];
 /* Mở khóa: dinoUnl là chương cao nhất đã mở. Xong chương cuối (lúc đó chưa có chương sau) thì ghi dinoUnlEnd; khi có thêm chương
    mới, chương ngay sau đó tự mở. Bé đã xong chương 10 trước khi có dinoUnlEnd: có huy hiệu 10 và đã mở tới 10 thì tính như đã ghi. */
@@ -295,7 +312,7 @@ const G={get THREE(){return THREE},get V2(){return window.V2},get CH(){return CH
   get mesh(){return mesh},get S(){return S},get hAt(){return hAt},get rnd(){return rnd},get RS(){return RS},set RS(v){RS=v?1:0},get freeSpot(){return freeSpot},get solids(){return solids},get WR(){return WR},get ISLK(){return ISLK},get AK(){return AK},get WR0(){return WR0},get LAKE(){return LAKE},get LMK(){return LMK},
   get FX(){return FX},get SFX(){return SFX},get panOf(){return panOf},get toast(){return toast},get floatText(){return floatText},get say(){return say},
   get ask(){return ask},get cheer(){return cheer},get makeQ(){return makeQ},get feed(){return feed},get world(){return world},get send(){return send},get has(){return has},get dist(){return dist},
-  get shells(){return shells},set shells(v){shells=v},get goalN(){return goalN},get castleUpd(){return castleUpd},get EVT(){return EVT},get sky(){return sky},get sun(){return sun},get HEMI(){return HEMI},get sunDisc(){return sunDisc},get jit(){return jit},get dotTex(){return dotTex},get emit(){return emit},get makeDino(){return makeDino},get animDino(){return animDino},get tSec(){return tSec},get DR(){return DR},get drNeed(){return drNeed},get makeOrderQ(){return makeOrderQ},get makeFlyQ(){return makeFlyQ},get bushes(){return bushes},get tree(){return tree},get makeTag(){return makeTag},get V2CH(){return V2CH},get babies(){return babies},get LAY(){return LAY},get CS(){return CS},get FLG(){return FLG},get shuffle(){return shuffle},get nearLmk(){return nearLmk},get water(){return water},get track(){return track},get vils(){return vils},get v2House(){return v2House},get BLDG(){return BLDG},get mergeStatic(){return mergeStatic},get coarse(){return coarse},get TIDE(){return TIDE},get nearNest(){return nearNest},get mapUpd(){return mapUpd},get LV(){return LV},get V2LOD(){return V2LOD},get WATER_Y(){return WATER_Y},get sm(){return sm},get makeCountQ(){return makeCountQ},get makeCritter(){return makeCritter},get G0(){return G0},get faceC(){return faceC},get villager(){return villager},get canopy(){return canopy},get blobShadow(){return blobShadow},get SHADOWLESS(){return SHADOWLESS},get DYNC(){return DYNC},get HOME(){return HOME},get COLS(){return COLS},get HEX(){return HEX},get v2Baby(){return v2Baby},get turn(){return turn},get push(){return push},get ITEMS(){return ITEMS},get saveAll(){return saveAll},get KINDS(){return KINDS},get started(){return started},get paused(){return paused}};
+  get shells(){return shells},set shells(v){shells=v},get goalN(){return goalN},get castleUpd(){return castleUpd},get EVT(){return EVT},get sky(){return sky},get sun(){return sun},get HEMI(){return HEMI},get sunDisc(){return sunDisc},get jit(){return jit},get dotTex(){return dotTex},get emit(){return emit},get makeDino(){return makeDino},get animDino(){return animDino},get tSec(){return tSec},get DR(){return DR},get drNeed(){return drNeed},get makeOrderQ(){return makeOrderQ},get makeFlyQ(){return makeFlyQ},get bushes(){return bushes},get tree(){return tree},get makeTag(){return makeTag},get V2CH(){return V2CH},get babies(){return babies},get LAY(){return LAY},get CS(){return CS},get FLG(){return FLG},get shuffle(){return shuffle},get nearLmk(){return nearLmk},get water(){return water},get track(){return track},get vils(){return vils},get v2House(){return v2House},get BLDG(){return BLDG},get mergeStatic(){return mergeStatic},get coarse(){return coarse},get TIDE(){return TIDE},get nearNest(){return nearNest},get mapUpd(){return mapUpd},get LV(){return LV},get V2LOD(){return V2LOD},get WATER_Y(){return WATER_Y},get sm(){return sm},get makeCountQ(){return makeCountQ},get makeCritter(){return makeCritter},get G0(){return G0},get faceC(){return faceC},get villager(){return villager},get canopy(){return canopy},get blobShadow(){return blobShadow},get SHADOWLESS(){return SHADOWLESS},get DYNC(){return DYNC},get HOME(){return HOME},get VISIT(){return VISIT},get gotoCh(){return gotoCh},get misDraw(){return misDraw},get COLS(){return COLS},get HEX(){return HEX},get v2Baby(){return v2Baby},get turn(){return turn},get push(){return push},get ITEMS(){return ITEMS},get saveAll(){return saveAll},get KINDS(){return KINDS},get started(){return started},get paused(){return paused}};
 const CHM=(()=>{const f=window.DCH&&window.DCH[HOME?'home':CH];if(!f){if(HOME)throw new Error('Chưa tải được Tổ của bạn. Kiểm tra mạng rồi mở lại.');if(CHC.mod)throw new Error('Chưa tải được code của chương '+CH+'. Kiểm tra mạng rồi mở lại.');return{}}return f(G)||{}})();
 /* Kỹ năng rơi và biểu cảm của khủng long (dino/buff.js). Không tải được thì mọi móc là 1/không làm gì: luật như cũ */
 const BUF=window.DinoBuff?DinoBuff(G,{get prey(){return prey},get cams(){return cams}}):{spd:()=>1,hun:()=>1,reach:()=>1,star:()=>1,sneak:()=>false,drop(){},mood(){},face(){},tick(){},net:()=>({}),rx(){},txt:p=>p.food<30?'Mệt mỏi':p.food>72?'Khỏe mạnh':'Hơi đói'};
@@ -304,8 +321,8 @@ const hop=()=>{let a=[];try{a=JSON.parse(sessionStorage.getItem('dinoHop')||'[]'
 /* Chuyển màn (tải lại trang): hiện màn chờ và chặn bấm nhiều lần */
 function busyShow(t){try{const b=document.getElementById('busy');if(!b)return;if(b.hidden){const x=document.getElementById('busyTxt');if(x&&t)x.textContent=t;const sm=b.querySelector('small');if(sm)sm.textContent='Chờ một chút nhé!';b.hidden=false}}catch(e){}}
 addEventListener('pageshow',e=>{if(e.persisted){gotoCh.go=0;try{document.getElementById('busy').hidden=true}catch(x){}document.querySelectorAll('[data-busy]').forEach(b=>{b.disabled=false;b.removeAttribute('data-busy')})}});
-function gotoCh(n,auto,dao){if(gotoCh.go)return;gotoCh.go=1;busyShow(auto&&auto.home?'Đang về Tổ của bạn…':auto&&auto.scr==='scrHome'?'Đang về màn hình chính…':auto&&auto.scr==='scrMap'?'Đang mở bản đồ…':'Đang mở chương '+n+'…');if(dao===undefined)dao=DAO&&DAO.code;try{sessionStorage.setItem('dinoAuto',JSON.stringify(auto||{}));sessionStorage.setItem('dinoNav',String(n))}catch(e){}
-  const q=[];if(n>1)q.push('ch='+n);if(dao)q.push('dao='+dao);if(auto&&auto.home)q.push('home=1');location.href=location.pathname+(q.length?'?'+q.join('&'):'')}
+function gotoCh(n,auto,dao){if(gotoCh.go)return;gotoCh.go=1;busyShow(auto&&auto.visit?'Đang sang thăm tổ bạn…':auto&&auto.home?'Đang về Tổ của bạn…':auto&&auto.scr==='scrHome'?'Đang về màn hình chính…':auto&&auto.scr==='scrMap'?'Đang mở bản đồ…':'Đang mở chương '+n+'…');if(dao===undefined)dao=DAO&&DAO.code;try{sessionStorage.setItem('dinoAuto',JSON.stringify(auto||{}));sessionStorage.setItem('dinoNav',String(n))}catch(e){}
+  const q=[];if(n>1)q.push('ch='+n);if(dao)q.push('dao='+dao);if(auto&&auto.home)q.push('home=1');if(auto&&auto.home&&/^[0-9a-f]{24}$/.test(auto.visit||''))q.push('visit='+auto.visit);location.href=location.pathname+(q.length?'?'+q.join('&'):'')}
 /* Chương 3: mốc và chỗ giấu kho báu (hướng cửa nhà: +z) */
 const LMK=CHM.lmk||{};
 const SLOTS=CHM.slots||{};
@@ -1083,7 +1100,7 @@ function evTick(dt){if(!EVENT)return;const t=tSec;
   if(evSnow){const P0=P[NET.role?NET.me:0]||P[0],c=P0.d.g.position,a=evSnow.geometry.attributes.position;for(let k=0;k<a.count;k++){let y=a.getY(k)-dt*(1.6+(k%5)*.3);if(y<c.y-2)y+=30;a.setY(k,y);a.setX(k,a.getX(k)+Math.sin(t+k)*dt*.3)}evSnow.position.set(c.x,0,c.z);a.needsUpdate=true}
   if(EVENT==='tet'&&(evFw-=dt)<=0){evFw=5+Math.random()*5;const P0=P[NET.role?NET.me:0]||P[0],c=P0.d.g.position,a=Math.random()*6.28,x=c.x+Math.cos(a)*18,z=c.z+Math.sin(a)*18,y=hAt(x,z)+16+Math.random()*6;
     emit(x,y,z,60,{colors:[[0xff3b2f,0xffd23f],[0xff8ec6,0xffffff],[0x4cd964,0xffd23f]][Math.random()*3|0],speed:7,up:.3,g:3,life:1.6,size:.6,add:true,drag:1});try{SFX.pop()}catch(e){}}}
-function evQ(p){const W=EVN.words,i=Math.random()*W.length|0,[w,d]=W[i],o=shuffle(W.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3),lv=p&&p.lv||LK;
+function evQ(p){const W=EVN.words,i=pick('ev-'+EVENT+'-',W.length,{w:j=>wkey(W[j][0])}),[w,d]=W[i],o=shuffle(W.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3),lv=p&&p.lv||LK;
   return{id:'ev-'+EVENT+'-'+i,label:w+' – '+d,tag:EVN.name,listen:lv==='starters'?null:d,q:d,opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:30}}
 function evCount(p){return LS.get('dinoEv:'+EVENT+':'+p.code)||0}
 
@@ -1253,7 +1270,7 @@ function coldK(p){return CHM.cold?CHM.cold(p):1}
 const WIN={starters:["I have got a red hat.","It is cold and snowy today.","The penguin is black and white.","Put on your coat, please."],
   movers:["It snowed all night, so we made a snowman.","We wore our scarves because it was cold.","The polar bear is bigger than the penguin.","Yesterday I fell over on the ice."],
   flyers:["While we were skiing, it started to snow.","We will build an igloo if it doesn't snow tomorrow.","The mountain was colder than we expected.","She was wearing gloves because her hands were freezing."]};
-function makeOrderQ(p){const lv=p.lv||LK,B=[...(WIN[lv]||WIN.flyers),...LV[lv].SPK],K=lv+'-o',i=pick(K,B.length),sen=B[i],end=(sen.match(/[.?!]$/)||['.'])[0],words=sen.replace(/[.?!]$/,'').split(' ');
+function makeOrderQ(p){const lv=p.lv||LK,B=[...(WIN[lv]||WIN.flyers),...LV[lv].SPK],K=lv+'-o',i=pick(K,B.length,{w:j=>wkey(B[j])}),sen=B[i],end=(sen.match(/[.?!]$/)||['.'])[0],words=sen.replace(/[.?!]$/,'').split(' ');
   let ch=shuffle(words.slice());for(let t=0;t<5&&ch.join(' ')===words.join(' ');t++)ch=shuffle(words.slice());
   return{id:K+i,label:sen,tag:'Xếp câu',q:'Chạm các từ theo đúng thứ tự để làm câu.',order:words,chips:ch,end,opts:[],ans:words.join(' ')+end,say:sen,time:{starters:45,movers:55}[lv]||65}}
 function renderOrder(pn,q){const o=pn.q('opts'),pa=pn.q('passage');pa.hidden=false;pa.textContent='…';o.innerHTML='';o.classList.add('ord');const got=[];
@@ -1431,7 +1448,7 @@ function floatText(p,txt,col,who){for(const i of(who==null||!LAY.split?views():[
 
 const LBL={mam:'Giúp Mầm đọc',egift:EVENT==='tet'?'Nhặt lì xì':'Mở quà',chest:'Mở rương',prey:'Bắt mồi',berry:CHM.berry?CHM.berry.lbl:CHM.bushTx?CHM.bushTx.lbl:CHM.pick?CHM.pick.lbl:'Hái quả',water:'Uống nước',egg:'Ấp trứng',big:'Săn mồi lớn',fstar:'Nhặt sao rơi',herd:'Chào đàn khủng long'};
 function findCand(p){const q=p.d.g.position,k=(has(p,'glasses')?1.45:1)*BUF.reach(p);
-  if(dist(q,big.g.position)<5.4*k)return{type:'big',pos:big.g.position,o:big};
+  if(!CHM.noBig&&dist(q,big.g.position)<5.4*k)return{type:'big',pos:big.g.position,o:big};/* Tổ: con mồi lớn vẫn chạy trong vòng lặp (bị kéo về mép đảo) nhưng không săn được */
   for(const r of prey)if(r.alive&&dist(q,r.g.position)<2.5*k)return{type:'prey',pos:r.g.position,o:r};
   for(const c of chests)if(c.on&&dist(q,c.g.position)<2.6*k)return{type:'chest',pos:c.g.position,o:c};
   for(const e of EGIFT)if(e.on&&dist(q,e.g.position)<2.4*k)return{type:'egift',pos:e.g.position,o:e};
@@ -1926,7 +1943,7 @@ function hookDict(d){if(!d)return;
   d.onState(({state})=>{const pn=micPn;if(!pn||!pn.spk)return;const s=pn.spk;s.live=state==='listening';micBtn(pn);
     if(state==='idle'){micPn=null;if(s.started){s.started=false;clearTimeout(s.to);evalSpeech(pn)}}})}
 dictReady.then(hookDict);
-function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const lv=p.lv||LK,pn=panelFor(p),K=lv+'-s',i=pick(K,LV[lv].SPK.length),text=LV[lv].SPK[i];pn.cur=null;
+function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const lv=p.lv||LK,pn=panelFor(p),K=lv+'-s',i=pick(K,LV[lv].SPK.length,{w:j=>wkey(LV[lv].SPK[j])}),text=LV[lv].SPK[i];pn.cur=null;
   pn.spk={p,cb,text,id:K+i,tries:0,final:'',partial:'',live:false,started:false,mode:(canRec()||dict)?'mic':'read',built:[],pool:[]};
   frame(pn,p,'Nói');pn.q('tbar').hidden=true;{const pa=pn.q('passage');pa.hidden=true;pa.textContent=''}
   /* Dọn hẳn đáp án của câu trước (hình, chip xếp câu) để câu Nói không hiện lẫn nội dung cũ */
@@ -2096,7 +2113,7 @@ function update(dt){tSec+=dt;
     r.legs.forEach((l,i)=>l.rotation.x=Math.sin(r.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.8);if(r.fleeing&&sp&&Math.random()<dt*6)FX.dust(g.x,g.y,g.z,1)}
   updChests(dt,tSec);
   if(NET.role!=='guest')for(const b of bushes)if(!b.has&&(b.t-=dt)<=0){b.has=true;b.br.visible=true;FX.berry(b.x,b.g.position.y,b.z)}
-  if(NET.role!=='guest'){const g=big.g.position;big.scare=Math.max(0,big.scare-dt);if(Math.random()<dt*.3)big.dir+=(Math.random()-.5)*2;
+  if(NET.role!=='guest'&&!CHM.noBig){const g=big.g.position;big.scare=Math.max(0,big.scare-dt);if(Math.random()<dt*.3)big.dir+=(Math.random()-.5)*2;
     const held=P.some(p=>p.busy&&p.cand&&p.cand.o===big)&&!big.scare,sp=held?0:big.scare?4:.9;
     g.x+=Math.sin(big.dir)*sp*dt;g.z+=Math.cos(big.dir)*sp*dt;const ox=g.x,oz=g.z;push(g,2.2);if(ox!==g.x||oz!==g.z)big.dir+=2;g.y=hAt(g.x,g.z);
     turn(big.g,big.dir,dt*2);const prev=Math.sin(big.ph);big.ph+=dt*sp*2.2;const s=Math.sin(big.ph);big.legs.forEach((l,i)=>l.rotation.x=(i===0||i===3?s:-s)*.35);
@@ -2156,12 +2173,19 @@ function renderBoard(on){const list=on.slice().sort((a,b)=>b.stars-a.stars||a.i-
     const st=document.createElement('span');st.className='bs';st.textContent=p.stars;
     r.append(rk,dot,nm,st);box.appendChild(r)});
   if(list.length<2){const w=document.createElement('div');w.className='bwait';w.textContent='Chờ bạn ở máy khác vào…';box.appendChild(w)}box.classList.toggle('many',list.length>2)}
-/* Xong chương: khủng long con của bé về Tổ riêng. Ghi vào hàng chờ trên máy (dinoNestQ:<mã>); dino/ch/home.js gửi lên máy chủ khi bé vào Tổ */
-function nestSend(p){if(!p||!p.code||HOME)return 0;const mine=babies.filter(b=>b.pc?b.pc===p.code:b.par===p);if(!mine.length)return 0;
+/* Khủng long con của bé về Tổ riêng: lúc bé từ màn chơi về Tổ (chưa xong chương) và lúc xong chương. Ghi vào hàng chờ trên máy
+   (dinoNestQ:<mã>); dino/ch/home.js gửi lên máy chủ khi bé vào Tổ. Bé vẫn theo mẹ trên đảo. dinoNestSent:<mã> nhớ mỗi đảo đã gửi
+   mấy bé (theo thứ tự nở) để về Tổ rồi quay lại chơi, xong chương không gửi trùng; xong chương thì xoá số đếm (lượt chơi mới nở lại từ đầu). */
+const nestIk=()=>CH+'|'+(NET.role?(DAO&&DAO.code)||'pub':'local'+(solo?1:2));
+/* chơi lại từ đầu (không tiếp tục bản lưu): đảo mới, đếm lại từ 0 */
+function nestReset(){P.forEach(p=>{if(!p||!p.code)return;const sk='dinoNestSent:'+p.code,sent=LS.get(sk);if(sent&&nestIk() in sent){delete sent[nestIk()];LS.set(sk,sent)}})}
+function nestSend(p,end){if(!p||!p.code||HOME)return 0;const all=babies.filter(b=>b.pc?b.pc===p.code:b.par===p),sk='dinoNestSent:'+p.code,sent=LS.get(sk)||{},
+  ik=nestIk(),n0=Math.min(+sent[ik]||0,all.length),mine=all.slice(n0);
+  if(end)delete sent[ik];else sent[ik]=all.length;LS.set(sk,sent);if(!mine.length)return 0;
   const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-30));return mine.length}
 function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);
-   mine.forEach(p=>{const n=nestSend(p);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});
+   mine.forEach(p=>{const n=nestSend(p,1);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});
    const bx=$('#endBadge');bx.innerHTML='';const b=document.createElement('div');b.className='badge big';b.innerHTML='<i>'+CH+'</i><span><b>Huy hiệu: '+BADGE[CH]+'</b><small>'+(nb.length?'Mới cho '+nb.map(x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')).join(', '):'Đã có từ trước')+'</small></span>';bx.appendChild(b);
    $('#cert').hidden=!CHC.cert}
   const rw=ITEMS.find(it=>it.rw===CH);if(rw)P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>{if(!has(p,rw.id)){gain(p,rw.id);bagHud(p)}});if(rw)saveAll(true);
@@ -2346,7 +2370,7 @@ function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row]
   if(p.code)fetchProf(p.code).then(d=>{if(d&&d.ir&&d.ir!==(p.ir||'')){restoreStats(p,d);saveProf(p,false)}})}
 /* Lần chơi gần nhất (chương + chế độ) cho nút "Chơi ngay" */
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
-const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else LS.del(saveKey(s));started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
+const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else{LS.del(saveKey(s));if(!HOME)nestReset()}started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
 let nLocal=1;
 function scr(id){['scrHome','scrMap','scrOnline','scrLocal','scrRank','scrKid'].forEach(k=>$('#'+k).hidden=k!==id);const pl=id==='scrOnline'||id==='scrLocal'||id==='scrKid';if(pl)$('#'+id+' .slot0').appendChild($('#pl0'));if(id==='scrMap'){mapBack();mapDraw()}if(id==='scrRank')rkShow();if(id==='scrLocal')requestAnimationFrame(chPickCenter);segSync();if(id==='scrLocal')resumeSync();
   $('#netMsg').textContent=$('#locMsg').textContent='';SFX.init();SFX.click();const inp=$('#pl0 input');if(pl&&!inp.value)setTimeout(()=>inp.focus(),50)}
@@ -2366,10 +2390,10 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
  const leave=(auto,n,dao)=>{if(leave.go)return;leave.go=1;paused=true;netBusy(true,auto.home?'Đang về Tổ của bạn…':n?'Đang mở chương '+n+'…':auto.scr?'Đang về màn hình chính…':'Đang tải lại…');$('#busyX').hidden=true;clearTimeout(netBusy.k);try{saveAll(true)}catch(e){}try{if(NET.role==='host')pushSnap(true)}catch(e){}setTimeout(()=>gotoCh(n||CH,auto,dao),150)};
  $('#goHome').onclick=e=>{e.stopPropagation();sure('Về màn hình chính?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Lúc nào cũng chơi tiếp được.','Về ngay',()=>leave({scr:'scrHome'}))};
  /* Tổ <-> màn chơi: trong chương thì về Tổ, trong Tổ thì quay lại chương chơi gần nhất (một máy) */
- if(HOME)$('#goNest .lb').textContent='Quay lại chơi';
- $('#goNest').onclick=e=>{e.stopPropagation();if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+'. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1},n,''));return}
-   sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''))};
- $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2,home:HOME?1:0}))};
+ if(HOME)$('#goNest .lb').textContent=VISIT?'Về Tổ của tôi':'Quay lại chơi';
+ $('#goNest').onclick=e=>{e.stopPropagation();if(VISIT){sure('Về Tổ của bạn?','Rời tổ của bạn ấy, về Tổ của mình.','Về Tổ',()=>leave({m:'local',n:1,home:1},1,''));return}if(HOME){const l=lastGet()||{},n=Math.max(1,Math.min(MAXCH,+l.ch||1));sure('Quay lại chơi?','Mở lại chương '+n+', chơi tiếp chỗ đang dở. Tổ đã được lưu.','Đi thôi',()=>leave({m:'local',n:l.n===2?2:1,r:1},n,''));return}
+   sure('Về Tổ của bạn?',NET.role?'Bạn sẽ rời đảo. Tiến độ đã được lưu, lúc nào cũng vào lại được.':'Tiến độ đã được lưu. Từ Tổ bấm "Quay lại chơi" để chơi tiếp.','Về Tổ',()=>{P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)).forEach(p=>nestSend(p));leave({m:'local',n:1,home:1},1,'')})};
+ $('#reGame').onclick=e=>{e.stopPropagation();sure('Tải lại màn chơi?',NET.role?'Game sẽ mở lại và vào lại đảo đang chơi.':'Game sẽ mở lại đúng chương đang chơi.','Tải lại',()=>leave(NET.role?{m:'on'}:{m:'local',n:solo?1:2,home:HOME?1:0,visit:VISIT}))};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cfmOv').hidden)$('#cfmNo').click()})}
 /* Nút cài PWA: Android/Chrome có lời mời cài; iPhone/iPad chỉ hiện hướng dẫn */
 {let ev=null;const solo=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -2546,7 +2570,7 @@ const MIS={1:['🥚','Ấp nở trứng'],2:['🐚','Nhặt vỏ sò xây lâu �
   6:['🧊','Đẽo băng xây nhà băng'],7:['📦','Giao bưu kiện đúng nhà'],8:['💎','Thắp sáng cột pha lê'],9:['⭐','Lấy mảnh sao trên các đảo'],10:['🌋','Xây tường đá chặn dung nham']};
 const MS={last:-1,idle:0,arrow:null,at:0,tgt:null};
 function misProg(){const m=String($('#eggs').textContent||'').match(/(\d+)\s*\/\s*(\d+)/);return m?[+m[1],+m[2]]:[0,0]}
-function misBar(){const[a,b]=misProg(),n=Math.min(b,10);let h='';for(let i=0;i<n;i++)h+='<i class="'+(i<a?'on':'')+'"></i>';return h+'<small>'+a+'/'+b+'</small>'}
+function misBar(){const[a,b]=misProg(),n=Math.min(b,10);if(!b)return'';/* không có mục tiêu đếm (thăm tổ bạn): không hiện 0/0 */let h='';for(let i=0;i<n;i++)h+='<i class="'+(i<a?'on':'')+'"></i>';return h+'<small>'+a+'/'+b+'</small>'}
 function misDraw(){try{const[a,b]=misProg();$('#misC').dataset.n=a+'/'+b}catch(e){}$('#misI').textContent=HOME?'🏡':(MIS[CH]||CHC.mis||['⭐'])[0];$('#misT').textContent=CHM.misT&&CHM.misT()?CHM.misT():(MIS[CH]||CHC.mis||['',''])[1];$('#misB').innerHTML=misBar()}
 function misOpen(on){const P2=$('#misP');if(on){const r=$('#misBox').getBoundingClientRect();P2.style.top=(r.bottom+8)+'px';$('#misBox').classList.remove('mini')}P2.hidden=!on;$('#misC').setAttribute('aria-expanded',on);$('#misBub').hidden=true;if(!on)return;SFX.click();MS.idle=0;
   const I=CHINFO[CH],[a,b]=misProg(),cur=a<=0?0:a<b?1:2;$('#misPT').textContent='Chương '+CH+' · '+$('#misT').textContent;

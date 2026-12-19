@@ -181,5 +181,15 @@
   "pic": "🦌",
   "level": "starters",
   "event": "xmas"
+ },
+ {
+  "n": 19,
+  "slug": "christmas-tree-la-gi",
+  "date": "2026-12-19",
+  "word": "Christmas tree",
+  "vi": "cây thông Noel",
+  "pic": "🎄",
+  "level": "starters",
+  "event": "xmas"
  }
 ]

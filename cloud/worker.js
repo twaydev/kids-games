@@ -203,7 +203,13 @@ export const HOME = {
   maxCalcMs: 7 * 86400000,                                       // mỗi lần tính tối đa 7 ngày (không tràn số)
 };
 const HOME_ID = /^[0-9a-f]{24}$/;
+// Phòng Relay của tổ (thăm tổ online): chủ tổ nối bằng mã kết nối 'own', khách nối bằng mã ngẫu nhiên
+const HOME_ROOM = /^kidstway-home-[0-9a-f]{24}$/;
+// Thăm tổ bạn: tặng 3 quả từ két mình sang két bạn; mỗi bé tặng tối đa 3 lần/ngày, mỗi tổ bạn 1 lần/ngày
+const HOME_GIFT = { fruit: 3, perDay: 3 };
 const HOME_LIMIT = 16_000; // byte, một lần PUT tổ
+// Chủ tổ có đang ở trong tổ không (kết nối 'own' còn sống ở phòng Relay của tổ): 1/0
+const homeIn = async (env, hid) => { try { return (await (await env.LINK.get(env.LINK.idFromName('kidstway-home-' + hid)).fetch(new Request('https://r/', { headers: { 'x-has': 'own' } }))).text()) === '1' ? 1 : 0; } catch (e) { return 0; } };
 // Gọi một tổ (hoặc danh sách tổ 'index') qua Durable Object
 const homeCall = (env, hid, op, body, qs = '') => env.HOME.get(env.HOME.idFromName('home:' + hid)).fetch(new Request('https://h/' + qs, { method: body ? 'POST' : 'GET', headers: { 'x-op': op, 'x-id': hid }, body: body ? JSON.stringify(body) : undefined }));
 export const homeId = async code => (await sha('home|' + String(code || '').toUpperCase())).slice(0, 24);
@@ -333,6 +339,26 @@ export function raidGain(h, got) {
   for (const k of ['fruit', 'gem']) { const n = clampInt(got && got[k], 0, 1e6), room = Math.max(0, c[k] - (bank[k] || 0)), a = Math.min(n, room); bank[k] = (bank[k] || 0) + a; yard[k] = (yard[k] || 0) + n - a; }
   return { ...h, bank, yard };
 }
+// Người tặng: kiểm két và lượt tặng, trừ quả. Trả { h } hoặc { err }.
+export function giftPay(h, { target }, now = Date.now()) {
+  const G = HOME_GIFT, g = { ...(h.gift || {}) }, day = vnDay(now);
+  if (g.day !== day) { g.day = day; g.n = 0; g.to = []; }
+  if ((h.bank.fruit || 0) < G.fruit) return { err: 'poor' };
+  if (g.n >= G.perDay) return { err: 'gifts' };
+  if ((g.to || []).includes(target)) return { err: 'gave' };
+  return { h: { ...h, bank: { ...h.bank, fruit: h.bank.fruit - G.fruit }, gift: { day, n: g.n + 1, to: [...(g.to || []), target] } } };
+}
+// Tặng không tới nơi (tổ bạn đã mất): trả lại quả và lượt
+export function giftBack(h, { target }) {
+  const g = h.gift || {}, to = (g.to || []).filter(x => x !== target);
+  return { h: { ...raidGain(h, { fruit: HOME_GIFT.fruit }), gift: { ...g, n: Math.max(0, (g.n || 0) - 1), to } } };
+}
+// Tổ nhận quà: cộng vào két (đầy thì ra kho ngoài), ghi nhật ký
+export function giftGot(h, { hid, name, kind, col }, now = Date.now()) {
+  const def = { ...(h.def || {}) }, gift = { fruit: HOME_GIFT.fruit };
+  def.log = [{ t: now, hid, name: String(name || '').slice(0, 24), kind: cleanKind(kind), col: clampInt(col, 0, 99), gift }, ...(def.log || [])].slice(0, HOME.raid.log);
+  return { h: { ...raidGain(h, gift), def }, gift };
+}
 
 export class HomeStore {
   constructor(ctx) { this.ctx = ctx; this.last = 0; this.cache = undefined; }
@@ -392,14 +418,14 @@ export class HomeStore {
     if (!saved) return json({ err: 'nohome' });
     let d; try { d = await req.json(); } catch { return new Response('bad json', { status: 400 }); }
     const cur = homeTick(saved, now);
-    const f = { rstart: raidStart, rans: raidAnswer, rend: raidEnd, rhit: raidHit };
+    const f = { rstart: raidStart, rans: raidAnswer, rend: raidEnd, rhit: raidHit, rgpay: giftPay, rgback: giftBack, rggot: giftGot };
     if (op === 'rgain') { const h = raidGain(cur, d.got); await this.save(h); return json(homeMe(h, id)); }
     if (!f[op]) return new Response('bad op', { status: 400 });
     const r = f[op](cur, d, now);
     if (r.err) return json({ err: r.err });
     await this.save(r.h);
     const { h, ...rest } = r;
-    return json(op === 'rhit' ? rest : { ...rest, me: op === 'rend' ? homeMe(h, id) : undefined });
+    return json(op === 'rhit' || op === 'rggot' ? rest : { ...rest, me: op === 'rstart' || op === 'rans' ? undefined : homeMe(h, id) });
   }
   // Danh sách tổ để ghép cặp (một đối tượng chung 'home:index'): hid -> [tên, loài, màu, lần cuối vào tổ]
   async index(op, req, now) {
@@ -441,6 +467,8 @@ export class IslandRelay {
   }
   async fetch(req) {
     // Đếm số bạn đang ở đảo (lệnh nội bộ từ /rooms): chỉ tính kết nối còn sống
+    const has = req.headers.get('x-has');
+    if (has) { const now = Date.now(); return new Response(this.live(has).some(w => now - this.seen(w) < this.staleMs) ? '1' : '0'); }
     if (req.headers.get('x-count')) { const now = Date.now(); return new Response(String(this.live().filter(w => now - this.seen(w) < this.staleMs).length)); }
     const id = new URL(req.url).searchParams.get('id') || '';
     if (!PEER_ID.test(id)) return new Response('bad id', { status: 400 });
@@ -862,7 +890,7 @@ const app = {
     if (ws) {
       if (req.headers.get('upgrade') !== 'websocket') return reply('expected websocket', 426);
       if (!okOrigin) return reply('forbidden', 403);
-      if (!islandOk(ws[1])) return reply('not found', 404);
+      if (!islandOk(ws[1]) && !HOME_ROOM.test(ws[1])) return reply('not found', 404);
       if (await limited(env.RL_DATA, 'ws:' + ip)) return reply('slow down', 429);
       return env.LINK.get(env.LINK.idFromName(ws[1])).fetch(req);
     }
@@ -945,7 +973,7 @@ const app = {
       return new Response(res.body, { status: res.status, headers });
     }
     // Đột kích tổ bạn: /raid/(find|start|answer|end)/:code (mã bé đi cướp). Máy chủ ra đề, chấm và chia của.
-    const rm = new URL(req.url).pathname.match(/^\/raid\/(find|start|answer|end)\/([\w-]{1,20})$/);
+    const rm = new URL(req.url).pathname.match(/^\/raid\/(find|start|answer|end|gift)\/([\w-]{1,20})$/);
     if (new URL(req.url).pathname.startsWith('/raid/')) {
       if (!rm || !env.HOME || req.method !== 'POST') return reply('not found', 404);
       if (!okOrigin) return reply('forbidden', 403);
@@ -962,9 +990,9 @@ const app = {
         for (const t of ids) {
           if (list.length >= 3) break;
           const p = await (await homeCall(env, t, 'pub')).json().catch(() => null);
-          if (p && !p.shield && !p.full) list.push({ hid: t, name: p.name, kind: p.kind, col: p.col, yard: p.yard, gate: p.bld.gate, lv: p.lv });
+          if (p && !p.shield && !p.full) list.push({ hid: t, name: p.name, kind: p.kind, col: p.col, yard: p.yard, gate: p.bld.gate, lv: p.lv, home: await homeIn(env, t) });
         }
-        list.sort((x, y) => (y.yard.fruit + y.yard.gem * 3) - (x.yard.fruit + x.yard.gem * 3));   // tổ nhiều của lên trước
+        list.sort((x, y) => y.home - x.home || (y.yard.fruit + y.yard.gem * 3) - (x.yard.fruit + x.yard.gem * 3));   // chủ đang ở nhà lên trước, rồi tổ nhiều của
         return out({ list, raid: me.raid });
       }
       if (rm[1] === 'start') {
@@ -977,6 +1005,16 @@ const app = {
         const L = HOME.lv, lv = L[Math.min(L.indexOf(me.lv), L.indexOf(p.lv))] || 'starters', { qs, ans } = raidQs(lv), id = crypto.randomUUID().slice(0, 12);
         const r = await (await homeCall(env, hid, 'rstart', { target, rev, qs, ans, id })).json();
         return out(r.err ? r : { id, qs, lv, tname: p.name, tkind: p.kind, tcol: p.col });
+      }
+      if (rm[1] === 'gift') {
+        // tặng quà khi thăm tổ bạn: trừ két mình trước, cộng vào tổ bạn; tổ bạn không còn thì trả lại
+        const target = String(d.target || '');
+        if (!HOME_ID.test(target) || target === hid) return out({ err: 'bad' });
+        const pay = await (await homeCall(env, hid, 'rgpay', { target })).json();
+        if (pay.err) return out(pay);
+        const got = await (await homeCall(env, target, 'rggot', { hid, name: me.name, kind: me.kind, col: me.col })).json().catch(() => ({ err: 'gone' }));
+        if (got.err) { await homeCall(env, hid, 'rgback', { target }); return out({ err: got.err === 'nohome' ? 'gone' : got.err }); }
+        return out({ gift: got.gift, me: pay.me });
       }
       if (rm[1] === 'answer') return out(await (await homeCall(env, hid, 'rans', { id: String(d.id || ''), n: clampInt(d.n, 0, 9), k: d.k == null ? null : String(d.k) })).json());
       // end: chấm ở tổ kẻ cướp -> trừ ở tổ bị cướp -> cộng vào két kẻ cướp
