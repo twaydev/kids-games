@@ -27,7 +27,9 @@ export function patch(mat) {
       .replace('#include <common>', '#include <common>\nattribute float ol;\nuniform vec2 uOlS;\nuniform float uOlF;\nvarying float vOl;')
       .replace('#include <project_vertex>', `#include <project_vertex>
   vOl = ol;
-  if (ol > .5) {
+  // vỏ ở xa (nét đã mỏng gần như không thấy): đẩy ra ngoài vùng vẽ để máy bỏ luôn, không tốn công tô
+  if (ol > .5 && gl_Position.w > uOlF * 2.5) gl_Position = vec4(0., 0., 2., 1.);
+  else if (ol > .5) {
     vec3 on = normalMatrix * objectNormal; float ln = length(on);
     vec2 cd = (projectionMatrix * vec4(on / max(ln, 1e-4), 0.)).xy;
     float l = length(cd);
