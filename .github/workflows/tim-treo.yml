@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ban: [khong-vien, khong-bong, khong-thuong]
+        ban: [moi, khong-vien, khong-happy, khong-sao, khong-1s]
     defaults:
       run:
         working-directory: tests
@@ -25,7 +25,9 @@ jobs:
           case "${{ matrix.ban }}" in
             khong-vien) sed -i 's/if(V2.outline)V2.outline(/if(0)V2.outline(/g' game.js ;;
             khong-bong) sed -i 's/V2CH&&V2.contact/0/g; s/JG&&V2.contact&&V2.jungle.feet/0/g' game.js ;;
-            khong-thuong) sed -i 's/if(c.ok)happy(c.p);//; s/flyStars(b,c.p,gold?10:6)/0/' game.js ;;
+            khong-happy) sed -i 's/if(c.ok)happy(c.p);//' game.js ;;
+            khong-sao) sed -i 's/flyStars(b,c.p,gold?10:6)/0/' game.js ;;
+            khong-1s) sed -i 's/c.auto=setTimeout(()=>closeQ(pn),1000)/c.auto=setTimeout(()=>closeQ(pn),ok?1700:1900)/; s/},1000)}/},ok?1700:1900)}/' game.js ;;
           esac
           git diff --stat
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -34,4 +36,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Chạy 3 lần, ghi từng bước
         env: { CI: '1', DEBUG: 'pw:api' }
-        run: npx playwright test e2e/progress-flow.spec.mjs:245 --repeat-each=3 --retries=0 --reporter=line 2>&1 | grep -E 'pw:api|✘|✓|passed|failed|Error' | cut -c1-220 || true
+        run: npx playwright test e2e/progress-flow.spec.mjs:245 --repeat-each=6 --retries=0 --reporter=line 2>&1 | grep -E 'pw:api|✘|✓|passed|failed|Error' | cut -c1-220 || true
