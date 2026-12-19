@@ -57,7 +57,7 @@ const shot = async (vp, q, look, tag) => {
     const a = await m(); await page.screenshot({ path: path.join(OUT, tag + '-1.png') });
     await page.keyboard.down('KeyW'); await page.waitForTimeout(2500); await page.keyboard.down('KeyD'); await page.waitForTimeout(900); await page.keyboard.up('KeyD'); await page.waitForTimeout(1500); await page.keyboard.up('KeyW');
     await page.waitForTimeout(800); const b = await m(); await page.screenshot({ path: path.join(OUT, tag + '-2.png') });
-    for (let i = 0; i < 6; i++) await page.click('#zout'); await page.waitForTimeout(1500); const c = await m(); await page.screenshot({ path: path.join(OUT, tag + '-3-toan-canh.png') });
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Minus'); await page.waitForTimeout(1500); const c = await m(); await page.screenshot({ path: path.join(OUT, tag + '-3-toan-canh.png') });
     console.log('TO ' + tag, JSON.stringify({ a, b, c, errs }));
   } catch (e) { console.log('TO ' + tag, JSON.stringify({ fail: String(e.message).slice(0, 200), errs })); await page.screenshot({ path: path.join(OUT, tag + '-loi.png') }).catch(() => {}); }
   await ctx.close();
@@ -83,7 +83,8 @@ const timing = async (q, vp, tag) => {
     await page.goto(base + 'manifest.webmanifest');
     await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })));
     const t0 = Date.now();
-    await page.goto(base + '?event=none&ch=' + ch);
+    if (ch === 7) { await page.goto(base + '?event=none&ch=' + ch, { waitUntil: 'commit' }); for (const ms of [900, 2500, 5000]) { await page.waitForTimeout(ms === 900 ? 900 : ms - (ms === 2500 ? 900 : 2500)); await page.screenshot({ path: path.join(OUT, 'dung-dao-' + tag + '-' + ms + '.png') }).catch(() => {}); } }
+    else await page.goto(base + '?event=none&ch=' + ch);
     try { await page.waitForSelector('#start', { state: 'hidden', timeout: 120_000 }); } catch (e) { console.log('TIME ' + tag + ' ch' + ch + ' fail'); await page.screenshot({ path: path.join(OUT, 'time-loi-' + tag + ch + '.png') }); continue; }
     const wall = Date.now() - t0;
     const r = await page.evaluate(() => { const nav = performance.getEntriesByType('navigation')[0], res = performance.getEntriesByType('resource');
