@@ -15,7 +15,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
 const OUT = path.resolve(process.argv[2] || path.join(HERE, '../captures'));
-const CHS = (process.argv[3] || '1,3,5,9').split(',').map(Number);
+// '3o' = chương 3 với ?look=old (để so sánh bản cũ)
+const CHS = (process.argv[3] || '1,3,5,9').split(',').map(c => ({ ch: parseInt(c, 10), old: /o$/.test(c) }));
+// CAP_LITE=1: nhiều chương, chỉ chụp 3 ảnh mức Cao (mặc định, đang chạy, toàn cảnh); mức Thấp chỉ đo số liệu
+const LITE = process.env.CAP_LITE === '1';
 fs.mkdirSync(OUT, { recursive: true });
 
 let chromium;
@@ -55,21 +58,27 @@ const render = page => page.evaluate(() => new Promise(r => requestAnimationFram
   await page.close();
 }
 
-for (const q of ['high', 'low']) for (const ch of CHS) {
+for (const q of ['high', 'low']) for (const { ch, old } of CHS) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !noise.test(m.text())) errors.push(m.text()); });
   await page.goto(base + 'manifest.webmanifest');
   await page.evaluate(q => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', q); }, q);
-  await page.goto(base + `?event=none${ch > 1 ? '&ch=' + ch : ''}`);
+  await page.goto(base + `?event=none${ch > 1 ? '&ch=' + ch : ''}${old ? '&look=old' : ''}`);
   await page.waitForSelector('#start', { state: 'hidden', timeout: 90_000 });
   await page.waitForFunction(() => window.__v2play && window.__v2play.V2CH, null, { timeout: 30_000 });
   await page.waitForTimeout(2500);
-  const pre = `ch${ch}-${q}`;
-  const shot = name => page.screenshot({ path: path.join(OUT, `${pre}-${name}.png`) });
-  const row = { ch, quality: q };
+  const pre = `ch${ch}${old ? 'cu' : ''}-${q}`;
+  const shot = name => LITE && (q === 'low' || !/^(1|1b|2)-/.test(name)) ? null : page.screenshot({ path: path.join(OUT, `${pre}-${name}.png`) });
+  const row = { ch, old, quality: q };
   await shot('1-mac-dinh'); row.default = await render(page);
+  row.jungle = await page.evaluate(() => { try { return window.V2 && window.V2.jungle && window.V2.jungle.isOn() ? window.V2.jungle.stats() : null } catch (e) { return String(e) } });
+  // Đi tới rồi rẽ phải một lúc: xem máy quay có bám theo sau lưng không
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(1600);
+  await page.keyboard.down('KeyD'); await page.waitForTimeout(1200); await page.keyboard.up('KeyD');
+  await page.waitForTimeout(900); await shot('1b-dang-chay'); row.run = await render(page);
+  await page.keyboard.up('KeyW'); await page.waitForTimeout(600);
   for (let i = 0; i < 7; i++) await page.click('#zout');
   await page.waitForTimeout(900);
   await shot('2-toan-canh'); row.far = await render(page);
@@ -80,6 +89,7 @@ for (const q of ['high', 'low']) for (const ch of CHS) {
   await page.evaluate(() => window.__v2play.hatch(3));
   await page.waitForTimeout(900);
   await shot('4-ba-be'); row.babies = await render(page);
+  if (LITE) { if (errors.length) row.errors = errors; report.push(row); console.log(JSON.stringify(row)); await page.close(); continue; }
   // Đứng cạnh con mồi gần nhất rồi bấm F: câu hỏi mở qua act() như khi chơi thật
   await page.evaluate(() => {
     const H = window.__v2play, g = H.P[0].d.g.position;
