@@ -37,7 +37,9 @@ DinoCh(3, G => {
       const { THREE, mesh, scene, hAt, rnd, freeSpot, WR } = G;
       scene.fog.near = 45; scene.fog.far = 125;
       for (let n = 0, N = 30 * G.AK | 0; n < N; n++) { // số lượng theo diện tích đảo; 30 cây đầu giữ đúng chỗ cũ (dòng rnd 0)
-        G.RS = n >= 30; const q = n < 30 ? freeSpot(8, G.WR0 - 4, 1) : freeSpot(G.WR0 - 4, WR - 4, 1); /* phần thêm nằm ở vùng đất mới */ if (!q) continue; const [x, z] = q, g = new THREE.Group(); g.position.set(x, hAt(x, z), z);
+        G.RS = n >= 30; const q = n < 30 ? freeSpot(8, G.WR0 - 4, 1) : freeSpot(G.WR0 - 4, WR - 4, 1); /* phần thêm nằm ở vùng đất mới */ if (!q) continue; const [x, z] = q;
+        if (G.V2 && G.V2.jungle && G.V2.jungle.isOn()) { for (let i = 0; i < 9; i++) rnd(); G.V2.jungle.put('fern', x, hAt(x, z), z, n * 1.3, 1.1 + (n % 5) * .12); continue; } // rừng vẽ bằng code: giữ đúng số lần gọi rnd()
+        const g = new THREE.Group(); g.position.set(x, hAt(x, z), z);
         for (let i = 0; i < 9; i++) { const f = mesh(new THREE.ConeGeometry(.35, 3, 4), 0x2f8a3f, 0, 0, 0, g); f.geometry.translate(0, 1.5, 0); f.rotation.set(0, i * .7, 1 + rnd() * .25); f.scale.z = .25; f.castShadow = false; }
         scene.add(g);
       }

@@ -9,6 +9,7 @@ import { dinoSkin } from './dinos/skin.js';
 import { microDetail, waterMat, tick } from './render/detail.js';
 import { KIT_MAT, kitGeometry, kitMesh } from './world/kitdecor.js';
 import { bevelledBox } from '../lib/skill/kit-core.js';
+import * as jungle from './world/jungle.js';
 import { crystalGeo, crystalCluster, frondGeo, mergeGroup } from './world/chapterdecor.js';
 
 // đồ trang trí từ bộ mẫu skill có vân bề mặt như cảnh tĩnh khác
@@ -56,4 +57,4 @@ function chList() {
   return CH_DONE;
 }
 
-export const V2 = { LOOK, skinMat, compactRig, farLod, bakeInto, microDetail, waterMat, tick, KIT_MAT, kitGeometry, kitMesh, bevelledBox, crystalGeo, crystalCluster, frondGeo, mergeGroup, ch: chList() };
+export const V2 = { LOOK, skinMat, compactRig, farLod, bakeInto, microDetail, waterMat, tick: t => { tick(t); jungle.tick(t); }, jungle, KIT_MAT, kitGeometry, kitMesh, bevelledBox, crystalGeo, crystalCluster, frondGeo, mergeGroup, ch: chList() };
