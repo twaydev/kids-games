@@ -300,7 +300,7 @@ test.describe('phone (touch)', () => {
     await expect(page.locator('#h0')).not.toContainText('F:');
     // Controls fit on the screen and don't overlap each other.
     const vw = page.viewportSize();
-    for (const id of ['#st1', '#a1', '#zin', '#zout', '#more']) {
+    for (const id of ['#st1', '#a1', '#more']) {
       const b = await page.locator(id).boundingBox();
       expect(b, id).not.toBeNull();
       expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= vw.width + 1 && b.y + b.height <= vw.height + 1, `${id} on screen: ${JSON.stringify(b)}`).toBe(true);
@@ -310,11 +310,11 @@ test.describe('phone (touch)', () => {
       const r = document.querySelector(id).getBoundingClientRect();
       const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return e && e.closest(id) ? '' : `${id} covered by ${e && (e.id || e.className || e.tagName)}`;
-    }).filter(Boolean), ['#st1', '#a1', '#zin', '#zout', '#more']);
+    }).filter(Boolean), ['#st1', '#a1', '#more']);
     expect(hit).toEqual([]);
-    // Camera zoom buttons respond to taps without breaking the game.
-    await t.tap(page.locator('#zin'));
-    await t.tap(page.locator('#zout'));
+    // Nút +/− đã bỏ khỏi thanh nút (zoom bằng hai ngón).
+    await expect(page.locator('#zin')).toHaveCount(0);
+    await expect(page.locator('#zout')).toHaveCount(0);
 
     // The joystick follows the finger (knob moves, clamped to the ring) and springs back on release.
     const st = await page.locator('#st1').boundingBox();
