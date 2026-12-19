@@ -11,7 +11,7 @@ async function openHome(page, low) {
   await page.evaluate(l => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })); if (l) localStorage.setItem('dinoQm', 'low'); }, low);
   await page.goto('/dino/?home=1&event=none');
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
 }
 async function answer(page) {
   const pn = panel(page);
@@ -39,7 +39,7 @@ test('từ màn chơi về Tổ bằng nút tròn trên màn chơi, Tổ không 
   await page.click('#cfmOk');
   await page.waitForURL(/[?&]home=1/);
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
   expect(await page.evaluate(() => window.__v2play.prey.length)).toBe(0);
   await expect(page.locator('#misT')).toContainText('Tổ của');
   await expect(page.locator('#eggs')).toContainText('0/30 khủng long con');
@@ -108,7 +108,7 @@ test('khủng long con trong hàng chờ về Tổ và được lưu lên máy c
 });
 
 test('quầy trang trí: mua đèn lồng và sơn mái đỏ bằng của trong két, qua một câu hỏi', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(process.env.CI ? 480_000 : 240_000); // máy CI chậm hơn 4–5 lần máy thường
   await openHome(page);
   const buy = async (sel, check) => {
     for (let i = 0; i < 6; i++) {
@@ -223,7 +223,7 @@ test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long co
 });
 
 test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng thì vào kho, thua thì bị đuổi ra; tổ bạn có nhật ký', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(process.env.CI ? 480_000 : 240_000); // máy CI chậm hơn 4–5 lần máy thường
   await openHome(page);
   // hai tổ của bạn khác (tạo thẳng qua máy chủ, như bạn ấy đã vào tổ)
   const mk = name => page.evaluate(async n => {
@@ -283,7 +283,7 @@ test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng t
 });
 
 test('thăm tổ bạn online: thấy nhau đi lại, chủ nghe báo, tặng quà ở cổng, đột kích ngay tại tổ bạn', async ({ page, newPlayer }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(process.env.CI ? 480_000 : 240_000); // máy CI chậm hơn 4–5 lần máy thường
   // chủ tổ (máy khác) đang ở trong tổ của mình
   const own = await newPlayer();
   await openHome(own);
@@ -298,11 +298,17 @@ test('thăm tổ bạn online: thấy nhau đi lại, chủ nghe báo, tặng qu
   await page.keyboard.press('Escape');
   // sang thăm tổ của chủ (như bấm Ghé thăm)
   await page.evaluate(h => window.__v2play.CHM.dbg && sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1, visit: h })), hid);
+  // Thông báo "Bạn đang thăm..." chỉ hiện vài giây rồi mất; máy CI chậm thì lúc test kiểm đã hết: ghi lại mọi thông báo
+  await page.addInitScript(() => {
+    window.__toasts = [];
+    addEventListener('DOMContentLoaded', () => new MutationObserver(ms => ms.forEach(m => { const t = m.target.textContent; if (t && m.target.nodeType === 1) window.__toasts.push(t); }))
+      .observe(document.body, { childList: true, subtree: true }));
+  });
   await page.goto('/dino/?home=1&visit=' + hid + '&event=none');
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
   await expect(page.locator('#misT')).toContainText('Tổ của ' + oname);
-  await expect(page.locator('body')).toContainText('Bạn đang thăm Tổ của ' + oname);
+  await expect.poll(() => page.evaluate(n => window.__toasts.some(t => t.includes('Bạn đang thăm Tổ của ' + n)), oname)).toBe(true);
   // gặp nhau: khách biết chủ ở nhà, chủ nghe báo có bạn đến; hai bên thấy khủng long của nhau
   const vname = (await page.evaluate(() => window.__v2play.P[0].name));
   await expect.poll(() => dbg(page).then(d => d.net.owner), { timeout: 20_000 }).toBe(1);
