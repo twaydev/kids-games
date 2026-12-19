@@ -96,7 +96,7 @@ test('khủng long con trong hàng chờ về Tổ và được lưu lên máy c
   test.setTimeout(180_000);
   expect(srv.bank).toEqual({ fruit: 30, gem: 10 });
   for (let i = 0; i < 6; i++) {
-    await goTo(page, 'nursery');
+    await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.pen, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 1.5); });
     await expect(page.locator('#actHint')).toContainText('Cho ăn (5 🍎)');
     await page.keyboard.press('KeyF');
     if (await answer(page)) break;
@@ -201,7 +201,14 @@ test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào T�
   await expect(page.locator('#endH')).toBeVisible({ timeout: 20_000 });
   expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]').length, code)).toBe(1);
   await expect(page.locator('body')).toContainText('1 khủng long con của');
-  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({});   // xong chương: lượt sau đếm lại
+  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({ '1|local1': 3 });   // xong chương vẫn giữ số đã gửi: Chơi tiếp rồi Về Tổ không gửi trùng
+  // Chơi tiếp rồi Về Tổ: các bé đã gửi lúc xong chương không gửi lại (trước đây Tổ nhận gấp đôi)
+  await page.click('#keep');
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(/[?&]home=1/);
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(3);
 });
 
 test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ) và đủ trang trí', async ({ page }) => {
@@ -212,8 +219,8 @@ test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long co
   await expect.poll(() => dbg(page).then(d => d.kids)).toBe(4);
   // đủ mọi trang trí (chỉ vẽ trên máy, không gửi máy chủ)
   await page.evaluate(() => { const d = window.__v2play.CHM.dbg(); Object.assign(d.H.deco, { fence: 1, lamp: 1, flag: 1, roof: 'purple' }); d.redraw(); });
-  // đứng ngay sân trước nhà khủng long con: các bé ở gần nhất, 2 bé vẽ đủ khớp
-  await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.nursery, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 9); H.P[0].d.g.rotation.y = Math.PI; });
+  // đứng ngay trước cửa chuồng khủng long con: các bé ở gần nhất, 2 bé vẽ đủ khớp
+  await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.pen, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 6.5); H.P[0].d.g.rotation.y = Math.PI; });
   await expect.poll(() => dbg(page).then(d => d.full)).toBe(2);
   await page.waitForTimeout(800);
   const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
