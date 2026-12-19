@@ -26,14 +26,14 @@ async function answer(page) {
 }
 const goTo = (page, k) => page.evaluate(k => { const H = window.__v2play, a = H.CHM.dbg().at[k], g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] - a[2] - 1.2); }, k);
 
-test('từ màn chơi về Tổ qua menu, Tổ không có con mồi, nối máy chủ; từ Tổ quay lại đúng chương đang chơi', async ({ page }) => {
+test('từ màn chơi về Tổ bằng nút tròn trên màn chơi, Tổ không có con mồi, nối máy chủ; từ Tổ quay lại đúng chương đang chơi', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   // Màn hình chính không còn nút Tổ: vào Tổ từ trong màn chơi
   await page.goto('/dino/');
   await expect(page.locator('#scrHome #goNest, #scrHome .nestGo')).toHaveCount(0);
   await quickStartLocal(page, 2);
-  await page.click('#more');
-  await expect(page.locator('#goNest')).toHaveText(/Về Tổ của tôi/);
+  await expect(page.locator('#goNest')).toHaveAttribute('aria-label', 'Về Tổ của tôi');
+  await expect(page.locator('#goNest')).toBeVisible();
   await page.click('#goNest');
   await expect(page.locator('#cfmOk')).toHaveText('Về Tổ');
   await page.click('#cfmOk');
@@ -45,9 +45,8 @@ test('từ màn chơi về Tổ qua menu, Tổ không có con mồi, nối máy 
   await expect(page.locator('#eggs')).toContainText('0/30 khủng long con');
   // Tổ không ghi đè chương đang chơi
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('dinoLast')))).toMatchObject({ ch: 2 });
-  // Từ Tổ: menu -> "Quay lại chơi" -> mở lại chương 2, một máy
-  await page.click('#more');
-  await expect(page.locator('#goNest')).toHaveText(/Quay lại chơi/);
+  // Từ Tổ: nút tròn "Quay lại chơi" -> mở lại chương 2, một máy
+  await expect(page.locator('#goNest')).toHaveAttribute('aria-label', 'Quay lại chơi');
   await page.click('#goNest');
   await page.click('#cfmOk');
   await page.waitForURL(u => /[?&]ch=2\b/.test(u.search) && !/home=1/.test(u.search));
@@ -160,7 +159,6 @@ test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào T�
   test.setTimeout(180_000);
   await quickStartLocal(page, 1);
   const code = await page.evaluate(() => { const H = window.__v2play; H.hatch(2); return H.P[0].code; });
-  await page.click('#more');
   await page.click('#goNest');
   await page.click('#cfmOk');
   await page.waitForURL(/[?&]home=1/);
@@ -171,7 +169,6 @@ test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào T�
   expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({ '1|local1': 2 });
   await expect.poll(() => page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]').length, code), { timeout: 20_000 }).toBe(0);
   // quay lại chơi: 2 bé vẫn theo mẹ trên đảo; nở thêm 1 bé, xong chương thì chỉ bé mới về Tổ
-  await page.click('#more');
   await page.click('#goNest');
   await page.click('#cfmOk');
   await page.waitForURL(u => !/home=1/.test(u.search));
@@ -314,9 +311,9 @@ test('thăm tổ bạn online: thấy nhau đi lại, chủ nghe báo, tặng qu
   }
   await expect(page.locator('body')).toContainText('Lính gác đuổi bạn ra rồi');
   await expect(own.locator('body')).toContainText(vname + ' bị lính gác đuổi ra', { timeout: 15_000 });
-  // rời tổ bạn qua menu: về Tổ của mình
-  await page.click('#more');
-  await expect(page.locator('#goNest')).toHaveText(/Về Tổ của tôi/);
+  // rời tổ bạn bằng nút tròn: về Tổ của mình
+  await expect(page.locator('#goNest')).toHaveAttribute('aria-label', 'Về Tổ của tôi');
+  await expect(page.locator('#goNest')).toBeVisible();
   await page.click('#goNest');
   await page.click('#cfmOk');
   await page.waitForURL(u => /[?&]home=1/.test(u.search) && !/visit=/.test(u.search));
