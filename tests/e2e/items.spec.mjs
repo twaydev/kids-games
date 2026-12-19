@@ -46,14 +46,16 @@ test('thay đồ: gỡ kính, đổi mũ, đồ cất vẫn có tác dụng và 
   test.setTimeout(process.env.CI ? 480_000 : 180_000);
   await openGame(page);
   const code = await page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
-  await page.evaluate(c => localStorage.setItem('dinoProf:' + c, JSON.stringify({ v: 1, t: Date.now(), code: c, stars: 3, items: ['hat', 'glasses', 'boots', 'skate'] })), code);
+  await page.evaluate(c => localStorage.setItem('dinoProf:' + c, JSON.stringify({ v: 1, t: Date.now(), code: c, stars: 3, items: ['hat', 'glasses', 'boots', 'skate', 'kite'] })), code);
   await startLocal(page);
-  await expect(page.locator('#bag0 i')).toHaveCount(4);
+  await expect(page.locator('#bag0 i')).toHaveCount(5);
   await page.locator('#ward').click();
   const P = page.locator('#wardP');
   await expect(P).toBeVisible();
-  // ván trượt không có trong bảng (hình của nó là tác dụng)
-  await expect(P.locator('.wG button')).toHaveCount(3);
+  // ván trượt không có trong bảng (hình của nó là tác dụng), diều thì có
+  await expect(P.locator('.wG button')).toHaveCount(4);
+  await expect(P.locator('[data-id="kite"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(P.locator('[data-id="skate"]')).toHaveCount(0);
   for (const id of ['hat', 'glasses', 'boots']) await expect(P.locator(`[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
   // gỡ kính
   await P.locator('[data-id="glasses"]').click();

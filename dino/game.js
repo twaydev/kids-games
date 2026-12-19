@@ -947,12 +947,12 @@ const ITEMS=[{id:'claws',n:'Móng vuốt dài',fx:'Bắt mồi được thêm 10
   {id:'santahat',n:'Mũ Noel',fx:'Thưởng sự kiện Giáng sinh.',ach:'event'},{id:'tetlantern',n:'Đèn lồng Tết',fx:'Thưởng sự kiện Tết.',ach:'event'}];
 const has=(p,id)=>p.items.includes(id);
 /* Thay đồ (Tung 18/12): bé gỡ hoặc mặc lại đồ đã có. p.hid là danh sách đồ đang cất; đồ cất vẫn giữ tác dụng (has) để không đổi luật chơi.
-   Mỗi chỗ (mũ, kính, giày, lưng) chỉ đeo một món: mặc món khác cùng chỗ thì món cũ tự cất. Ván trượt và diều không cất được vì hình của chúng là tác dụng. */
+   Mỗi chỗ (mũ, kính, giày, lưng) chỉ đeo một món: mặc món khác cùng chỗ thì món cũ tự cất. Ván trượt không cất được vì hình của nó là tác dụng (p.skating). Diều cất được: cất thì diều biến mất, không chỉ đường nữa. */
 const SLOT={head:['hat','santahat','crown','fcrown','straw','safari','postcap','nightcap','lamp','bow'],eyes:['glasses','mask'],feet:['boots','trainers'],back:['bag','satchel','basket']};
 const SLOTN={head:'Mũ',eyes:'Kính, mặt nạ',feet:'Giày',back:'Đeo lưng',other:'Đồ khác'};
 const WIC={claws:'🐾',hat:'🥳',boots:'🥾',scarf:'🧣',glasses:'🕶️',bag:'🎒',crown:'👑',float:'🛟',safari:'🤠',watch:'⌚',basket:'🧺',sweater:'🧶',postcap:'🧢',lamp:'🔦',wings:'🪽',fcrown:'🔥',straw:'👒',steth:'🩺',trainers:'👟',satchel:'💼',loupe:'🔍',bow:'🎀',headph:'🎧',canteen:'💧',nightcap:'🌙',trident:'🔱',
-  horn:'📯',bubble:'🫧',drum:'🥁',firework:'🎆',sparkle:'✨',balloon:'🎈',mask:'🎭',cape:'🦸',dwings:'🐉',halo:'🌈',goldegg:'🥚',santahat:'🎅',tetlantern:'🏮'};
-const NOWEAR=['skate','kite'];
+  kite:'🪁',horn:'📯',bubble:'🫧',drum:'🥁',firework:'🎆',sparkle:'✨',balloon:'🎈',mask:'🎭',cape:'🦸',dwings:'🐉',halo:'🌈',goldegg:'🥚',santahat:'🎅',tetlantern:'🏮'};
+const NOWEAR=['skate'];
 const slotOf=id=>Object.keys(SLOT).find(k=>SLOT[k].includes(id))||'other';
 const worn=(p,id)=>NOWEAR.includes(id)||!(p.hid||[]).includes(id);
 /* Dựng lại khủng long (đồ đang cất thì không gắn hình) */
