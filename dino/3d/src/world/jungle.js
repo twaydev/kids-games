@@ -417,7 +417,7 @@ MAT.onBeforeCompile = sh => {
 MAT.customProgramCacheKey = () => 'jungle-v2';
 
 /* ---------- ghi cây lúc dựng đảo, dựng một BatchedMesh sau ---------- */
-let LO = false, IDS = {}, CAP = 0, REC = [], on = false, SC = null, CAMS = null, FOC = null, DIM = {}, BM = null, HI = true, ST = null, acc = 0, CHN = 3, SNOW = false;
+let LO = false, IDS = {}, CAP = 0, REC = [], on = false, SC = null, CAMS = null, FOC = null, REACH = null, DIM = {}, BM = null, HI = true, ST = null, acc = 0, CHN = 3, SNOW = false;
 const hash = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h); };
 
 /** Loài cây v1 được thay (tên loài của game.js: FLORA chương 3/4/5/7 và dáng cây mặc định). */
@@ -482,7 +482,7 @@ function place(r) {
  */
 export function build(scene, o) {
   if (!on || !REC.length) return null;
-  HI = !!o.hi; SC = scene; CAMS = o.cams; FOC = o.focus || null; DIM = {};
+  HI = !!o.hi; SC = scene; CAMS = o.cams; FOC = o.focus || null; REACH = o.reach || null; DIM = {};
   const ids = {}, geos = [];
   const kinds = [...new Set(REC.map(r => r.kind))];
   for (const k of kinds) {
@@ -601,7 +601,10 @@ function update(force) {
   /* Cây đứng chắn giữa máy quay và khủng long thì ẩn đi (máy quay giữ nguyên khoảng cách, không tự kéo gần lại) */
   let fo = null; try { fo = FOC ? FOC() : null; } catch (e) { fo = null; }
   const fogF = SC && SC.fog ? SC.fog.far : 125, lodD = HI ? 26 : 15, lodD2 = lodD * lodD;
-  for (const k in VIS) { const d = Math.min(VIS[k][HI ? 0 : 1], fogF + 8); VC[k] = d * d; }
+  /* Máy quay lùi xa (zoom ra, nút toàn cảnh): cây cao vẫn hiện xa hơn theo độ lùi, bằng bản ít mặt (lodD không đổi).
+     Cây nhỏ, cỏ, đá vẫn ẩn như cũ: nhìn từ xa chỉ còn vài điểm ảnh */
+  let ex = 0; try { ex = REACH ? Math.max(0, +REACH() || 0) : 0; } catch (e) { ex = 0; }
+  for (const k in VIS) { const d = Math.min(VIS[k][HI ? 0 : 1] + (ex && DIM[k] && DIM[k][0] > 2.5 ? ex : 0), fogF + 8); VC[k] = d * d; }
   for (let i = 0; i < REC.length; i++) {
     const r = REC[i];
     if (r.id == null) continue;
