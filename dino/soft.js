@@ -129,8 +129,9 @@
     try { if (busy || !rec || localStorage.getItem('dinoSoft') === '0' || !W.dinoLoadInit || !W.__v2play) return false; } catch (e) { return false; }
     busy = true;
     const go = () => { try { location.href = url; } catch (e) { location.reload(); } };
-    oRAF(() => oST(() => {
-      let old = null, err = false;
+    /* ngay sau khi hàm đang gọi (nút bấm của game cũ) chạy xong: trang đổi luôn trong lượt bấm đó, như khi bắt đầu tải lại trang */
+    queueMicrotask(() => {
+      let old = null;
       try {
         performance.mark('dino-soft');
         try { old = W.__v2play.scene; } catch (e) {}
@@ -145,8 +146,9 @@
       const n = W.dinoChOf ? dinoChOf() : 1, key = home ? 'home' : n;
       const mod = home ? 'ch/home.js' : (W.DINO_CHAPTERS && DINO_CHAPTERS[n] && DINO_CHAPTERS[n].mod ? 'ch/ch' + n + '.js' : null);
       (mod && !(W.DCH && W.DCH[key]) ? load(mod) : Promise.resolve())
-        .then(() => { W.dinoLoad(70); return src(); })
-        .then(code => {
+        /* chờ một khung hình để thẻ dựng đảo hiện ra trước khi dựng (dựng đảo chiếm máy gần một giây) */
+        .then(() => { W.dinoLoad(70); return Promise.all([src(), new Promise(r => oRAF(() => oST(r, 0)))]); })
+        .then(([code]) => {
           /* chạy lại game.js từ bản đã đọc sẵn trong bộ nhớ (không chờ mạng); dựng xong thì có mốc dino-ge, thiếu là có lỗi */
           const n0 = performance.getEntriesByName('dino-ge').length;
           let msg = '';
@@ -158,7 +160,7 @@
           if (performance.getEntriesByName('dino-ge').length === n0) fail(msg || 'game.js không dựng xong');
         })
         .catch(e => fail(String(e && e.message || e)));
-    }, 0));
+    });
     return true;
   };
 })(window);
