@@ -13,7 +13,7 @@ const fakeClock = () => {
   window.__setNow = ms => { window.__dOff = real() - ms; window.__pin = ms; };
   setInterval(() => { if (window.__pin == null) return; const d = Date.now() - window.__pin; if (d > 3000 || d < 0) window.__dOff += d; }, 500);
 };
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c4') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c4')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 // Đứng trước một địa điểm, lùi về phía giữa đảo 3 đơn vị (ngoài vật cản của nhà, trong bán kính nút bấm)
 // (chờ một chút để nút bấm cập nhật theo chỗ mới, không bấm nhầm nút của chỗ cũ)

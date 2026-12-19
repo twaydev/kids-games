@@ -3,7 +3,7 @@
 import { test, expect } from './fixtures.mjs';
 import { quickStartLocal, panel, solve } from './helpers.mjs';
 
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c14') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c14')) || '{}'));
 const dbg = page => page.evaluate(() => window.__v2play.CHM.dbg());
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 

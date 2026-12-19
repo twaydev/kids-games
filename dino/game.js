@@ -2233,7 +2233,10 @@ function restoreStats(p,d){if(!d)return false;try{const ls=streakOf(p.code);if(d
 /* Túi đồ bị làm trống theo lệnh dọn của máy chủ (đồ bị lẫn giữa các bé trên đảo chung trước 11/12/2026): gỡ cả đồ đang đeo */
 function itemsClear(p){if(!p.items.length)return;p.items=[];p.hid=[];const k=p.kind,c=p.col;p.kind=null;setLook(p,k,c);setTag(p);bagHud(p)}
 /* Đảo của chế độ một máy */
-const saveKey=s=>HOME?'dinoSave:home':'dinoSave:'+(s?'solo':'duo')+(CH>1?':c'+CH:'');
+/* Đảo một máy lưu riêng theo từng bé (mã bé), để đổi bé trên cùng máy thì mỗi bé có đảo của mình. Hai người: theo cặp mã của hai bé */
+const saveKids=(s,home)=>{const a=(PL[0]||{}).code||'',b=(PL[1]||{}).code||'';return home||s?a:a&&b?a+'+'+b:''};
+const saveBase=s=>HOME?'dinoSave:home':'dinoSave:'+(s?'solo':'duo')+(CH>1?':c'+CH:'');
+const saveKey=s=>{const k=saveKids(s,HOME);return saveBase(s)+(k?':'+k:'')};
 function localWorld(){return{v:1,t:Date.now(),ch:CH,sh:shells,dr:[DR.r,DR.h],sd:[P[0].seed||0,P[1].seed||0],pl:chPl(),cx:chSnap(),fl:FLG.slice(),won,eggs:eggs.map(e=>e.done?1:0),babies:babies.map(b=>({ei:eggs.indexOf(b.egg),pi:b.par?b.par.i:0,kind:b.kind||(b.par&&b.par.kind),col:b.col??(b.par&&b.par.col),s:r2(b.s)})),
   bush:bushes.map(b=>b.has?1:0),chest:chests.map(c=>[r2(c.g.position.x),r2(c.g.position.z),c.on?1:0]),big:[r2(big.g.position.x),r2(big.g.position.z)],
   pos:[0,1].map(i=>{const g=P[i].d.g;return[r2(g.position.x),r2(g.position.z),r2(g.rotation.y)]})}}
@@ -2264,6 +2267,9 @@ const NAMEMAX=10,NICK=['Nấm','Bơ','Mít','Xoài','Kem','Sóc','Thỏ','Gấu'
 const nameFix=v=>[...String(v||'').replace(/\s+/g,' ').trimStart()].slice(0,NAMEMAX).join('');
 const autoName=avoid=>{const r=a=>a[Math.random()*a.length|0];for(let k=0;k<30;k++){const n=r(NICK)+' '+r(NADJ)+' '+r(NEMO);if([...n].length<=NAMEMAX&&n!==avoid)return n}return 'Nấm Cute 🥳'};
 PL.forEach((r,i)=>{if(!normCode(r.code))r.code=newCode();r.name=nameFix(r.name).trim();if(!r.name||/^Bé (Nấm|Bơ|Mít|Xoài|Kem|Sóc|Thỏ|Gấu|Mây|Na|Bông|Cam|Đậu|Sữa|Cún|Mèo|Táo|Nho|Su|Bin)$/.test(r.name)&&!r.named)r.name=autoName(i?PL[0].name:'')});plSave();
+/* Đảo lưu trước khi tách theo bé (khoá không có mã bé): chuyển cho bé đang chọn trên máy (một lần) */
+try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^dinoSave:(solo|duo|home)(:c\d+)?$/.test(k))ks.push(k)}
+  ks.forEach(k=>{const t=k.startsWith('dinoSave:duo')?saveKids(false):saveKids(true,1);if(!t)return;const n=k+':'+t;if(!localStorage.getItem(n))localStorage.setItem(n,localStorage.getItem(k));localStorage.removeItem(k)})}catch(e){}
 [0,1].forEach(i=>{const r=$('#pl'+i),ctl=document.createElement('div');ctl.className='ctl';while(r.firstChild)ctl.appendChild(r.firstChild);r.appendChild(ctl);
   const cd=document.createElement('div');cd.className='code';cd.innerHTML='<div class="bdg"></div><span>Mã của bé: <b class="cv"></b></span><button class="lnk sw2">Nhập mã khác</button><span class="cin" hidden><input class="ci" maxlength="9" placeholder="VD: 7F3A-K9QD" autocomplete="off"><button class="lnk get">Lấy lại</button></span><small class="cm"></small>';ctl.appendChild(cd);
   cd.querySelector('.sw2').onclick=()=>{const c=cd.querySelector('.cin');c.hidden=!c.hidden;if(!c.hidden)cd.querySelector('.ci').focus()};

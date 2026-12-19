@@ -17,7 +17,7 @@ const peekBushQ = () => {
 };
 // Dời đồng hồ giả tới giây s của chu kỳ 100 giây
 const clockTo = (page, s) => page.evaluate(s => { window.__noPin = true; const t = Date.now() / 1000; window.__dOff -= ((s - t % 100 + 100) % 100) * 1000; }, s);
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c6') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c6')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 const food = page => page.evaluate(() => window.__v2play.P[0].food);
 

@@ -3,7 +3,7 @@
 import { test, expect } from './fixtures.mjs';
 import { quickStartLocal, panel, solve } from './helpers.mjs';
 
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c16') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c16')) || '{}'));
 const dbg = page => page.evaluate(() => window.__v2play.CHM.dbg());
 // tới gần người nhà, mỗi lần một phía (rương báu rơi ngẫu nhiên có thể nằm sát một phía và giành nút F)
 let turn = 0;

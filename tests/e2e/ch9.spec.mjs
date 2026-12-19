@@ -5,7 +5,7 @@ import { test, expect } from './fixtures.mjs';
 import { quickStartLocal, openGame, startLocal, panel, solve } from './helpers.mjs';
 
 // Game tự lưu mỗi 10 giây thời gian chơi: máy CI vẽ chậm thì lâu hơn nhiều, nên chờ tới 90 giây.
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c9') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c9')) || '{}'));
 const goTo = (page, x, z) => page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x, g.y, z); }, [x, z]);
 const pos = page => page.evaluate(() => { const g = window.__v2play.P[0].d.g.position; return { x: g.x, z: g.z }; });
 

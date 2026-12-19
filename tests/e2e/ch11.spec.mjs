@@ -4,7 +4,7 @@
 import { test, expect } from './fixtures.mjs';
 import { quickStartLocal, panel, solve } from './helpers.mjs';
 
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c11') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c11')) || '{}'));
 const dbg = page => page.evaluate(() => window.__v2play.CHM.dbg());
 // Đặt khủng long cạnh con thú thứ i (thú có thể đang chạy/bơi nên gọi lại trước mỗi lần bấm)
 const goTo = (page, i) => page.evaluate(i => {

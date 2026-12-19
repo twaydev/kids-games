@@ -4,7 +4,7 @@
 import { test, expect } from './fixtures.mjs';
 import { quickStartLocal, panel, solve } from './helpers.mjs';
 
-const save = page => page.evaluate(() => JSON.parse(localStorage.getItem('dinoSave:solo:c7') || '{}'));
+const save = page => page.evaluate(() => JSON.parse(localStorage.getItem((k=>k+':'+(p=>k.startsWith('dinoSave:duo')?p[0].code+'+'+p[1].code:p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))))('dinoSave:solo:c7')) || '{}'));
 // Đặt khủng long cách mốc L 4 đơn vị về phía cửa (nhà quay mặt về giữa đảo), trong bán kính 5,2 của nút.
 const goNear = (page, L) => page.evaluate(L => {
   const g = window.__v2play.P[0].d.g.position, d = Math.hypot(L.x, L.z) || 1;
