@@ -2313,7 +2313,8 @@ setTimeout(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.
 function codeFmt(el,n){if(!el||el.dataset.fmt)return;el.dataset.fmt=1;el.setAttribute('autocapitalize','characters');el.setAttribute('inputmode','text');el.maxLength=n+1;
   el.addEventListener('input',()=>{const x=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,n),v=x.length>4?x.slice(0,4)+'-'+x.slice(4):x;if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(e){}}})}
 async function fetchProf(code){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(PROF_URL(code),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
-function restoreStats(p,d){if(!d)return false;try{const ls=streakOf(p.code);if(d.sk&&d.sk.last&&(d.sk.last>ls.last||(d.sk.last===ls.last&&d.sk.n>ls.n)))LS.set('dinoStreak:'+p.code,d.sk);
+/* late=true: hồ sơ trên mây đến sau khi bé đã vào chơi: không đè phần đang chơi (đồ ăn), chỉ lấy đồ cất/mặc khi bản mây mới hơn bản trong máy */
+function restoreStats(p,d,late){if(!d)return false;if(late){const t=(LS.get('dinoProf:'+p.code)||{}).t||0;d=Object.assign({},d,{food:0});if(!((d.t||0)>t))delete d.hid}try{const ls=streakOf(p.code);if(d.sk&&d.sk.last&&(d.sk.last>ls.last||(d.sk.last===ls.last&&d.sk.n>ls.n)))LS.set('dinoStreak:'+p.code,d.sk);
     const lq=dailyOf(p.code);if(d.dq&&d.dq.d===lq.d){const sum=q=>q.q.reduce((a,x)=>a+x.c,0);if(sum(d.dq)>sum(lq))LS.set('dinoDaily:'+p.code,d.dq)}}catch(e){}if(d.st&&d.st.n>(statOf(p.code).n||0))statSave(p.code,statFromSum(d.st));if(d.bd&&d.bd.length){const b=badgesOf(p.code);d.bd.forEach(x=>{if(!b.includes(x))b.push(x)});b.sort((x,y)=>x-y);LS.set('dinoBadges:'+p.code,b)}p.stars=Math.max(p.stars,d.stars||0);if(d.food)p.food=d.food;
   if(d.ir&&d.ir!==(p.ir||'')){itemsClear(p);p.ir=d.ir}else if(d.ir)p.ir=d.ir;
   {const re=hidSet(p,d.hid);(d.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);if(!re&&worn(p,id))equip(p.d,id)}});if(re)redress(p)}bagHud(p);return(d.stars||0)>0||(d.items||[]).length>0}
@@ -2434,7 +2435,8 @@ function setLook(p,kind,col){kind=KINDS[kind]?kind:'rex';col=COLS[col]?col:p.i%C
   scene.remove(old);scene.add(d.g);p.d=d;p.kind=kind;p.col=col;p.hex=p.css=HEX[col];p.items.forEach(id=>{if(worn(p,id))equip(d,id)});return true}
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;p.code=PL[row].code;setLook(p,PL[row].kind,PL[row].col);setTag(p);
   if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900);
-  if(p.code)fetchProf(p.code).then(d=>{if(d&&d.ir&&d.ir!==(p.ir||'')){restoreStats(p,d);saveProf(p,false)}})}
+  /* hồ sơ trên mây luôn được gộp (sao lấy số lớn hơn, đồ hợp lại): bé chơi trên máy khác thì máy này không còn ghi đè bản mây bằng số cũ */
+  if(p.code)fetchProf(p.code).then(d=>{if(!d||p.code!==PL[row].code)return;const ir=!!(d.ir&&d.ir!==(p.ir||'')),n0=p.stars,k0=p.items.length;restoreStats(p,d,!ir);if(ir||p.stars!==n0||p.items.length!==k0)saveProf(p,false);bagHud(p)})}
 /* Lần chơi gần nhất (chương + chế độ) cho nút "Chơi ngay" */
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
 const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else{LS.del(saveKey(s));if(!HOME)nestReset()}started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
@@ -2476,7 +2478,7 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
   if(vis>=2)setTimeout(()=>pwaTip($('#pwaTipH')),1200);
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(vis>=2)pwaTip($('#pwaTipH'))});
   addEventListener('appinstalled',()=>{document.querySelectorAll('.pwaTip').forEach(x=>x.hidden=true);toast('Đã cài game. Lần sau mở bằng biểu tượng trên màn hình nhé!')});
-}$('#goProg').onclick=()=>{try{saveAll&&saveAll(false)}catch(e){}busyShow('Đang mở tiến độ học…');location.href='progress'};
+}$('#goProg').onclick=()=>{try{saveAll&&saveAll(true)}catch(e){}busyShow('Đang mở tiến độ học…');location.href='progress'};
 document.querySelectorAll('a[href="words"]').forEach(a=>a.addEventListener('click',()=>busyShow('Đang mở kho từ vựng…')));
 document.querySelectorAll('#start .back').forEach(b=>b.onclick=()=>scr('scrHome'));
 /* Màn Tên và khủng long (nút Đổi trên thẻ bé): đổi tên, cấp, khủng long, màu; lưu ngay mỗi lần chọn, nút Chơi ngay dùng luôn */
