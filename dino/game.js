@@ -247,7 +247,7 @@ R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=tru
 R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,P[0],true);babies[babies.length-1].fresh=true}}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -1574,7 +1574,7 @@ function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;let c=
     else{let ra=null,rb=null;const chk=()=>{if(ra!==null&&rb!==null)fin(ra,rb)};ask(p,mkQ2(p),a=>{ra=a;chk()});ask(q,mkQ2(q),b=>{rb=b;chk()})}}}
 function hatchWorld(e,p,quiet){e.done=true;e.m.visible=false;const q=e.m.position;if(!quiet){SFX.crack();FX.hatch(q.x,q.y,q.z)}
   const col=p.col??p.i,d=v2Baby(makeDino(...COLS[col],null,p.kind));d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(.35);scene.add(d.g);d.roar=.8;setTimeout(()=>SFX.roar(panOf(q),true),400);
-  babies.push({d,par:p,pname:p.name,pc:p.code||'',kind:p.kind,col,s:.35,egg:e});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
+  babies.push({d,par:p,pname:p.name,pc:p.code||'',kind:p.kind,col,s:.35,egg:e,fresh:!quiet/* nở trong lượt chơi này: gửi về Tổ theo từng bé, không theo số đếm (đảo chung online giữ bé nhiều ngày rồi có thể đặt lại) */});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
 
 /* ================= Chơi online: 1 phòng chung, tối đa 10 người (WebRTC qua PeerJS) ================= */
 /* Chúa đảo = máy đang giữ phòng. Chúa đảo thoát -> người có số ghế nhỏ nhất còn lại lên thay.
@@ -2243,8 +2243,8 @@ const nestIk=()=>CH+'|'+(NET.role?(DAO&&DAO.code)||'pub':'local'+(solo?1:2));
 /* chơi lại từ đầu (không tiếp tục bản lưu): đảo mới, đếm lại từ 0 */
 function nestReset(){P.forEach(p=>{if(!p||!p.code)return;const sk='dinoNestSent:'+p.code,sent=LS.get(sk);if(sent&&nestIk() in sent){delete sent[nestIk()];LS.set(sk,sent)}})}
 function nestSend(p,end){if(!p||!p.code||HOME)return 0;const all=babies.filter(b=>b.pc?b.pc===p.code:b.par===p),sk='dinoNestSent:'+p.code,sent=LS.get(sk)||{},
-  ik=nestIk(),n0=Math.min(+sent[ik]||0,all.length),mine=all.slice(n0);
-  sent[ik]=all.length/* xong chương cũng giữ số đã gửi: bấm Chơi tiếp rồi Về Tổ không gửi trùng; lượt chơi mới thì nestReset đếm lại */;LS.set(sk,sent);if(!mine.length)return 0;
+  ik=nestIk(),rest=all.filter(b=>!b.fresh),n0=Math.min(+sent[ik]||0,rest.length),mine=rest.slice(n0).concat(all.filter(b=>b.fresh&&!b.nq));
+  mine.forEach(b=>{if(b.fresh)b.nq=1});sent[ik]=all.length/* xong chương cũng giữ số đã gửi: bấm Chơi tiếp rồi Về Tổ không gửi trùng; lượt chơi mới thì nestReset đếm lại */;LS.set(sk,sent);if(!mine.length)return 0;
   const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-30));return mine.length}
 function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);

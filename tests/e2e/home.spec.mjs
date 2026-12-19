@@ -3,7 +3,7 @@
 // hàng chờ (ghi khi xong chương) về Tổ và được lưu lên máy chủ; lên cấp vườn quả bằng sao và một câu hỏi; thu hoạch;
 // xong chương 1 thì khủng long con của bé vào hàng chờ; mức Thấp giữ ngân sách 3D (hiện 4 bé, 2 bé gần nhất vẽ đủ khớp).
 import { test, expect, SYNC_PORT } from './fixtures.mjs';
-import { quickStartLocal, panel, solve } from './helpers.mjs';
+import { quickStartLocal, openGame, goMode, panel, solve } from './helpers.mjs';
 
 const dbg = page => page.evaluate(() => window.__v2play.CHM.dbg());
 async function openHome(page, low) {
@@ -209,6 +209,31 @@ test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào T�
   await page.waitForURL(/[?&]home=1/);
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
   await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(3);
+});
+
+// Lỗi 19/12: đảo chung online giữ bé nhiều ngày, bộ đếm "đã gửi" cũ (lớn hơn số bé hiện có) làm 2 bé vừa nở không về Tổ.
+test('đảo chung online: bộ đếm gửi cũ không làm mất bé vừa nở; vào Tổ thì bé vừa về hiện trong chuồng dù Tổ đã đông', async ({ page }) => {
+  test.setTimeout(240_000);
+  await openGame(page);
+  const code = await page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
+  await page.evaluate(c => localStorage.setItem('dinoNestSent:' + c, JSON.stringify({ '1|pub': 5 })), code);
+  await goMode(page, 'online');
+  await page.click('#mo');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 60_000 });
+  await page.evaluate(() => window.__v2play.hatch(2));
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(/[?&]home=1/);
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(2);
+  // Tổ đông (12 bé đã ở sẵn trên máy chủ), 2 bé mới về: hai bé đó luôn hiện, đi từ nhà ấp vào chuồng
+  await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ kind: 'rex', col: i % 8, s: .5 })))), code);
+  await openHome(page, true);
+  await expect.poll(() => dbg(page).then(d => d.H.babies.length), { timeout: 20_000 }).toBe(12);
+  await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify([{ kind: 'tri', col: 3, s: .35 }, { kind: 'long', col: 5, s: .35 }])), code);
+  await openHome(page, true);
+  await expect.poll(() => dbg(page).then(d => d.arrived), { timeout: 20_000 }).toBe(2);
+  expect((await dbg(page)).kids).toBe(4);
 });
 
 test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ) và đủ trang trí', async ({ page }) => {
