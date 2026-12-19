@@ -96,14 +96,25 @@ for (const [vp, q, tag] of [[{ width: 390, height: 844 }, 'low', 'dien-thoai-tha
       return;
     }
     const wall = Date.now() - t0;
+    // khung hình đầu đã vẽ xong thật (mốc dino-frame ở đầu vòng lặp, trước lần vẽ): chờ thêm 2 khung hình
+    const vis = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(Math.round(performance.now()))))));
+    const wall2 = Date.now() - t0;
     const r = await page.evaluate(p0 => { const L = n => { const a = performance.getEntriesByName('dino-' + n); return a.length ? Math.round(a[a.length - 1].startTime - (a[a.length - 1].startTime > p0 ? p0 : 0)) : null; };
       const R = window.__dinoR, m = R && R.info; return { soft: L('soft'), gs: L('gs'), ge: L('ge'), compiled: L('compiled'), frame: L('frame'), url: location.search,
         prog: m ? m.programs.length : 0, geo: m ? m.memory.geometries : 0, tex: m ? m.memory.textures : 0 }; }, hard ? -1 : p0);
-    console.log('SPEED ' + tag + ' ' + name, JSON.stringify({ wall, ...r }));
+    console.log('SPEED ' + tag + ' ' + name, JSON.stringify({ wall, wall2, vis: hard ? vis : vis - Math.round(p0), ...r }));
   };
   for (const [n, name] of [[5, 'nut-5'], [3, 'nut-3'], [7, 'nut-7']]) await sw(n, '6-tai-lai-' + name, true);
   for (const [n, name] of [[5, 'nut-5'], [3, 'nut-3'], [7, 'nut-7'], [5, 'nut-5-lan-2'], [1, 'nut-1'], [12, 'nut-12'], [3, 'nut-3-lan-2']]) await sw(n, '7-tai-cho-' + name, false);
-  await sw(9, '8-tai-cho-nut-9', false); console.log('SPEED ' + tag + ' loi', JSON.stringify(errs.filter(x => !/net::|Failed to load|ERR_/.test(x)).slice(0, 8)));
+  { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
+    await sw(9, '8-tai-cho-nut-9', false);
+    const { profile } = await cdp.send('Profiler.stop');
+    const dt = (profile.endTime - profile.startTime) / 1000 / Math.max(1, profile.samples.length), self = {}, byId = {};
+    for (const n of profile.nodes) byId[n.id] = n;
+    const key = n => { const f = n.callFrame; return (f.functionName || '(anon)') + ' ' + f.url.replace(/^.*\/dino\//, '') + ':' + (f.lineNumber + 1); };
+    for (const id of profile.samples) { const k = key(byId[id]); self[k] = (self[k] || 0) + dt; }
+    Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 25).forEach(([k, v]) => console.log('PROF2-SELF ' + tag + ' ' + Math.round(v) + 'ms ' + k));
+  } console.log('SPEED ' + tag + ' loi', JSON.stringify(errs.filter(x => !/net::|Failed to load|ERR_/.test(x)).slice(0, 8)));
   await ctx.close();
 }
 await browser.close(); server.close();
