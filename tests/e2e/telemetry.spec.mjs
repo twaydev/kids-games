@@ -184,7 +184,8 @@ test('__log: max 3 times per message, max 20 per page', async ({ page, context }
   await openHome(page);
   await page.evaluate(() => { for (let i = 0; i < 5; i++) window.__log('info', 'same message', { i }); });
   await expect.poll(() => T.logs().length).toBe(3);
-  expect(T.logs()).toEqual([0, 1, 2].map(i => expect.objectContaining({ type: 'log', lv: 'info', msg: 'same message', a: { i } })));
+  // Beacon đến mạng không theo thứ tự (CI hay đảo): xếp theo a.i trước khi so
+  expect([...T.logs()].sort((x, y) => x.a.i - y.a.i)).toEqual([0, 1, 2].map(i => expect.objectContaining({ type: 'log', lv: 'info', msg: 'same message', a: { i } })));
   await page.evaluate(() => { for (let i = 0; i < 25; i++) window.__log('warn', 'distinct ' + i); });
   await expect.poll(() => T.logs().length).toBe(20);
   await page.waitForTimeout(1000);

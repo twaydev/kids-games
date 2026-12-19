@@ -3,7 +3,7 @@
 // hàng chờ (ghi khi xong chương) về Tổ và được lưu lên máy chủ; lên cấp vườn quả bằng sao và một câu hỏi; thu hoạch;
 // xong chương 1 thì khủng long con của bé vào hàng chờ; mức Thấp giữ ngân sách 3D (hiện 4 bé, 2 bé gần nhất vẽ đủ khớp).
 import { test, expect, SYNC_PORT } from './fixtures.mjs';
-import { quickStartLocal, panel, solve } from './helpers.mjs';
+import { quickStartLocal, openGame, goMode, panel, solve } from './helpers.mjs';
 
 const dbg = page => page.evaluate(() => window.__v2play.CHM.dbg());
 async function openHome(page, low) {
@@ -11,7 +11,7 @@ async function openHome(page, low) {
   await page.evaluate(l => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })); if (l) localStorage.setItem('dinoQm', 'low'); }, low);
   await page.goto('/dino/?home=1&event=none');
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
 }
 async function answer(page) {
   const pn = panel(page);
@@ -39,7 +39,7 @@ test('từ màn chơi về Tổ bằng nút tròn trên màn chơi, Tổ không 
   await page.click('#cfmOk');
   await page.waitForURL(/[?&]home=1/);
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
   expect(await page.evaluate(() => window.__v2play.prey.length)).toBe(0);
   await expect(page.locator('#misT')).toContainText('Tổ của');
   await expect(page.locator('#eggs')).toContainText('0/30 khủng long con');
@@ -96,7 +96,7 @@ test('khủng long con trong hàng chờ về Tổ và được lưu lên máy c
   test.setTimeout(180_000);
   expect(srv.bank).toEqual({ fruit: 30, gem: 10 });
   for (let i = 0; i < 6; i++) {
-    await goTo(page, 'nursery');
+    await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.pen, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 1.5); });
     await expect(page.locator('#actHint')).toContainText('Cho ăn (5 🍎)');
     await page.keyboard.press('KeyF');
     if (await answer(page)) break;
@@ -108,7 +108,7 @@ test('khủng long con trong hàng chờ về Tổ và được lưu lên máy c
 });
 
 test('quầy trang trí: mua đèn lồng và sơn mái đỏ bằng của trong két, qua một câu hỏi', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(process.env.CI ? 480_000 : 240_000); // máy CI chậm hơn 4–5 lần máy thường
   await openHome(page);
   const buy = async (sel, check) => {
     for (let i = 0; i < 6; i++) {
@@ -201,7 +201,39 @@ test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào T�
   await expect(page.locator('#endH')).toBeVisible({ timeout: 20_000 });
   expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]').length, code)).toBe(1);
   await expect(page.locator('body')).toContainText('1 khủng long con của');
-  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({});   // xong chương: lượt sau đếm lại
+  expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({ '1|local1': 3 });   // xong chương vẫn giữ số đã gửi: Chơi tiếp rồi Về Tổ không gửi trùng
+  // Chơi tiếp rồi Về Tổ: các bé đã gửi lúc xong chương không gửi lại (trước đây Tổ nhận gấp đôi)
+  await page.click('#keep');
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(/[?&]home=1/);
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(3);
+});
+
+// Lỗi 19/12: đảo chung online giữ bé nhiều ngày, bộ đếm "đã gửi" cũ (lớn hơn số bé hiện có) làm 2 bé vừa nở không về Tổ.
+test('đảo chung online: bộ đếm gửi cũ không làm mất bé vừa nở; vào Tổ thì bé vừa về hiện trong chuồng dù Tổ đã đông', async ({ page }) => {
+  test.setTimeout(240_000);
+  await openGame(page);
+  const code = await page.evaluate(() => JSON.parse(localStorage.getItem('dinoPl'))[0].code);
+  await page.evaluate(c => localStorage.setItem('dinoNestSent:' + c, JSON.stringify({ '1|pub': 5 })), code);
+  await goMode(page, 'online');
+  await page.click('#mo');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 60_000 });
+  await page.evaluate(() => window.__v2play.hatch(2));
+  await page.click('#goNest');
+  await page.click('#cfmOk');
+  await page.waitForURL(/[?&]home=1/);
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(2);
+  // Tổ đông (12 bé đã ở sẵn trên máy chủ), 2 bé mới về: hai bé đó luôn hiện, đi từ nhà ấp vào chuồng
+  await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ kind: 'rex', col: i % 8, s: .5 })))), code);
+  await openHome(page, true);
+  await expect.poll(() => dbg(page).then(d => d.H.babies.length), { timeout: 20_000 }).toBe(12);
+  await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify([{ kind: 'tri', col: 3, s: .35 }, { kind: 'long', col: 5, s: .35 }])), code);
+  await openHome(page, true);
+  await expect.poll(() => dbg(page).then(d => d.arrived), { timeout: 20_000 }).toBe(2);
+  expect((await dbg(page)).kids).toBe(4);
 });
 
 test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ) và đủ trang trí', async ({ page }) => {
@@ -212,8 +244,8 @@ test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long co
   await expect.poll(() => dbg(page).then(d => d.kids)).toBe(4);
   // đủ mọi trang trí (chỉ vẽ trên máy, không gửi máy chủ)
   await page.evaluate(() => { const d = window.__v2play.CHM.dbg(); Object.assign(d.H.deco, { fence: 1, lamp: 1, flag: 1, roof: 'purple' }); d.redraw(); });
-  // đứng ngay sân trước nhà khủng long con: các bé ở gần nhất, 2 bé vẽ đủ khớp
-  await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.nursery, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 9); H.P[0].d.g.rotation.y = Math.PI; });
+  // đứng ngay trước cửa chuồng khủng long con: các bé ở gần nhất, 2 bé vẽ đủ khớp
+  await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.pen, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 6.5); H.P[0].d.g.rotation.y = Math.PI; });
   await expect.poll(() => dbg(page).then(d => d.full)).toBe(2);
   await page.waitForTimeout(800);
   const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
@@ -223,7 +255,7 @@ test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long co
 });
 
 test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng thì vào kho, thua thì bị đuổi ra; tổ bạn có nhật ký', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(process.env.CI ? 480_000 : 240_000); // máy CI chậm hơn 4–5 lần máy thường
   await openHome(page);
   // hai tổ của bạn khác (tạo thẳng qua máy chủ, như bạn ấy đã vào tổ)
   const mk = name => page.evaluate(async n => {
@@ -283,7 +315,7 @@ test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng t
 });
 
 test('thăm tổ bạn online: thấy nhau đi lại, chủ nghe báo, tặng quà ở cổng, đột kích ngay tại tổ bạn', async ({ page, newPlayer }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(process.env.CI ? 480_000 : 240_000); // máy CI chậm hơn 4–5 lần máy thường
   // chủ tổ (máy khác) đang ở trong tổ của mình
   const own = await newPlayer();
   await openHome(own);
@@ -298,11 +330,17 @@ test('thăm tổ bạn online: thấy nhau đi lại, chủ nghe báo, tặng qu
   await page.keyboard.press('Escape');
   // sang thăm tổ của chủ (như bấm Ghé thăm)
   await page.evaluate(h => window.__v2play.CHM.dbg && sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1, visit: h })), hid);
+  // Thông báo "Bạn đang thăm..." chỉ hiện vài giây rồi mất; máy CI chậm thì lúc test kiểm đã hết: ghi lại mọi thông báo
+  await page.addInitScript(() => {
+    window.__toasts = [];
+    addEventListener('DOMContentLoaded', () => new MutationObserver(ms => ms.forEach(m => { const t = m.target.textContent; if (t && m.target.nodeType === 1) window.__toasts.push(t); }))
+      .observe(document.body, { childList: true, subtree: true }));
+  });
   await page.goto('/dino/?home=1&visit=' + hid + '&event=none');
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => dbg(page).then(d => d.online), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
   await expect(page.locator('#misT')).toContainText('Tổ của ' + oname);
-  await expect(page.locator('body')).toContainText('Bạn đang thăm Tổ của ' + oname);
+  await expect.poll(() => page.evaluate(n => window.__toasts.some(t => t.includes('Bạn đang thăm Tổ của ' + n)), oname)).toBe(true);
   // gặp nhau: khách biết chủ ở nhà, chủ nghe báo có bạn đến; hai bên thấy khủng long của nhau
   const vname = (await page.evaluate(() => window.__v2play.P[0].name));
   await expect.poll(() => dbg(page).then(d => d.net.owner), { timeout: 20_000 }).toBe(1);

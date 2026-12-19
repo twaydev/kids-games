@@ -105,7 +105,11 @@ const SFX=(()=>{let ctx=null,master,nb,on=true;
     const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=o.f0*3;const lg=ctx.createGain();lg.gain.value=.25;rough.connect(lp);lp.connect(lg);lg.connect(g);
     g.connect(out(o.pan));src.start(t);src.stop(end);ns.start(t,Math.random()*1.5);ns.stop(end);
     if(o.sub){const sb=ctx.createOscillator(),sg=ctx.createGain();sb.frequency.setValueAtTime(58,t);sb.frequency.exponentialRampToValueAtTime(38,t+d);env(sg,t,.1,.35*o.vol,d);sb.connect(sg);sg.connect(out(o.pan));sb.start(t);sb.stop(end)}}
-  return{init,toggle(){on=!on;if(master)master.gain.value=on?.8:0;return on},
+  /* Khi rời game (khoá máy, chuyển app, đóng PWA): tắt hẳn đường âm thanh để iOS bỏ trình phát "tway.dev" ở màn hình khoá.
+     Âm thanh lặng lặp (iOS cũ) và AudioContext đang chạy đều khiến iOS coi trang là đang phát nhạc. */
+  function sleep(){try{if(mute)mute.pause()}catch(e){}try{if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{})}catch(e){}}
+  function wake(){try{if(mute){const pr=mute.play();if(pr&&pr.catch)pr.catch(()=>{})}}catch(e){}init()}
+  return{init,sleep,wake,toggle(){on=!on;if(master)master.gain.value=on?.8:0;return on},
     /* tiếng mưa: tiếng ồn lọc, chạy liên tục, âm lượng theo độ mưa */
     rain(v){if(!ctx||!nb)return;if(!this._rg){const n=ctx.createBufferSource();n.buffer=nb;n.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.5;
       const h=ctx.createBiquadFilter();h.type='highshelf';h.frequency.value=4000;h.gain.value=-6;const g=ctx.createGain();g.gain.value=0;n.connect(f);f.connect(h);h.connect(g);g.connect(master);n.start();this._rg=g}
@@ -166,7 +170,8 @@ let ttsWarm=false;
   /* iOS chỉ cho đọc tiếng Anh sau khi đã đọc một lần trong lúc chạm: đọc một câu rỗng để mở khoá */
   try{ttsUnlock()}catch(e){}
   if(!ttsWarm){ttsWarm=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}},{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>SFX.init(),50)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audioRelease();else setTimeout(()=>SFX.wake(),50)});
+addEventListener('pagehide',()=>audioRelease());addEventListener('pageshow',e=>{if(e.persisted)setTimeout(()=>SFX.wake(),50)});
 
 /* ================= Giọng đọc & nhận giọng (Claude) ================= */
 function tryUse(n){return new Promise(res=>{let t=0;const iv=setInterval(()=>{if(window.claude&&window.claude.use){clearInterval(iv);window.claude.use(n).then(res,()=>res(null))}else if(++t>40){clearInterval(iv);res(null)}},150)})}
@@ -184,7 +189,13 @@ const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
 /* Gọi máy chủ có giới hạn thời gian: mạng treo thì bỏ sau ms, không giữ kết nối mãi */
 const fetchT=(u,o={},ms=8000)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))};
 const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true,ttsN=0;
-function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.preload='auto'}return ttsA}
+function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.setAttribute('x-webkit-airplay','deny');ttsA.disableRemotePlayback=true;ttsA.preload='auto';
+  /* Câu đọc xong là nhả file ngay: thẻ audio còn giữ file thì iOS cứ hiện trình phát "tway.dev" (nút phát, 0:00) ở màn hình khoá */
+  ttsA.addEventListener('ended',()=>ttsFree());}return ttsA}
+/* Nhả thẻ audio và xoá thông tin Đang phát (Now Playing) */
+function ttsFree(){const a=ttsA;if(a){try{a.pause();a.removeAttribute('src');a.load()}catch(e){}}
+  try{const m=navigator.mediaSession;if(m){m.metadata=null;m.playbackState='none';for(const k of['play','pause','previoustrack','nexttrack','seekbackward','seekforward','stop'])try{m.setActionHandler(k,null)}catch(e){}}}catch(e){}}
+function audioRelease(){try{ttsN++;ttsFree()}catch(e){}try{SFX.sleep()}catch(e){}}
 function ttsUnlock(){try{const a=ttsEl();if(a.dataset.u)return;a.dataset.u=1;a.src='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 /* Tiếng đọc nhanh hơn: tải mp3 bằng fetch rồi phát từ bộ nhớ (blob) thay vì để <audio> tự tải từ máy chủ.
    - iPhone tải <audio> qua đường riêng (xin từng khúc, chờ đệm) nên câu hỏi hiện ra rất lâu mới nghe tiếng, hay quá 7 giây rồi rơi về giọng máy.
@@ -236,7 +247,7 @@ R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.shadowMap.enabled=tru
 R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e)hatchWorld(e,P[0],true)}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,P[0],true);babies[babies.length-1].fresh=true}}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -527,20 +538,38 @@ function mergeStatic(from,to){const objs=scene.children.slice(from,to).filter(o=
     const k=(pl?'vc'+Math.round(mt.roughness*4)+'|'+(mt.metalness>.2?1:0)+'|'+(mt.flatShading?1:0):mt.uuid)+(m.castShadow?'s':'')+cell;
     if(!by.has(k))by.set(k,{mat:pl?V2.microDetail(new THREE.MeshStandardMaterial({vertexColors:true,roughness:Math.round(mt.roughness*4)/4,metalness:mt.metalness>.2?.3:0,flatShading:mt.flatShading&&!V2HI}),{macro:.1,micro:.1,scale:3.5,bump:V2HI?.5:0}):mt,vc:pl,cast:m.castShadow,geos:[],cols:[]});
     const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);const B=by.get(k);B.geos.push(g);B.cols.push(mt.color)})});
+  if(V2CH)staticLo(objs);
   objs.forEach(o=>scene.remove(o));
   by.forEach(({mat,vc,cast,geos,cols})=>{let n=0;geos.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=vc||mat.vertexColors?new Float32Array(n*3):null;let off=0;
     /* v2: đồ trang trí từ bộ mẫu skill (kitdecor.js) đã có màu đỉnh sẵn: chép nguyên màu đó */
     geos.forEach((g,i)=>{const c=g.attributes.position.count;pos.set(g.attributes.position.array,off*3);if(g.attributes.normal)nor.set(g.attributes.normal.array,off*3);
       if(col){if(g.attributes.color)col.set(g.attributes.color.array,off*3);else{const C=cols[i];for(let j=0;j<c;j++){col[(off+j)*3]=C.r;col[(off+j)*3+1]=C.g;col[(off+j)*3+2]=C.b}}}off+=c;g.dispose()});
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)bg.setAttribute('color',new THREE.BufferAttribute(col,3));bg.computeBoundingSphere();
-    const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);if(V2CH)STC.push(m)})}
+    const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);if(V2CH){m.userData.cell=cellOf(bg.boundingSphere.center);STC.push(m)}})}
+/* Bản giản lược cho nhìn xa (zoom ra, nút toàn cảnh): mỗi ô 48 m thêm MỘT mesh màu đỉnh chỉ gồm vật chủ đạo (nhà, mốc, tảng đá
+   to, dãy nhà phố...) và chỉ các mảng lớn của vật đó (tường, mái; bỏ cửa sổ, đèn, chi tiết nhỏ). Ô ở gần vẽ bản đầy đủ, ô ở xa vẽ
+   bản này (xem cullStatic): thấy đủ vật chính mà tốn rất ít draw call và tam giác. */
+const cellOf=c=>Math.floor((c.x+200)/48)+','+Math.floor((c.z+200)/48),LOC=new Map(),_bx=new THREE.Box3(),_sz=new THREE.Vector3(),_sp=new THREE.Sphere();
+function staticLo(objs){for(const o of objs){_bx.setFromObject(o);if(_bx.isEmpty())continue;_bx.getSize(_sz);const big=Math.max(_sz.x,_sz.z),r=_bx.getBoundingSphere(_sp).radius;
+  if(!(big>=2.6&&_sz.y>=1.4||_sz.y>=4))continue;const cell=cellOf(_sp.center),min=Math.max(.3,r*.14);
+  o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry.attributes.position)return;const mt=Array.isArray(m.material)?m.material[0]:m.material;if(mt.transparent&&mt.opacity<.5)return;
+    if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const s=m.matrixWorld.getMaxScaleOnAxis()*m.geometry.boundingSphere.radius;if(s<min)return;
+    const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);let L=LOC.get(cell);if(!L)LOC.set(cell,L={geos:[],cols:[]});L.geos.push(g);L.cols.push(mt.color||null)})}}
+function staticLoBuild(){if(!LOC.size)return;const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,flatShading:true});
+  LOC.forEach(({geos,cols},cell)=>{let n=0;geos.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),col=new Float32Array(n*3);let off=0;
+    geos.forEach((g,i)=>{const c=g.attributes.position.count,C=cols[i];pos.set(g.attributes.position.array,off*3);
+      if(g.attributes.color&&g.attributes.color.itemSize===3)col.set(g.attributes.color.array,off*3);else for(let j=0;j<c;j++){col[(off+j)*3]=C?C.r:.7;col[(off+j)*3+1]=C?C.g:.7;col[(off+j)*3+2]=C?C.b:.7}off+=c;g.dispose()});
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('color',new THREE.BufferAttribute(col,3));bg.computeVertexNormals();bg.computeBoundingSphere();
+    const m=new THREE.Mesh(bg,mat);m.userData.cell=cell;m.userData.lo=1;m.visible=false;scene.add(m);STC.push(m)});LOC.clear()}
 /* các khối gộp theo ô 48 m: đảo rộng thì ẩn ô ở xa camera (mức Thấp gần hơn), xem cullStatic */
 const STC=[],DYNC=[];
 const signs=[];
 if(CHM.landmarks)CHM.landmarks(); /* địa điểm riêng của chương, dựng trước khi gộp mesh tĩnh */
 mergeStatic(S0,scene.children.length);
-if(JG)V2.jungle.build(scene,{hi:V2HI,cast:V2HI,cams:()=>{try{return views().map(i=>cams[i])}catch(e){return[cams[0]]}},focus:()=>over||!started?null:views().map(i=>CS[i].T),sunDir:SUNDIR,hAt,WR,avoid:(x,z)=>Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+3||nearLmk(x,z,4)});
-Object.values(LMK).forEach(L=>{const sp=makeTag(L.n,'#ffe9a8',false);sp.scale.multiplyScalar(.8);sp.position.set(L.x,hAt(L.x,L.z)+(L.h||7.6),L.z);scene.add(sp);signs.push(sp)});
+if(JG)V2.jungle.build(scene,{hi:V2HI,cast:V2HI,cams:()=>{try{return views().map(i=>cams[i])}catch(e){return[cams[0]]}},focus:()=>over||!started?null:views().map(i=>CS[i].T),reach:()=>Math.max(...views().map(i=>CS[i].D))-18,sunDir:SUNDIR,hAt,WR,avoid:(x,z)=>Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+3||nearLmk(x,z,4)});
+Object.values(LMK).forEach(L=>{const sp=makeTag(L.n,'#ffe9a8',false);sp.scale.multiplyScalar(.8);sp.position.set(L.x,hAt(L.x,L.z)+(L.h||7.6),L.z);sp.userData.s0=sp.scale.clone();sp.userData.y0=sp.position.y;scene.add(sp);signs.push(sp)});
+/* bảng tên địa điểm: máy quay càng xa thì bảng càng to (tới 5 lần) để zoom ra / toàn cảnh vẫn đọc được tên nhà, đáy bảng giữ trên mái */
+function signFit(cm){for(const sp of signs){const u=sp.userData;if(!u.s0)continue;const k=Math.max(1,Math.min(5,cm.position.distanceTo(sp.position)/30));sp.scale.copy(u.s0).multiplyScalar(k);sp.position.y=u.y0+(k-1)*u.s0.y*.5}}
 let grassIM=[],GRASS_N=[],flowerIM=[];const uT={value:0};
 /* Cỏ, hoa chia theo ô vuông TL mét (mỗi ô một InstancedMesh) để camera bỏ qua ô ngoài tầm nhìn: đảo rộng x5 mà số tam giác
    phải vẽ ở góc mặc định vẫn như cũ. Đảo nhỏ (WR<=120) vẫn chỉ một ô. */
@@ -1219,6 +1248,7 @@ function makeFlyQ(p,dest){const lv=p.lv||LK,nm=dest?ISL[dest].n.replace(' island
    flyers:['If the wind is strong, we will fly to '+isl+'.','If the wind is strong, we flew to '+isl+'.','If the wind will be strong, we fly to '+isl+'.','If the wind is strong, we will flying to '+isl+'.']}[lv]||[];
   return{id:'fly-'+lv+'-'+nm,label:T[0],tag:'Kế hoạch',q:'Chọn câu đúng để khinh khí cầu cất cánh:',opts:shuffle(T.slice()),ans:T[0],say:T[0],time:lv==='starters'?30:40}}
 if(CHM.build)CHM.build(); /* dựng riêng của chương (chương 5: chợ và vườn) */
+if(V2CH)staticLoBuild(); /* bản giản lược nhìn xa của khối tĩnh, sau lần gộp cuối (nhà thị trấn chương 7 gộp trong build) */
 const FRUITS={apples:'🍎',bananas:'🍌',oranges:'🍊',pears:'🍐',lemons:'🍋',grapes:'🍇',strawberries:'🍓',cherries:'🍒'};
 const NUM20=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const CNT={movers:[["Is there ___ cheese in the fridge?","any","some","a","many"],["There are ___ apples in the basket.","some","any","much","a"],["How ___ bananas do you want?","many","much","any","lot"],
@@ -1384,7 +1414,12 @@ function goalStep(p){const G=p.goal;if(!G)return null;const now=tSec,a=p.d.g.pos
    quá nửa ở đó), mức Cao tới hết sương. Giữ ngân sách tam giác như đảo cũ dù cây đá nhiều gấp 5. */
 function cullStatic(cm){if(WR<=120||!STC.length)return;const L=(Q==='low'?55:Math.min(scene.fog.far,95)),cp=cm.position;
   /* cỏ, hoa (ô 32 m): ở mức Thấp chỉ vẽ ô trong 24 m (xa hơn lá cỏ chỉ còn một điểm ảnh) */const LT=Q==='low'?24:45;
-  for(const m of STC){const b=m.boundingSphere||m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-cp.x,b.center.z-cp.z)-b.radius<(m.userData.tile?LT:L)}
+  /* ô 48 m: gần thì vẽ bản đầy đủ, xa thì vẽ bản giản lược (staticLo) nên zoom ra hay nhìn toàn cảnh vẫn thấy nhà, mốc, đá to.
+     Quyết định theo cả ô (tâm ô) để hai bản không bao giờ cùng hiện hay cùng mất. Tính cả độ cao máy quay: lùi lên cao (zoom ra) thì
+     ô dưới chân cũng thành xa, chỉ còn bản giản lược (đủ nhà, mốc, đá to, bớt chi tiết nhỏ) */
+  const cn=cullStatic.cn||(cullStatic.cn=new Map());cn.clear();
+  const near=k=>{let v=cn.get(k);if(v===undefined){const i=k.indexOf(','),x=+k.slice(0,i)*48-176,z=+k.slice(i+1)*48-176;v=Math.hypot(Math.max(0,Math.hypot(x-cp.x,z-cp.z)-34),cp.y)<L;cn.set(k,v)}return v};
+  for(const m of STC){const u=m.userData;if(u.tile){const b=m.boundingSphere||m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-cp.x,b.center.z-cp.z)-b.radius<LT}else if(u.cell)m.visible=near(u.cell)!==!!u.lo}
   /* vật nhỏ động (con mồi, bụi quả, rương): xa hơn L+10 thì chuyển sang lớp 1 (camera không vẽ). Không đụng .visible vì game
      dùng nó cho trạng thái (con mồi bị ăn, rương đã mở) */
   const L2=(L+10)**2;for(const g of DYNC){const q=g.position,dx=q.x-cp.x,dz=q.z-cp.z,on=dx*dx+dz*dz<L2;if(on!==g.userData.inL){g.userData.inL=on;g.traverse(o=>o.layers.set(on?0:1))}}}
@@ -1539,7 +1574,7 @@ function act(p){if(paused||p.busy)return;if(NET.role&&p.i!==NET.me)return;let c=
     else{let ra=null,rb=null;const chk=()=>{if(ra!==null&&rb!==null)fin(ra,rb)};ask(p,mkQ2(p),a=>{ra=a;chk()});ask(q,mkQ2(q),b=>{rb=b;chk()})}}}
 function hatchWorld(e,p,quiet){e.done=true;e.m.visible=false;const q=e.m.position;if(!quiet){SFX.crack();FX.hatch(q.x,q.y,q.z)}
   const col=p.col??p.i,d=v2Baby(makeDino(...COLS[col],null,p.kind));d.g.position.set(q.x,hAt(q.x,q.z),q.z);d.g.scale.setScalar(.35);scene.add(d.g);d.roar=.8;setTimeout(()=>SFX.roar(panOf(q),true),400);
-  babies.push({d,par:p,pname:p.name,pc:p.code||'',kind:p.kind,col,s:.35,egg:e});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
+  babies.push({d,par:p,pname:p.name,pc:p.code||'',kind:p.kind,col,s:.35,egg:e,fresh:!quiet/* nở trong lượt chơi này: gửi về Tổ theo từng bé, không theo số đếm (đảo chung online giữ bé nhiều ngày rồi có thể đặt lại) */});if(!quiet)toast('Trứng nở rồi! Bé khủng long theo '+p.name+'. Trả lời đúng để bé lớn.')}
 
 /* ================= Chơi online: 1 phòng chung, tối đa 10 người (WebRTC qua PeerJS) ================= */
 /* Chúa đảo = máy đang giữ phòng. Chúa đảo thoát -> người có số ghế nhỏ nhất còn lại lên thay.
@@ -1970,7 +2005,7 @@ function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)
   const l=pn.q('listen');l.textContent='Nghe mẫu';l.onclick=()=>say(text);ttsPre(text);renderSpk(pn)}
 function renderSpk(pn){const s=pn.spk,bx=pn.q('spk'),qt=pn.q('qtext');bx.innerHTML='';pn.q('next').hidden=true;
   if(s.mode==='mic'){qt.textContent=s.text;
-    bx.innerHTML='<div class="row"><button class="mic micB"></button><button class="ghost swap">Không dùng micro</button></div><div class="heard"></div><p class="note">Bấm nút, đọc to câu trên, rồi bấm lại để dừng.</p>';
+    bx.innerHTML='<div class="row"><button class="mic micB"></button><button class="ghost swap">Không dùng micro</button></div><div class="heard"></div><p class="note micNote">Bấm nút, đọc to câu trên, rồi bấm lại để dừng.</p>';
     pn.q('micB').onclick=()=>(canRec()?recMic(pn):mic(pn));pn.q('swap').onclick=()=>{if(s.rec){try{s.rec.onstop=null;s.rec.stop();s.rec.stream.getTracks().forEach(t=>t.stop())}catch(e){}aSess('playback');s.rec=null;s.live=false;micPn=null}else if(s.live&&micPn===pn)dict.stop().catch(()=>{});s.mode='read';renderSpk(pn)};micBtn(pn);showHeard(pn)}
   else if(s.mode==='read'){qt.textContent=s.text;
     bx.innerHTML='<p class="note">Nghe mẫu, đọc to câu này 2 lần cho nhớ. Sau đó câu sẽ ẩn đi và bạn xếp lại từ trí nhớ.</p><div class="row"><button class="go rd">Mình đọc xong rồi</button></div>';
@@ -1982,8 +2017,8 @@ function checkBuild(pn){const s=pn.spk;if(s.pool.length)return;const ok=s.built.
   if(ok)return endSpk(pn,true,'Chính xác! Giờ đọc to cả câu một lần nữa nhé.');s.tries++;SFX.bad();
   if(s.tries>=3)return endSpk(pn,false,'Câu đúng là: '+s.text);
   const fb=pn.q('fb');fb.className='fb no fw';fb.textContent='Chưa đúng thứ tự. Thử lại nhé!';oops(pn,'Thử lại nhé!');s.mode='read';setTimeout(()=>{if(pn.spk===s){fb.textContent='';fb.className='fb';renderSpk(pn)}},1400)}
-function micBtn(pn){const b=pn.q('micB');if(!b||!pn.spk)return;b.className='mic micB'+(pn.spk.live?' live':'');b.textContent=pn.spk.busyChk?'Đang chấm…':pn.spk.live?'Đang nghe… bấm để dừng':(pn.spk.marks?'Nói lại':'Bấm để nói')}
-function showHeard(pn){const h=pn.q('heard');if(!h||!pn.spk)return;if(pn.spk.marks)return markHeard(pn);h.textContent=(pn.spk.final+' '+pn.spk.partial).trim()||'…'}
+function micBtn(pn){const b=pn.q('micB');if(!b||!pn.spk)return;b.className='mic micB'+(pn.spk.live?' live':'');b.textContent=pn.spk.busyChk?'Đang chấm…':pn.spk.live?'Đang nghe… bấm dừng':(pn.spk.marks?'Nói lại':'Bấm để nói')}
+function showHeard(pn){const h=pn.q('heard');if(!h||!pn.spk)return;if(pn.spk.marks)return markHeard(pn);h.textContent=(pn.spk.final+' '+pn.spk.partial).trim()}
 /* ===== Chấm phát âm: ghi âm trên máy, máy chủ (Deepgram Nova-3) nghe từng từ, so với câu mẫu ===== */
 const STTU='https://sync.tway.dev/stt';
 function micErrMsg(e){return micErrMsg0(e)+' ['+((e&&e.name)||'?')+(e&&e.message?': '+String(e.message).slice(0,80):'')+']'}
@@ -2012,15 +2047,15 @@ async function recMic(pn){const s=pn.spk,fb=pn.q('fb');
   s.rec=rec;s.live=true;s.final='';s.partial='';micBtn(pn);pn.q('heard').classList.remove('marks');pn.q('heard').textContent='Đang nghe…';const t0=Date.now();
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());aSess('playback');clearTimeout(s.to);s.rec=null;s.live=false;micPn=null;micBtn(pn);if(pn.spk!==s)return;
-    if(Date.now()-t0<700){fb.className='fb no';fb.textContent='Bấm nút rồi đọc to cả câu nhé!';pn.q('heard').textContent='…';return}
+    if(Date.now()-t0<700){fb.className='fb no';fb.textContent='Bấm nút rồi đọc to cả câu nhé!';pn.q('heard').textContent='';return}
     sttCheck(pn,new Blob(ch,{type:(rec.mimeType||ty||'audio/mp4')}))};
   rec.start();clearTimeout(s.to);s.to=setTimeout(()=>{if(rec.state==='recording')rec.stop()},12000)}
 async function sttCheck(pn,blob){const s=pn.spk,fb=pn.q('fb'),h=pn.q('heard');s.busyChk=true;h.textContent='Đang chấm…';const b=pn.q('micB');if(b)b.textContent='Đang chấm…';
   let j=null;try{const ct=(blob.type||'audio/mp4').split(';')[0];const r=await fetch(STTU,{method:'POST',headers:{'content-type':ct},body:blob});if(r.ok)j=await r.json();else console.warn('stt',r.status,await r.text())}catch(e){console.warn('stt',e)}
   s.busyChk=false;micBtn(pn);if(pn.spk!==s)return;
-  if(!j){fb.className='fb no';fb.textContent='Chưa chấm được (mạng chậm). Thử lại nhé!';h.textContent='…';return}
-  const res=gradeWords(s.text,j.words||[]);s.marks=res.marks;s.final=j.text||'';markHeard(pn);const pc=Math.round(res.score*100);
-  if(res.score>=.7){const bad=res.marks.filter(m=>m.k!=='ok').length;return endSpk(pn,true,(pc>=90?'Xuất sắc! ':'Tốt lắm! ')+pc+'%'+(bad?'. Chạm từ màu để luyện thêm.':''))}
+  if(!j){fb.className='fb no';fb.textContent='Chưa chấm được (mạng chậm). Thử lại nhé!';h.textContent='';return}
+  const res=gradeWords(s.text,j.words||[]);s.marks=res.marks;s.final=j.text||'';markHeard(pn);/* tải trước giọng đọc các từ tô màu để bé chạm là nghe ngay */res.marks.forEach(m=>{if(m.k!=='ok')ttsPre(m.w.replace(/[^A-Za-z0-9' -]/g,''))});const pc=Math.round(res.score*100);
+  if(res.score>=.7){const bad=res.marks.filter(m=>m.k!=='ok').length;return endSpk(pn,true,(pc>=90?'Xuất sắc! ':'Tốt lắm! ')+pc+'%'+(bad?'. Chạm từ màu để luyện.':''))}
   s.tries++;SFX.bad();
   if(s.tries>=3)return endSpk(pn,false,'Đúng '+pc+'%. Chạm từ màu để nghe, lần sau cố lên nhé!');
   fb.className='fb no';fb.textContent='Đúng '+pc+'%. Cần 70%. Chạm từ màu để nghe rồi nói lại!';oops(pn,'Thử lại nhé!')}
@@ -2112,7 +2147,7 @@ function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try
     scene.fog.near=40+CS[i].D;scene.fog.far=130+CS[i].D*1.6;
     /* Không vẽ gì xa hơn sương mù (ở đó mọi thứ đã chìm hết vào màu sương): hình như cũ mà bớt draw call, nhất là góc nhìn
        thấp thấy tới chân trời. Bầu trời và mặt trời thu vào trong tầm nhìn đó (mặt trời giữ nguyên cỡ nhìn thấy) */
-    cullStatic(cm);const F=scene.fog.far+20,sd=Math.min(300,F*.8);cm.far=F;cm.aspect=r.w/r.h;cm.updateProjectionMatrix();
+    cullStatic(cm);signFit(cm);const F=scene.fog.far+20,sd=Math.min(300,F*.8);cm.far=F;cm.aspect=r.w/r.h;cm.updateProjectionMatrix();
     sky.position.copy(cm.position);sky.scale.setScalar(Math.min(1,F*.9/400));sunDisc.position.copy(cm.position).addScaledVector(SUNDIR,sd);sunDisc.scale.setScalar((sunDisc.userData.s||90)*sd/300);
     R.render(scene,cm)}}
 function stepFx(dino,i,k,small){const g=dino.g,ry=g.rotation.y,sc=g.scale.x,s=i?1:-1,c=Math.cos(ry),sn=Math.sin(ry);
@@ -2208,8 +2243,8 @@ const nestIk=()=>CH+'|'+(NET.role?(DAO&&DAO.code)||'pub':'local'+(solo?1:2));
 /* chơi lại từ đầu (không tiếp tục bản lưu): đảo mới, đếm lại từ 0 */
 function nestReset(){P.forEach(p=>{if(!p||!p.code)return;const sk='dinoNestSent:'+p.code,sent=LS.get(sk);if(sent&&nestIk() in sent){delete sent[nestIk()];LS.set(sk,sent)}})}
 function nestSend(p,end){if(!p||!p.code||HOME)return 0;const all=babies.filter(b=>b.pc?b.pc===p.code:b.par===p),sk='dinoNestSent:'+p.code,sent=LS.get(sk)||{},
-  ik=nestIk(),n0=Math.min(+sent[ik]||0,all.length),mine=all.slice(n0);
-  if(end)delete sent[ik];else sent[ik]=all.length;LS.set(sk,sent);if(!mine.length)return 0;
+  ik=nestIk(),rest=all.filter(b=>!b.fresh),n0=Math.min(+sent[ik]||0,rest.length),mine=rest.slice(n0).concat(all.filter(b=>b.fresh&&!b.nq));
+  mine.forEach(b=>{if(b.fresh)b.nq=1});sent[ik]=all.length/* xong chương cũng giữ số đã gửi: bấm Chơi tiếp rồi Về Tổ không gửi trùng; lượt chơi mới thì nestReset đếm lại */;LS.set(sk,sent);if(!mine.length)return 0;
   const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-30));return mine.length}
 function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);
@@ -2278,7 +2313,8 @@ setTimeout(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.
 function codeFmt(el,n){if(!el||el.dataset.fmt)return;el.dataset.fmt=1;el.setAttribute('autocapitalize','characters');el.setAttribute('inputmode','text');el.maxLength=n+1;
   el.addEventListener('input',()=>{const x=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,n),v=x.length>4?x.slice(0,4)+'-'+x.slice(4):x;if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(e){}}})}
 async function fetchProf(code){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(PROF_URL(code),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
-function restoreStats(p,d){if(!d)return false;try{const ls=streakOf(p.code);if(d.sk&&d.sk.last&&(d.sk.last>ls.last||(d.sk.last===ls.last&&d.sk.n>ls.n)))LS.set('dinoStreak:'+p.code,d.sk);
+/* late=true: hồ sơ trên mây đến sau khi bé đã vào chơi: không đè phần đang chơi (đồ ăn), chỉ lấy đồ cất/mặc khi bản mây mới hơn bản trong máy */
+function restoreStats(p,d,late){if(!d)return false;if(late){const t=(LS.get('dinoProf:'+p.code)||{}).t||0;d=Object.assign({},d,{food:0});if(!((d.t||0)>t))delete d.hid}try{const ls=streakOf(p.code);if(d.sk&&d.sk.last&&(d.sk.last>ls.last||(d.sk.last===ls.last&&d.sk.n>ls.n)))LS.set('dinoStreak:'+p.code,d.sk);
     const lq=dailyOf(p.code);if(d.dq&&d.dq.d===lq.d){const sum=q=>q.q.reduce((a,x)=>a+x.c,0);if(sum(d.dq)>sum(lq))LS.set('dinoDaily:'+p.code,d.dq)}}catch(e){}if(d.st&&d.st.n>(statOf(p.code).n||0))statSave(p.code,statFromSum(d.st));if(d.bd&&d.bd.length){const b=badgesOf(p.code);d.bd.forEach(x=>{if(!b.includes(x))b.push(x)});b.sort((x,y)=>x-y);LS.set('dinoBadges:'+p.code,b)}p.stars=Math.max(p.stars,d.stars||0);if(d.food)p.food=d.food;
   if(d.ir&&d.ir!==(p.ir||'')){itemsClear(p);p.ir=d.ir}else if(d.ir)p.ir=d.ir;
   {const re=hidSet(p,d.hid);(d.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);if(!re&&worn(p,id))equip(p.d,id)}});if(re)redress(p)}bagHud(p);return(d.stars||0)>0||(d.items||[]).length>0}
@@ -2399,7 +2435,8 @@ function setLook(p,kind,col){kind=KINDS[kind]?kind:'rex';col=COLS[col]?col:p.i%C
   scene.remove(old);scene.add(d.g);p.d=d;p.kind=kind;p.col=col;p.hex=p.css=HEX[col];p.items.forEach(id=>{if(worn(p,id))equip(d,id)});return true}
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;p.code=PL[row].code;setLook(p,PL[row].kind,PL[row].col);setTag(p);
   if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900);
-  if(p.code)fetchProf(p.code).then(d=>{if(d&&d.ir&&d.ir!==(p.ir||'')){restoreStats(p,d);saveProf(p,false)}})}
+  /* hồ sơ trên mây luôn được gộp (sao lấy số lớn hơn, đồ hợp lại): bé chơi trên máy khác thì máy này không còn ghi đè bản mây bằng số cũ */
+  if(p.code)fetchProf(p.code).then(d=>{if(!d||p.code!==PL[row].code)return;const ir=!!(d.ir&&d.ir!==(p.ir||'')),n0=p.stars,k0=p.items.length;restoreStats(p,d,!ir);if(ir||p.stars!==n0||p.items.length!==k0)saveProf(p,false);bagHud(p)})}
 /* Lần chơi gần nhất (chương + chế độ) cho nút "Chơi ngay" */
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
 const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else{LS.del(saveKey(s));if(!HOME)nestReset()}started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
@@ -2452,7 +2489,7 @@ $('#rkLv').onchange=e=>{RKS.lv=e.target.value;rkDraw()};$('#scrRank .back').oncl
   if(vis>=2)setTimeout(()=>pwaTip($('#pwaTipH')),1200);
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(vis>=2)pwaTip($('#pwaTipH'))});
   addEventListener('appinstalled',()=>{document.querySelectorAll('.pwaTip').forEach(x=>x.hidden=true);toast('Đã cài game. Lần sau mở bằng biểu tượng trên màn hình nhé!')});
-}$('#goProg').onclick=()=>{try{saveAll&&saveAll(false)}catch(e){}busyShow('Đang mở tiến độ học…');location.href='progress'};
+}$('#goProg').onclick=()=>{try{saveAll&&saveAll(true)}catch(e){}busyShow('Đang mở tiến độ học…');location.href='progress'};
 document.querySelectorAll('a[href="words"]').forEach(a=>a.addEventListener('click',()=>busyShow('Đang mở kho từ vựng…')));
 document.querySelectorAll('#start .back').forEach(b=>b.onclick=()=>scr('scrHome'));
 /* Màn Tên và khủng long (nút Đổi trên thẻ bé): đổi tên, cấp, khủng long, màu; lưu ngay mỗi lần chọn, nút Chơi ngay dùng luôn */
