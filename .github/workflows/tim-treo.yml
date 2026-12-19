@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ban: [chi-hinh, chi-shader]
-        lan: [1, 2, 3, 4, 5, 6, 7, 8]
+        ban: [moi, khong-vien]
+        lan: [1, 2, 3, 4, 5, 6]
     defaults:
       run:
         working-directory: tests
@@ -49,5 +49,5 @@ jobs:
         if: steps.may.outputs.chay == '1'
       - name: Chạy 3 lần, ghi từng bước
         if: steps.may.outputs.chay == '1'
-        env: { CI: '1', DEBUG: 'pw:api' }
-        run: npx playwright test e2e/progress-flow.spec.mjs:245 --repeat-each=2 --retries=0 --reporter=line 2>&1 | grep -E 'pw:api|✘|✓|passed|failed|Error' | cut -c1-220 || true
+        env: { CI: '1' }
+        run: npx playwright test e2e/zz-tim-treo.spec.mjs --retries=0 --reporter=line 2>&1 | grep -E 'ZZ|✘|✓|passed|failed|Error' | cut -c1-400 || true
