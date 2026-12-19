@@ -527,20 +527,38 @@ function mergeStatic(from,to){const objs=scene.children.slice(from,to).filter(o=
     const k=(pl?'vc'+Math.round(mt.roughness*4)+'|'+(mt.metalness>.2?1:0)+'|'+(mt.flatShading?1:0):mt.uuid)+(m.castShadow?'s':'')+cell;
     if(!by.has(k))by.set(k,{mat:pl?V2.microDetail(new THREE.MeshStandardMaterial({vertexColors:true,roughness:Math.round(mt.roughness*4)/4,metalness:mt.metalness>.2?.3:0,flatShading:mt.flatShading&&!V2HI}),{macro:.1,micro:.1,scale:3.5,bump:V2HI?.5:0}):mt,vc:pl,cast:m.castShadow,geos:[],cols:[]});
     const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);const B=by.get(k);B.geos.push(g);B.cols.push(mt.color)})});
+  if(V2CH)staticLo(objs);
   objs.forEach(o=>scene.remove(o));
   by.forEach(({mat,vc,cast,geos,cols})=>{let n=0;geos.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=vc||mat.vertexColors?new Float32Array(n*3):null;let off=0;
     /* v2: đồ trang trí từ bộ mẫu skill (kitdecor.js) đã có màu đỉnh sẵn: chép nguyên màu đó */
     geos.forEach((g,i)=>{const c=g.attributes.position.count;pos.set(g.attributes.position.array,off*3);if(g.attributes.normal)nor.set(g.attributes.normal.array,off*3);
       if(col){if(g.attributes.color)col.set(g.attributes.color.array,off*3);else{const C=cols[i];for(let j=0;j<c;j++){col[(off+j)*3]=C.r;col[(off+j)*3+1]=C.g;col[(off+j)*3+2]=C.b}}}off+=c;g.dispose()});
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)bg.setAttribute('color',new THREE.BufferAttribute(col,3));bg.computeBoundingSphere();
-    const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);if(V2CH)STC.push(m)})}
+    const m=new THREE.Mesh(bg,mat);m.castShadow=cast;m.receiveShadow=true;scene.add(m);if(V2CH){m.userData.cell=cellOf(bg.boundingSphere.center);STC.push(m)}})}
+/* Bản giản lược cho nhìn xa (zoom ra, nút toàn cảnh): mỗi ô 48 m thêm MỘT mesh màu đỉnh chỉ gồm vật chủ đạo (nhà, mốc, tảng đá
+   to, dãy nhà phố...) và chỉ các mảng lớn của vật đó (tường, mái; bỏ cửa sổ, đèn, chi tiết nhỏ). Ô ở gần vẽ bản đầy đủ, ô ở xa vẽ
+   bản này (xem cullStatic): thấy đủ vật chính mà tốn rất ít draw call và tam giác. */
+const cellOf=c=>Math.floor((c.x+200)/48)+','+Math.floor((c.z+200)/48),LOC=new Map(),_bx=new THREE.Box3(),_sz=new THREE.Vector3(),_sp=new THREE.Sphere();
+function staticLo(objs){for(const o of objs){_bx.setFromObject(o);if(_bx.isEmpty())continue;_bx.getSize(_sz);const big=Math.max(_sz.x,_sz.z),r=_bx.getBoundingSphere(_sp).radius;
+  if(!(big>=2.6&&_sz.y>=1.4||_sz.y>=4))continue;const cell=cellOf(_sp.center),min=Math.max(.3,r*.14);
+  o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry.attributes.position)return;const mt=Array.isArray(m.material)?m.material[0]:m.material;if(mt.transparent&&mt.opacity<.5)return;
+    if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const s=m.matrixWorld.getMaxScaleOnAxis()*m.geometry.boundingSphere.radius;if(s<min)return;
+    const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);let L=LOC.get(cell);if(!L)LOC.set(cell,L={geos:[],cols:[]});L.geos.push(g);L.cols.push(mt.color||null)})}}
+function staticLoBuild(){if(!LOC.size)return;const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,flatShading:true});
+  LOC.forEach(({geos,cols},cell)=>{let n=0;geos.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),col=new Float32Array(n*3);let off=0;
+    geos.forEach((g,i)=>{const c=g.attributes.position.count,C=cols[i];pos.set(g.attributes.position.array,off*3);
+      if(g.attributes.color&&g.attributes.color.itemSize===3)col.set(g.attributes.color.array,off*3);else for(let j=0;j<c;j++){col[(off+j)*3]=C?C.r:.7;col[(off+j)*3+1]=C?C.g:.7;col[(off+j)*3+2]=C?C.b:.7}off+=c;g.dispose()});
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('color',new THREE.BufferAttribute(col,3));bg.computeVertexNormals();bg.computeBoundingSphere();
+    const m=new THREE.Mesh(bg,mat);m.userData.cell=cell;m.userData.lo=1;m.visible=false;scene.add(m);STC.push(m)});LOC.clear()}
 /* các khối gộp theo ô 48 m: đảo rộng thì ẩn ô ở xa camera (mức Thấp gần hơn), xem cullStatic */
 const STC=[],DYNC=[];
 const signs=[];
 if(CHM.landmarks)CHM.landmarks(); /* địa điểm riêng của chương, dựng trước khi gộp mesh tĩnh */
 mergeStatic(S0,scene.children.length);
-if(JG)V2.jungle.build(scene,{hi:V2HI,cast:V2HI,cams:()=>{try{return views().map(i=>cams[i])}catch(e){return[cams[0]]}},focus:()=>over||!started?null:views().map(i=>CS[i].T),sunDir:SUNDIR,hAt,WR,avoid:(x,z)=>Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+3||nearLmk(x,z,4)});
-Object.values(LMK).forEach(L=>{const sp=makeTag(L.n,'#ffe9a8',false);sp.scale.multiplyScalar(.8);sp.position.set(L.x,hAt(L.x,L.z)+(L.h||7.6),L.z);scene.add(sp);signs.push(sp)});
+if(JG)V2.jungle.build(scene,{hi:V2HI,cast:V2HI,cams:()=>{try{return views().map(i=>cams[i])}catch(e){return[cams[0]]}},focus:()=>over||!started?null:views().map(i=>CS[i].T),reach:()=>Math.max(...views().map(i=>CS[i].D))-18,sunDir:SUNDIR,hAt,WR,avoid:(x,z)=>Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.shore+3||nearLmk(x,z,4)});
+Object.values(LMK).forEach(L=>{const sp=makeTag(L.n,'#ffe9a8',false);sp.scale.multiplyScalar(.8);sp.position.set(L.x,hAt(L.x,L.z)+(L.h||7.6),L.z);sp.userData.s0=sp.scale.clone();sp.userData.y0=sp.position.y;scene.add(sp);signs.push(sp)});
+/* bảng tên địa điểm: máy quay càng xa thì bảng càng to (tới 5 lần) để zoom ra / toàn cảnh vẫn đọc được tên nhà, đáy bảng giữ trên mái */
+function signFit(cm){for(const sp of signs){const u=sp.userData;if(!u.s0)continue;const k=Math.max(1,Math.min(5,cm.position.distanceTo(sp.position)/30));sp.scale.copy(u.s0).multiplyScalar(k);sp.position.y=u.y0+(k-1)*u.s0.y*.5}}
 let grassIM=[],GRASS_N=[],flowerIM=[];const uT={value:0};
 /* Cỏ, hoa chia theo ô vuông TL mét (mỗi ô một InstancedMesh) để camera bỏ qua ô ngoài tầm nhìn: đảo rộng x5 mà số tam giác
    phải vẽ ở góc mặc định vẫn như cũ. Đảo nhỏ (WR<=120) vẫn chỉ một ô. */
@@ -1219,6 +1237,7 @@ function makeFlyQ(p,dest){const lv=p.lv||LK,nm=dest?ISL[dest].n.replace(' island
    flyers:['If the wind is strong, we will fly to '+isl+'.','If the wind is strong, we flew to '+isl+'.','If the wind will be strong, we fly to '+isl+'.','If the wind is strong, we will flying to '+isl+'.']}[lv]||[];
   return{id:'fly-'+lv+'-'+nm,label:T[0],tag:'Kế hoạch',q:'Chọn câu đúng để khinh khí cầu cất cánh:',opts:shuffle(T.slice()),ans:T[0],say:T[0],time:lv==='starters'?30:40}}
 if(CHM.build)CHM.build(); /* dựng riêng của chương (chương 5: chợ và vườn) */
+if(V2CH)staticLoBuild(); /* bản giản lược nhìn xa của khối tĩnh, sau lần gộp cuối (nhà thị trấn chương 7 gộp trong build) */
 const FRUITS={apples:'🍎',bananas:'🍌',oranges:'🍊',pears:'🍐',lemons:'🍋',grapes:'🍇',strawberries:'🍓',cherries:'🍒'};
 const NUM20=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const CNT={movers:[["Is there ___ cheese in the fridge?","any","some","a","many"],["There are ___ apples in the basket.","some","any","much","a"],["How ___ bananas do you want?","many","much","any","lot"],
@@ -1384,7 +1403,12 @@ function goalStep(p){const G=p.goal;if(!G)return null;const now=tSec,a=p.d.g.pos
    quá nửa ở đó), mức Cao tới hết sương. Giữ ngân sách tam giác như đảo cũ dù cây đá nhiều gấp 5. */
 function cullStatic(cm){if(WR<=120||!STC.length)return;const L=(Q==='low'?55:Math.min(scene.fog.far,95)),cp=cm.position;
   /* cỏ, hoa (ô 32 m): ở mức Thấp chỉ vẽ ô trong 24 m (xa hơn lá cỏ chỉ còn một điểm ảnh) */const LT=Q==='low'?24:45;
-  for(const m of STC){const b=m.boundingSphere||m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-cp.x,b.center.z-cp.z)-b.radius<(m.userData.tile?LT:L)}
+  /* ô 48 m: gần thì vẽ bản đầy đủ, xa thì vẽ bản giản lược (staticLo) nên zoom ra hay nhìn toàn cảnh vẫn thấy nhà, mốc, đá to.
+     Quyết định theo cả ô (tâm ô) để hai bản không bao giờ cùng hiện hay cùng mất. Tính cả độ cao máy quay: lùi lên cao (zoom ra) thì
+     ô dưới chân cũng thành xa, chỉ còn bản giản lược (đủ nhà, mốc, đá to, bớt chi tiết nhỏ) */
+  const cn=cullStatic.cn||(cullStatic.cn=new Map());cn.clear();
+  const near=k=>{let v=cn.get(k);if(v===undefined){const i=k.indexOf(','),x=+k.slice(0,i)*48-176,z=+k.slice(i+1)*48-176;v=Math.hypot(Math.max(0,Math.hypot(x-cp.x,z-cp.z)-34),cp.y)<L;cn.set(k,v)}return v};
+  for(const m of STC){const u=m.userData;if(u.tile){const b=m.boundingSphere||m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-cp.x,b.center.z-cp.z)-b.radius<LT}else if(u.cell)m.visible=near(u.cell)!==!!u.lo}
   /* vật nhỏ động (con mồi, bụi quả, rương): xa hơn L+10 thì chuyển sang lớp 1 (camera không vẽ). Không đụng .visible vì game
      dùng nó cho trạng thái (con mồi bị ăn, rương đã mở) */
   const L2=(L+10)**2;for(const g of DYNC){const q=g.position,dx=q.x-cp.x,dz=q.z-cp.z,on=dx*dx+dz*dz<L2;if(on!==g.userData.inL){g.userData.inL=on;g.traverse(o=>o.layers.set(on?0:1))}}}
@@ -2112,7 +2136,7 @@ function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try
     scene.fog.near=40+CS[i].D;scene.fog.far=130+CS[i].D*1.6;
     /* Không vẽ gì xa hơn sương mù (ở đó mọi thứ đã chìm hết vào màu sương): hình như cũ mà bớt draw call, nhất là góc nhìn
        thấp thấy tới chân trời. Bầu trời và mặt trời thu vào trong tầm nhìn đó (mặt trời giữ nguyên cỡ nhìn thấy) */
-    cullStatic(cm);const F=scene.fog.far+20,sd=Math.min(300,F*.8);cm.far=F;cm.aspect=r.w/r.h;cm.updateProjectionMatrix();
+    cullStatic(cm);signFit(cm);const F=scene.fog.far+20,sd=Math.min(300,F*.8);cm.far=F;cm.aspect=r.w/r.h;cm.updateProjectionMatrix();
     sky.position.copy(cm.position);sky.scale.setScalar(Math.min(1,F*.9/400));sunDisc.position.copy(cm.position).addScaledVector(SUNDIR,sd);sunDisc.scale.setScalar((sunDisc.userData.s||90)*sd/300);
     R.render(scene,cm)}}
 function stepFx(dino,i,k,small){const g=dino.g,ry=g.rotation.y,sc=g.scale.x,s=i?1:-1,c=Math.cos(ry),sn=Math.sin(ry);
