@@ -42,10 +42,13 @@ test('/dino/ chương 1: zoom-out hết cỡ với 3 bé vẫn trong ngân sách
   await expect.poll(() => page.evaluate(() => !!window.__v2play && window.__v2play.V2CH)).toBe(true);
   await page.evaluate(() => window.__v2play.hatch(3));
   await page.evaluate(() => window.__v2play.zoom(5)); // thu nhỏ hết cỡ (nút − đã bỏ khỏi thanh nút)
-  await page.waitForTimeout(800);
-  const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
+  // máy quay lùi ra từ từ (nhiều khung hình, CI chậm): đo lại tới khi đã lùi hết (số draw call không còn giảm), tối đa 8 giây
+  const one = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
     const H = window.__v2play, i = H.R.info.render; r({ calls: i.calls, tris: i.triangles, far: H.LODS.filter(l => l.lo.visible).length });
   }))));
+  await page.waitForTimeout(800);
+  let s = await one();
+  for (let t = 0; t < 8 && s.calls > 150; t++) { await page.waitForTimeout(1000); s = await one(); }
   console.log('zoom-out 3 bé', JSON.stringify(s));
   expect(s.far, 'có con vật đang dùng LOD xa').toBeGreaterThan(0);
   expect(s.calls).toBeLessThanOrEqual(150);
