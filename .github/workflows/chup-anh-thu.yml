@@ -1,7 +1,8 @@
 # TẠM (bỏ trước khi gộp): chụp ảnh trước/sau cho nhánh bong-co bằng dino/3d/tools/capture.mjs
 name: Chup anh thu
 on:
-  workflow_dispatch:
+  push:
+    branches: [bong-co]
 permissions:
   contents: read
 jobs:
