@@ -65,7 +65,7 @@ for (const q of ['high', 'low']) for (const { ch, old } of CHS) {
   page.on('console', m => { if (m.type() === 'error' && !noise.test(m.text())) errors.push(m.text()); });
   await page.goto(base + 'manifest.webmanifest');
   await page.evaluate(q => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', q); }, q);
-  await page.goto(base + `?event=none${ch > 1 ? '&ch=' + ch : ''}${old ? '&look=old' : ''}`);
+  await page.goto(base + `?event=none&vien=1${ch > 1 ? '&ch=' + ch : ''}${old ? '&look=old' : ''}`);
   await page.waitForSelector('#start', { state: 'hidden', timeout: 90_000 });
   await page.waitForFunction(() => window.__v2play && window.__v2play.V2CH, null, { timeout: 30_000 });
   await page.waitForTimeout(2500);

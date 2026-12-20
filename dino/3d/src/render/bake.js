@@ -3,6 +3,7 @@
 // draw call, nên cả đảo phải gộp lại trước khi vẽ. Màu của vật liệu và instanceColor được "nướng"
 // vào vertex color, nên một nhóm chỉ cần một vật liệu chung.
 import * as THREE from 'three';
+import { patch } from './outline.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const tmpColor = new THREE.Color();
@@ -67,7 +68,7 @@ export function bakeStatic(root) {
  *  của cùng một khớp không cử động với nhau, nên gộp được mà vẫn giữ nguyên rig). */
 // vật liệu trơn gộp chung một vật liệu màu đỉnh (nhám 0.75): khác biệt độ nhám nhỏ không thấy ở con vật nhỏ
 const plainKey = m => m.isMeshStandardMaterial && !m.map && !m.transparent && !m.vertexColors && m.side === THREE.FrontSide &&
-  (!m.emissiveIntensity || m.emissive.getHex() === 0) && m.metalness <= 0.2 ? 'vc' : null;
+  (!m.emissiveIntensity || m.emissive.getHex() === 0) && m.metalness <= 0.2 ? (m.userData.ol ? 'vco' : 'vc') : null;
 const vcMats = new Map();
 
 /** colors: true = vật liệu trơn khác màu cũng gộp chung (màu ghi vào màu đỉnh), dùng cho con vật nhỏ số lượng lớn. */
@@ -88,11 +89,12 @@ export function compactRig(root, { colors = false } = {}) {
       let mat = key;
       if (vc) {
         if (!vcMats.has(key)) {
-          vcMats.set(key, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 })); }
+          const vm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 });
+          vcMats.set(key, key === 'vco' ? patch(vm) : vm); } // 'vco': khối có viền (outline.js)
         mat = vcMats.get(key);
       }
       const geos = list.map(m => { m.updateMatrix(); const x = m.geometry.clone().applyMatrix4(m.matrix);
-        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && (vc || k !== 'uv')) x.deleteAttribute(k);
+        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'ol' && (vc || k !== 'uv')) x.deleteAttribute(k);
         if (vc) { const n = x.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color;
           for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
           x.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
@@ -104,6 +106,7 @@ export function compactRig(root, { colors = false } = {}) {
       list.forEach(m => g.remove(m));
       const mesh = new THREE.Mesh(merged, mat);
       mesh.castShadow = true;
+      if (list[0].customDepthMaterial) mesh.customDepthMaterial = list[0].customDepthMaterial; // khối có viền: bóng đổ bỏ phần vỏ
       g.add(mesh);
     }
   }
