@@ -36,7 +36,7 @@
 
     function qGift(p, i) {
       const f = FAM[i], lv = lvOf(p), say = f[lv[0]], opts = G.shuffle([f.g, ...G.shuffle(FAM.filter(x => x !== f).map(x => x.g)).slice(0, 3)]);
-      return { id: 'bday-g-' + lv + '-' + i, label: say + ' → ' + f.w, tag: 'Chọn quà', listen: say, q: 'Nghe lời nhắn rồi chọn món quà.', opts, ans: f.g, ansTxt: f.g + ' ' + f.w, pics: 1,
+      return { id: 'bday-g-' + lv + '-' + i, label: say + ' → ' + f.w, tag: 'Chọn quà', listen: say, q: 'Nghe lời nhắn rồi chọn món quà.', sq: 'Listen to the message and choose the present.', opts, ans: f.g, ansTxt: f.g + ' ' + f.w, pics: 1,
         say: whoC(f) + ' would like ' + (f.w === 'flowers' ? 'some flowers' : 'a ' + f.w) + '.', time: lv === 'flyers' ? 40 : 32 };
     }
     function qGive(p, i) {

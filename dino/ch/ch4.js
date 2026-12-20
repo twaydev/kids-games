@@ -31,7 +31,7 @@ DinoCh(4, G => {
   /* Chợ phiên: xếp các việc trong ngày theo thứ tự */
   function makeRoutineQ(p){const{LK,shuffle}=G;const lv=p.lv||LK,A=lv==='starters'?['get up','have breakfast','go to school','have lunch','play in the park','go to bed']:['wake up','have a shower','have breakfast','catch the bus','have lunch','do my homework','have dinner','go to bed'];
     const pickIdx=shuffle(A.map((_,i)=>i)).slice(0,4).sort((a,b)=>a-b),order=pickIdx.map(i=>A[i]);let ch=shuffle(order.slice());for(let t=0;t<5&&ch.join()===order.join();t++)ch=shuffle(order.slice());
-    return{id:'rt-'+lv+'-'+order.join('|'),label:order.join(' → '),tag:'Chợ phiên',q:'Chạm theo thứ tự trong ngày, từ sáng đến tối.',order,chips:ch,end:'',sep:' → ',opts:[],ans:order.join(' → '),say:'First I '+order.join(', then I ')+'.',time:45}}
+    return{id:'rt-'+lv+'-'+order.join('|'),label:order.join(' → '),tag:'Chợ phiên',q:'Chạm theo thứ tự trong ngày, từ sáng đến tối.',sq:'Put the activities in order, from morning to night.',order,chips:ch,end:'',sep:' → ',opts:[],ans:order.join(' → '),say:'First I '+order.join(', then I ')+'.',time:45}}
 
   return {
     intro: 'Đọc việc dân làng nhờ, nhìn đồng hồ rồi làm đúng giờ!',
