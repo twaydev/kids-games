@@ -10,7 +10,7 @@ import * as THREE from 'three';
 
 // uOlS: độ dày nét (đơn vị NDC theo x, y); uOlF: khoảng cách (m) bắt đầu mỏng dần
 const U = { uOlS: { value: new THREE.Vector2(.005, .005) }, uOlF: { value: 16 } };
-let PX = 2.2;
+let PX = 1.4;
 
 /** Cỡ vùng vẽ (điểm ảnh CSS) để nét dày đúng PX điểm ảnh. px: độ dày mong muốn. */
 export function setSize(w, h, px = PX) { PX = px; U.uOlS.value.set(2 * px / Math.max(1, w), 2 * px / Math.max(1, h)); }
@@ -37,9 +37,9 @@ export function patch(mat) {
   }`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vOl;')
-      // nét màu nâu sẫm cùng tông với khối (không đen tuyền), không nhận ánh sáng
+      // nét màu sẫm cùng tông với khối (không đen tuyền, nhạt vừa phải), không nhận ánh sáng
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
-  if (vOl > .5) gl_FragColor.rgb = diffuseColor.rgb * .2 + vec3(.045, .028, .02);`);
+  if (vOl > .5) gl_FragColor.rgb = diffuseColor.rgb * .42 + vec3(.035, .024, .018);`);
   };
   mat.customProgramCacheKey = () => key() + '|ol';
   mat.needsUpdate = true;
