@@ -72,22 +72,36 @@
       else if (r && r.status === 429) putT = setTimeout(put, 11000);
       return false;
     }
+    /* Nối máy chủ khi vào tổ (của mình hoặc thăm tổ bạn). Lần đầu không được (mạng chập, máy chủ chậm, máy đang bận dựng đảo
+       nên quá 8 giây) thì không bỏ hẳn: tick() thử lại (3 giây một lần trong 4 lần đầu, sau đó 15 giây), nối được thì làm tiếp
+       phần còn lại như lần đầu. Trước đây chỉ thử một lần: hỏng là cả lượt chơi ở tổ không có mạng. */
+    let joining = false, joinN = 0, joinAt = 0, arr0 = 0;
+    async function join() {
+      if (joining || online) return online; joining = true; const first = !joinN++;
+      try {
+        if (VISIT) {
+          const ok = await loadPub(); render(); try { G.misDraw(); } catch (e) { }
+          if (!ok) { if (first) G.toast('Không mở được tổ của bạn ấy. Mình đang thử lại, bạn chờ chút nhé!'); return false; }
+          G.toast('Bạn đang thăm Tổ của ' + H.name + '. Ra cổng để tặng quà, tới cột kiếm để đột kích!'); net.start(); return true;
+        }
+        const s0 = wseq, r = await req(''); if (r && r.ok) { const d = await r.json().catch(() => null); if (s0 === wseq) take(d); }
+        if (online) await put();                         // mỗi lần vào tổ ghi một lần: gộp khủng long con trong hàng chờ, đồ mới trên kệ
+        render();
+        if (!online) { if (first) G.toast('Chưa nối được máy chủ. Tổ đang hiện bản lưu trên máy, mình đang thử nối lại.'); return false; }
+        visitors(); net.start(); if (arr0) G.toast(arr0 + ' khủng long con vừa về Tổ! Chúng đang vào chuồng bên trái. Tới chuồng để cho ăn nhé!');
+        return true;
+      } finally { joining = false; joinAt = Date.now() + (joinN < 4 ? 3000 : 15000); }
+    }
     async function load() {
       if (VISIT) {
         // khách vào từ cổng, không đứng chồng lên chủ tổ (ai cũng xuất hiện ở giữa tổ)
         try { const g = G.P[0].d.g; g.position.set(AT.gate[0] + 1.6, hAt(AT.gate[0] + 1.6, AT.gate[1] - 5.5), AT.gate[1] - 5.5); g.rotation.y = Math.PI; } catch (e) { }
-        render(); const ok = await loadPub(); render(); try { G.misDraw(); } catch (e) { }
-        if (!ok) { G.toast('Không mở được tổ của bạn ấy. Kiểm tra mạng rồi thử lại nhé!'); return; }
-        G.toast('Bạn đang thăm Tổ của ' + H.name + '. Ra cổng để tặng quà, tới cột kiếm để đột kích!'); net.start(); return;
+        render(); return join();
       }
       const c = LS.get('dinoHome:' + code()); if (c && c.v === 1) { H = { ...blank(), ...c }; at = Date.now(); }
-      const arr = queue().length; if (arr) { freshFrom = H.babies.length; freshUntil = tt + 25; }   // bé vừa về: đi từ nhà ấp vào chuồng
+      arr0 = queue().length; if (arr0) { freshFrom = H.babies.length; freshUntil = tt + 25; }   // bé vừa về: đi từ nhà ấp vào chuồng
       render();
-      const s0 = wseq, r = await req(''); if (r && r.ok) { const d = await r.json().catch(() => null); if (s0 === wseq) take(d); }
-      if (online) await put();                         // mỗi lần vào tổ ghi một lần: gộp khủng long con trong hàng chờ, đồ mới trên kệ
-      render();
-      if (!online) G.toast('Chưa nối được máy chủ. Tổ đang hiện bản lưu trên máy, chưa thu hoạch được.');
-      else { visitors(); net.start(); if (arr) G.toast(arr + ' khủng long con vừa về Tổ! Chúng đang vào chuồng bên trái. Tới chuồng để cho ăn nhé!'); }
+      return join();
     }
     /* vào tổ: báo bạn nào đã ghé từ lần trước (nhật ký do máy chủ ghi) */
     function visitors() {
@@ -569,6 +583,7 @@
       tick(dt) {
         tt += dt; const { P, started, hAt, turn, animDino } = G;
         if (!inited && started && P[0] && P[0].code) { inited = 1; me = P[0]; load(); }
+        else if (inited && !online && !joining && joinN && Date.now() >= joinAt) join();
         if (inited && (refT -= dt) <= 0) { refT = 60; if (VISIT) { if (online) loadPub().then(ok => ok && render()); } else refresh(); }
         net.tick(dt);
         if (grp.yard && grp.yard.userData.y !== (y => y.fruit + ':' + y.gem)(yardNow())) buildYard();

@@ -140,6 +140,46 @@ describe('player profiles', () => {
   });
 });
 
+describe('player profiles: two devices, one code', () => {
+  const gap = code => runInDurableObject(env.STORE.get(env.STORE.idFromName('player:' + code)), o => { o.last = 0; });
+  const get = async code => (await req('GET', '/player/' + code)).json();
+  const put = async (code, body) => { await gap(code); return req('PUT', '/player/' + code, { body: { v: 1, ep: EP, code, ...body } }); };
+
+  it('máy gửi bản cũ hơn không xoá sao, huy hiệu, đồ và số câu của máy mới', async () => {
+    const c = 'TWO0-0001';
+    expect((await put(c, { t: 2000, name: 'Bin', stars: 120, bd: [1, 2, 3], items: ['hat', 'crown'],
+      st: { n: 50, ok: 40, d: { '2026-12-19': [30, 25], '2026-12-20': [20, 15] } }, sk: { n: 5, last: '2026-12-20', best: 5 } })).status).toBe(200);
+    // máy kia mở lại sau nhiều ngày, gửi bù bản cũ
+    expect((await put(c, { t: 1000, name: 'Bin cũ', stars: 40, bd: [1, 4], items: ['boots'],
+      st: { n: 10, ok: 8, d: { '2026-12-18': [10, 8] } }, sk: { n: 2, last: '2026-12-18', best: 2 } })).status).toBe(200);
+    const d = await get(c);
+    expect(d).toMatchObject({ t: 2000, name: 'Bin', stars: 120, bd: [1, 2, 3, 4], sk: { n: 5, last: '2026-12-20' } });
+    expect(d.items.sort()).toEqual(['boots', 'crown', 'hat']);
+    expect(d.st).toMatchObject({ n: 50, ok: 40, d: { '2026-12-18': [10, 8], '2026-12-19': [30, 25], '2026-12-20': [20, 15] } });
+  });
+
+  it('bản mới hơn thắng ở phần lên xuống được: tiêu sao, đổi tên', async () => {
+    const c = 'TWO0-0002';
+    await put(c, { t: 1000, name: 'A', stars: 100, bd: [1] });
+    await put(c, { t: 2000, name: 'B', stars: 70, bd: [1] });   // xây vườn hết 30 sao
+    expect(await get(c)).toMatchObject({ t: 2000, name: 'B', stars: 70 });
+  });
+
+  it('cùng ngày: số câu đúng mỗi ngày lấy số lớn hơn, bảng xếp hạng không tụt', async () => {
+    const c = 'TWO0-0003';
+    await put(c, { t: 1000, st: { n: 30, ok: 30, d: { '2026-12-20': [30, 30] } } });
+    await put(c, { t: 2000, st: { n: 5, ok: 5, d: { '2026-12-20': [5, 5] } } });
+    expect((await get(c)).st.d['2026-12-20']).toEqual([30, 30]);
+  });
+
+  it('sau lần dọn túi đồ, đồ cũ không quay lại qua bước gộp', async () => {
+    const c = 'TWO0-0004';
+    await put(c, { t: 2000, items: ['boots'], ir: 'r1' });     // máy đã biết lần dọn r1, kiếm được đôi ủng
+    await put(c, { t: 1000, items: ['hat'] });                  // máy chưa biết lần dọn gửi đồ cũ
+    expect(await get(c)).toMatchObject({ items: ['boots'], ir: 'r1' });
+  });
+});
+
 describe('island write rate limit', () => {
   it('second write within 10 s of the same chapter gets 429; stored data unchanged', async () => {
     const id = island();

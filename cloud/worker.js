@@ -161,6 +161,8 @@ export class IslandStore {
           const done = new Set((o.players || []).filter(x => x && x.ir === o.iir).map(x => x.code || x.name));
           (Array.isArray(data.players) ? data.players : []).forEach(x => { if (x && typeof x === 'object' && x.ir !== o.iir && done.has(x.code || x.name)) { x.items = []; x.ir = o.iir; } }); }
       } catch {} }
+      // Hồ sơ bé: gộp với bản đã lưu, máy gửi bản cũ không xoá phần mới hơn
+      if (kind === 'player' && old) { try { data = playerMerge(JSON.parse(old), data); } catch {} }
       let oldCh = null;
       if (old) { try { oldCh = JSON.parse(old).ch ?? null; } catch {} }
       const chapterChange = kind === 'island' && (data.ch ?? null) !== oldCh;
@@ -178,6 +180,48 @@ export class IslandStore {
     const snap = await this.load();
     return new Response(snap || 'null', { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   }
+}
+
+// ---------- Gộp hồ sơ bé (PUT /player) ----------
+// Một mã có thể chơi trên nhiều máy. Máy gửi lên bản cũ (mở lại sau nhiều ngày, gửi bù lúc có mạng) không được xoá phần
+// bé đã làm ở máy khác:
+// - phần chỉ tăng (huy hiệu, đồ trong túi, số câu theo từng ngày, chuỗi ngày, nhiệm vụ trong ngày) gộp lấy phần lớn hơn;
+// - phần lên xuống được (sao vì có thể tiêu, tên, dáng, đồ ăn, đồ đang cất) lấy theo bản mới hơn (t lớn hơn).
+const arr = x => (Array.isArray(x) ? x : []);
+const num = x => (Number.isFinite(+x) ? +x : 0);
+function mergeStat(a, b) {
+  if (!a || typeof a !== 'object') return b; if (!b || typeof b !== 'object') return a;
+  const base = num(b.n) >= num(a.n) ? b : a, d = {};
+  for (const src of [a.d, b.d]) for (const [k, v] of Object.entries(src && typeof src === 'object' ? src : {})) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(k) || !Array.isArray(v)) continue;
+    const o = d[k] || []; d[k] = v.map((x, i) => Math.max(num(x), num(o[i]))); if (o.length > v.length) d[k].push(...o.slice(v.length).map(num));
+  }
+  const days = Object.keys(d).sort().slice(-14), dd = {}; days.forEach(k => (dd[k] = d[k]));
+  return { ...base, n: Math.max(num(a.n), num(b.n)), ok: Math.max(num(a.ok), num(b.ok)), ms: Math.max(num(a.ms), num(b.ms)), d: dd };
+}
+function mergeStreak(a, b) {
+  if (!a || !a.last) return b; if (!b || !b.last) return a;
+  const w = a.last > b.last || (a.last === b.last && num(a.n) > num(b.n)) ? a : b;
+  return { ...w, best: Math.max(num(a.best), num(b.best), num(w.n)) };
+}
+function mergeDaily(a, b) {
+  if (!a || !a.d) return b; if (!b || !b.d) return a;
+  if (a.d !== b.d) return a.d > b.d ? a : b;
+  const sum = q => arr(q.q).reduce((s, x) => s + num(x && x.c), 0);
+  return sum(a) > sum(b) ? a : b;
+}
+export function playerMerge(old, d) {
+  if (!old || typeof old !== 'object' || old.v !== 1) return d;
+  const dNew = num(d.t) >= num(old.t), nw = dNew ? d : old;
+  const out = { ...old, ...d };
+  for (const k of ['name', 'lv', 'kind', 'col', 'stars', 'food', 'hid']) if (k in nw) out[k] = nw[k]; else delete out[k];
+  out.t = Math.max(num(old.t), num(d.t));
+  out.bd = [...new Set([...arr(old.bd), ...arr(d.bd)].filter(x => Number.isInteger(x)))].sort((x, y) => x - y);
+  // đồ trong túi chỉ tăng; sau lần dọn túi (ir khác) thì không gộp đồ cũ (đã xử lý ở bước trước)
+  if ((old.ir || '') === (d.ir || '')) out.items = [...new Set([...arr(d.items), ...arr(old.items)].filter(x => typeof x === 'string'))].slice(0, 80);
+  out.st = mergeStat(old.st, d.st); out.sk = mergeStreak(old.sk, d.sk); out.dq = mergeDaily(old.dq, d.dq);
+  for (const k of ['st', 'sk', 'dq']) if (out[k] == null) delete out[k];
+  return out;
 }
 
 // ---------- Tổ riêng của từng bé (HomeStore) ----------
@@ -1043,7 +1087,7 @@ const app = {
     const fwd = new Request(req, { headers: h });
     const res = await stub.fetch(fwd);
     // Cập nhật bảng xếp hạng (chạy nền, lỗi thì bỏ qua)
-    if (body && res.ok && ctx) ctx.waitUntil((async () => { try { const e = await boardEntry(body); await store().fetch('https://tts/board-put', { method: 'POST', body: JSON.stringify(e) }); } catch (e) { } })());
+    if (body && res.ok && ctx) ctx.waitUntil((async () => { try { const cur = await (await stub.fetch(new Request('https://s/', { headers: { 'x-kind': 'player' } }))).text(); const e = await boardEntry(cur && cur !== 'null' ? cur : body); await store().fetch('https://tts/board-put', { method: 'POST', body: JSON.stringify(e) }); } catch (e) { } })());
     const headers = new Headers(res.headers);
     for (const [k, v] of Object.entries(cors)) headers.set(k, v);
     return new Response(res.body, { status: res.status, headers });
