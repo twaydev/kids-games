@@ -191,5 +191,15 @@
   "pic": "🎄",
   "level": "starters",
   "event": "xmas"
+ },
+ {
+  "n": 20,
+  "slug": "star-la-gi",
+  "date": "2026-12-20",
+  "word": "star",
+  "vi": "ngôi sao",
+  "pic": "⭐",
+  "level": "starters",
+  "event": "xmas"
  }
 ]
