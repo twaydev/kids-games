@@ -1275,7 +1275,7 @@ function makeFlyQ(p,dest){const lv=p.lv||LK,nm=dest?ISL[dest].n.replace(' island
   const T={starters:['I want to go to '+isl+'.','I wants to go to '+isl+'.','I want go to '+isl+'.','I want to going to '+isl+'.'],
    movers:["I'm going to fly to "+isl+'.',"I going to fly to "+isl+'.',"I'm go to fly to "+isl+'.',"I'm going fly to "+isl+'.'],
    flyers:['If the wind is strong, we will fly to '+isl+'.','If the wind is strong, we flew to '+isl+'.','If the wind will be strong, we fly to '+isl+'.','If the wind is strong, we will flying to '+isl+'.']}[lv]||[];
-  return{id:'fly-'+lv+'-'+nm,label:T[0],tag:'Kế hoạch',q:'Chọn câu đúng để khinh khí cầu cất cánh:',opts:shuffle(T.slice()),ans:T[0],say:T[0],time:lv==='starters'?30:40}}
+  return{id:'fly-'+lv+'-'+nm,label:T[0],tag:'Kế hoạch',q:'Chọn câu đúng để khinh khí cầu cất cánh:',sq:'Choose the correct sentence.',opts:shuffle(T.slice()),ans:T[0],say:T[0],time:lv==='starters'?30:40}}
 if(CHM.build)CHM.build(); /* dựng riêng của chương (chương 5: chợ và vườn) */
 if(V2CH)staticLoBuild(); /* bản giản lược nhìn xa của khối tĩnh, sau lần gộp cuối (nhà thị trấn chương 7 gộp trong build) */
 const FRUITS={apples:'🍎',bananas:'🍌',oranges:'🍊',pears:'🍐',lemons:'🍋',grapes:'🍇',strawberries:'🍓',cherries:'🍒'};
@@ -1940,12 +1940,14 @@ function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);{const w=pn
 function ask(p,q,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage&&!q.html;if(q.html)pa.innerHTML=q.html;else pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
   const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.06+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
-  const l=pn.q('listen');l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(q.passage?q.passage+' '+q.q:q.q.replace('___','blank'));
-  if(q.order){renderOrder(pn,q);l.textContent='Nghe gợi ý';l.onclick=()=>say(q.say)}
-  if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},350)}
+  /* Giọng đọc là giọng tiếng Anh: câu hướng dẫn viết tiếng Việt mà đưa vào đọc thì ra tiếng lạ (bỏ hết chữ có dấu).
+     Câu nào có lời dẫn tiếng Việt thì ghi kèm bản đọc tiếng Anh ở q.sq (vd "Choose the correct sentence."); không có thì ẩn nút. */
+  const qs=q.sq||(q.passage?q.passage+' '+q.q:q.q.replace('___','blank')),l=pn.q('listen');l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(qs);l.hidden=VI_RE.test(qs);
+  if(q.order){renderOrder(pn,q);l.textContent='Nghe gợi ý';l.onclick=()=>say(q.say);l.hidden=false}
+  if(q.listen){l.hidden=false;l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},350)}
   /* Tự đọc câu hỏi tiếng Anh khi bảng hiện ra (bài đọc chỉ đọc câu hỏi, không đọc cả đoạn văn để bé tự đọc).
      Câu hướng dẫn tiếng Việt, bài nghe (đã tự đọc ở trên) và bài xếp câu (đọc ra là lộ đáp án) thì không đọc. */
-  else if(!q.order&&q.q&&!VI_RE.test(q.q)){const t=q.q.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},350)}
+  else if(!q.order&&qs&&!VI_RE.test(qs)){const t=qs.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},350)}
   /* Tải trước các câu sẽ đọc tiếp (câu tự đọc ở trên đã tải từ lúc gọi say) để bấm "Nghe" là có tiếng ngay */
   ttsPre(q.say);if(q.passage)ttsPre(q.passage+' '+q.q)}
 const VI_RE=/[ăâđêôơưạảãàáậầấẩẫằắẳẵặèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
@@ -2022,7 +2024,7 @@ function choose(pn,k){const c=pn.cur;if(!c||c.done)return;if(c.q.order&&!c.q.bui
   const P0=c.p||{},st=P0.qRun=ok?(P0.qRun||0)+1:0,gold=ok&&st>=3&&st%3===0;
   const fb=pn.q('fb'),ch=gold?st+' câu đúng liền!':ok?CHEER[Math.random()*CHEER.length|0]:k<0?'Hết giờ rồi!':OOPS[Math.random()*OOPS.length|0];fb.className='fb fw '+(ok?'ok':'no');fb.textContent=ch;
   if(ok){fireworks(pn,ch,gold);const b=pn.q('opts').children[k];if(b)flyStars(b,c.p,gold?10:6)}else oops(pn,ch);
-  if(ok){const l=pn.q('listen');l.textContent='Nghe đáp án';l.onclick=()=>say(q.say)}const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
+  if(ok){const l=pn.q('listen');l.hidden=false;l.textContent='Nghe đáp án';l.onclick=()=>say(q.say)}const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
   c.auto=setTimeout(()=>closeQ(pn),1000)}
 function closeQ(pn){const c=pn.cur;if(!c)return;clearTimeout(c.auto);pn.cur=null;pn.el.hidden=true;c.p.busy=false;if(c.ok)happy(c.p);c.cb(c.ok)}
 /* Sao bay từ ô trả lời về ô đếm sao (góc màn hình) rồi ô đếm nảy lên: bé thấy câu đúng đổi thành sao. Máy bật "giảm chuyển động" thì chỉ nảy ô đếm */
@@ -2051,7 +2053,7 @@ function askSpeak(p,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)
   frame(pn,p,'Nói');pn.q('tbar').hidden=true;{const pa=pn.q('passage');pa.hidden=true;pa.textContent=''}
   /* Dọn hẳn đáp án của câu trước (hình, chip xếp câu) để câu Nói không hiện lẫn nội dung cũ */
   {const o=pn.q('opts');o.hidden=true;o.innerHTML='';o.classList.remove('pics','ord')}
-  const l=pn.q('listen');l.textContent='Nghe mẫu';l.onclick=()=>say(text);ttsPre(text);renderSpk(pn)}
+  const l=pn.q('listen');l.hidden=false;l.textContent='Nghe mẫu';l.onclick=()=>say(text);ttsPre(text);renderSpk(pn)}
 function renderSpk(pn){const s=pn.spk,bx=pn.q('spk'),qt=pn.q('qtext');bx.innerHTML='';pn.q('next').hidden=true;
   if(s.mode==='mic'){qt.textContent=s.text;
     bx.innerHTML='<div class="row"><button class="mic micB"></button><button class="ghost swap">Không dùng micro</button></div><div class="heard"></div><p class="note micNote">Bấm nút, đọc to câu trên, rồi bấm lại để dừng.</p>';

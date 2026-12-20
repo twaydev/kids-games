@@ -18,6 +18,9 @@ async function flyRight(page, isl) {
   const pn = panel(page);
   await expect(pn).toBeVisible();
   await expect(pn.locator('.qtext')).toContainText('khinh khí cầu cất cánh');
+  // Lời dẫn viết tiếng Việt: giọng đọc tiếng Anh đọc bản "Choose the correct sentence.", không đọc chữ tiếng Việt (20/12/2026)
+  await expect.poll(() => page.evaluate(() => window.__said.slice(-3))).toContain('Choose the correct sentence.');
+  expect(await page.evaluate(() => window.__said.filter(t => /[ăâđêôơư]/i.test(t)))).toEqual([]);
   const ans = 'I want to go to the ' + isl + ' island.';
   const idx = await pn.evaluate((el, ans) => [...el.querySelectorAll('.opts button')].findIndex(b => b.lastChild.textContent.trim() === ans), ans);
   expect(idx).toBeGreaterThanOrEqual(0);
