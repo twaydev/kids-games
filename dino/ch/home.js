@@ -402,7 +402,7 @@
     }
     /* ---------- Thăm tổ online: phòng Relay của tổ (chủ = 'own', khách = mã ngẫu nhiên) ---------- */
     const net = (() => {
-      let ws = null, mine = '', owner = 0, dead = 0, wait = 3000, helloT = 0, sendT = 0;
+      let ws = null, mine = '', owner = 0, dead = 0, wait = 3000, helloT = 0, sendT = 0, pingI = 0;
       const peers = new Map();                          // mã kết nối -> { n, k, c, p:[x,z,góc,đi], seen, av }
       const room = () => VISIT || H.id || '';
       const send = o => { try { ws && ws.readyState === 1 && ws.send(JSON.stringify(o)); } catch (e) { } };
@@ -423,13 +423,18 @@
         try { ws = new WebSocket(WS + room() + '?id=' + mine); } catch (e) { ws = null; return; }
         const w = ws;
         w.onmessage = e => { let o; try { o = JSON.parse(e.data); } catch (x) { return; } if (ws === w) msg(o); };
-        w.onclose = () => { if (ws !== w) return; ws = null; owner = 0; clear(); if (!dead) { setTimeout(open, wait); wait = Math.min(30000, wait * 2); } };
+        w.onclose = () => { if (ws !== w) return; clearInterval(pingI); ws = null; owner = 0; clear(); if (!dead) { setTimeout(open, wait); wait = Math.min(30000, wait * 2); } };
+        /* Ping giữ chỗ (máy chủ trả lời tự động): chủ tổ ngồi yên không có khách thì không gửi gì, quá 20 giây máy chủ coi là
+           đã rời tổ và đóng kết nối ngay khi có bạn xin vào thăm, nên bạn ấy thấy "chủ không ở nhà". Gửi 8 giây một lần bằng
+           setInterval (không theo khung hình) để tab chạy nền vẫn gửi. */
+        clearInterval(pingI); pingI = setInterval(() => { try { if (ws === w && w.readyState === 1) w.send('{"op":"ping"}'); } catch (e) { } }, 8000);
       }
       const hello = () => { clearTimeout(helloT); if (!VISIT || !ws) return; send({ op: 'conn', to: 'own', cid: 'h', ...who() }); helloT = setTimeout(hello, 15000); };
       function msg(o) {
         if (o.op === 'open') { wait = 3000; hello(); return; }
         if (o.op === 'taken') { dead = 1; return; }      // tổ đang mở ở máy/tab khác
-        if (o.op === 'nopeer') { owner = 0; return; }
+        // chủ tổ chưa có mặt (hoặc vừa nối lại): hỏi lại sau 3 giây thay vì chờ 15 giây
+        if (o.op === 'nopeer') { owner = 0; if (VISIT) { clearTimeout(helloT); helloT = setTimeout(hello, 3000); } return; }
         if (o.op === 'gone') { if (VISIT && o.id === 'own') { if (owner) G.toast(H.name + ' vừa rời tổ.'); owner = 0; clear(); } else drop(o.id); return; }
         const from = o.from || '';
         if (VISIT) {                                     // khách: chỉ nghe chủ tổ
