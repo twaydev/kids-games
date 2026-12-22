@@ -446,7 +446,7 @@ function baked(kind, hi, v) {
   for (let i = 0; i < n; i++) {
     for (let a = 0; a < 3; a++) pos[i * 3 + a] = q[i * 3 + a] / 2000;
     k.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255, THREE.SRGBColorSpace);
-    const leaf = !tree || k.g > k.r * 0.95, lift = !tree ? 1.3 : leaf ? (kind === 'mkTwist' ? 0.95 : 1.4) : 1.15;   // màu nướng từ texture tối hơn tông sáng của game
+    const leaf = !tree || k.g > k.r * 0.95, lift = !tree ? 1.3 : leaf ? (kind === 'mkTwist' ? 1.1 : 1.7) : 1.2;   // màu nướng từ texture tối hơn tông sáng của game
     colr[i * 3] = k.r * lift; colr[i * 3 + 1] = k.g * lift; colr[i * 3 + 2] = k.b * lift;           // thân gỗ (nâu) giữ màu, lá nhận màu riêng từng cây
     lm[i] = leaf ? 1 : 0;
     flex[i] = tree && leaf ? Math.min(1, Math.max(0, (pos[i * 3 + 1] / H - .3) / .7)) * .5 : 0;
@@ -458,7 +458,25 @@ function baked(kind, hi, v) {
   g.setAttribute('lm', new THREE.BufferAttribute(lm, 1));
   g.setIndex(new THREE.BufferAttribute(ix, 1));
   const ng = g.toNonIndexed(); g.dispose();
-  ng.computeVertexNormals();                            // mặt phẳng: đúng kiểu low poly của game
+  ng.computeVertexNormals();                            // mặt phẳng làm gốc
+  // Pháp tuyến: lá/bụi bóng theo khối cầu quanh tâm tán (tròn, mềm như cây hoạt hình, không "giấy vụn"), thông theo hình nón,
+  // đá giữ mặt phẳng nhưng lật về phía ngoài nếu mặt bị ngược (nguồn gây mảng sáng như thủng mặt).
+  {
+    const P = ng.attributes.position, N = ng.attributes.normal, LM = ng.attributes.lm, cnt = P.count;
+    let cx = 0, cy = 0, cz = 0, c = 0;
+    for (let i = 0; i < cnt; i++) if (!tree || LM.getX(i) > 0) { cx += P.getX(i); cy += P.getY(i); cz += P.getZ(i); c++; }
+    cx /= c; cy /= c; cz /= c;
+    const v = new THREE.Vector3(), f = new THREE.Vector3(), r = new THREE.Vector3();
+    for (let i = 0; i < cnt; i++) {
+      f.fromBufferAttribute(N, i); r.set(P.getX(i) - cx, P.getY(i) - cy, P.getZ(i) - cz);
+      if (kind === 'mkRock') { if (f.dot(r) < 0) f.negate(); N.setXYZ(i, f.x, f.y, f.z); continue; }
+      if (LM.getX(i) <= 0) { if (f.y < -0.2) { /* thân: giữ */ } N.setXYZ(i, f.x, f.y, f.z); continue; }
+      if (kind === 'mkPine') v.set(r.x, 0.45 * Math.hypot(r.x, r.z), r.z); else v.copy(r);
+      v.normalize().multiplyScalar(0.8).addScaledVector(f.dot(v) < 0 ? f.negate() : f, 0.2).normalize();
+      N.setXYZ(i, v.x, v.y, v.z);
+    }
+    N.needsUpdate = true;
+  }
   ng.computeBoundingSphere(); ng.computeBoundingBox();
   return ng;
 }
