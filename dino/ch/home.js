@@ -25,6 +25,10 @@
   /* Cấp Tổ 1..5 tính từ tổng cấp công trình (máy chủ tính, bảng này chỉ để hiện trước khi máy chủ trả lời; cloud/worker.js HOME.nest) */
   const NEST = { pts: [0, 3, 7, 12, 18], babies: [30, 40, 50, 60, 80] };
   const nestOf = b => { const pts = Object.values(b || {}).reduce((a, v) => a + Math.max(0, Math.min(3, v | 0)), 0); let i = 0; while (i + 1 < NEST.pts.length && pts >= NEST.pts[i + 1]) i++; return { lv: i + 1, pts, next: i + 1 < NEST.pts.length ? NEST.pts[i + 1] : 0, max: NEST.babies[i] }; };
+  /* Bán kính đất theo cấp Tổ (m, khớp cloud/worker.js HOME.nest.r). Địa hình dựng một lần lúc tải trang nên đất đổi cỡ thì mở lại trang:
+     cấp Tổ mới nhất của bé nằm ở localStorage dinoNestR, đọc lúc dựng cảnh. Thăm tổ bạn thì luôn 26 m (nhà bạn đặt ở vòng trong). */
+  const NEST_R = [26, 32, 40, 48, 58];
+  const nestR = () => { try { const v = +localStorage.getItem('dinoNestR'); return NEST_R.includes(v) ? v : 26; } catch (e) { return 26; } };
   const COST = [30, 60, 100];                         // sao để lên cấp 1, 2, 3
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
@@ -45,6 +49,7 @@
     cap: { yard: { fruit: 30, gem: 0 }, bank: { fruit: 40, gem: 20 } }, rate: { fruit: 2, gem: 0 } });
 
   DinoCh('home', G => {
+    const R0 = G.VISIT ? 26 : nestR(), KA = Math.pow(R0 / 26, 2);   // R0: bán kính đất đang dựng; KA: diện tích so với cấp 1
     let H = blank(), me = null, at = Date.now(), inited = 0, loading = 0, failed = 0, rN = 0, rT = 3, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
     /* wseq tăng mỗi khi bé đổi tổ trên máy (lên cấp): câu trả lời của request gửi đi trước đó là bản cũ, bỏ qua */
     const kids = [], grp = {};                          // khủng long con đang hiện; nhóm hình của từng công trình
@@ -58,7 +63,15 @@
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
       try { const r = await fetch(API + encodeURIComponent(code()) + path, { cache: 'no-store', signal: ac.signal, ...opt }); clearTimeout(tm); return r; } catch (e) { clearTimeout(tm); return null; }
     }
-    function take(d) { if (!d || d.v !== 1 || VISIT) return false; H = { ...blank(), ...d }; at = Date.now(); online = true; cache(); return true; }
+    /* Đất đổi cỡ (lên cấp Tổ, hoặc máy khác đã lên cấp): ghi cỡ mới, báo "Tổ đang rộng ra" rồi mở lại Tổ để dựng đất mới */
+    let growing = 0;
+    function grow(r) {
+      if (growing || VISIT || !NEST_R.includes(r) || r === R0) return;
+      try { if (sessionStorage.getItem('dinoGrow') === String(r)) return; sessionStorage.setItem('dinoGrow', String(r)); localStorage.setItem('dinoNestR', String(r)); } catch (e) { return; }
+      growing = 1; G.toast('🏝️ Tổ đang rộng ra! Chờ một chút nhé…');
+      setTimeout(() => { try { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })); } catch (e) { } location.reload(); }, 2400);
+    }
+    function take(d) { if (!d || d.v !== 1 || VISIT) return false; H = { ...blank(), ...d }; at = Date.now(); online = true; cache(); if (d.nest && d.nest.r) grow(d.nest.r); return true; }
     /* thăm tổ bạn: bản công khai (không có két), dựng như tổ của mình */
     async function loadPub() {
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
@@ -564,10 +577,10 @@
 
     return {
       intro: G.VISIT ? '' : 'Đây là Tổ của bạn! Thu hoạch quả, xây vườn và mỏ bằng sao, thăm các bé khủng long con.',
-      wr: 26, islk: 1, nprey: 0, nbush: 0, nchest: 0, nests: [], noBig: 1,
+      wr: R0, islk: 1, nprey: 0, nbush: 0, nchest: 0, nests: [], noBig: 1,
       lake: { x: -15, z: -6, r: 4, shore: 6 },
       slots: Object.fromEntries(Object.entries(AT).map(([k, v]) => [k, [v[0], v[1], v[2] + 3]])),
-      trees: [14, 12], flowers: 360,
+      trees: [Math.round(14 * KA), Math.round(12 * KA)], flowers: Math.round(360 * KA),   // đất rộng thì thêm cây, hoa theo diện tích
       build() {
         const { solids } = G;
         for (const k in AT) if (k !== 'gate' && k !== 'pen') solids.push({ x: AT[k][0], z: AT[k][1], r: AT[k][2] });
@@ -641,7 +654,7 @@
       done() { return false; },
       guide() { if (VISIT) return [{ x: AT.gate[0], z: AT.gate[1] - 2 }]; const y = yardNow(), kids = H.babies.length + queue().length; const n = hungry() >= 0 && H.bank.fruit >= FEED ? 'pen' : y.fruit >= 5 || y.gem >= 2 ? 'yard' : kids ? 'pen' : 'yard'; return [{ x: AT[n][0], z: AT[n][1] }]; },
       guideMsg: 'Đi tới chuồng để cho bé khủng long con ăn, hoặc ra kho ngoài để thu hoạch nhé!',
-      dbg: () => ({ H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, arrived: kids.filter(k => k.arr).length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
+      dbg: () => ({ R0, H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, arrived: kids.filter(k => k.arr).length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
     };
   });
 })();

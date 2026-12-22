@@ -254,8 +254,12 @@ test('đảo chung online: bộ đếm gửi cũ không làm mất bé vừa n�
   expect((await dbg(page)).kids).toBe(4);
 });
 
-test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ) và đủ trang trí', async ({ page }) => {
+for (const R of [26, 40, 58]) test(`Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ), đủ trang trí, đất ${R} m`, async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(r => localStorage.setItem('dinoNestR', String(r)), R);
   await openHome(page, true);
+  expect((await dbg(page)).R0).toBe(R);
   const code = await page.evaluate(() => window.__v2play.P[0].code);
   await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ kind: ['rex', 'tri', 'long'][i % 3], col: i % 8, s: .6 })))), code);
   await openHome(page, true);
@@ -267,9 +271,28 @@ test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long co
   await expect.poll(() => dbg(page).then(d => d.full)).toBe(2);
   await page.waitForTimeout(800);
   const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
-  console.log('Tổ mức Thấp, 4 bé', JSON.stringify(s));
+  console.log('Tổ mức Thấp, 4 bé, đất ' + R + ' m', JSON.stringify(s));
   expect(s.calls).toBeLessThanOrEqual(150);
   expect(s.tris).toBeLessThanOrEqual(150_000);
+  // zoom-out (xem cả Tổ) trên đất rộng nhất: vẫn trong ngân sách
+  await page.evaluate(() => window.__v2play.zoom(5));
+  await page.keyboard.press('KeyV');
+  await page.waitForTimeout(1500);
+  const z = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
+  console.log('Tổ mức Thấp zoom-out, đất ' + R + ' m', JSON.stringify(z));
+  expect(z.calls).toBeLessThanOrEqual(150);
+  expect(z.tris).toBeLessThanOrEqual(150_000);
+});
+
+test('đất đổi cỡ khi máy chủ báo cấp Tổ khác bản đã dựng: báo "Tổ đang rộng ra" rồi mở lại Tổ với cỡ mới', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(() => localStorage.setItem('dinoNestR', '40'));   // máy nhớ 40 m nhưng Tổ mới tinh ở cấp 1 (26 m)
+  await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })));
+  await page.goto('/dino/?home=1&event=none');
+  // máy chủ trả cấp 1 (26 m): máy ghi lại cỡ mới, báo "Tổ đang rộng ra" rồi mở lại Tổ (đường mở lại là chỗ dễ vỡ nên chờ cho tới khi dựng xong đất 26 m)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('dinoNestR')), { timeout: 60_000 }).toBe('26');
+  await expect.poll(() => dbg(page).then(d => [d.R0, d.online]).catch(() => null), { timeout: 60_000 }).toEqual([26, true]);
 });
 
 test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng thì vào kho, thua thì bị đuổi ra; tổ bạn có nhật ký', async ({ page }) => {
