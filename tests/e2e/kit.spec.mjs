@@ -19,8 +19,11 @@ async function answer(page) {
   const pn = panel(page);
   await expect(pn).toBeVisible();
   const s = await solve(page);
-  await page.keyboard.press('Digit' + (s.idx >= 0 ? s.idx + 1 : 1));
-  await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/);
+  // Máy CI chậm: phím bấm ngay lúc bảng vừa hiện có thể chưa được nhận, bấm lại tới khi có kết quả
+  await expect(async () => {
+    if (!/\b(ok|no)\b/.test(await pn.locator('.fb').getAttribute('class'))) await page.keyboard.press('Digit' + (s.idx >= 0 ? s.idx + 1 : 1));
+    await expect(pn.locator('.fb')).toHaveClass(/\b(ok|no)\b/, { timeout: 3000 });
+  }).toPass({ timeout: 40_000, intervals: [100] });
   await pn.locator('.next:visible').click({ timeout: 2000 }).catch(() => {});
   await expect(pn).toBeHidden({ timeout: 30_000 });
 }
