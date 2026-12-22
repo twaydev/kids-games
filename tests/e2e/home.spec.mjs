@@ -265,9 +265,11 @@ for (const R of [26, 40, 58]) test(`Tổ ở mức Thấp giữ ngân sách 3D k
   await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ kind: ['rex', 'tri', 'long'][i % 3], col: i % 8, s: .6 })))), code);
   await openHome(page, true);
   await expect.poll(() => dbg(page).then(d => d.kids)).toBe(4);
-  // đủ mọi trang trí và mọi nhà cấp 3 (các ô vòng ngoài chỉ hiện khi đất đủ rộng); chỉ vẽ trên máy, không gửi máy chủ
-  await page.evaluate(() => { const d = window.__v2play.CHM.dbg(); Object.assign(d.H.deco, { fence: 1, lamp: 1, flag: 1, roof: 'purple' }); Object.keys(d.H.bld).forEach(k => { d.H.bld[k] = 3; }); d.redraw(); });
-  expect((await dbg(page)).blds.filter(k => ['kitchen', 'tower', 'store'].includes(k)).length).toBe(R >= 48 ? 3 : R >= 40 ? 2 : R >= 32 ? 1 : 0);
+  // chặn đồng bộ máy chủ để bản Tổ dựng trên máy (mọi nhà, huy hiệu) không bị ghi đè giữa lúc đo; máy CI chậm hay bị đua chỗ này
+  await page.route(/\/home\/me\//, r => r.abort());
+  // đủ mọi trang trí, mọi nhà cấp 3 và 40 huy hiệu trưng ở bảo tàng (các ô vòng ngoài chỉ hiện khi đất đủ rộng); chỉ vẽ trên máy, không gửi máy chủ
+  // một phản hồi máy chủ bay dở có thể ghi đè giữa chừng nên đặt lại tới khi các nhà vòng ngoài hiện đúng số // mỗi ô mở khi đất đủ rộng
+  await expect.poll(async () => { await page.evaluate(() => { const d = window.__v2play.CHM.dbg(); Object.assign(d.H.deco, { fence: 1, lamp: 1, flag: 1, roof: 'purple' }); Object.keys(d.H.bld).forEach(k => { d.H.bld[k] = 3; }); d.H.badges = Array.from({ length: 40 }, (_, i) => i + 1); d.redraw(); }); return (await dbg(page)).blds.filter(k => ['kitchen', 'tower', 'store', 'museum'].includes(k)).length; }, { timeout: 30_000 }).toBe(R >= 58 ? 4 : R >= 48 ? 3 : R >= 40 ? 2 : R >= 32 ? 1 : 0);
   // đứng ngay trước cửa chuồng khủng long con: các bé ở gần nhất, 2 bé vẽ đủ khớp
   await page.evaluate(() => { const H = window.__v2play, a = H.CHM.dbg().at.pen, g = H.P[0].d.g.position; g.set(a[0], g.y, a[1] + 6.5); H.P[0].d.g.rotation.y = Math.PI; });
   await expect.poll(() => dbg(page).then(d => d.full)).toBe(2);

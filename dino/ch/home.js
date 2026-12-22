@@ -28,6 +28,7 @@
   /* Bán kính đất theo cấp Tổ (m, khớp cloud/worker.js HOME.nest.r). Địa hình dựng một lần lúc tải trang nên đất đổi cỡ thì mở lại trang:
      cấp Tổ mới nhất của bé nằm ở localStorage dinoNestR, đọc lúc dựng cảnh. Thăm tổ bạn thì luôn 26 m (nhà bạn đặt ở vòng trong). */
   const NEST_R = [26, 32, 40, 48, 58];
+  const visitR = hid => { try { const v = +sessionStorage.getItem('dinoVisitR:' + hid); return NEST_R.includes(v) ? v : 26; } catch (e) { return 26; } };   // đất tổ bạn: lần đầu 26 m, biết cấp bạn rồi thì mở lại với cỡ đúng
   /* cỡ đất nhớ theo bé (dinoNestR = { mã bé: bán kính }), để đổi bé trên cùng máy không bị mở lại Tổ; chưa biết mã bé thì dùng khóa '' */
   const firstCode = () => { try { const v = JSON.parse(localStorage.getItem('dinoPl') || 'null'); return (v && v[0] && v[0].code) || ''; } catch (e) { return ''; } };
   const nestMap = () => { try { const m = JSON.parse(localStorage.getItem('dinoNestR') || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
@@ -36,7 +37,7 @@
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
   const AT = { nursery: [0, -13, 3.6], shelf: [11, -3, 2], yard: [-5, -4, 2.2], orchard: [14, 8, 4], mine: [-13, 9, 3], safe: [7, -12, 1.8], gate: [0, 22, 1], shop: [-8, 16, 1.6], raid: [7.5, 17, 1.2], pen: [-9, -17, 3.4],
-    kitchen: [26, 12, 2.4], tower: [-31, -23, 2], store: [29, -34, 2.2] };   // ba nhà vòng ngoài: mỗi nhà một ô, mở khi đất đủ rộng
+    kitchen: [26, 12, 2.4], tower: [-31, -23, 2], store: [29, -34, 2.2], museum: [-38, 34, 3] };   // ba nhà vòng ngoài: mỗi nhà một ô, mở khi đất đủ rộng
   /* đồ trang trí: tên tiếng Anh để bé đọc, giá (khớp HOME.deco ở cloud/worker.js) */
   const DECO = [
     { id: 'fence', en: 'fence', vi: 'Hàng rào', ic: '🪵', cost: { fruit: 20 } },
@@ -46,15 +47,15 @@
   const ROOF = { green: [0x6fb04a, 'green', 'xanh lá'], red: [0xd8453a, 'red', 'đỏ'], blue: [0x3f7fd6, 'blue', 'xanh dương'], purple: [0x9a5ad6, 'purple', 'tím'], orange: [0xf08a24, 'orange', 'cam'] };
   const ROOF_COST = { fruit: 15 }, FEED = 5;
   const price = c => (c.fruit ? c.fruit + ' 🍎' : '') + (c.gem ? c.gem + ' 💎' : '');
-  const BN = { orchard: 'Vườn quả', mine: 'Mỏ đá quý', safe: 'Két', gate: 'Cổng tổ', kitchen: 'Nhà bếp', tower: 'Tháp canh', store: 'Kho đồ' };
-  const SLOT_LV = { kitchen: 2, tower: 3, store: 4 };   // cấp Tổ cần để mở ô (khớp cloud/worker.js HOME.slotLv)
-  const BFX = { orchard: 'sinh thêm quả', mine: 'sinh đá quý', safe: 'két chứa được nhiều hơn', gate: 'cổng đẹp hơn', kitchen: 'sắp nấu được món cho bé ăn', tower: 'khiên giữ Tổ dài thêm 2 giờ', store: 'sắp cất được đồ' };
+  const BN = { orchard: 'Vườn quả', mine: 'Mỏ đá quý', safe: 'Két', gate: 'Cổng tổ', kitchen: 'Nhà bếp', tower: 'Tháp canh', store: 'Kho đồ', museum: 'Bảo tàng huy hiệu' };
+  const SLOT_LV = { kitchen: 2, tower: 3, store: 4, museum: 5 };   // cấp Tổ cần để mở ô (khớp cloud/worker.js HOME.slotLv)
+  const BFX = { orchard: 'sinh thêm quả', mine: 'sinh đá quý', safe: 'két chứa được nhiều hơn', gate: 'cổng đẹp hơn', kitchen: 'sắp nấu được món cho bé ăn', tower: 'khiên giữ Tổ dài thêm 2 giờ', store: 'sắp cất được đồ', museum: 'trưng được nhiều huy hiệu hơn' };
   const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
-  const blank = () => ({ v: 1, name: '', kind: '', col: 0, babies: [], shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 }, deco: { fence: 0, lamp: 0, flag: 0, roof: 'green' }, yard: { fruit: 0, gem: 0 }, bank: { fruit: 0, gem: 0 },
+  const blank = () => ({ v: 1, name: '', kind: '', col: 0, babies: [], shelf: [], badges: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0, kitchen: 0, tower: 0, store: 0, museum: 0 }, deco: { fence: 0, lamp: 0, flag: 0, roof: 'green' }, yard: { fruit: 0, gem: 0 }, bank: { fruit: 0, gem: 0 },
     cap: { yard: { fruit: 30, gem: 0 }, bank: { fruit: 40, gem: 20 } }, rate: { fruit: 2, gem: 0 } });
 
   DinoCh('home', G => {
-    const R0 = G.VISIT ? 26 : nestR(), KA = Math.pow(R0 / 26, 2);   // R0: bán kính đất đang dựng; KA: diện tích so với cấp 1
+    const R0 = G.VISIT ? visitR(G.VISIT) : nestR(), KA = Math.pow(R0 / 26, 2);   // R0: bán kính đất đang dựng; KA: diện tích so với cấp 1
     let H = blank(), me = null, at = Date.now(), inited = 0, loading = 0, failed = 0, rN = 0, rT = 0, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
     /* wseq tăng mỗi khi bé đổi tổ trên máy (lên cấp): câu trả lời của request gửi đi trước đó là bản cũ, bỏ qua */
     const kids = [], grp = {};                          // khủng long con đang hiện; nhóm hình của từng công trình
@@ -83,10 +84,13 @@
       const ac = new AbortController(), tm = G.calm(8000, () => ac.abort());
       let d = null; try { const r = await fetch(PUB + VISIT, { cache: 'no-store', signal: ac.signal }); d = r.ok ? await r.json() : null; } catch (e) { } tm();
       if (!d || d.v !== 1) return false;
-      H = { ...blank(), ...d, bank: { fruit: 0, gem: 0 } }; at = Date.now(); online = true; return true;
+      H = { ...blank(), ...d, bank: { fruit: 0, gem: 0 } }; at = Date.now(); online = true;
+      const r = d.nest && d.nest.r;   // đất tổ bạn lớn hơn bản đang dựng: mở lại một lần với cỡ đúng để thấy các nhà vòng ngoài
+      if (NEST_R.includes(r) && r !== R0) { try { if (sessionStorage.getItem('dinoVisitR:' + VISIT) !== String(r)) { sessionStorage.setItem('dinoVisitR:' + VISIT, String(r)); sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1, visit: VISIT })); G.toast('Đang mở rộng đường sang Tổ của bạn…'); setTimeout(() => location.reload(), 500); } } catch (e) { } }
+      return true;
     }
     /* bản bé muốn lưu: khủng long con (cả hàng chờ), đồ trên kệ, tên và dáng khủng long của bé, cấp công trình */
-    const want = () => ({ v: 1, ep: window.DINO_EPOCH || '', name: me.name || '', kind: me.kind || '', col: me.col || 0, babies: H.babies.concat(queue()).slice(-NEST.babies[4]), shelf: me.items.slice(0, 60), bld: H.bld, lv: me.lv || 'starters' });
+    const want = () => ({ v: 1, ep: window.DINO_EPOCH || '', name: me.name || '', kind: me.kind || '', col: me.col || 0, babies: H.babies.concat(queue()).slice(-NEST.babies[4]), shelf: me.items.slice(0, 60), badges: myBadges(), bld: H.bld, lv: me.lv || 'starters' });
     async function put() {
       if (!code()) return false; clearTimeout(putT); putT = 0;
       const body = want(), q = queue().length, s0 = wseq, r = await req('', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -134,13 +138,10 @@
       if (V2 && G.V2CH) V2.compactRig(g, { colors: true });
       grp[k] = g; return g;
     }
+    const myBadges = () => { try { return (JSON.parse(localStorage.getItem('dinoBadges:' + code()) || '[]') || []).filter(x => x > 0).slice(0, 60); } catch (e) { return []; } };
     const lv = k => Math.max(0, Math.min(3, H.bld[k] | 0));
     /* ô vòng ngoài: chỉ hiện khi cấp Tổ đủ và đất đã rộng tới đó (tránh vẽ ra biển lúc chưa mở lại Tổ) */
     const open = n => !SLOT_LV[n] || (nestOf(H.bld).lv >= SLOT_LV[n] && R0 >= NEST_R[SLOT_LV[n] - 1]);
-    function placeIf(k, make) {
-      if (!open(k)) { if (grp[k]) { G.scene.remove(grp[k]); grp[k].traverse(m => { if (m.isMesh) m.geometry.dispose(); }); grp[k] = null; } return; }
-      place(k, make);
-    }
     /* nền ô xây chưa có nhà: bệ gỗ, cọc và bảng tên */
     const plot = (g, name) => { box(2.6, .16, 2.6, 0xc8b27a, 0, .08, 0, g); box(.14, 1.1, .14, 0x8a5a2b, -1, .7, -1, g); box(1.5, .5, .1, 0xf3e4c0, -.3, 1.15, -1, g); };
     function buildNursery() { place('nursery', (g, T) => {
@@ -223,29 +224,56 @@
       if (grp.gate.userData.tag) grp.gate.remove(grp.gate.userData.tag);
       const nm = VISIT ? H.name : me && me.name;
       if (nm && G.makeTag) { const t = G.makeTag('Tổ của ' + nm, VISIT ? (G.HEX && G.HEX[H.col]) || '#fff' : me.hex || '#fff'); t.position.y = 4.6; t.scale.multiplyScalar(.9); grp.gate.add(t); grp.gate.userData.tag = t; } }
+    /* Bốn ô vòng ngoài gộp chung một nhóm hình (một lần gộp mesh cho cả bốn) để tốn ít draw call lúc zoom-out */
+    const mk = {}, OUTER = ['kitchen', 'tower', 'store', 'museum'];
+    function buildOuter() {
+      const { THREE, scene, hAt, V2 } = G;
+      if (grp.outer) { scene.remove(grp.outer); grp.outer.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); grp.outer = null; }
+      const root = new THREE.Group(); let any = 0;
+      for (const k of OUTER) {
+        grp[k] = null; if (!open(k)) continue;
+        const [x, z] = AT[k], g = new THREE.Group(); g.position.set(x, hAt(x, z), z); mk[k](g, THREE); root.add(g); g.updateMatrixWorld(true);
+        for (const c of [...g.children]) root.attach(c);   // giữ vị trí thế giới, gộp mọi mảnh vào một nhóm
+        grp[k] = { position: g.position }; any = 1;
+      }
+      if (!any) return;
+      scene.add(root); if (V2 && G.V2CH) V2.compactRig(root, { colors: true }); grp.outer = root;
+    }
     /* nhà bếp: nhà gỗ nhỏ mái đỏ có ống khói; cấp cao thêm cửa sổ sáng và khói */
-    function buildKitchen() { const L = lv('kitchen'); placeIf('kitchen', (g) => {
+    mk.kitchen = (g) => { const L = lv('kitchen');
       if (!L) { plot(g); return; }
       box(3.2, 2, 2.6, 0xf0d9a8, 0, 1, 0, g); const r = box(3.6, .3, 3, 0xc2554a, 0, 2.2, 0, g); r.rotation.z = 0; box(3.2, .3, 3, 0xa8443a, 0, 2.5, 0, g);
       box(.5, 1.2, .5, 0x8a5a2b, 1.1, 3.1, .5, g); box(.9, 1.4, .1, 0x6b4220, 0, .7, 1.33, g);
       if (L >= 2) for (const x of [-1.05, 1.05]) box(.6, .6, .1, 0xffe08a, x, 1.3, 1.33, g);
       if (L >= 3) { G.mesh(G.S(.4, 8, 6), 0xf4f4f4, 1.1, 4.1, .5, g); G.mesh(G.S(.3, 8, 6), 0xe8e8e8, 1.4, 4.7, .5, g); }
-    }); }
+    };
     /* tháp canh: tháp đá, mỗi cấp cao thêm một tầng; có cờ và đèn ở cấp cao */
-    function buildTower() { const L = lv('tower'); placeIf('tower', (g, T) => {
+    mk.tower = (g, T) => { const L = lv('tower');
       if (!L) { plot(g); return; }
       const h = 2.4 + L * 1.4; cyl(1.1, 1.3, h, 0x9a958a, 0, h / 2, 0, g, 10); cyl(1.6, 1.5, .4, 0x7d786e, 0, h + .2, 0, g, 10);
       G.mesh(new T.ConeGeometry(1.7, 1.3, 10), 0xb04a3a, 0, h + 1.05, 0, g);
       if (L >= 2) { box(.1, 1.8, .1, 0xd9d9d9, 0, h + 2.4, 0, g); const f = box(1.1, .6, .05, 0xe63946, .55, h + 2.9, 0, g); f.rotation.y = .1; }
       if (L >= 3) G.mesh(G.S(.35, 8, 6), 0xffc23d, 0, h + .75, 1.2, g, { emissive: 0xff9a00, emissiveIntensity: .8 });
-    }); }
+    };
     /* kho đồ: nhà kho gỗ mái phẳng, thùng gỗ chất trước cửa theo cấp */
-    function buildStore() { const L = lv('store'); placeIf('store', (g) => {
+    mk.store = (g) => { const L = lv('store');
       if (!L) { plot(g); return; }
       box(3.2, 1.8, 2.4, 0xa86c34, 0, .9, 0, g); box(3.6, .3, 2.8, 0x6b4423, 0, 1.95, 0, g); box(1.2, 1.4, .1, 0x5a3a1a, 0, .7, 1.23, g);
       for (let i = 0; i < L * 2; i++) box(.6, .6, .6, i % 2 ? 0xc99a4a : 0xb98550, -1.6 + (i % 3) * .75 + (i > 2 ? .35 : 0), .3 + (i > 2 ? .6 : 0), 1.9, g);
-    }); }
-    const BUILD = { orchard: buildOrchard, mine: buildMine, safe: buildSafe, gate: buildGate, kitchen: buildKitchen, tower: buildTower, store: buildStore };
+    };
+    /* bảo tàng huy hiệu: sảnh đá có hai cột, tường sau trưng huy hiệu các chương đã xong (10/20/hết theo cấp), mỗi huy hiệu một ô màu */
+    mk.museum = (g) => { const L = lv('museum');
+      if (!L) { plot(g); return; }
+      box(7, .3, 4, 0xd9d2c0, 0, .15, 0, g); box(7, 3.6, .4, 0xe8e0cc, 0, 2.1, -1.8, g); box(7.6, .5, 4.4, 0xb04a3a, 0, 4.15, 0, g);
+      for (const x of [-3.3, 3.3]) { cyl(.3, .3, 3.6, 0xf3ecd8, x, 2.1, 1.6, g, 8); }
+      const n = Math.min((H.badges || []).length, [10, 20, 60][L - 1]);
+      for (let i = 0; i < n; i++) {
+        const b = H.badges[i], c = new G.THREE.Color().setHSL(((b * 47) % 360) / 360, .7, .55).getHex();
+        box(.5, .5, .08, c, -3 + (i % 10) * .66, 3.2 - Math.floor(i / 10) * .6, -1.55, g);
+      }
+      if (!n) box(3.2, .6, .08, 0xf3e4c0, 0, 2.4, -1.55, g);                              // bảng "chưa có huy hiệu"
+    };
+    const BUILD = { orchard: buildOrchard, mine: buildMine, safe: buildSafe, gate: buildGate, kitchen: buildOuter, tower: buildOuter, store: buildOuter, museum: buildOuter };
     /* quầy trang trí: bàn gỗ, mái sọc, vài món bày mẫu */
     function buildShop() { place('shop', (g) => {
       box(2.6, .9, 1.2, 0xb98550, 0, .45, 0, g);
@@ -324,8 +352,8 @@
     let shown = '', kidsK = '', freshFrom = 1e9, freshUntil = 0;
     function render() {
       if (!G.scene) return;
-      const k = JSON.stringify([H.bld, H.deco, H.babies.length + queue().length, VISIT ? H.shelf : me ? me.items.length : 0, VISIT ? H.name : me && me.name]);
-      if (k !== shown) { shown = k; buildNursery(); buildPen(); buildShelf(); for (const n in BUILD) BUILD[n](); buildShop(); buildRaidPost(); buildDeco(); }
+      const k = JSON.stringify([H.bld, H.deco, (H.badges || []).length, H.babies.length + queue().length, VISIT ? H.shelf : me ? me.items.length : 0, VISIT ? H.name : me && me.name]);
+      if (k !== shown) { shown = k; buildNursery(); buildPen(); buildShelf(); for (const n in BUILD) if (!OUTER.includes(n)) BUILD[n](); buildOuter(); buildShop(); buildRaidPost(); buildDeco(); }
       const kk = JSON.stringify(H.babies.map(b => b.s).concat(queue().length));          // cho ăn làm bé to ra: dựng lại khủng long con
       if (kk !== kidsK) { kidsK = kk; spawnKids(); }
       buildYard();
