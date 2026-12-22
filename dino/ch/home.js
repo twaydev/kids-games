@@ -52,14 +52,14 @@
     const queue = () => (!VISIT && code() && LS.get('dinoNestQ:' + code())) || [];
 
     async function req(path, opt) {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
-      try { const r = await fetch(API + encodeURIComponent(code()) + path, { cache: 'no-store', signal: ac.signal, ...opt }); clearTimeout(tm); return r; } catch (e) { clearTimeout(tm); return null; }
+      const ac = new AbortController(), tm = G.calm(8000, () => ac.abort());
+      try { const r = await fetch(API + encodeURIComponent(code()) + path, { cache: 'no-store', signal: ac.signal, ...opt }); tm(); return r; } catch (e) { tm(); return null; }
     }
     function take(d) { if (!d || d.v !== 1 || VISIT) return false; H = { ...blank(), ...d }; at = Date.now(); online = true; cache(); return true; }
     /* thăm tổ bạn: bản công khai (không có két), dựng như tổ của mình */
     async function loadPub() {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
-      let d = null; try { const r = await fetch(PUB + VISIT, { cache: 'no-store', signal: ac.signal }); d = r.ok ? await r.json() : null; } catch (e) { } clearTimeout(tm);
+      const ac = new AbortController(), tm = G.calm(8000, () => ac.abort());
+      let d = null; try { const r = await fetch(PUB + VISIT, { cache: 'no-store', signal: ac.signal }); d = r.ok ? await r.json() : null; } catch (e) { } tm();
       if (!d || d.v !== 1) return false;
       H = { ...blank(), ...d, bank: { fruit: 0, gem: 0 } }; at = Date.now(); online = true; return true;
     }
@@ -307,8 +307,8 @@
     /* ---------- Đi cướp đồ ---------- */
     let raidEl = null, raiding = 0;
     async function rreq(op, b) {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
-      try { const r = await fetch(RAPI + op + '/' + encodeURIComponent(code()), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}), cache: 'no-store', signal: ac.signal }); clearTimeout(tm); return r.ok ? await r.json() : { err: r.status === 429 ? 'slow' : 'net' }; } catch (e) { clearTimeout(tm); return { err: 'net' }; }
+      const ac = new AbortController(), tm = G.calm(8000, () => ac.abort());
+      try { const r = await fetch(RAPI + op + '/' + encodeURIComponent(code()), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}), cache: 'no-store', signal: ac.signal }); tm(); return r.ok ? await r.json() : { err: r.status === 429 ? 'slow' : 'net' }; } catch (e) { tm(); return { err: 'net' }; }
     }
     const RERR = { shield: 'Tổ bạn ấy đang có khiên bảo vệ. Chọn tổ khác nhé!', full: 'Hôm nay tổ bạn ấy bị ghé đủ rồi. Chọn tổ khác nhé!', tired: 'Hôm nay bạn đi cướp đủ 3 lần rồi. Mai quay lại nhé!',
       again: 'Bạn vừa ghé tổ này rồi, mai quay lại nhé!', norev: 'Bạn đã Đòi lại tổ này rồi.', gone: 'Không tìm thấy tổ này.', nohome: 'Vào Tổ của mình một lần trước đã nhé!', slow: 'Từ từ thôi, chờ một chút nhé!', net: 'Chưa nối được máy chủ. Thử lại sau nhé!', ticket: 'Hết giờ đột kích rồi. Thử lại nhé!' };
