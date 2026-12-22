@@ -46,6 +46,8 @@ for (const ch of KIT) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await quickStartLocal(page, ch, 1);
+    // Bài nghe chọn hình (30% câu Từ vựng) test không giải được: ép makeQ không chọn nó (như test boss)
+    await page.evaluate(() => { const mr = window.__mr = window.__mr || Math.random; Math.random = () => { const f = (new Error().stack || '').split('\n')[2] || ''; return /makeQ/.test(f) ? 0.99 : mr(); }; });
     const goal = CHS[ch].goal;
     await expect(page.locator('#tmN')).toHaveText(new RegExp('^0/' + goal + ' '));
     await expect(page.locator('#tmL p')).toHaveCount(1);
