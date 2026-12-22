@@ -444,9 +444,10 @@ function baked(kind, hi, v) {
   let H = 1; for (let i = 0; i < n; i++) H = Math.max(H, q[i * 3 + 1] / 2000);
   const k = new THREE.Color(), tree = kind !== 'mkRock';
   for (let i = 0; i < n; i++) {
-    for (let a = 0; a < 3; a++) pos[i * 3 + a] = q[i * 3 + a] / 2000;
+    for (let a = 0; a < 3; a++) pos[i * 3 + a] = q[i * 3 + a] / 2000 * (tree ? 1 : 0.55);   // đá MegaKit to hơn đá cũ: thu về cỡ đá cũ (cao ~0.8)
     k.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255, THREE.SRGBColorSpace);
-    const leaf = !tree || k.g > k.r * 0.95, lift = !tree ? 1.3 : leaf ? (kind === 'mkTwist' ? 1.1 : 1.7) : 1.2;   // màu nướng từ texture tối hơn tông sáng của game
+    const leaf = !tree || k.g > k.r * 0.95, lift = !tree ? 1.75 : leaf ? (kind === 'mkTwist' ? 1.1 : 1.7) : 1.2;   // màu nướng từ texture tối hơn tông sáng của game
+    if (!tree) { const m = (k.r + k.g + k.b) / 3; k.r = m + (k.r - m) * 0.5; k.g = m + (k.g - m) * 0.5; k.b = m + (k.b - m) * 0.5; }   // đá: bớt tương phản
     colr[i * 3] = k.r * lift; colr[i * 3 + 1] = k.g * lift; colr[i * 3 + 2] = k.b * lift;           // thân gỗ (nâu) giữ màu, lá nhận màu riêng từng cây
     lm[i] = leaf ? 1 : 0;
     flex[i] = tree && leaf ? Math.min(1, Math.max(0, (pos[i * 3 + 1] / H - .3) / .7)) * .5 : 0;
