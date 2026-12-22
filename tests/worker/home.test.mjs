@@ -1,7 +1,7 @@
 // Tổ riêng của từng bé: /home/me/:code (chủ tổ), /home/me/:code/(collect|feed|deco), /home/:hid (công khai)
 import { describe, it, expect } from 'vitest';
 import { env, runInDurableObject } from 'cloudflare:test';
-import worker, { HOME, homeTick, homeCollect, homeClean, homeNew, homeId, homeFeed, homeBuy } from '../../cloud/worker.js';
+import worker, { HOME, homeNest, homeTick, homeCollect, homeClean, homeNew, homeId, homeFeed, homeBuy } from '../../cloud/worker.js';
 import { BASE, O, EP } from './helpers.mjs';
 
 let ipN = 1;
@@ -42,7 +42,7 @@ describe('tổ riêng: lưu và xem', () => {
     expect(me.name).toBe('bBé/b Bo');
     expect(me.kind).toBe('rexx');
     expect(me.col).toBe(99);
-    expect(me.babies).toHaveLength(HOME.maxBabies);
+    expect(me.babies).toHaveLength(HOME.nest.babies[0]); // cấp Tổ 1 chứa 30 bé
     expect(me.babies[0].s).toBe(HOME.feed.born); // bé mới về từ chương: tối đa 0.8, lớn thêm phải cho ăn
     expect(me.shelf).toEqual(['hat', 'boots']);
   });
@@ -184,5 +184,20 @@ describe('cho khủng long con ăn và trang trí (tiêu của trong két)', () 
 
   it('tổ chưa lưu lần nào thì không cho ăn, không mua được', async () => {
     expect((await (await post('HOME-0022', 'deco', { id: 'lamp' })).json()).err).toBe('gone');
+  });
+  it('cấp Tổ do máy chủ tính từ tổng cấp công trình, chuồng chứa tăng theo cấp', async () => {
+    const B = (o, m, s, g) => ({ orchard: o, mine: m, safe: s, gate: g });
+    expect(homeNest(B(0, 0, 0, 0))).toMatchObject({ lv: 1, pts: 0, next: 3, max: 30, r: 26 });
+    expect(homeNest(B(1, 1, 1, 0))).toMatchObject({ lv: 2, pts: 3, next: 7, max: 40 });
+    expect(homeNest(B(2, 2, 2, 1))).toMatchObject({ lv: 3, pts: 7, max: 50 });
+    expect(homeNest(B(3, 3, 3, 3))).toMatchObject({ lv: 4, pts: 12, next: 18, max: 60 });
+    expect(homeNest(B(9, -1, 'x', 3)).pts).toBe(6); // cấp sai bị kẹp 0..3
+    const body40 = bld => body({ babies: Array.from({ length: 70 }, () => ({ kind: 'tri', col: 1, s: .5 })), bld });
+    const a = await (await put('HOME-0090', body40(B(0, 0, 0, 0)))).json();
+    expect(a.babies).toHaveLength(30);
+    expect(a.nest).toMatchObject({ lv: 1, max: 30 });
+    const pub = await (await call('/home/' + a.id)).json();
+    expect(pub.nest.lv).toBe(1);
+    expect(homeClean({ babies: Array.from({ length: 70 }, () => ({ kind: 'tri', col: 1 })), bld: B(3, 3, 3, 3) }, { bld: B(3, 3, 3, 3), babies: [] }).babies).toHaveLength(60);
   });
 });
