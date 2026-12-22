@@ -28,7 +28,10 @@
   /* Bán kính đất theo cấp Tổ (m, khớp cloud/worker.js HOME.nest.r). Địa hình dựng một lần lúc tải trang nên đất đổi cỡ thì mở lại trang:
      cấp Tổ mới nhất của bé nằm ở localStorage dinoNestR, đọc lúc dựng cảnh. Thăm tổ bạn thì luôn 26 m (nhà bạn đặt ở vòng trong). */
   const NEST_R = [26, 32, 40, 48, 58];
-  const nestR = () => { try { const v = +localStorage.getItem('dinoNestR'); return NEST_R.includes(v) ? v : 26; } catch (e) { return 26; } };
+  /* cỡ đất nhớ theo bé (dinoNestR = { mã bé: bán kính }), để đổi bé trên cùng máy không bị mở lại Tổ; chưa biết mã bé thì dùng khóa '' */
+  const firstCode = () => { try { const v = JSON.parse(localStorage.getItem('dinoPl') || 'null'); return (v && v[0] && v[0].code) || ''; } catch (e) { return ''; } };
+  const nestMap = () => { try { const m = JSON.parse(localStorage.getItem('dinoNestR') || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
+  const nestR = () => { const m = nestMap(), v = +(m[firstCode()] ?? m['']); return NEST_R.includes(v) ? v : 26; };
   const COST = [30, 60, 100];                         // sao để lên cấp 1, 2, 3
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
@@ -67,7 +70,8 @@
     let growing = 0;
     function grow(r) {
       if (growing || VISIT || !NEST_R.includes(r) || r === R0) return;
-      try { if (sessionStorage.getItem('dinoGrow') === String(r)) return; sessionStorage.setItem('dinoGrow', String(r)); localStorage.setItem('dinoNestR', String(r)); } catch (e) { return; }
+      /* dinoGrow = 'off' (chỉ test đặt): không bao giờ mở lại Tổ, để máy chủ thử dùng chung giữa các test không làm trang tải lại giữa chừng */
+      try { const g = sessionStorage.getItem('dinoGrow'); if (g === 'off' || g === String(r)) return; sessionStorage.setItem('dinoGrow', String(r)); const m = nestMap(); m[firstCode()] = r; localStorage.setItem('dinoNestR', JSON.stringify(m)); } catch (e) { return; }
       growing = 1; G.toast('🏝️ Tổ đang rộng ra! Chờ một chút nhé…');
       setTimeout(() => { try { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })); } catch (e) { } location.reload(); }, 2400);
     }
