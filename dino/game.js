@@ -1465,7 +1465,12 @@ function lodTick(){
   for(const L of LODS){let n=L.root;while(n.parent)n=n.parent;if(n!==scene){if(L.lo.visible){L.lo.visible=false;L.hi.visible=true}continue} /* xem trước ở menu/hồ sơ: luôn bản đầy đủ */
     const e=L.root.matrixWorld.elements,x=e[12],y=e[13],z=e[14];
     let d=(x-c0.x)**2+(y-c0.y)**2+(z-c0.z)**2;if(c1)d=Math.min(d,(x-c1.x)**2+(y-c1.y)**2+(z-c1.z)**2);
-    const far=d>D2&&!own.has(L.root);if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
+    L.d=d;const far=d>D2&&!own.has(L.root);if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}
+  /* ngân sách rig đầy đủ: khủng long nền (dân làng, đàn, bé theo sau) gần nhất giữ rig đầy đủ (~33 mesh mỗi con) tới hết 110 mesh (40 khi máy quay lùi cao), con còn
+     lại ở xa hơn 14 m dùng bản một mesh. Tổ riêng (4 con trở lên cùng gần) hay làng đông không làm vượt ngân sách draw call */
+  if(!V2LOD||Q==='high')return;const bg=[];for(const L of LODS){if(L.d===undefined||L.hi.parent===null||own.has(L.root)||L.lo.visible&&L.d>D2)continue;let n=L.root;while(n.parent)n=n.parent;if(n!==scene)continue;
+    if(L.n===undefined){L.n=0;L.hi.traverse(o=>{if(o.isMesh)L.n++})}if(L.n>12)bg.push(L)}
+  bg.sort((a,b)=>a.d-b.d);let sum=0;const BUD=c0.y>30?40:110; /* máy quay lùi cao (zoom ra): chỉ còn ~1 rig đầy đủ */for(const L of bg){sum+=L.n;const far=sum>BUD&&L.d>196;if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
 const zoomBy=(i,f)=>{CS[i].zoom=zClamp(CS[i].zoom*f);zSave()};
 const camAll=fn=>{views().forEach(fn);SFX.click()};
 {const b=$('#camB');if(b&&JG){b.hidden=false;const u=()=>{b.classList.toggle('on',!!CHASE);b.setAttribute('aria-pressed',String(!!CHASE))};u();
@@ -2204,7 +2209,7 @@ function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try
     scene.fog.near=40+CS[i].D;scene.fog.far=130+CS[i].D*1.6;
     /* Không vẽ gì xa hơn sương mù (ở đó mọi thứ đã chìm hết vào màu sương): hình như cũ mà bớt draw call, nhất là góc nhìn
        thấp thấy tới chân trời. Bầu trời và mặt trời thu vào trong tầm nhìn đó (mặt trời giữ nguyên cỡ nhìn thấy) */
-    /* máy quay lùi cao (zoom ra, toàn cảnh): chim và bướm chỉ còn là chấm nhỏ, mỗi con 2-3 draw call nên không vẽ */const hiCam=cm.position.y>30;for(const b of birds)b.g.visible=!hiCam;for(const f of flies)f.g.visible=!hiCam;
+    /* máy quay lùi cao (zoom ra, toàn cảnh): chim và bướm chỉ còn là chấm nhỏ, mỗi con 2-3 draw call nên không vẽ */const hiCam=cm.position.y>30;for(const b of birds)b.g.visible=!hiCam;for(const f of flies)f.g.visible=!hiCam;for(const f of prints)if(f.t>0)f.m.layers.set(hiCam?1:0);/* dấu chân: mỗi vết một draw call */
     cullStatic(cm);signFit(cm);const F=scene.fog.far+20,sd=Math.min(300,F*.8);cm.far=F;cm.aspect=r.w/r.h;cm.updateProjectionMatrix();
     sky.position.copy(cm.position);sky.scale.setScalar(Math.min(1,F*.9/400));sunDisc.position.copy(cm.position).addScaledVector(SUNDIR,sd);sunDisc.scale.setScalar((sunDisc.userData.s||90)*sd/300);
     R.render(scene,cm)}}
