@@ -111,36 +111,40 @@ export function frames(page, n) {
 export async function solve(page, who = 0) {
   const pics = await page.locator('body > .qp').nth(who).locator('.opts.pics').count();
   if (pics) {
-    // Bài nghe có hình: câu gợi ý chỉ được đọc to. Chờ nó vào window.__said rồi tra từ -> hình.
-    await page.waitForFunction(() => window.__said && window.__said.length > 0, null, { timeout: 15_000 }).catch(() => {});
+    // Bài nghe có hình: câu gợi ý chỉ được đọc to. Chờ tới khi câu ĐÚNG của bảng này vào window.__said rồi mới giải.
+    // (Chỉ chờ "__said có gì đó" thì bảng thứ hai của màn chia đôi giải vội bằng câu đọc của bảng kia, ra idx -1 rồi chọn đại.)
+    await page.waitForFunction(solveInPage, [who, PICE, false], { timeout: 20_000, polling: 250 }).catch(() => {});
   }
-  return page.evaluate(([i, PICE]) => {
-    const pn = document.querySelectorAll('body > .qp')[i];
-    const q = pn.querySelector('.qtext').textContent.trim();
-    const pas = (pn.querySelector('.passage').textContent || '').trim();
-    const opts = [...pn.querySelectorAll('.opts button')].map(b => b.lastChild.textContent.trim());
-    const ans = new Set();
-    const lvls = [LV.starters, LV.movers, LV.flyers];
-    const th = (window.QBANK && QBANK.THEME) || {};
-    for (const c of Object.values(th)) for (const l of Object.values(c)) lvls.push({ VOC: l });
-    for (const L of lvls) {
-      for (const [w, d] of L.VOC || []) if (d === q) ans.add(w);
-      for (const [s, a] of L.GRA || []) if (s === q) ans.add(a);
-      for (const [t, qq, a] of L.REA || []) if (qq === q && (!pas || t === pas)) ans.add(a);
-    }
-    if (pn.querySelector('.opts.pics')) {
-      // gợi ý đã đọc -> từ (theo VOC/THEME) -> hình; lấy câu đọc gần nhất có hình nằm trong các phương án
-      for (const said of [...(window.__said || [])].reverse()) {
-        for (const L of lvls) for (const [w, d] of L.VOC || []) {
-          const e = PICE[String(w).toLowerCase()];
-          if (e && d === said.trim() && opts.includes(e)) return { q, opts, idx: opts.indexOf(e), said };
-        }
+  return page.evaluate(solveInPage, [who, PICE, true]);
+}
+
+/** Chạy trong trang: trả { q, opts, idx, said? } khi giải được (idx >= 0), hoặc với bài nghe có hình chưa nghe được gợi ý thì trả null/idx -1. */
+function solveInPage([i, PICE, final]) {
+  const pn = document.querySelectorAll('body > .qp')[i];
+  const q = pn.querySelector('.qtext').textContent.trim();
+  const pas = (pn.querySelector('.passage').textContent || '').trim();
+  const opts = [...pn.querySelectorAll('.opts button')].map(b => b.lastChild.textContent.trim());
+  const ans = new Set();
+  const lvls = [LV.starters, LV.movers, LV.flyers];
+  const th = (window.QBANK && QBANK.THEME) || {};
+  for (const c of Object.values(th)) for (const l of Object.values(c)) lvls.push({ VOC: l });
+  for (const L of lvls) {
+    for (const [w, d] of L.VOC || []) if (d === q) ans.add(w);
+    for (const [s, a] of L.GRA || []) if (s === q) ans.add(a);
+    for (const [t, qq, a] of L.REA || []) if (qq === q && (!pas || t === pas)) ans.add(a);
+  }
+  if (pn.querySelector('.opts.pics')) {
+    // gợi ý đã đọc -> từ (theo VOC/THEME) -> hình; lấy câu đọc gần nhất có hình nằm trong các phương án
+    for (const said of [...(window.__said || [])].reverse()) {
+      for (const L of lvls) for (const [w, d] of L.VOC || []) {
+        const e = PICE[String(w).toLowerCase()];
+        if (e && d === said.trim() && opts.includes(e)) return { q, opts, idx: opts.indexOf(e), said };
       }
-      return { q, opts, idx: -1, said: (window.__said || []).slice(-3) };
     }
-    const idx = opts.findIndex(o => ans.has(o));
-    return { q, opts, idx };
-  }, [who, PICE]);
+    return final ? { q, opts, idx: -1, said: (window.__said || []).slice(-3) } : null;
+  }
+  const idx = opts.findIndex(o => ans.has(o));
+  return { q, opts, idx };
 }
 
 /**

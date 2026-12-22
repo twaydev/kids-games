@@ -28,7 +28,10 @@
   /* Bán kính đất theo cấp Tổ (m, khớp cloud/worker.js HOME.nest.r). Địa hình dựng một lần lúc tải trang nên đất đổi cỡ thì mở lại trang:
      cấp Tổ mới nhất của bé nằm ở localStorage dinoNestR, đọc lúc dựng cảnh. Thăm tổ bạn thì luôn 26 m (nhà bạn đặt ở vòng trong). */
   const NEST_R = [26, 32, 40, 48, 58];
-  const nestR = () => { try { const v = +localStorage.getItem('dinoNestR'); return NEST_R.includes(v) ? v : 26; } catch (e) { return 26; } };
+  /* cỡ đất nhớ theo bé (dinoNestR = { mã bé: bán kính }), để đổi bé trên cùng máy không bị mở lại Tổ; chưa biết mã bé thì dùng khóa '' */
+  const firstCode = () => { try { const v = JSON.parse(localStorage.getItem('dinoPl') || 'null'); return (v && v[0] && v[0].code) || ''; } catch (e) { return ''; } };
+  const nestMap = () => { try { const m = JSON.parse(localStorage.getItem('dinoNestR') || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
+  const nestR = () => { const m = nestMap(), v = +(m[firstCode()] ?? m['']); return NEST_R.includes(v) ? v : 26; };
   const COST = [30, 60, 100];                         // sao để lên cấp 1, 2, 3
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
@@ -50,7 +53,7 @@
 
   DinoCh('home', G => {
     const R0 = G.VISIT ? 26 : nestR(), KA = Math.pow(R0 / 26, 2);   // R0: bán kính đất đang dựng; KA: diện tích so với cấp 1
-    let H = blank(), me = null, at = Date.now(), inited = 0, loading = 0, failed = 0, rN = 0, rT = 3, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
+    let H = blank(), me = null, at = Date.now(), inited = 0, loading = 0, failed = 0, rN = 0, rT = 0, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
     /* wseq tăng mỗi khi bé đổi tổ trên máy (lên cấp): câu trả lời của request gửi đi trước đó là bản cũ, bỏ qua */
     const kids = [], grp = {};                          // khủng long con đang hiện; nhóm hình của từng công trình
     const code = () => me && me.code, VISIT = G.VISIT || '';
@@ -60,22 +63,23 @@
     const queue = () => (!VISIT && code() && LS.get('dinoNestQ:' + code())) || [];
 
     async function req(path, opt) {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
-      try { const r = await fetch(API + encodeURIComponent(code()) + path, { cache: 'no-store', signal: ac.signal, ...opt }); clearTimeout(tm); return r; } catch (e) { clearTimeout(tm); return null; }
+      const ac = new AbortController(), tm = G.calm(8000, () => ac.abort());
+      try { const r = await fetch(API + encodeURIComponent(code()) + path, { cache: 'no-store', signal: ac.signal, ...opt }); tm(); return r; } catch (e) { tm(); return null; }
     }
     /* Đất đổi cỡ (lên cấp Tổ, hoặc máy khác đã lên cấp): ghi cỡ mới, báo "Tổ đang rộng ra" rồi mở lại Tổ để dựng đất mới */
     let growing = 0;
     function grow(r) {
       if (growing || VISIT || !NEST_R.includes(r) || r === R0) return;
-      try { if (sessionStorage.getItem('dinoGrow') === String(r)) return; sessionStorage.setItem('dinoGrow', String(r)); localStorage.setItem('dinoNestR', String(r)); } catch (e) { return; }
+      /* dinoGrow = 'off' (chỉ test đặt): không bao giờ mở lại Tổ, để máy chủ thử dùng chung giữa các test không làm trang tải lại giữa chừng */
+      try { const g = sessionStorage.getItem('dinoGrow'); if (g === 'off' || g === String(r)) return; sessionStorage.setItem('dinoGrow', String(r)); const m = nestMap(); m[firstCode()] = r; localStorage.setItem('dinoNestR', JSON.stringify(m)); } catch (e) { return; }
       growing = 1; G.toast('🏝️ Tổ đang rộng ra! Chờ một chút nhé…');
       setTimeout(() => { try { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })); } catch (e) { } location.reload(); }, 2400);
     }
     function take(d) { if (!d || d.v !== 1 || VISIT) return false; H = { ...blank(), ...d }; at = Date.now(); online = true; cache(); if (d.nest && d.nest.r) grow(d.nest.r); return true; }
     /* thăm tổ bạn: bản công khai (không có két), dựng như tổ của mình */
     async function loadPub() {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
-      let d = null; try { const r = await fetch(PUB + VISIT, { cache: 'no-store', signal: ac.signal }); d = r.ok ? await r.json() : null; } catch (e) { } clearTimeout(tm);
+      const ac = new AbortController(), tm = G.calm(8000, () => ac.abort());
+      let d = null; try { const r = await fetch(PUB + VISIT, { cache: 'no-store', signal: ac.signal }); d = r.ok ? await r.json() : null; } catch (e) { } tm();
       if (!d || d.v !== 1) return false;
       H = { ...blank(), ...d, bank: { fruit: 0, gem: 0 } }; at = Date.now(); online = true; return true;
     }
@@ -89,7 +93,7 @@
       return false;
     }
     /* Lần nối đầu hỏng (mạng yếu, máy chủ vừa khởi động nên quá 8 s) thì thử lại 3, 6, 12, 24, 30 s...: trước đây không thử lại nên Tổ nằm "chưa nối được" mãi */
-    async function load() { if (loading) return; loading = 1; try { await load0(); } finally { loading = 0; } }
+    async function load() { if (loading) return; loading = 1; try { await load0(); } finally { loading = 0; if (!online) rT = Date.now() + Math.min(30000, 3000 * 2 ** rN++); } }   // thử lại sau 3, 6, 12, 24, 30 s tính bằng giờ thật (dt trong game trôi rất chậm trên máy chậm)
     async function load0() {
       if (VISIT) {
         // khách vào từ cổng, không đứng chồng lên chủ tổ (ai cũng xuất hiện ở giữa tổ)
@@ -323,8 +327,8 @@
     /* ---------- Đi cướp đồ ---------- */
     let raidEl = null, raiding = 0;
     async function rreq(op, b) {
-      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000);
-      try { const r = await fetch(RAPI + op + '/' + encodeURIComponent(code()), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}), cache: 'no-store', signal: ac.signal }); clearTimeout(tm); return r.ok ? await r.json() : { err: r.status === 429 ? 'slow' : 'net' }; } catch (e) { clearTimeout(tm); return { err: 'net' }; }
+      const ac = new AbortController(), tm = G.calm(8000, () => ac.abort());
+      try { const r = await fetch(RAPI + op + '/' + encodeURIComponent(code()), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b || {}), cache: 'no-store', signal: ac.signal }); tm(); return r.ok ? await r.json() : { err: r.status === 429 ? 'slow' : 'net' }; } catch (e) { tm(); return { err: 'net' }; }
     }
     const RERR = { shield: 'Tổ bạn ấy đang có khiên bảo vệ. Chọn tổ khác nhé!', full: 'Hôm nay tổ bạn ấy bị ghé đủ rồi. Chọn tổ khác nhé!', tired: 'Hôm nay bạn đi cướp đủ 3 lần rồi. Mai quay lại nhé!',
       again: 'Bạn vừa ghé tổ này rồi, mai quay lại nhé!', norev: 'Bạn đã Đòi lại tổ này rồi.', gone: 'Không tìm thấy tổ này.', nohome: 'Vào Tổ của mình một lần trước đã nhé!', slow: 'Từ từ thôi, chờ một chút nhé!', net: 'Chưa nối được máy chủ. Thử lại sau nhé!', ticket: 'Hết giờ đột kích rồi. Thử lại nhé!' };
@@ -591,7 +595,7 @@
       tick(dt) {
         tt += dt; const { P, started, hAt, turn, animDino } = G;
         if (!inited && started && P[0] && P[0].code) { inited = 1; me = P[0]; load(); }
-        if (inited && !online && !loading && (rT -= dt) <= 0) { rT = Math.min(30, 3 * 2 ** rN++); load(); }
+        if (inited && !online && !loading && Date.now() >= rT) load();   // giờ thật: máy chậm thì giờ trong game (dt) trôi rất chậm
         if (inited && (refT -= dt) <= 0) { refT = 60; if (VISIT) { if (online) loadPub().then(ok => ok && render()); } else refresh(); }
         net.tick(dt);
         if (grp.yard && grp.yard.userData.y !== (y => y.fruit + ':' + y.gem)(yardNow())) buildYard();
