@@ -189,7 +189,10 @@ export const HOME = {
   rate: { fruit: [2, 4, 6, 8], gem: [0, 1, 2, 3] },            // mỗi giờ, theo cấp vườn (orchard) / mỏ (mine)
   yard: { fruit: [30, 45, 60, 80], gem: [0, 15, 25, 40] },      // sức chứa kho ngoài, theo cấp vườn / mỏ
   bank: { fruit: [40, 80, 160, 320], gem: [20, 40, 80, 160] },  // sức chứa két, theo cấp két (safe)
-  bld: ['orchard', 'mine', 'safe', 'gate'],                     // các công trình, mỗi cái cấp 0..3
+  bld: ['orchard', 'mine', 'safe', 'gate', 'kitchen', 'tower', 'store'],   // các công trình, mỗi cái cấp 0..3
+  // Ba nhà xây ở vòng ngoài, mỗi nhà có một ô riêng chỉ mở khi Tổ đủ cấp (xây cấp 1 cần cấp Tổ này; đã xây rồi thì nâng bình thường).
+  // Nhà bếp (nấu món cho bé ăn) và Kho đồ (cất vật dụng) có tác dụng ở các bản sau; Tháp canh kéo dài khiên: +2 giờ mỗi cấp.
+  slotLv: { kitchen: 2, tower: 3, store: 4 }, towerMs: 2 * 3600000,
   maxBabies: 80, maxShelf: 60,                                   // maxBabies là trần tuyệt đối (cấp Tổ 5); mỗi cấp chứa ít hơn, xem nest
   // Cấp Tổ 1..5 do máy chủ tính từ điểm Tổ = tổng cấp các công trình: điểm cần, chuồng chứa (bé), bán kính đất (m, phần client dùng ở PR đất rộng)
   nest: { pts: [0, 3, 7, 12, 18], babies: [30, 40, 50, 60, 80], r: [26, 32, 40, 48, 58] },
@@ -219,7 +222,7 @@ const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, parseInt(v, 10) || 0))
 const cleanKind = k => String(k || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 10);
 // Tổ mới (chưa ghi lần nào)
 export function homeNew(now = Date.now()) {
-  return { v: 1, ep: DATA_EPOCH, name: '', kind: '', col: 0, babies: [], shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 }, yard: { fruit: 0, gem: 0 }, bank: { ...HOME.gift }, deco: homeDeco(), t: now };
+  return { v: 1, ep: DATA_EPOCH, name: '', kind: '', col: 0, babies: [], shelf: [], bld: Object.fromEntries(HOME.bld.map(k => [k, 0])), yard: { fruit: 0, gem: 0 }, bank: { ...HOME.gift }, deco: homeDeco(), t: now };
 }
 export const homeDeco = d => ({ fence: d && d.fence ? 1 : 0, lamp: d && d.lamp ? 1 : 0, flag: d && d.flag ? 1 : 0, roof: d && HOME.roof.includes(d.roof) ? d.roof : 'green' });
 // Cho khủng long con thứ i ăn (phải đúng loài/màu bé thấy trên máy, để không cho nhầm con khi danh sách vừa đổi). Hàm thuần.
@@ -266,7 +269,8 @@ export function homeCollect(h) {
 // Làm sạch phần chủ tổ được sửa; công trình mỗi lần chỉ lên tối đa 1 cấp, không cho giảm. yard/bank/t lấy từ bản đã lưu.
 export function homeClean(d, old) {
   const bld = {};
-  for (const k of HOME.bld) { const o = old.bld[k] || 0, n = clampInt(d.bld && d.bld[k], 0, 3); bld[k] = n > o ? o + 1 : o; }
+  const tier = homeNest(old.bld).lv;   // ô xây mở theo cấp Tổ đã lưu (không tính cấp vừa nâng trong cùng lần gửi)
+  for (const k of HOME.bld) { const o = old.bld[k] || 0, n = clampInt(d.bld && d.bld[k], 0, 3); bld[k] = n > o && (o > 0 || tier >= (HOME.slotLv[k] || 0)) ? o + 1 : o; }
   // Độ lớn do máy chủ giữ (lớn lên nhờ cho ăn): con đã có (cùng chỗ, cùng loài/màu) giữ số cũ; con mới về từ chương tối đa 0.8
   const babies = (Array.isArray(d.babies) ? d.babies : []).slice(0, homeNest(bld).max).filter(b => b && typeof b === 'object')
     .map((b, i) => { const n = { kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99) }, o = (old.babies || [])[i];
@@ -336,7 +340,7 @@ export function raidHit(h, { win, hid, name, kind, col, rev }, now = Date.now())
   if (win) for (const k of ['fruit', 'gem']) { got[k] = Math.floor(Math.floor(yard[k] || 0) * R.take); yard[k] -= got[k]; }
   else bank.gem = Math.min(homeCap(h.bld).bank.gem, (bank.gem || 0) + 1);
   def.n = raidDayN(def, now) + 1; def.day = day;
-  if (got.fruit || got.gem) def.shield = now + R.shieldMs;
+  if (got.fruit || got.gem) def.shield = now + R.shieldMs + (clampInt(h.bld && h.bld.tower, 0, 3)) * HOME.towerMs;
   def.log = [{ t: now, hid, name: String(name || '').slice(0, 24), kind: cleanKind(kind), col: clampInt(col, 0, 99), got: win ? got : null }, ...(def.log || [])].slice(0, R.log);
   return { h: { ...h, yard, bank, def }, got, win };
 }
