@@ -982,6 +982,8 @@ const SLOTN={head:'Mũ',eyes:'Kính, mặt nạ',feet:'Giày',back:'Đeo lưng',
 const WIC={claws:'🐾',hat:'🥳',boots:'🥾',scarf:'🧣',glasses:'🕶️',bag:'🎒',crown:'👑',float:'🛟',safari:'🤠',watch:'⌚',basket:'🧺',sweater:'🧶',postcap:'🧢',lamp:'🔦',wings:'🪽',fcrown:'🔥',straw:'👒',steth:'🩺',trainers:'👟',satchel:'💼',loupe:'🔍',bow:'🎀',headph:'🎧',canteen:'💧',nightcap:'🌙',trident:'🔱',
   kite:'🪁',skate:'🛹',horn:'📯',bubble:'🫧',drum:'🥁',firework:'🎆',sparkle:'✨',balloon:'🎈',mask:'🎭',cape:'🦸',dwings:'🐉',halo:'🌈',goldegg:'🥚',santahat:'🎅',tetlantern:'🏮'};
 const NOWEAR=[];
+/* Vật thưởng của chương dùng khung dino/kit.js (21 trở đi): khai báo ở chapters.js (item: {id, n, fx, ic, col, col2}); mọi món là mũ đội đầu cùng một kiểu, đổi màu theo chương */
+const KITIT={};for(const n in CHS){const it=CHS[n].item;if(!it)continue;KITIT[it.id]=it;ITEMS.push({id:it.id,n:it.n,fx:it.fx,rw:+n});WIC[it.id]=it.ic;SLOT.head.push(it.id)}
 const slotOf=id=>Object.keys(SLOT).find(k=>SLOT[k].includes(id))||'other';
 const worn=(p,id)=>NOWEAR.includes(id)||!(p.hid||[]).includes(id);
 /* Dựng lại khủng long (đồ đang cất thì không gắn hình) */
@@ -1077,6 +1079,7 @@ function roarItems(p){const g=p.d.g.position;
   if(has(p,'drum')){for(let k=0;k<4;k++)setTimeout(()=>{try{SFX.step(1,panOf(g));FX.dust(g.x,g.y,g.z,3)}catch(e){}},k*260);P.forEach(q=>{if(q.off)return;if(Math.hypot(q.d.g.position.x-g.x,q.d.g.position.z-g.z)<9)q.dance=3.2})}}
 function equip(d,id){const add=(geo,c,x,y,z,par,o)=>mesh(geo,c,x,y,z,par,o);
   if(equip2(d,id,add))return;
+  if(KITIT[id]){/* mũ chung của chương kit: chỏm tròn màu chính, vành, quả bông màu phụ */const it=KITIT[id],h=new THREE.Group();h.position.set(0,.3,.02);d.head.add(h);add(new THREE.SphereGeometry(.38,14,10,0,Math.PI*2,0,Math.PI/2),it.col,0,0,0,h);add(new THREE.CylinderGeometry(.42,.42,.06,16),it.col2,0,0,0,h);add(new THREE.SphereGeometry(.1,8,6),it.col2,0,.4,0,h);return}
   if(id==='claws'){d.fts.forEach(ft=>{for(const tx of[-.12,0,.12]){const c=new THREE.ConeGeometry(.05,.45,6);c.rotateX(Math.PI/2);add(c,0xfff6d8,tx,-.03,.55,ft)}});
     d.arms.forEach(a=>{for(const tx of[-.05,.05]){const c=new THREE.ConeGeometry(.04,.3,5);c.rotateX(Math.PI*.7);add(c,0xfff6d8,tx,-.45,.42,a)}})}
   else if(id==='hat'){const h=new THREE.Group();h.position.set(0,.33,.02);h.rotation.x=-.35;d.head.add(h);add(new THREE.ConeGeometry(.3,.75,18),0xd62828,0,.38,0,h);

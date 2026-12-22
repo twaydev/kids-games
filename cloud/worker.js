@@ -17,7 +17,7 @@ const STT_MAX = 320_000; // ~15 giây ghi âm
 // Đảo chung của từng chương: chương 1 giữ tên cũ, chương n là ...-cN
 // MAXCH_PUB: số chương tối đa Worker nhận (game có ít chương hơn thì /rooms?n= chỉ đếm đủ số chương của game).
 // Game thêm chương vượt số này thì tăng MAXCH_PUB.
-const PUB = 'kidstway-dinoisland-v2', pubRoom = n => PUB + (n > 1 ? '-c' + n : ''), MAXCH_PUB = 30;
+const PUB = 'kidstway-dinoisland-v2', pubRoom = n => PUB + (n > 1 ? '-c' + n : ''), MAXCH_PUB = 50;
 // Tên đảo: đảo chung của từng chương (chương 1 giữ tên cũ, chương n là -cN, n = 2..MAXCH_PUB) hoặc đảo riêng (mã 7 ký tự)
 const ISLAND_ID = /^kidstway-dinoisland-v\d{1,3}(-c([2-9]|[1-9]\d))?(-p-[A-HJ-NP-Z2-9]{7})?$/;
 const islandOk = id => { if (!ISLAND_ID.test(id)) return false; const m = id.match(/-c(\d+)/); return !m || +m[1] <= MAXCH_PUB; };
