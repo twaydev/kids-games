@@ -215,7 +215,11 @@ function ttsGet(t){let p=ttsMem.get(t);if(p)return p;
   if(ttsMem.size>40){const k=ttsMem.keys().next().value,o=ttsMem.get(k);ttsMem.delete(k);o.then(x=>setTimeout(()=>URL.revokeObjectURL(x.u),60000),()=>{})}
   return p}
 /* Tải trước một câu sẽ đọc (không phát) */
-function ttsPre(text){if(tts||!ttsOk)return;const t=ttsNorm(text);if(t)ttsGet(t).catch(()=>{})}
+/* low=true: câu phụ (đáp án, đoạn văn), chờ các câu đang tải xong mới tải để không giành đường truyền của câu sắp đọc ngay (mạng điện thoại yếu) */
+const ttsFly=new Set();
+function ttsPre(text,low){if(tts||!ttsOk)return;const t=ttsNorm(text);if(!t)return;
+  const go=()=>{const p=ttsGet(t);if(ttsFly.has(p))return;ttsFly.add(p);const d=()=>ttsFly.delete(p);p.then(d,d);p.catch(()=>{})};
+  if(low&&ttsFly.size&&!ttsMem.has(t))Promise.allSettled([...ttsFly]).then(()=>{if(!tts&&ttsOk)go()});else go()}
 /* Ngừng câu đang đọc (kể cả câu còn đang tải) */
 function ttsStop(){ttsN++;try{ttsEl().pause()}catch(e){}}
 function ttsPlay(text,fb){const t=ttsNorm(text);
@@ -1939,15 +1943,15 @@ function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);{const w=pn
   pn.el.hidden=false;p.busy=true;const fb=pn.q('fb');fb.textContent='';fb.className='fb';pn.q('next').hidden=true}
 function ask(p,q,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage&&!q.html;if(q.html)pa.innerHTML=q.html;else pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
-  const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.06+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
+  const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.04+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
   const l=pn.q('listen');l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(q.passage?q.passage+' '+q.q:q.q.replace('___','blank'));
   if(q.order){renderOrder(pn,q);l.textContent='Nghe gợi ý';l.onclick=()=>say(q.say)}
-  if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},350)}
+  if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},120)}
   /* Tự đọc câu hỏi tiếng Anh khi bảng hiện ra (bài đọc chỉ đọc câu hỏi, không đọc cả đoạn văn để bé tự đọc).
      Câu hướng dẫn tiếng Việt, bài nghe (đã tự đọc ở trên) và bài xếp câu (đọc ra là lộ đáp án) thì không đọc. */
-  else if(!q.order&&q.q&&!VI_RE.test(q.q)){const t=q.q.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},350)}
+  else if(!q.order&&q.q&&!VI_RE.test(q.q)){const t=q.q.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},120)}
   /* Tải trước các câu sẽ đọc tiếp (câu tự đọc ở trên đã tải từ lúc gọi say) để bấm "Nghe" là có tiếng ngay */
-  ttsPre(q.say);if(q.passage)ttsPre(q.passage+' '+q.q)}
+  ttsPre(q.say,1);if(q.passage)ttsPre(q.passage+' '+q.q,1)}
 const VI_RE=/[ăâđêôơưạảãàáậầấẩẫằắẳẵặèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
 const OOPS=['Tiếc quá!','Chưa đúng rồi!','Cố lên nào!','Lần sau nhé!'];
 const CHEER=['Giỏi quá!','Tuyệt vời!','Đúng rồi, siêu thật!','Xuất sắc!','Hoan hô!','Quá đỉnh!'];
