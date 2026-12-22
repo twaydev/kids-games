@@ -262,16 +262,17 @@
       for (let i = 0; i < L * 2; i++) box(.6, .6, .6, i % 2 ? 0xc99a4a : 0xb98550, -1.6 + (i % 3) * .75 + (i > 2 ? .35 : 0), .3 + (i > 2 ? .6 : 0), 1.9, g);
     };
     /* bảo tàng huy hiệu: sảnh đá có hai cột, tường sau trưng huy hiệu các chương đã xong (10/20/hết theo cấp), mỗi huy hiệu một ô màu */
+    /* mặt mở (cột, huy hiệu) quay về phía -z, tức hướng ra giữa đảo nơi bé đi tới */
     mk.museum = (g) => { const L = lv('museum');
       if (!L) { plot(g); return; }
-      box(7, .3, 4, 0xd9d2c0, 0, .15, 0, g); box(7, 3.6, .4, 0xe8e0cc, 0, 2.1, -1.8, g); box(7.6, .5, 4.4, 0xb04a3a, 0, 4.15, 0, g);
-      for (const x of [-3.3, 3.3]) { cyl(.3, .3, 3.6, 0xf3ecd8, x, 2.1, 1.6, g, 8); }
+      box(7, .3, 4, 0xd9d2c0, 0, .15, 0, g); box(7, 3.6, .4, 0xe8e0cc, 0, 2.1, 1.8, g); box(7.6, .5, 4.4, 0xb04a3a, 0, 4.15, 0, g);
+      for (const x of [-3.3, 3.3]) { cyl(.3, .3, 3.6, 0xf3ecd8, x, 2.1, -1.6, g, 8); }
       const n = Math.min((H.badges || []).length, [10, 20, 60][L - 1]);
       for (let i = 0; i < n; i++) {
         const b = H.badges[i], c = new G.THREE.Color().setHSL(((b * 47) % 360) / 360, .7, .55).getHex();
-        box(.5, .5, .08, c, -3 + (i % 10) * .66, 3.2 - Math.floor(i / 10) * .6, -1.55, g);
+        box(.5, .5, .08, c, -3 + (i % 10) * .66, 3.2 - Math.floor(i / 10) * .6, 1.55, g);
       }
-      if (!n) box(3.2, .6, .08, 0xf3e4c0, 0, 2.4, -1.55, g);                              // bảng "chưa có huy hiệu"
+      if (!n) box(3.2, .6, .08, 0xf3e4c0, 0, 2.4, 1.55, g);                              // bảng "chưa có huy hiệu"
     };
     const BUILD = { orchard: buildOrchard, mine: buildMine, safe: buildSafe, gate: buildGate, kitchen: buildOuter, tower: buildOuter, store: buildOuter, museum: buildOuter };
     /* quầy trang trí: bàn gỗ, mái sọc, vài món bày mẫu */
