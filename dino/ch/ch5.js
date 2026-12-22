@@ -60,6 +60,7 @@ DinoCh(5, G => {
         for (let k = 0; k < 6; k++) { const st = mesh(new THREE.BoxGeometry(.58, .04, 1.9), k % 2 ? 0xffffff : 0xe63946, -1.45 + k * .58, 2.65, 0, g); st.rotation.x = .12; }
         [0xe63946, 0xffc83d, 0x7cc35a, 0xff8c1a, 0x8e44ad].forEach((c, k) => { for (let i = 0; i < 4; i++) mesh(S(.15, 8, 6), c, -1.3 + k * .65 + (i % 2) * .18, 1.1 + (i >> 1) * .15, -.2 + (i % 2) * .3, g); });
         solids.push({ x: M.x, z: M.z, r: 2 });
+        if (G.V2CH) G.V2.compactRig(g, { colors: true }); // v2: quầy chợ 31 mesh cùng nhóm -> 1 mesh
       }
       villager(M.x + 2.4, M.z + 1.5, 0xc9a26b);
       for (let i = 0; i < 6; i++) {
@@ -72,6 +73,7 @@ DinoCh(5, G => {
         const fc = [0xe63946, 0xff8c1a, 0xffd23f, 0x8e44ad, 0xe63946, 0xff8c1a][i];
         for (let k = 0; k < 8; k++) { const a = k * .8; mesh(S(.17, 10, 8), fc, Math.cos(a) * .9, (k % 3) * .3 - .2, Math.sin(a) * .9, fr, { roughness: .35 }); }
         pl.parts = [sp, sm2, bg, fr]; pl.fr = fr; plots.push(pl); vis(pl);
+        if (G.V2CH) { sp.userData.keep = 1; G.V2.compactRig(g, { colors: true }); } // v2: gộp mesh cùng màu trong mỗi luống (sp, sm2, bg, fr vẫn là nhóm/mesh riêng để ẩn hiện)
       }
     },
     tick(dt) { plots.forEach(pl => { if (pl.fr) pl.fr.rotation.y += dt * .3; }); },

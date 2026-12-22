@@ -891,9 +891,11 @@ const prey=[];for(let n=0;n<NPREY;n++){RS=n>=28?1:0;const kind=CRIT[n%CRIT.lengt
 /* v2: quả mọng dùng khối 20 mặt (20 tam giác) thay cho cầu 160 tam giác: quả nhỏ, nhìn không khác */
 RS=0;DYNC.push(...prey.map(r=>r.g));
 const BERRY=new THREE.IcosahedronGeometry(.15,0),BLEAF=[];
+/* bụi riêng của chương (vỏ sò, khối băng, đống đá...): phần đứng yên gộp tĩnh cùng lá bụi, vật nhặt (br) gộp mesh cùng màu, còn lại ~2 draw call mỗi bụi thay vì ~9 */
+const bushLo=(g,br)=>{if(!V2CH||!br)return;V2.compactRig(br,{colors:true});g.updateMatrixWorld(true);g.children.forEach(c=>{if(c!==br)BLEAF.push(c)})};
 const bushes=[];for(let n=0;n<NBUSH;n++){RS=n>=24?1:0;const g=new THREE.Group(),[x,z]=spot(6,n>=24);g.position.set(x,hAt(x,z),z);
-  if(CHM.pick&&CHM.pick.bush){const br=CHM.pick.bush(g,n);scene.add(g);bushes.push({g,br,has:true,t:0,x,z});solids.push({x,z,r:.9});continue}
-  if(CHM.bush){const r=CHM.bush(g,n);if(r){scene.add(g);bushes.push({g,br:r[0],has:true,t:0,x,z});if(r[1])solids.push({x,z,r:r[1]});continue}}
+  if(CHM.pick&&CHM.pick.bush){const br=CHM.pick.bush(g,n);scene.add(g);bushLo(g,br);bushes.push({g,br,has:true,t:0,x,z});solids.push({x,z,r:.9});continue}
+  if(CHM.bush){const r=CHM.bush(g,n);if(r){scene.add(g);bushLo(g,r[0]);bushes.push({g,br:r[0],has:true,t:0,x,z});if(r[1])solids.push({x,z,r:r[1]});continue}}
   for(let i=0;i<4;i++){const l=mesh(jit(new THREE.IcosahedronGeometry(.75,V2LOD?1:2),.1),[0x2f7d32,0x37903a][i%2],(i%2-.5)*.8,.75+(i>1?.3:0),(i>>1)*.6-.3,g);l.scale.setScalar(1+rnd()*.3)}
   const br=new THREE.Group();g.add(br);
   for(let k=0;k<11;k++){const a=k*.57,h=.55+((k*37)%5)*.14;mesh(V2CH?BERRY:S(.15,10,8),0xd81f3a,Math.cos(a)*1.15,h+.3,Math.sin(a)*1.05,br,{roughness:.3})}
@@ -1452,7 +1454,9 @@ function cullStatic(cm){if(WR<=120||!STC.length)return;const L=(Q==='low'?55:Mat
   for(const m of STC){const u=m.userData;if(u.tile){const b=m.boundingSphere||m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-cp.x,b.center.z-cp.z)-b.radius<LT}else if(u.cell)m.visible=near(u.cell)!==!!u.lo}
   /* vật nhỏ động (con mồi, bụi quả, rương): xa hơn L+10 thì chuyển sang lớp 1 (camera không vẽ). Không đụng .visible vì game
      dùng nó cho trạng thái (con mồi bị ăn, rương đã mở) */
-  const L2=(L+10)**2;for(const g of DYNC){const q=g.position,dx=q.x-cp.x,dz=q.z-cp.z,on=dx*dx+dz*dz<L2;if(on!==g.userData.inL){g.userData.inL=on;g.traverse(o=>o.layers.set(on?0:1))}}}
+  /* máy quay lùi cao (zoom ra, toàn cảnh): con mồi, bụi, rương, vật nhặt chỉ còn vài điểm ảnh mà mỗi cái vài draw call, nên chỉ giữ những cái
+     trong 42 m quanh chỗ đang nhìn (bé và nhà, mốc vẫn đủ) */
+  const L2=(L+10)**2,ti=cams.indexOf(cm),T=ti>=0&&cp.y>30?CS[ti].T:null,F2=42*42;for(const g of DYNC){const q=g.position,dx=q.x-cp.x,dz=q.z-cp.z,on=dx*dx+dz*dz<L2&&(!T||(q.x-T.x)**2+(q.z-T.z)**2<F2);if(on!==g.userData.inL){g.userData.inL=on;g.traverse(o=>o.layers.set(on?0:1))}}}
 function lodTick(){
   /* mức Thấp, zoom ra xa (>2.4): lá cỏ và hoa chỉ còn vài điểm ảnh nên rải thưa hơn */
   if(V2LOD&&Q!=='high'){const far=Math.min(CS[0].zoom,solo?9:CS[1].zoom)>2.4;if(far!==lodTick.far){lodTick.far=far;
@@ -2200,6 +2204,7 @@ function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try
     scene.fog.near=40+CS[i].D;scene.fog.far=130+CS[i].D*1.6;
     /* Không vẽ gì xa hơn sương mù (ở đó mọi thứ đã chìm hết vào màu sương): hình như cũ mà bớt draw call, nhất là góc nhìn
        thấp thấy tới chân trời. Bầu trời và mặt trời thu vào trong tầm nhìn đó (mặt trời giữ nguyên cỡ nhìn thấy) */
+    /* máy quay lùi cao (zoom ra, toàn cảnh): chim và bướm chỉ còn là chấm nhỏ, mỗi con 2-3 draw call nên không vẽ */const hiCam=cm.position.y>30;for(const b of birds)b.g.visible=!hiCam;for(const f of flies)f.g.visible=!hiCam;
     cullStatic(cm);signFit(cm);const F=scene.fog.far+20,sd=Math.min(300,F*.8);cm.far=F;cm.aspect=r.w/r.h;cm.updateProjectionMatrix();
     sky.position.copy(cm.position);sky.scale.setScalar(Math.min(1,F*.9/400));sunDisc.position.copy(cm.position).addScaledVector(SUNDIR,sd);sunDisc.scale.setScalar((sunDisc.userData.s||90)*sd/300);
     R.render(scene,cm)}}

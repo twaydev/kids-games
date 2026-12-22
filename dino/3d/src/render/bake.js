@@ -78,7 +78,7 @@ export function compactRig(root, { colors = false } = {}) {
   for (const g of groups) {
     const byMat = new Map();
     for (const c of g.children) {
-      if (!c.isMesh || c.isInstancedMesh || c.material.transparent || c.userData.keep) continue;   // keep: mesh còn được cử động riêng
+      if (!c.isMesh || c.isInstancedMesh || (c.material.transparent && !c.userData.mergeT) || c.userData.keep) continue;   // keep: mesh còn được cử động riêng; mergeT: mesh trong suốt dùng chung một vật liệu (màu đỉnh) vẫn gộp (khối băng chương 6)
       const key = (colors && plainKey(c.material)) || c.material;
       if (!byMat.has(key)) byMat.set(key, []);
       byMat.get(key).push(c);
@@ -94,7 +94,7 @@ export function compactRig(root, { colors = false } = {}) {
         mat = vcMats.get(key);
       }
       const geos = list.map(m => { m.updateMatrix(); const x = m.geometry.clone().applyMatrix4(m.matrix);
-        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'ol' && (vc || k !== 'uv')) x.deleteAttribute(k);
+        for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'ol' && !(k === 'color' && m.material.vertexColors) && (vc || k !== 'uv')) x.deleteAttribute(k);
         if (vc) { const n = x.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color;
           for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
           x.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
