@@ -53,7 +53,7 @@
 
   DinoCh('home', G => {
     const R0 = G.VISIT ? 26 : nestR(), KA = Math.pow(R0 / 26, 2);   // R0: bán kính đất đang dựng; KA: diện tích so với cấp 1
-    let H = blank(), me = null, at = Date.now(), inited = 0, loading = 0, failed = 0, rN = 0, rT = 3, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
+    let H = blank(), me = null, at = Date.now(), inited = 0, loading = 0, failed = 0, rN = 0, rT = 0, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
     /* wseq tăng mỗi khi bé đổi tổ trên máy (lên cấp): câu trả lời của request gửi đi trước đó là bản cũ, bỏ qua */
     const kids = [], grp = {};                          // khủng long con đang hiện; nhóm hình của từng công trình
     const code = () => me && me.code, VISIT = G.VISIT || '';
@@ -93,7 +93,7 @@
       return false;
     }
     /* Lần nối đầu hỏng (mạng yếu, máy chủ vừa khởi động nên quá 8 s) thì thử lại 3, 6, 12, 24, 30 s...: trước đây không thử lại nên Tổ nằm "chưa nối được" mãi */
-    async function load() { if (loading) return; loading = 1; try { await load0(); } finally { loading = 0; } }
+    async function load() { if (loading) return; loading = 1; try { await load0(); } finally { loading = 0; if (!online) rT = Date.now() + Math.min(30000, 3000 * 2 ** rN++); } }   // thử lại sau 3, 6, 12, 24, 30 s tính bằng giờ thật (dt trong game trôi rất chậm trên máy chậm)
     async function load0() {
       if (VISIT) {
         // khách vào từ cổng, không đứng chồng lên chủ tổ (ai cũng xuất hiện ở giữa tổ)
@@ -595,7 +595,7 @@
       tick(dt) {
         tt += dt; const { P, started, hAt, turn, animDino } = G;
         if (!inited && started && P[0] && P[0].code) { inited = 1; me = P[0]; load(); }
-        if (inited && !online && !loading && (rT -= dt) <= 0) { rT = Math.min(30, 3 * 2 ** rN++); load(); }
+        if (inited && !online && !loading && Date.now() >= rT) load();   // giờ thật: máy chậm thì giờ trong game (dt) trôi rất chậm
         if (inited && (refT -= dt) <= 0) { refT = 60; if (VISIT) { if (online) loadPub().then(ok => ok && render()); } else refresh(); }
         net.tick(dt);
         if (grp.yard && grp.yard.userData.y !== (y => y.fruit + ':' + y.gem)(yardNow())) buildYard();

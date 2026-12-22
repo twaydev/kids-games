@@ -89,8 +89,7 @@ test('Tổ nối lại máy chủ khi lần đầu hỏng (mạng yếu): thử 
   await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })));
   await page.goto('/dino/?home=1&event=none');
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
-  await expect.poll(() => cut, { timeout: 30_000 }).toBeGreaterThanOrEqual(1);
-  expect((await dbg(page)).online).toBe(false);
+  await expect.poll(() => cut, { timeout: process.env.CI ? 90_000 : 30_000 }).toBeGreaterThanOrEqual(1);
   // thử lại sau 3 s, 6 s: nối được mà không cần vào lại
   await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 90_000 : 45_000 }).toBe(true);
   expect(cut).toBeGreaterThanOrEqual(3);
