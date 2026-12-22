@@ -254,7 +254,7 @@ R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;
 const OLON=(()=>{if(/[?&]vien=1(&|$)/.test(location.search))return true;try{const gl=R.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),rn=String((x&&gl.getParameter(x.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'');return!/swiftshader|llvmpipe|softpipe|software/i.test(rn)}catch(e){return true}})();R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,P[0],true);babies[babies.length-1].fresh=true}}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={goto(n,a){gotoCh(n,a)},look(k,c){return setLook(P[0],k,c)},equip(...ids){ids.forEach(id=>equip(P[0].d,id))},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,P[0],true);babies[babies.length-1].fresh=true}}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -646,6 +646,7 @@ const GOLD=M(0xffc83d,{metalness:.55,roughness:.32,emissive:0xb07800,emissiveInt
 let _starG=null;function starGeo(r){if(!_starG){const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?.45:1;sh[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr)}
   _starG=new THREE.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:2});_starG.translate(0,0,-.12)}const g=_starG.clone();g.scale(r,r,r);return g}
 function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
+  if(V2.gob&&V2.gob.on&&V2.gob.has(kind))return V2.gob.make(col,tag,kind,COLS[0][0]);/* khủng long Gobkit (chương có cờ gob) */
   const o=tag?{name:tag}:undefined,MC=V2CH?V2.skinMat(col,'hide'):M(col,o),MB=V2CH?V2.skinMat(belly,'belly'):M(belly,o);
   /* Kiểu dễ thương: gai lưng tròn màu nổi bật, đốm trên mình, má hồng, móng sẫm */
   const C0=new THREE.Color(col),hsl={};C0.getHSL(hsl);const ACC=dark===0x6a1010?0xffb347:(hsl.h<.12||hsl.h>.9)&&hsl.s>.4?0xffd23f:hsl.h>.12&&hsl.h<.2?0xe0603f:0xd9573f,
@@ -812,7 +813,7 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
   if(V2CH){body.userData.keep=1;lids.forEach(l=>l.userData.keep=1);(lids.arcs||[]).forEach(a=>a.userData.keep=1);LODS.push(g.userData.lod=V2.farLod(g,{skin:col}));/* v2: nét viền hoạt hình (outline.js), gộp chung hình nên không thêm draw call */if(V2.outline&&OLON)V2.outline(g,{skip:g.userData.lod.lo});V2.compactRig(g,{colors:true});blobShadow(g,kind==='long'||kind==='anky'||kind==='steg'?1.6:1.2).visible=SHADOWLESS}
   return{g,b,t:torso,wink:0,body,hips,tail,head,jaw,lids,fts,arms,MC,MB,kind,neck,back,tagY,legPh:hips.length>2?[0,Math.PI,Math.PI,0]:[0,Math.PI],
     base:[new THREE.Color(col),new THREE.Color(belly)],ph:0,chomp:0,roar:0,lastS:1,seed:Math.random()*9,look:0,blink:2,tired:0,happy:0}}
-function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3),s=Math.sin(d.ph),t=performance.now()/1000,quad=d.hips.length>2;
+function animDino(d,spd,dt,onStep){if(d.gob)return V2.gob.step(d,spd,dt,onStep);d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3),s=Math.sin(d.ph),t=performance.now()/1000,quad=d.hips.length>2;
   d.hips.forEach((h,i)=>h.rotation.x=Math.sin(d.ph+d.legPh[i])*(quad?.55:.75)*k);
   d.b.position.y=Math.abs(s)*(quad?.06:.1)*k-d.tired*.12-(d.xy||0)+(k<.2?Math.abs(Math.sin(t*4.5+d.seed))*.1*d.happy:0);d.b.rotation.z=s*(quad?.02:.04)*k;
   d.body.scale.y=d.body.userData.sy||(d.body.userData.sy=d.body.scale.y);d.body.scale.y=d.body.userData.sy*(1+Math.sin(t*(2.3+d.tired*2)+d.seed)*(.024+d.tired*.02));
@@ -827,7 +828,7 @@ function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3
 
 /* v2: bé khủng long nhỏ và có tới 3-6 con, nên rig gọn hơn: tay gộp vào thân, cả đuôi vẫy như một khối,
    da vảy đổi thành màu trơn (nhìn từ xa không thấy vảy) rồi gộp theo màu đỉnh. ~35 draw call -> ~11 mỗi bé */
-function v2Baby(d){if(!V2CH)return d;d.g.updateMatrixWorld(true);const at=(from,to)=>[...from.children].forEach(c=>{if(c.isMesh&&!c.userData.keep)to.attach(c)});
+function v2Baby(d){if(!V2CH||d.gob)return d;d.g.updateMatrixWorld(true);const at=(from,to)=>[...from.children].forEach(c=>{if(c.isMesh&&!c.userData.keep)to.attach(c)});
   d.arms.forEach(a=>at(a,d.b));d.tail.slice(1).forEach(t=>at(t,d.tail[0]));
   d.g.traverse(m=>{if(m.isMesh&&m.material.map&&!m.userData.keep)m.material=M(m.material.color.getHex())});
   if(V2.outline&&OLON)V2.outline(d.g,{skip:d.g.userData.lod&&d.g.userData.lod.lo});V2.compactRig(d.g,{colors:true});return d}

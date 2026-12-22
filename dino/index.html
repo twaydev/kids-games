@@ -8,7 +8,7 @@
   localStorage.setItem('dinoEpoch',E)}}catch(e){}})();</script>
 <!-- Bản đồ import phải đứng trước mọi modulepreload/module, nếu không trình duyệt không hiểu "three" -->
 <script defer src="soft.js"></script>
-<script type="importmap">{"imports":{"three":"./3d/vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./3d/vendor/addons/BufferGeometryUtils.js"}}</script>
+<script type="importmap">{"imports":{"three":"./3d/vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./3d/vendor/addons/BufferGeometryUtils.js","three/addons/loaders/GLTFLoader.js":"./3d/vendor/addons/GLTFLoader.js","three/addons/utils/SkeletonUtils.js":"./3d/vendor/addons/SkeletonUtils.js"}}</script>
 <!-- Tải song song ngay từ đầu: code game và các module 3D (trước đây phải chờ lần lượt từng tầng import) -->
 <link rel="preconnect" href="https://sync.tway.dev" crossorigin><link rel="preload" href="game.js" as="script"><link rel="modulepreload" href="/dino/3d/vendor/three.module.min.js"><link rel="modulepreload" href="/dino/3d/vendor/three.core.min.js"><link rel="modulepreload" href="/dino/3d/vendor/addons/BufferGeometryUtils.js"><link rel="modulepreload" href="/dino/3d/src/v1bridge.js"><link rel="modulepreload" href="/dino/3d/src/render/look.js"><link rel="modulepreload" href="/dino/3d/src/render/bake.js"><link rel="modulepreload" href="/dino/3d/src/render/detail.js"><link rel="modulepreload" href="/dino/3d/src/render/contact.js"><link rel="modulepreload" href="/dino/3d/src/render/outline.js"><link rel="modulepreload" href="/dino/3d/src/dinos/skin.js"><link rel="modulepreload" href="/dino/3d/src/world/kitdecor.js"><link rel="modulepreload" href="/dino/3d/src/world/chapterdecor.js"><link rel="modulepreload" href="/dino/3d/src/world/jungle.js"><link rel="modulepreload" href="/dino/3d/lib/skill/kit-core.js"><link rel="modulepreload" href="/dino/3d/lib/skill/kit-walk.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/tree-round.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/tree-conifer.js"><link rel="modulepreload" href="/dino/3d/lib/skill/nature/rock-cluster.js">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1193,6 +1193,9 @@ window.dinoLoad&&dinoLoad(45);try{performance.mark('dino-mod')}catch(e){}
 window.THREE=Object.assign({},T);
 // Cầu nối sang các module 3D (dino/3d/src/v1bridge.js). V2.ch: các chương dùng hình v2 (mặc định cả 10).
 window.V2=V2;
+// Khủng long Gobkit (dino/3d/src/dinos/gob.js): chỉ tải ở chương có cờ `gob` trong chapters.js, hoặc ?gob=1 (?gob=0 để tắt). Lỗi tải thì game dùng khủng long dựng tay.
+{const q=new URLSearchParams(location.search).get('gob'),n=window.dinoChOf?dinoChOf():1,c=window.DINO_CHAPTERS&&DINO_CHAPTERS[n];
+ if(q==='1'||(q!=='0'&&c&&c.gob))try{const m=await import('./3d/src/dinos/gob.js');if(await m.gob.load())V2.gob=m.gob}catch(e){console.warn('gob',e)}}
 // game.js nạp sau khi trang đã qua DOMContentLoaded: gọi ngay các hàm chờ sự kiện đó, như khi còn là script trong trang
 const add=window.addEventListener.bind(window);
 window.addEventListener=(t,f,o)=>t==='DOMContentLoaded'&&document.readyState!=='loading'?queueMicrotask(()=>f(new Event(t))):add(t,f,o);
