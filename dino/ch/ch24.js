@@ -28,7 +28,7 @@ DinoKit(24, {
       c: { starters: 'It is yellow. You write with it.', movers: 'The yellow pencil is next to the globe.', flyers: 'You can rub out what you write with this tool. It is yellow and it is next to the globe.' },
       q: { movers: ['Write your name ___ a pencil.', 'with', 'by', 'at', 'of'], flyers: ['I need a pencil ___ is sharp.', 'which', 'what', 'who', 'where'] } },
     { w: 'notebook', e: '📒', at: [58, -32], sc: 1.6, m: [['b', 0x4caf50, [1.2, .2, 1.6], [0, .2, 0]], ['b', 0xf6efe0, [1.1, .15, 1.5], [.05, .3, 0]], ['b', 0x333333, [.1, .3, 1.6], [-.6, .3, 0]], ['b', 0xffd23f, [.6, .05, .5], [.1, .4, 0]]],
-      c: { starters: 'It is green. You write in it.', movers: 'The green notebook is behind the globe.', flyers: 'You write notes in this at school. It is green and it is behind the globe.' },
+      c: { starters: 'It is green. You write in it.', movers: 'The green notebook is in front of the globe.', flyers: 'You write notes in this at school. It is green and it is in front of the globe.' },
       q: { movers: ['Write the date at the ___ of the page.', 'top', 'up', 'high', 'above'], flyers: ['I have used this notebook ___ September.', 'since', 'for', 'ago', 'during'] } },
     { w: 'bookmark', e: '🔖', at: [-44, -36], m: [['b', 0x3a8ad8, [1.3, .5, 1], [0, .25, 0]], ['b', 0xe63946, [.3, 1.2, .05], [0, .9, .2]], ['s', 0xffd23f, [.2], [0, 1.5, .2]]],
       c: { starters: 'It is red. It marks your page.', movers: 'The red bookmark is next to the study table.', flyers: 'It keeps your place when you stop reading. It is red and it is next to the study table.' },

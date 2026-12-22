@@ -64,6 +64,7 @@ A cat or a lion has four of these.
 A cheetah runs very blank.
 A chicken gives us this. It's white or brown.
 A child hugs this soft toy at night. It is brown and it is behind the carousel.
+A child hugs this soft toy at night. It is brown and it is in front of the carousel.
 A child plays with this.
 A clever grey sea animal. It can jump out of the water.
 A clever grey sea animal. It likes jumping.
@@ -71,6 +72,7 @@ A clever, friendly animal that jumps out of the sea.
 A clown is this. He makes you laugh.
 A clown puts this funny thing on his face. It is red and it is near the big top.
 A clown stands on this round thing and rolls it. It is blue and it is behind the big top.
+A clown stands on this round thing and rolls it. It is blue and it is in front of the big top.
 A clown throws and catches these in the air. They are green and they are next to the lion cage.
 A clown wears this small thing instead of a tie. It is pink and it is near the high wire.
 A colourful bird that can copy words.
@@ -81,6 +83,7 @@ A curved gold instrument. People play it in jazz.
 A dancer holds this and waves it to make cool air. It is pink and it is behind the mask shop.
 A deep hole in the ground. You get water from it.
 A director shouts through this cone to be heard far away. It is orange and it is behind the cinema screen.
+A director shouts through this cone to be heard far away. It is orange and it is in front of the cinema screen.
 A doctor puts this on your chest to hear your heart. It is blue and it is next to the hospital.
 A doctor who looks after sick animals.
 A dog wags this at the back of its body.
@@ -93,12 +96,16 @@ A farm animal. It gives us milk.
 A farmer drives it in the fields.
 A farmer drives this big machine to work in the field. It is green and it is next to the barn.
 A farmer uses this long tool to lift hay. It has three points and it is behind the barn.
+A farmer uses this long tool to lift hay. It has three points and it is in front of the farm barn.
 A feeling of great happiness.
 A film that continues the story of an earlier film.
 A firefighter climbs this to reach a window high above. It is orange and it is behind the fire station.
+A firefighter climbs this to reach a window high above. It is orange and it is in front of the fire station.
 A firefighter put water on the fire yesterday.
+A firefighter wears this to protect his head from danger. It is red and it is behind the fire station.
 A firefighter wears this to protect his head from danger. It is red and it is in front of the fire station.
 A fisherman catches this animal that lives in water. It is orange and it is behind the boat house.
+A fisherman catches this animal that lives in water. It is orange and it is in front of the boat house.
 A flat board on a wall where shops put things.
 A forest with magic in it is blank.
 A funny person with a red nose and big shoes.
@@ -175,6 +182,7 @@ A monkey has a long one at the end of its body.
 A mountain that can send out fire and hot rock.
 A mouse is this. It isn't big.
 A musician blows into this long thin tube to make soft music. It is brown and it is behind the drum tower.
+A musician blows into this long thin tube to make soft music. It is brown and it is in front of the drum tower.
 A needle on this tool always points to the north. It is red and it is next to the trail sign.
 A paper you show to get on a plane.
 A part of a tree that grows out from the trunk.
@@ -223,6 +231,7 @@ A police officer shows this shiny sign to prove who he is. It is gold and it is 
 A police officer wears this special set of clothes.
 A pretty flower is this. It isn't ugly.
 A princess lost this at the ball and a prince found it. It is made of glass and it is behind the wishing well.
+A princess lost this at the ball and a prince found it. It is made of glass and it is in front of the wishing well.
 A red light that hangs in the street at Tet.
 A report that says what the weather will be like tomorrow.
 A ride that is very exciting is blank.
@@ -336,6 +345,7 @@ All the people who work on a ship.
 Although the noodles were very hot, the girl ate them quickly.
 Although the wind was strong, the flag did not fall down.
 An actor talks into this to sound louder. It is grey and it is behind the big camera.
+An actor talks into this to sound louder. It is grey and it is in front of the big camera.
 An animal is this when there are no more of them in the world.
 An animal jumps through this big circle in the show. It is gold and it is next to the circus ring.
 An animal that climbs trees and eats bananas.
@@ -1916,6 +1926,7 @@ Put the book on the table, please.
 Put the bookmark between the pages.
 Rabbits like carrots.
 Rabbits love this long orange vegetable. It has green leaves and it is behind the elephant house.
+Rabbits love this long orange vegetable. It has green leaves and it is in front of the elephant house.
 Rain, sun and snow are all kinds of this.
 Red, blue and green are all this.
 Run through the gate!
@@ -2096,6 +2107,7 @@ The baby elephant is heavier than the baby monkey.
 The baby elephant is next to the elephant house.
 The baby giraffe has got four long legs.
 The baby giraffe is behind the lion den.
+The baby giraffe is in front of the lion den.
 The baby monkey is near the monkey tree.
 The backpack was so heavy that I could not carry it.
 The bad person in a story.
@@ -2112,6 +2124,7 @@ The bear is bigger than the doll.
 The beautiful view of mountains and lakes.
 The best actor takes this prize home at the end of the night. It is gold and it is next to the spotlight.
 The big blue ball is behind the big top.
+The big blue ball is in front of the big top.
 The big drum is next to the drum tower.
 The big green egg is next to the dragon cave.
 The big shark is our friend now!
@@ -2123,6 +2136,7 @@ The black and white clapperboard is next to the director's chair.
 The black and white cow is eating grass in the field.
 The black and white penguin is next to the ice mountain.
 The black binoculars are behind the log cabin.
+The black binoculars are in front of the log cabin.
 The black camera is behind the airplane.
 The black film reel is next to the cinema screen.
 The black frying pan is behind the restaurant.
@@ -2139,6 +2153,7 @@ The blue butterfly is near the fountain.
 The blue butterfly is near the orchids.
 The blue butterfly is prettier than the bee.
 The blue cup is behind the dining table.
+The blue cup is in front of the dining table.
 The blue dinosaur is ill. It's in the east.
 The blue dinosaur is ill. It's in the north.
 The blue dinosaur is ill. It's in the south.
@@ -2146,6 +2161,7 @@ The blue dinosaur is ill. It's in the west.
 The blue drum is next to the prize stall.
 The blue fish is behind the freezer.
 The blue fish is behind the iceberg.
+The blue fish is in front of the iceberg.
 The blue fish is next to the zoo keeper's hut.
 The blue kite is next to the big slide.
 The blue mask is next to the mask shop.
@@ -2174,11 +2190,13 @@ The brown dinosaur is ill. It's in the west.
 The brown duck is sleeping under a tree.
 The brown earth where plants grow.
 The brown flute is behind the drum tower.
+The brown flute is in front of the drum tower.
 The brown horse is drinking water at the lake.
 The brown map is near the trail sign.
 The brown monkey is next to the rope bridge.
 The brown sled is next to the camp tent.
 The brown teddy bear is behind the carousel.
+The brown teddy bear is in front of the carousel.
 The butterfly, which was beautiful, landed on my hand.
 The cactus is green and sharp.
 The camel is sleeping in the sun.
@@ -2278,16 +2296,20 @@ The giraffe is the tallest animal in the zoo.
 The girl blank won the prize is my sister.
 The girl who won the prize is my sister.
 The glass slipper is behind the wishing well.
+The glass slipper is in front of the wishing well.
 The goat is running.
 The gold badge is next to the police station.
 The gold crown is next to the castle gate.
 The gold hoop is next to the circus ring.
 The gold key is behind the tall tower.
+The gold key is in front of the tall tower.
 The gold trophy is next to the spotlight.
 The green alien is behind the satellite dish.
+The green alien is in front of the satellite dish.
 The green and blue map is next to the control tower.
 The green apple is next to the old tree.
 The green backpack is behind the big tent.
+The green backpack is in front of the big tent.
 The green clubs are next to the lion cage.
 The green dinosaur has got a long tail.
 The green dinosaur is ill. It's in the east.
@@ -2297,7 +2319,9 @@ The green dinosaur is ill. It's in the west.
 The green flag is next to the harbour office.
 The green frog is next to the waterfall.
 The green notebook is behind the globe.
+The green notebook is in front of the globe.
 The green rain boots are behind the rain cloud.
+The green rain boots are in front of the rain cloud.
 The green sea turtle is near the sea cave.
 The green top is next to the toy workshop.
 The green tractor is next to the barn.
@@ -2308,10 +2332,13 @@ The grey dinosaur is ill. It's in the south.
 The grey dinosaur is ill. It's in the west.
 The grey goat is running next to the windmill.
 The grey microphone is behind the big camera.
+The grey microphone is in front of the big camera.
 The grey moon is behind the observatory.
+The grey moon is in front of the observatory.
 The grey penguin is near the duck pond.
 The grey robot is behind the toy workshop.
 The grey seal is behind the ice mountain.
+The grey seal is in front of the ice mountain.
 The grey shopping cart is next to the big shelf.
 The grey spade is next to the bridge.
 The horse is drinking.
@@ -2377,6 +2404,8 @@ The opposite of sad.
 The opposite of slowly.
 The orange carrot is behind the bridge.
 The orange carrot is behind the elephant house.
+The orange carrot is in front of the bridge.
+The orange carrot is in front of the elephant house.
 The orange carrot is next to the fridge.
 The orange comet is next to the moon buggy.
 The orange dinosaur is ill. It's in the east.
@@ -2384,13 +2413,17 @@ The orange dinosaur is ill. It's in the north.
 The orange dinosaur is ill. It's in the south.
 The orange dinosaur is ill. It's in the west.
 The orange fish is behind the boat house.
+The orange fish is in front of the boat house.
 The orange fish is next to the coral reef.
 The orange juice bottle is behind the big shelf.
 The orange kite is next to the windmill.
 The orange ladder is behind the fire station.
+The orange ladder is in front of the fire station.
 The orange megaphone is behind the cinema screen.
+The orange megaphone is in front of the cinema screen.
 The orange mug is behind the camp tent.
 The orange snail is behind the waterfall.
+The orange snail is in front of the waterfall.
 The palm tree has got three coconuts.
 The pan is very hot, so you must not touch it.
 The paper or plastic around a product.
@@ -2420,6 +2453,7 @@ The person who writes a book.
 The piano is the heaviest instrument in the band.
 The pink bow tie is near the high wire.
 The pink cake is behind the bakery.
+The pink cake is in front of the bakery.
 The pink dinosaur is ill. It's in the east.
 The pink dinosaur is ill. It's in the north.
 The pink dinosaur is ill. It's in the south.
@@ -2427,12 +2461,16 @@ The pink dinosaur is ill. It's in the west.
 The pink doll is next to the doll house.
 The pink fan is behind the mask shop.
 The pink ice cream is behind the ferris wheel.
+The pink ice cream is in front of the ferris wheel.
 The pink jellyfish is behind the shipwreck.
+The pink jellyfish is in front of the shipwreck.
 The pink magazine is behind the reading corner.
 The pink umbrella is behind the giant leaf.
+The pink umbrella is in front of the giant leaf.
 The pirate is looking for treasure on the island.
 The pitchfork has got three points.
 The pitchfork is behind the barn. It has three points.
+The pitchfork is in front of the farm barn. It has three points.
 The place in a theatre where actors stand.
 The place where you are going.
 The place where you go into the park.
@@ -2457,6 +2495,7 @@ The purple dinosaur is ill. It's in the west.
 The purple scarf is next to the snow hill.
 The purple sleeping bag is next to the big tent.
 The purple starfish is behind the coral reef.
+The purple starfish is in front of the coral reef.
 The puzzle has fifty pieces, which is quite difficult for a small child.
 The pyramid is very old.
 The pyramid was built a long time ago.
@@ -2478,8 +2517,10 @@ The red dinosaur is ill. It's in the east.
 The red dinosaur is ill. It's in the north.
 The red dinosaur is ill. It's in the south.
 The red dinosaur is ill. It's in the west.
+The red helmet is behind the fire station.
 The red helmet is in front of the fire station.
 The red ladybird is behind the old tree.
+The red ladybird is in front of the old tree.
 The red lantern is next to the lantern arch.
 The red lifebuoy is next to the big ship.
 The red nose is next to the big top.
@@ -2488,7 +2529,9 @@ The red planet is behind the rocket.
 The red rocket is next to the launch hill.
 The red scarf is next to the snowman.
 The red umbrella is behind the gate.
+The red umbrella is in front of the gate.
 The red unicycle is behind the lion cage.
+The red unicycle is in front of the lion cage.
 The road is blank and slippery.
 The robot can walk because it has two legs.
 The robot is made of metal.
@@ -2523,6 +2566,7 @@ The sky is red and orange when the sun goes down.
 The sky is this colour.
 The sleeping bag was bought by my father last summer.
 The small brown seeds are behind the greenhouse.
+The small brown seeds are in front of the greenhouse.
 The snail is the slowest animal in the forest.
 The son of a king and queen.
 The starfish, which lives on the sand, has five arms.
@@ -2786,6 +2830,7 @@ Thick white air near the ground. You can not see far.
 Things you need for a special activity.
 This animal breathes under the water and has fins and a tail. It is orange and it is next to the coral reef.
 This animal eats fish and has flippers for swimming. It is grey and it is behind the ice mountain.
+This animal eats fish and has flippers for swimming. It is grey and it is in front of the ice mountain.
 This animal flies at night. It sleeps upside down.
 This animal gives us milk. It's black and white and it's eating grass in the field.
 This animal gives us milk. It's brown and it's sleeping under a tree.
@@ -2796,6 +2841,7 @@ This animal is black and white. It looks like a horse.
 This animal is slow. It has a hard shell.
 This animal jumps and carries its baby in a pocket.
 This animal lives in the water and a hungry seal wants to eat it. It is blue and it is behind the iceberg.
+This animal lives in the water and a hungry seal wants to eat it. It is blue and it is in front of the iceberg.
 This animal says meow and likes to catch mice.
 This animal says woof and helps the farmer.
 This animal swims in the sea and we can cook it for dinner. It is blue and it is behind the freezer.
@@ -2808,6 +2854,7 @@ This ball of ice and rock has a bright tail in the sky. It is orange and it is n
 This big grey animal loves water. It has a very big mouth.
 This big paper shows where the paths and rivers are. It is brown and it is near the trail sign.
 This big round rock goes around the Earth. It is grey and it is behind the observatory.
+This big round rock goes around the Earth. It is grey and it is in front of the observatory.
 This big round world goes around the sun. It is red and it is behind the rocket.
 This bird can not fly but it swims very well. It is black and white and it is next to the ice mountain.
 This bird can swim and it says 'quack'. It's brown and it's sleeping under a tree.
@@ -2824,8 +2871,10 @@ This child goes to school and learns from a teacher.
 This clever animal swings from tree to tree and loves fruit. It is brown and it is next to the rope bridge.
 This cloth on a tall pole shows the wind. It is green and it is next to the harbour office.
 This cold, sweet food melts in the sun. It is pink and it is behind the ferris wheel.
+This cold, sweet food melts in the sun. It is pink and it is in front of the ferris wheel.
 This colourful bird can copy what people say. It is red and it is next to the tree house.
 This creature from another world has big eyes. It is green and it is behind the satellite dish.
+This creature from another world has big eyes. It is green and it is in front of the satellite dish.
 This cup is the biggest in the kitchen.
 This describes a box or bottle with nothing inside.
 This describes a person everyone knows, who is often on TV.
@@ -2893,6 +2942,7 @@ This is the water that moves up and down on the sea.
 This little bird toy rolls along on wheels. It is yellow and it is next to the toy train.
 This long fruit has a skin that you take off before you eat it. It is yellow and it is next to the giant leaf.
 This long vegetable grows in the soil and rabbits love it. It is orange and it is behind the bridge.
+This long vegetable grows in the soil and rabbits love it. It is orange and it is in front of the bridge.
 This long vegetable grows under the ground. It is orange and it is next to the fridge.
 This magazine has been published every month since 2010.
 This man is married to a woman.
@@ -2986,19 +3036,23 @@ This runner is at the end. Everyone is in front of them.
 This runner wins races. They aren't slow.
 This sea animal has got eight long legs.
 This sea animal is shaped like a star and has no head. It is purple and it is behind the coral reef.
+This sea animal is shaped like a star and has no head. It is purple and it is in front of the coral reef.
 This season comes after summer. Leaves turn brown.
 This season comes after winter. Flowers start to grow.
 This shows you where places are.
 This slow animal carries a hard shell on its back and lives for many years. It is green and it is near the sea cave.
 This slow animal carries its home on its back. It is orange and it is behind the waterfall.
+This slow animal carries its home on its back. It is orange and it is in front of the waterfall.
 This slow animal has a hard shell. It can live for a very long time.
 This small animal has a long tail and loves to climb. It is brown and it is near the monkey tree.
 This small animal is very slow. It has a shell on its back.
 This small animal jumps and sings at night near the water. It is green and it is next to the waterfall.
 This small bird lives in the cold and likes to swim. It is grey and it is near the duck pond.
 This small insect has black spots on its back. It is red and it is behind the old tree.
+This small insect has black spots on its back. It is red and it is in front of the old tree.
 This small yellow and black insect makes honey.
 This soft animal has no bones and its long arms can sting. It is pink and it is behind the shipwreck.
+This soft animal has no bones and its long arms can sting. It is pink and it is in front of the shipwreck.
 This soft material comes from sheep.
 This sweet drink is made from fruit. It is in an orange bottle behind the big shelf.
 This takes sick people to hospital very quickly.
@@ -3014,6 +3068,7 @@ This white drink comes from a cow.
 This white drink comes from cows. It is in a box and it is next to the freezer.
 This woman wears a crown. She is the king's wife.
 This young animal has a very long neck and brown spots. It is yellow and it is behind the lion den.
+This young animal has a very long neck and brown spots. It is yellow and it is in front of the lion den.
 This young animal has big ears and a long trunk. It is grey and it is next to the elephant house.
 Those are blank books.
 Those are my books.
@@ -3369,6 +3424,7 @@ You carry your books in this.
 You carry your books to school in it.
 You carry your books to school in this.
 You carry your food and clothes in this bag on your back. It is green and it is behind the big tent.
+You carry your food and clothes in this bag on your back. It is green and it is in front of the big tent.
 You carry your shopping in it.
 You carry your things in it.
 You clean your teeth with this.
@@ -3461,6 +3517,7 @@ You eat this in the middle of the day.
 You eat this in the morning.
 You eat this snack at the cinema. It is white.
 You eat this sweet food on your birthday. It is pink and it is behind the bakery.
+You eat this sweet food on your birthday. It is pink and it is in front of the bakery.
 You eat this with milk in the morning.
 You eat with this. It has three or four sharp points.
 You eat your dinner at this.
@@ -3545,6 +3602,7 @@ You hold it by a string and it floats in the air. It is red and it is near the f
 You hold it over your head when it rains.
 You hold its string and it goes up in the wind.
 You hold this by its handle and drink hot tea. It is blue and it is behind the dining table.
+You hold this by its handle and drink hot tea. It is blue and it is in front of the dining table.
 You hold this over your head to stay dry in the rain. It is blue and it is next to the rain cloud.
 You hold this over your head when it rains.
 You hold this soft, sweet snack over the fire. It is white and it is next to the campfire.
@@ -3566,6 +3624,7 @@ You look in this to see your face.
 You look out of this to see the garden.
 You look out of this. It's made of glass.
 You look through this to see birds far away. It is black and it is behind the log cabin.
+You look through this to see birds far away. It is black and it is in front of the log cabin.
 You look up the meaning of words in this book.
 You make a sandwich with this.
 You make castles with this on the beach.
@@ -3608,15 +3667,18 @@ You need this white powder to make bread and cakes.
 You need this white powder to make bread and cakes. It is in a bag next to the cupboard.
 You need to buy this small piece of paper before a ride. It is yellow and it is behind the big slide.
 You open this over your head when the weather is wet. It is red and it is behind the gate.
+You open this over your head when the weather is wet. It is red and it is in front of the gate.
 You open this to find the meaning of a new word. It is red and it is behind the bookshelf.
 You open this to go into a field or a garden.
 You open this to go into a room.
 You open this to stay dry when it rains. It is pink and it is behind the giant leaf.
+You open this to stay dry when it rains. It is pink and it is in front of the giant leaf.
 You pack clothes in this before a long trip. It is blue and it is next to the baggage belt.
 You pay a driver to take you in this car.
 You pay for your shopping here.
 You pay with this for things you buy.
 You pedal this tall thing with only one wheel. It has a red seat and it is behind the lion cage.
+You pedal this tall thing with only one wheel. It has a red seat and it is in front of the lion cage.
 You peel this long fruit before you eat it. It is yellow and it is behind the fruit stand.
 You play here next to the sea.
 You play here. There are trees and grass.
@@ -3645,6 +3707,7 @@ You put on this warm jacket over your jumper when it snows. It is red and it is 
 You put them on your nose. They help you read.
 You put these on a cake and light them.
 You put these tiny things in the soil in spring. They are brown and they are behind the greenhouse.
+You put these tiny things in the soil in spring. They are brown and they are in front of the greenhouse.
 You put things in it. It has four sides.
 You put this on a small cut on your hand.
 You put this on food. It's black or grey and hot.
@@ -3729,6 +3792,7 @@ You talk to your friends with this.
 You throw a big orange ball into a high basket.
 You turn this on to see when it's dark.
 You turn this small metal thing in a lock to open a door. It is gold and it is behind the tall tower.
+You turn this small metal thing in a lock to open a door. It is gold and it is in front of the tall tower.
 You turn this small toy fast and it spins on its point. It is green and it is next to the toy workshop.
 You use it to cut food. It's sharp, so be careful.
 You use it to eat soup or ice cream.
@@ -3776,6 +3840,7 @@ You wear these long clothes on your legs.
 You wear these on your face when the sun is bright. They are black and they are next to the rainbow.
 You wear these on your feet in snow and rain.
 You wear these on your feet to walk through puddles. They are green and they are behind the rain cloud.
+You wear these on your feet to walk through puddles. They are green and they are in front of the rain cloud.
 You wear these on your feet under your shoes.
 You wear these on your feet when you go out.
 You wear these on your hands when it is cold. They are yellow and they are next to the igloo.
@@ -3811,6 +3876,7 @@ You write and draw with this.
 You write and draw with this. It has got five fingers.
 You write and draw with this. It's made of wood.
 You write notes in this at school. It is green and it is behind the globe.
+You write notes in this at school. It is green and it is in front of the globe.
 You write with it. It has ink.
 You write with this. You can't rub out what it writes.
 You'd better blank a jacket. It's cold outside.

@@ -28,7 +28,7 @@ DinoKit(23, {
       c: { starters: 'It is a pile of white and blue plates. You eat from them.', movers: 'The white and blue plates are next to the dining table.', flyers: 'You put your dinner on these round things. They are white and blue and next to the dining table.' },
       q: { movers: ['We need three ___ for dinner.', 'plates', 'plate', 'a plates', 'platees'], flyers: ['The plates ___ before dinner by my brother.', 'were washed', 'washed', 'was washed', 'are washing'] } },
     { w: 'cup', e: '☕', at: [58, -32], sc: 1.8, m: [['c', 0x3a8ad8, [.45, .35, .8, 12], [0, .4, 0]], ['o', 0x3a8ad8, [.25, .06], [.55, .45, 0]], ['c', 0x6b3a1e, [.4, .4, .05, 12], [0, .8, 0]]],
-      c: { starters: 'It is blue. You drink tea from it.', movers: 'The blue cup is behind the dining table.', flyers: 'You hold this by its handle and drink hot tea. It is blue and it is behind the dining table.' },
+      c: { starters: 'It is blue. You drink tea from it.', movers: 'The blue cup is in front of the dining table.', flyers: 'You hold this by its handle and drink hot tea. It is blue and it is in front of the dining table.' },
       q: { movers: ['She drinks tea from a ___.', 'cup', 'cups', 'a cup', 'two cup'], flyers: ['This cup is the ___ in the kitchen.', 'biggest', 'bigger', 'more big', 'bigest'] } },
     { w: 'flour', e: '🌾', at: [-44, -36], m: [['b', 0xf6efe0, [1, 1.4, .6], [0, .7, 0]], ['b', 0xe63946, [1.02, .45, .62], [0, .8, 0]], ['b', 0xf6efe0, [1, .15, .5], [0, 1.45, 0]]],
       c: { starters: 'It is white powder in a bag. You make bread with it.', movers: 'The white bag of flour is next to the cupboard.', flyers: 'You need this white powder to make bread and cakes. It is in a bag next to the cupboard.' },
