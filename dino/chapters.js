@@ -69,6 +69,7 @@
   W.DinoKit = (n, S) => {
     const T = (W.DINO_TTS = W.DINO_TTS || []);
     S.things.forEach(t => { Object.values(t.c).forEach(x => T.push(x)); Object.values(t.q || {}).forEach(q => T.push(q[0].replace('___', q[1]))); });
+    if (S.boss && S.boss.win) T.push(S.boss.win);
     W.DinoCh(n, G => W.DINO_KIT(G, n, S));
   };
 

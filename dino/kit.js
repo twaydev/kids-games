@@ -16,6 +16,8 @@
      things       [{w, e, at: [x, z], m: [khối], sc, c: {starters, movers, flyers}, q: {movers, flyers}}]
                   q: [câu có ___, đáp án, sai1, sai2, sai3]; thiếu thì lấy câu từ vựng theo chủ đề chương
      ord          thứ tự cần tìm (mặc định xen kẽ)
+     boss         (tùy chọn) trận đấu boss sau khi đủ mục tiêu: {n tên, at [x, z], r bán kính đấu, m [khối], sc, skin màu thân (khối cùng màu này đổi sang col khi boss yếu), col, lbl chữ nút, win câu tiếng Anh khi thắng}.
+                  Đấu 3 vòng (Từ vựng, Nghe, Xếp câu) bằng tiến độ chung DR như Rồng lửa chương 10; thắng thì xong chương.
      look         tone, tuft, trees, flowers, crit, ground, tint, mt, rock, grassK, glare, smooth, env... (móc cảnh chung)
    Khối: [loại, màu, [kích thước], [x, y, z], [xoay], [co giãn]]; loại s cầu(r) b hộp(w,h,d) c trụ(rt,rb,h) k nón(r,h) o vòng(r,ống) */
 (function () {
@@ -32,6 +34,9 @@
     const TH = S.things, ORD = S.ord || TH.map((_, i) => i).sort((a, b) => ((a * 5 + 3) % TH.length) - ((b * 5 + 3) % TH.length) || a - b);
     const ST = S.marks.find(m => m.k === S.station);
     const A = [];                                                 // vật: {i, g, b, ph, hx, hz}
+    const BS = S.boss || null; let BG = null;                      // boss (nếu có): nhóm 3D
+    const goalMet = () => G.shells >= G.goalN();
+    const ROUND = ['Từ vựng', 'Nghe', 'Xếp câu'];
     let FA = -1, FP = -1, tt = 0;                                 // vật đang đi theo, người dẫn
     const tgt = () => G.shells < TH.length ? ORD[G.shells] : -1;
     const lvOf = p => p.lv || G.LK;
@@ -56,6 +61,7 @@
     /* ---------- khung thẻ (#tmap) ---------- */
     const upd = force => {
       const { started, NET, P, shells, goalN, SFX, say } = G, box = $('#tmap'); if (!started) { box.hidden = true; return; }
+      if (BS && goalMet()) return bossPanel(box);
       const ps = NET.role ? [P[NET.me]] : P.filter(p => !p.off), t = tgt(); box.hidden = shells >= goalN();
       $('#tmT').textContent = S.tT; $('#tmN').textContent = Math.min(shells, goalN()) + '/' + goalN() + ' ' + S.cN;
       const L = $('#tmL'), sig = shells + ':' + FA + ':' + FP + ':' + ps.map(p => p.i + lvOf(p)).join('|'); if (sig === box.dataset.sig && !force) return; box.dataset.sig = sig; L.innerHTML = '';
@@ -68,8 +74,20 @@
         b.textContent = 'Nghe'; b.onclick = () => { SFX.init(); say(s); }; r.append(b); L.appendChild(r);
       });
     };
+    const bossPanel = box => {
+      const { DR, drNeed } = G; box.hidden = DR.r >= 3;
+      $('#tmT').textContent = S.tT; $('#tmN').textContent = 'Đấu ' + BS.n + ': vòng ' + Math.min(DR.r + 1, 3) + '/3';
+      const L = $('#tmL'), sig = 'boss:' + DR.r + ':' + DR.h; if (sig === box.dataset.sig) return; box.dataset.sig = sig; L.innerHTML = '';
+      for (const t of ['Ra chỗ ' + BS.n + ' đang đứng, bấm nút để đấu.', 'Vòng ' + Math.min(DR.r + 1, 3) + ': ' + ROUND[Math.min(DR.r, 2)] + ' · ' + DR.h + '/' + drNeed() + ' câu đúng']) { const r = document.createElement('p'), tx = document.createElement('span'); tx.textContent = t; r.append(tx); L.appendChild(r); }
+    };
+    const bossHurt = quiet => {
+      if (!BG) return; const { DR, FX, SFX } = G; BG.scale.setScalar(BS.sc * (1 - DR.r * .15));
+      if (DR.r >= 3) BG.traverse(o => { if (o.isMesh && o.userData.skin) o.material.color.set(BS.col); });
+      if (!quiet) { const g = BG.position; FX.sparkle(g.x, g.y + 4, g.z); SFX.splash(); SFX.rumble(); }
+    };
+    const bossWake = () => { if (!BG || BG.visible) return; BG.visible = true; G.SFX.roar(G.panOf(BG.position)); G.toast(BS.n + ' xuất hiện! Cả đội ra chỗ nó đứng, đấu 3 vòng: Từ vựng, Nghe, Xếp câu.'); upd(true); };
     const lmk = {}; S.marks.forEach(m => { lmk[m.k] = { x: m.x, z: m.z, n: m.n, h: m.h || 5 }; });
-    const slots = {}; S.marks.forEach(m => { slots[m.k] = [m.x, m.z, (m.r || 4) + 2]; }); TH.forEach((t, i) => { slots['t' + i] = [t.at[0], t.at[1], 3]; });
+    const slots = {}; S.marks.forEach(m => { slots[m.k] = [m.x, m.z, (m.r || 4) + 2]; }); if (BS) slots.boss = [BS.at[0], BS.at[1], (BS.r || 10) + 2]; TH.forEach((t, i) => { slots['t' + i] = [t.at[0], t.at[1], 3]; });
 
     return {
       intro: S.intro,
@@ -88,9 +106,22 @@
           const o = thing(t), [x, z] = home(t); o.g.position.set(x, hAt(x, z), z); o.g.rotation.y = rnd() * 6.28; scene.add(o.g);
           A.push({ i, ...o, ph: rnd() * 6, hx: x, hz: z });
         });
+        if (BS) { /* boss: ẩn tới khi đủ mục tiêu; thân tô màu (userData.skin) đổi màu khi yếu */
+          BG = new G.THREE.Group(); const [x, z] = BS.at; PRIM(G, BG, BS.m); BG.traverse(o => { if (o.isMesh && o.material.color.getHex() === BS.skin) { o.material = o.material.clone(); o.userData.skin = 1; } });
+          BG.position.set(x, hAt(x, z), z); BG.scale.setScalar(BS.sc); BG.visible = false; scene.add(BG);
+        }
       },
+      ...(BS ? {
+        shUpd() { if (goalMet()) bossWake(); upd(true); },
+        drUpd() { if (BG) { BG.visible = goalMet(); bossHurt(true); } upd(true); },
+        done() { return G.DR.r >= 3; },
+        hud() { const { DR, drNeed } = G; return goalMet() ? 'vòng ' + Math.min(DR.r + 1, 3) + '/3 · ' + DR.h + '/' + drNeed() : ''; },
+        misT() { return goalMet() ? 'Đấu ' + BS.n + ' (bấm nút ở chỗ nó đứng)' : ''; },
+      } : {}),
       tick(dt) {
         const { P, hAt, has, shells } = G; tt += dt;
+        if (BG && BG.visible) { BG.position.y = G.hAt(BG.position.x, BG.position.z) + Math.sin(tt * 1.3) * .35; BG.rotation.y = Math.sin(tt * .4) * .25; }
+        else if (BG && goalMet()) bossWake();
         const t = tgt(), done = new Set(ORD.slice(0, Math.min(shells, TH.length)));
         if (FA >= 0 && (FA !== t || !P[FP] || P[FP].off)) { FA = -1; FP = -1; }
         A.forEach(a => {
@@ -107,7 +138,9 @@
       },
       mapUpd: upd,
       cand(p, q, k) {
-        const { shells, goalN, dist, hAt } = G; if (shells >= goalN()) return;
+        const { shells, goalN, dist, hAt, DR } = G;
+        if (BS && goalMet()) { if (DR.r < 3 && Math.hypot(q.x - BS.at[0], q.z - BS.at[1]) < (BS.r || 10) * k) return { type: 'boss', pos: { x: BS.at[0], y: hAt(BS.at[0], BS.at[1]), z: BS.at[1] }, lbl: BS.lbl || 'Đấu ' + BS.n }; return; }
+        if (shells >= goalN()) return;
         if (FP === p.i && FA === tgt() && Math.hypot(q.x - ST.x, q.z - ST.z) < (ST.r || 4) + 5) return { type: 'give', pos: { x: ST.x, y: hAt(ST.x, ST.z), z: ST.z }, o: FA, lbl: S.give || 'Giao ở đây' };
         const done = new Set(ORD.slice(0, shells));
         for (const a of A) if (!done.has(a.i) && FA !== a.i && dist(q, a.g.position) < 3.6 * k) return { type: 'find', pos: a.g.position, o: a.i, lbl: S.lbl || 'Là cái này!' };
@@ -120,6 +153,8 @@
           track(p, 'Đọc hiểu', 'kit' + N + '-' + lvOf(p) + '-' + t, clue(t, lvOf(p)), c.o === t);
           if (c.o !== t) { SFX.bad(); G.cheer(p, false); say(clue(c.o, 'movers')); toast('Chưa đúng. Nghe cái này nè, rồi đọc lại thẻ nhé!', p.i); return true; }
           ask(p, qOf(p, t), ok => { if (!ok) { toast('Chưa được. Thử lại nhé!', p.i); return; } world('fol', c.o, p.i); });
+        } else if (c.type === 'boss') { const { DR, makeQ, makeOrderQ } = G, r = DR.r;
+          ask(p, r === 0 ? makeQ('v', p) : r === 1 ? makeQ('l', p) : makeOrderQ(p), ok => { if (ok) world('boss', r, p.i); else { SFX.splash(); toast(BS.n + ' quẫy mạnh! Cả đội cố lên!', p.i); } });
         } else if (c.type === 'give') world('give', G.shells, p.i);
         else return false;
         return true;
@@ -130,6 +165,12 @@
           if (a) { G.SFX.pop(G.panOf(a.g.position)); G.FX.sparkle(a.g.position.x, a.g.position.y + 1, a.g.position.z); }
           G.toast(p.name + ' tìm đúng rồi! Dẫn đi giao ở ' + ST.n + ' nhé.'); upd(true); return true;
         }
+        if (k === 'boss') {
+          const { DR, drNeed, SFX, say, floatText, FX, toast } = G; if (i !== DR.r) return true; DR.h++; p.stars += 15; const o = BG.position; FX.sparkle(o.x, o.y + 4, o.z); SFX.good(); floatText(p.d.g.position, '+15 sao', '#ffd23f', p.i);
+          if (DR.h >= drNeed()) { DR.r++; DR.h = 0; bossHurt(); toast(DR.r < 3 ? BS.n + ' yếu đi! Vòng ' + (DR.r + 1) + ': ' + ROUND[DR.r] + '.' : BS.n + ' đã thành bạn của đảo!');
+            if (DR.r >= 3 && BS.win) setTimeout(() => say(BS.win), 1200); }
+          upd(true); return true;
+        }
         if (k !== 'give') return undefined;
         const { floatText, castleUpd, toast, goalN, FX, SFX, has } = G;
         if (i !== G.shells) return true; const a = A[ORD[i]]; G.shells++; FA = -1; FP = -1;
@@ -138,10 +179,11 @@
         castleUpd(); upd(true); toast(p.name + ' giao xong! ' + Math.min(G.shells, goalN()) + '/' + goalN());
         return true;
       },
-      dbg: () => ({ t: tgt(), FA, FP, A: A.map(a => ({ w: TH[a.i].w, x: a.g.position.x, z: a.g.position.z })), ST: { x: ST.x, z: ST.z, r: ST.r || 4 } }), // cho test E2E
+      dbg: () => ({ boss: !!(BG && BG.visible), BS: BS && { x: BS.at[0], z: BS.at[1] }, t: tgt(), FA, FP, A: A.map(a => ({ w: TH[a.i].w, x: a.g.position.x, z: a.g.position.z })), ST: { x: ST.x, z: ST.z, r: ST.r || 4 } }), // cho test E2E
       snap() { return { f: [FA, FP] }; },
       apply(cx) { if (cx && Array.isArray(cx.f)) { FA = cx.f[0]; FP = cx.f[1]; upd(); } },
       guide(p) {
+        if (BS && goalMet()) return [{ x: BS.at[0], z: BS.at[1] }];
         const t = tgt(); if (t < 0) return [];
         if (FA === t && FP === p.i) return [{ x: ST.x, z: ST.z }];
         const a = A[t]; return a ? [{ x: a.g.position.x, z: a.g.position.z }] : [];

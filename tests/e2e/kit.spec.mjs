@@ -4,7 +4,7 @@
 import { test, expect } from './fixtures.mjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { quickStartLocal, panel, solve } from './helpers.mjs';
+import { quickStartLocal, openGame, startLocal, panel, solve } from './helpers.mjs';
 
 const CHS = (() => { const c = { location: { search: '' } }; vm.runInNewContext(fs.readFileSync(new URL('../../dino/chapters.js', import.meta.url), 'utf8'), c); return c.DINO_CHAPTERS; })();
 const KIT = Object.keys(CHS).filter(n => CHS[n].kit).map(Number);
@@ -77,6 +77,38 @@ for (const ch of KIT) {
     expect(await page.evaluate(() => window.__v2play.P[0].stars)).toBeGreaterThanOrEqual(stars + 20);
     await expect(page.locator('#tmN')).toHaveText(new RegExp('^1/' + goal + ' '));
     expect(await dbg(page)).toMatchObject({ FA: -1, FP: -1 });
+    expect(errors).toEqual([]);
+  });
+}
+
+// Chương kit có boss (spec.boss): đủ mục tiêu thì boss hiện, đấu 3 vòng bằng tiến độ chung `dr` như Rồng lửa chương 10.
+for (const ch of [30]) {
+  test(`chương ${ch} (${CHS[ch].n}) boss: đủ mục tiêu thì boss hiện, đấu vòng 1 bằng câu Từ vựng`, async ({ page }) => {
+    test.setTimeout(360_000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await quickStartLocal(page, ch, 1);
+    const key = 'dinoSave:solo:c' + ch;
+    // Chơi tiếp với mục tiêu đã đủ và vòng 1 đã trúng 2 câu
+    await openGame(page, '?ch=' + ch);
+    await page.evaluate(([key, goal]) => { const k = key + ':' + (p => key.startsWith('dinoSave:duo') ? p[0].code + '+' + p[1].code : p[0].code)(JSON.parse(localStorage.getItem('dinoPl'))); const s = JSON.parse(localStorage.getItem(k)); s.sh = goal; s.dr = [0, 2]; localStorage.setItem(k, JSON.stringify(s)); }, [key, CHS[ch].goal]);
+    await startLocal(page, { resume: true });
+    await expect(page.locator('#eggs')).toHaveText('vòng 1/3 · 2/3');
+    await expect.poll(async () => (await dbg(page)).boss).toBe(true);
+    const d = await dbg(page);
+    await page.evaluate(([x, z]) => { const g = window.__v2play.P[0].d.g.position; g.set(x + 5, g.y, z + 5); }, [d.BS.x, d.BS.z]);
+    // câu Từ vựng có lúc là bài nghe chọn hình (test không giải được): ép makeReview/makeQ như ch20
+    await page.evaluate(() => { const mr = window.__mr = window.__mr || Math.random; Math.random = () => { const f = (new Error().stack || '').split('\n')[2] || ''; return /makeQ/.test(f) ? 0.99 : mr(); }; });
+    await expect(page.locator('#actHint')).toContainText('Đấu', { timeout: 30_000 });
+    await page.keyboard.press('KeyF');
+    const pn = panel(page);
+    await expect(pn).toBeVisible();
+    const s = await solve(page);
+    expect(s.idx, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+    await pn.locator('.opts button').nth(s.idx).click();
+    await expect(pn).toBeHidden({ timeout: 15_000 });
+    await expect(page.locator('body')).toContainText('yếu đi! Vòng 2: Nghe.');
+    await expect(page.locator('#eggs')).toHaveText('vòng 2/3 · 0/3');
     expect(errors).toEqual([]);
   });
 }
