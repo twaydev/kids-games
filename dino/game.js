@@ -187,6 +187,10 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
 const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
 /* Giọng đọc: phát file mp3 từ máy chủ (Cloudflare) bằng <audio> vì iPhone hay không đọc speechSynthesis; lỗi thì quay về giọng của máy */
 /* Gọi máy chủ có giới hạn thời gian: mạng treo thì bỏ sau ms, không giữ kết nối mãi */
+/* Hẹn giờ "đồng hồ khoẻ": chỉ tính thời gian khi trang còn chạy kịp (nhịp 250 ms không bị trễ quá 2,5 lần).
+   Máy yếu đang vẽ 3D bận tới mức trang đứng hình vài giây thì mạng chưa chậm, chỉ là kết quả chưa kịp xử lý; đồng hồ thường sẽ hết giờ oan và rơi về giọng máy.
+   Có trần cap (mặc định 4 lần ms) để mạng đứt thật vẫn dừng. Trả về hàm huỷ. */
+function calm(ms,cb,cap=ms*4){let acc=0,last=performance.now();const t0=last,id=setInterval(()=>{const n=performance.now(),d=n-last;last=n;if(d<=625)acc+=d;if(acc>=ms||n-t0>=cap){clearInterval(id);cb()}},250);return()=>clearInterval(id)}
 const fetchT=(u,o={},ms=8000)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))};
 const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true,ttsN=0;
 function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.setAttribute('x-webkit-airplay','deny');ttsA.disableRemotePlayback=true;ttsA.preload='auto';
@@ -206,7 +210,7 @@ const ttsNorm=text=>String(text||'').replace(/[‘’]/g,"'").replace(/[“”]/
 function ttsGet(t){let p=ttsMem.get(t);if(p)return p;
   p=(async()=>{const url=TTSU+encodeURIComponent(t);let c=null,r=null;
     try{c=await caches.open(TTSC);r=await c.match(url)}catch(e){c=null}
-    if(!r){r=await fetchT(url,{mode:'cors'},6000);if(!r.ok)throw new Error('http '+r.status);
+    if(!r){{const ac=new AbortController(),cx=calm(6000,()=>ac.abort());try{r=await fetch(url,{mode:'cors',signal:ac.signal})}finally{cx()}}if(!r.ok)throw new Error('http '+r.status);
       if(c){c.put(url,r.clone()).catch(()=>{});
         /* giữ tối đa ~400 câu (khoảng vài MB), xoá câu cũ nhất */
         if(!ttsTrim++)c.keys().then(ks=>{for(const k of ks.slice(0,Math.max(0,ks.length-400)))c.delete(k)}).catch(()=>{})}}
@@ -226,7 +230,7 @@ function ttsPlay(text,fb){const t=ttsNorm(text);
   if(!t||!ttsOk){fb();return}const n=++ttsN,a=ttsEl();let done=false;
   const fail=why=>{if(done||n!==ttsN)return;done=true;try{a.pause()}catch(e){}window.__log&&__log('warn','tts: dùng giọng của máy ('+why+')',{why,online:navigator.onLine});window.__metric&&__metric('counter','tts.device_voice',1,'',{why});fb()};
   try{a.pause()}catch(e){}
-  const wait=setTimeout(()=>fail('timeout'),6500);
+  const wait=calm(6500,()=>fail('timeout'));
   const go=x=>{if(done||n!==ttsN)return;
     /* iPhone: sau khi dùng micro, tiếng hay bị đẩy ra loa thoại (rất nhỏ). Đặt lại phiên âm thanh 'playback' để phát ra loa ngoài */
     if(!micPn)aSess('playback');
@@ -236,7 +240,7 @@ function ttsPlay(text,fb){const t=ttsNorm(text);
       /* File đã nằm trong máy (blob) nên không còn chờ mạng: chỉ quay về giọng máy khi play() bị từ chối hoặc file lỗi.
          Không hẹn giờ ở đây: máy chậm báo 'playing' trễ thì sẽ thành đọc chồng hai giọng. */
       const p=a.play();if(p&&p.then)p.then(()=>{if(n===ttsN)done=true},e=>fail(e&&e.name||'play'))}catch(e){fail('exception')}};
-  ttsGet(t).then(x=>{clearTimeout(wait);go(x)},e=>{clearTimeout(wait);if(n!==ttsN||done)return;
+  ttsGet(t).then(x=>{wait();go(x)},e=>{wait();if(n!==ttsN||done)return;
     if(!(e&&e.name==='AbortError')){ttsOk=false;setTimeout(()=>ttsOk=true,60000)}fail(e&&e.name==='AbortError'?'timeout':'error')})}
 function say(text){
   if(VI_RE.test(String(text||'')))return; /* chữ có dấu tiếng Việt: giọng tiếng Anh sẽ đọc sai, không đọc */
@@ -333,7 +337,7 @@ const G={get THREE(){return THREE},get V2(){return window.V2},get CH(){return CH
   get mesh(){return mesh},get S(){return S},get hAt(){return hAt},get rnd(){return rnd},get RS(){return RS},set RS(v){RS=v?1:0},get freeSpot(){return freeSpot},get solids(){return solids},get WR(){return WR},get ISLK(){return ISLK},get AK(){return AK},get WR0(){return WR0},get LAKE(){return LAKE},get LMK(){return LMK},
   get FX(){return FX},get SFX(){return SFX},get panOf(){return panOf},get toast(){return toast},get floatText(){return floatText},get say(){return say},
   get ask(){return ask},get cheer(){return cheer},get makeQ(){return makeQ},get feed(){return feed},get world(){return world},get send(){return send},get has(){return has},get dist(){return dist},
-  get shells(){return shells},set shells(v){shells=v},get goalN(){return goalN},get castleUpd(){return castleUpd},get EVT(){return EVT},get sky(){return sky},get sun(){return sun},get HEMI(){return HEMI},get sunDisc(){return sunDisc},get jit(){return jit},get dotTex(){return dotTex},get emit(){return emit},get makeDino(){return makeDino},get animDino(){return animDino},get tSec(){return tSec},get DR(){return DR},get drNeed(){return drNeed},get makeOrderQ(){return makeOrderQ},get makeFlyQ(){return makeFlyQ},get bushes(){return bushes},get tree(){return tree},get makeTag(){return makeTag},get V2CH(){return V2CH},get babies(){return babies},get LAY(){return LAY},get CS(){return CS},get FLG(){return FLG},get shuffle(){return shuffle},get nearLmk(){return nearLmk},get water(){return water},get track(){return track},get vils(){return vils},get v2House(){return v2House},get BLDG(){return BLDG},get mergeStatic(){return mergeStatic},get coarse(){return coarse},get TIDE(){return TIDE},get nearNest(){return nearNest},get mapUpd(){return mapUpd},get LV(){return LV},get V2LOD(){return V2LOD},get WATER_Y(){return WATER_Y},get sm(){return sm},get makeCountQ(){return makeCountQ},get makeCritter(){return makeCritter},get G0(){return G0},get faceC(){return faceC},get villager(){return villager},get canopy(){return canopy},get blobShadow(){return blobShadow},get SHADOWLESS(){return SHADOWLESS},get DYNC(){return DYNC},get HOME(){return HOME},get VISIT(){return VISIT},get gotoCh(){return gotoCh},get misDraw(){return misDraw},get COLS(){return COLS},get HEX(){return HEX},get v2Baby(){return v2Baby},get turn(){return turn},get push(){return push},get ITEMS(){return ITEMS},get saveAll(){return saveAll},get KINDS(){return KINDS},get started(){return started},get paused(){return paused}};
+  calm,get shells(){return shells},set shells(v){shells=v},get goalN(){return goalN},get castleUpd(){return castleUpd},get EVT(){return EVT},get sky(){return sky},get sun(){return sun},get HEMI(){return HEMI},get sunDisc(){return sunDisc},get jit(){return jit},get dotTex(){return dotTex},get emit(){return emit},get makeDino(){return makeDino},get animDino(){return animDino},get tSec(){return tSec},get DR(){return DR},get drNeed(){return drNeed},get makeOrderQ(){return makeOrderQ},get makeFlyQ(){return makeFlyQ},get bushes(){return bushes},get tree(){return tree},get makeTag(){return makeTag},get V2CH(){return V2CH},get babies(){return babies},get LAY(){return LAY},get CS(){return CS},get FLG(){return FLG},get shuffle(){return shuffle},get nearLmk(){return nearLmk},get water(){return water},get track(){return track},get vils(){return vils},get v2House(){return v2House},get BLDG(){return BLDG},get mergeStatic(){return mergeStatic},get coarse(){return coarse},get TIDE(){return TIDE},get nearNest(){return nearNest},get mapUpd(){return mapUpd},get LV(){return LV},get V2LOD(){return V2LOD},get WATER_Y(){return WATER_Y},get sm(){return sm},get makeCountQ(){return makeCountQ},get makeCritter(){return makeCritter},get G0(){return G0},get faceC(){return faceC},get villager(){return villager},get canopy(){return canopy},get blobShadow(){return blobShadow},get SHADOWLESS(){return SHADOWLESS},get DYNC(){return DYNC},get HOME(){return HOME},get VISIT(){return VISIT},get gotoCh(){return gotoCh},get misDraw(){return misDraw},get COLS(){return COLS},get HEX(){return HEX},get v2Baby(){return v2Baby},get turn(){return turn},get push(){return push},get ITEMS(){return ITEMS},get saveAll(){return saveAll},get KINDS(){return KINDS},get started(){return started},get paused(){return paused}};
 const CHM=(()=>{const f=window.DCH&&window.DCH[HOME?'home':CH];if(!f){if(HOME)throw new Error('Chưa tải được Tổ của bạn. Kiểm tra mạng rồi mở lại.');if(CHC.mod)throw new Error('Chưa tải được code của chương '+CH+'. Kiểm tra mạng rồi mở lại.');return{}}return f(G)||{}})();
 /* Kỹ năng rơi và biểu cảm của khủng long (dino/buff.js). Không tải được thì mọi móc là 1/không làm gì: luật như cũ */
 const BUF=window.DinoBuff?DinoBuff(G,{get prey(){return prey},get cams(){return cams}}):{spd:()=>1,hun:()=>1,reach:()=>1,star:()=>1,sneak:()=>false,drop(){},mood(){},face(){},tick(){},net:()=>({}),rx(){},txt:p=>p.food<30?'Mệt mỏi':p.food>72?'Khỏe mạnh':'Hơi đói'};
