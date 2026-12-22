@@ -42,7 +42,7 @@
     cap: { yard: { fruit: 30, gem: 0 }, bank: { fruit: 40, gem: 20 } }, rate: { fruit: 2, gem: 0 } });
 
   DinoCh('home', G => {
-    let H = blank(), me = null, at = Date.now(), inited = 0, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
+    let H = blank(), me = null, at = Date.now(), inited = 0, loading = 0, failed = 0, rN = 0, rT = 3, online = false, busy = 0, putT = 0, refT = 0, tt = 0, sig = '', wseq = 0;
     /* wseq tăng mỗi khi bé đổi tổ trên máy (lên cấp): câu trả lời của request gửi đi trước đó là bản cũ, bỏ qua */
     const kids = [], grp = {};                          // khủng long con đang hiện; nhóm hình của từng công trình
     const code = () => me && me.code, VISIT = G.VISIT || '';
@@ -72,12 +72,14 @@
       else if (r && r.status === 429) putT = setTimeout(put, 11000);
       return false;
     }
-    async function load() {
+    /* Lần nối đầu hỏng (mạng yếu, máy chủ vừa khởi động nên quá 8 s) thì thử lại 3, 6, 12, 24, 30 s...: trước đây không thử lại nên Tổ nằm "chưa nối được" mãi */
+    async function load() { if (loading) return; loading = 1; try { await load0(); } finally { loading = 0; } }
+    async function load0() {
       if (VISIT) {
         // khách vào từ cổng, không đứng chồng lên chủ tổ (ai cũng xuất hiện ở giữa tổ)
         try { const g = G.P[0].d.g; g.position.set(AT.gate[0] + 1.6, hAt(AT.gate[0] + 1.6, AT.gate[1] - 5.5), AT.gate[1] - 5.5); g.rotation.y = Math.PI; } catch (e) { }
         render(); const ok = await loadPub(); render(); try { G.misDraw(); } catch (e) { }
-        if (!ok) { G.toast('Không mở được tổ của bạn ấy. Kiểm tra mạng rồi thử lại nhé!'); return; }
+        if (!ok) { if (!failed++) G.toast('Không mở được tổ của bạn ấy. Kiểm tra mạng rồi thử lại nhé!'); return; }
         G.toast('Bạn đang thăm Tổ của ' + H.name + '. Ra cổng để tặng quà, tới cột kiếm để đột kích!'); net.start(); return;
       }
       const c = LS.get('dinoHome:' + code()); if (c && c.v === 1) { H = { ...blank(), ...c }; at = Date.now(); }
@@ -86,7 +88,7 @@
       const s0 = wseq, r = await req(''); if (r && r.ok) { const d = await r.json().catch(() => null); if (s0 === wseq) take(d); }
       if (online) await put();                         // mỗi lần vào tổ ghi một lần: gộp khủng long con trong hàng chờ, đồ mới trên kệ
       render();
-      if (!online) G.toast('Chưa nối được máy chủ. Tổ đang hiện bản lưu trên máy, chưa thu hoạch được.');
+      if (!online) { if (!failed++) G.toast('Chưa nối được máy chủ. Tổ đang hiện bản lưu trên máy, chưa thu hoạch được.'); }
       else { visitors(); net.start(); if (arr) G.toast(arr + ' khủng long con vừa về Tổ! Chúng đang vào chuồng bên trái. Tới chuồng để cho ăn nhé!'); }
     }
     /* vào tổ: báo bạn nào đã ghé từ lần trước (nhật ký do máy chủ ghi) */
@@ -569,6 +571,7 @@
       tick(dt) {
         tt += dt; const { P, started, hAt, turn, animDino } = G;
         if (!inited && started && P[0] && P[0].code) { inited = 1; me = P[0]; load(); }
+        if (inited && !online && !loading && (rT -= dt) <= 0) { rT = Math.min(30, 3 * 2 ** rN++); load(); }
         if (inited && (refT -= dt) <= 0) { refT = 60; if (VISIT) { if (online) loadPub().then(ok => ok && render()); } else refresh(); }
         net.tick(dt);
         if (grp.yard && grp.yard.userData.y !== (y => y.fruit + ':' + y.gem)(yardNow())) buildYard();
