@@ -215,7 +215,11 @@ function ttsGet(t){let p=ttsMem.get(t);if(p)return p;
   if(ttsMem.size>40){const k=ttsMem.keys().next().value,o=ttsMem.get(k);ttsMem.delete(k);o.then(x=>setTimeout(()=>URL.revokeObjectURL(x.u),60000),()=>{})}
   return p}
 /* Tải trước một câu sẽ đọc (không phát) */
-function ttsPre(text){if(tts||!ttsOk)return;const t=ttsNorm(text);if(t)ttsGet(t).catch(()=>{})}
+/* low=true: câu phụ (đáp án, đoạn văn), chờ các câu đang tải xong mới tải để không giành đường truyền của câu sắp đọc ngay (mạng điện thoại yếu) */
+const ttsFly=new Set();
+function ttsPre(text,low){if(tts||!ttsOk)return;const t=ttsNorm(text);if(!t)return;
+  const go=()=>{const p=ttsGet(t);if(ttsFly.has(p))return;ttsFly.add(p);const d=()=>ttsFly.delete(p);p.then(d,d);p.catch(()=>{})};
+  if(low&&ttsFly.size&&!ttsMem.has(t))Promise.allSettled([...ttsFly]).then(()=>{if(!tts&&ttsOk)go()});else go()}
 /* Ngừng câu đang đọc (kể cả câu còn đang tải) */
 function ttsStop(){ttsN++;try{ttsEl().pause()}catch(e){}}
 function ttsPlay(text,fb){const t=ttsNorm(text);
@@ -235,6 +239,7 @@ function ttsPlay(text,fb){const t=ttsNorm(text);
   ttsGet(t).then(x=>{clearTimeout(wait);go(x)},e=>{clearTimeout(wait);if(n!==ttsN||done)return;
     if(!(e&&e.name==='AbortError')){ttsOk=false;setTimeout(()=>ttsOk=true,60000)}fail(e&&e.name==='AbortError'?'timeout':'error')})}
 function say(text){
+  if(VI_RE.test(String(text||'')))return; /* chữ có dấu tiếng Việt: giọng tiếng Anh sẽ đọc sai, không đọc */
   const fb=()=>{try{const S=speechSynthesis,go=()=>{try{const u=new SpeechSynthesisUtterance(text);const vs=S.getVoices(),v=vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));u.lang=v?v.lang:'en-GB';if(v)u.voice=v;u.rate=.85;S.resume();S.speak(u)}catch(e){}};
     if(S.speaking||S.pending){S.cancel();setTimeout(go,150)}else go()}catch(e){}};
   if(tts)tts.speak(text,{language:'en',rate:.75}).catch(e=>{if(e&&e.code==='not_granted')tts=null;if(!e||e.code!=='viewer_stopped')ttsPlay(text,fb)});else ttsPlay(text,fb)}
@@ -1939,19 +1944,19 @@ function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);{const w=pn
   pn.el.hidden=false;p.busy=true;const fb=pn.q('fb');fb.textContent='';fb.className='fb';pn.q('next').hidden=true}
 function ask(p,q,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage&&!q.html;if(q.html)pa.innerHTML=q.html;else pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
-  const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.06+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
+  const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.04+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
   /* Giọng đọc là giọng tiếng Anh: câu hướng dẫn viết tiếng Việt mà đưa vào đọc thì ra tiếng lạ (bỏ hết chữ có dấu).
      Câu nào có lời dẫn tiếng Việt phải ghi kèm bản đọc tiếng Anh ở q.sq (vd "Choose the correct sentence."); tests/data/spoken.test.mjs
      kiểm tra điều này. Lỡ thiếu thì đọc các lựa chọn (tiếng Anh), không bao giờ đưa tiếng Việt vào giọng đọc. */
-  let qs=q.sq||(q.passage?q.passage+' '+q.q:q.q.replace('___','blank'));const qfb=VI_RE.test(qs);if(qfb){qs=q.pics?'':q.opts.join('. ');window.__log&&__log('warn','câu hỏi thiếu bản đọc tiếng Anh (sq)',{id:q.id})}
-  const l=pn.q('listen');l.hidden=false;l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(qs);
+  let qs=q.sq||(q.passage?q.passage+(VI_RE.test(q.q||'')?'':' '+q.q):q.q.replace('___','blank'));const qfb=VI_RE.test(qs);if(qfb){qs=q.pics?'':q.opts.join('. ');window.__log&&__log('warn','câu hỏi thiếu bản đọc tiếng Anh (sq)',{id:q.id})}
+  const l=pn.q('listen');l.hidden=false;l.style.display='';l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(qs);
   if(q.order){renderOrder(pn,q);l.textContent='Nghe gợi ý';l.onclick=()=>say(q.say)}
-  if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},350)}
+  if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},120)}
   /* Tự đọc câu hỏi tiếng Anh khi bảng hiện ra (bài đọc chỉ đọc câu hỏi, không đọc cả đoạn văn để bé tự đọc).
      Câu hướng dẫn tiếng Việt, bài nghe (đã tự đọc ở trên) và bài xếp câu (đọc ra là lộ đáp án) thì không đọc. */
-  else if(!q.order&&qs&&!qfb){const t=qs.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},350)}
+  else if(!q.order&&qs&&!qfb){const t=qs.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},120)}
   /* Tải trước các câu sẽ đọc tiếp (câu tự đọc ở trên đã tải từ lúc gọi say) để bấm "Nghe" là có tiếng ngay */
-  ttsPre(q.say);if(q.passage)ttsPre(q.passage+' '+q.q)}
+  ttsPre(q.say,1);if(q.passage)ttsPre(q.passage+' '+q.q,1)}
 const VI_RE=/[ăâđêôơưạảãàáậầấẩẫằắẳẵặèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
 const OOPS=['Tiếc quá!','Chưa đúng rồi!','Cố lên nào!','Lần sau nhé!'];
 const CHEER=['Giỏi quá!','Tuyệt vời!','Đúng rồi, siêu thật!','Xuất sắc!','Hoan hô!','Quá đỉnh!'];
@@ -2026,7 +2031,7 @@ function choose(pn,k){const c=pn.cur;if(!c||c.done)return;if(c.q.order&&!c.q.bui
   const P0=c.p||{},st=P0.qRun=ok?(P0.qRun||0)+1:0,gold=ok&&st>=3&&st%3===0;
   const fb=pn.q('fb'),ch=gold?st+' câu đúng liền!':ok?CHEER[Math.random()*CHEER.length|0]:k<0?'Hết giờ rồi!':OOPS[Math.random()*OOPS.length|0];fb.className='fb fw '+(ok?'ok':'no');fb.textContent=ch;
   if(ok){fireworks(pn,ch,gold);const b=pn.q('opts').children[k];if(b)flyStars(b,c.p,gold?10:6)}else oops(pn,ch);
-  if(ok){const l=pn.q('listen');l.textContent='Nghe đáp án';l.onclick=()=>say(q.say)}const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
+  if(ok){const l=pn.q('listen');l.style.display='';l.textContent='Nghe đáp án';l.onclick=()=>say(q.say)}const n=pn.q('next');n.hidden=false;n.onclick=()=>closeQ(pn);
   c.auto=setTimeout(()=>closeQ(pn),1000)}
 function closeQ(pn){const c=pn.cur;if(!c)return;clearTimeout(c.auto);pn.cur=null;pn.el.hidden=true;c.p.busy=false;if(c.ok)happy(c.p);c.cb(c.ok)}
 /* Sao bay từ ô trả lời về ô đếm sao (góc màn hình) rồi ô đếm nảy lên: bé thấy câu đúng đổi thành sao. Máy bật "giảm chuyển động" thì chỉ nảy ô đếm */
@@ -2096,13 +2101,15 @@ async function recMic(pn){const s=pn.spk,fb=pn.q('fb');
   let st;try{st=await getMic()}catch(e){micPn=null;const den=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
     fb.className='fb no';fb.textContent=micErrMsg(e)+(den?'':' Chuyển sang xếp câu nhé.');if(!den)setTimeout(()=>{if(pn.spk===s){s.mode='read';renderSpk(pn)}},1300);return}
   if(pn.spk!==s){st.getTracks().forEach(t=>t.stop());micPn=null;return}
-  const ty=recType(),ch=[];let rec;try{rec=ty?new MediaRecorder(st,{mimeType:ty}):new MediaRecorder(st)}catch(e){st.getTracks().forEach(t=>t.stop());micPn=null;return mic(pn)}
+  const ty=recType(),ch=[];let rec;try{rec=ty?new MediaRecorder(st,{mimeType:ty,audioBitsPerSecond:32000}):new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(e){st.getTracks().forEach(t=>t.stop());micPn=null;return mic(pn)}
   s.rec=rec;s.live=true;s.final='';s.partial='';micBtn(pn);pn.q('heard').classList.remove('marks');pn.q('heard').textContent='Đang nghe…';const t0=Date.now();
   rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());aSess('playback');clearTimeout(s.to);s.rec=null;s.live=false;micPn=null;micBtn(pn);if(pn.spk!==s)return;
     if(Date.now()-t0<700){fb.className='fb no';fb.textContent='Bấm nút rồi đọc to cả câu nhé!';pn.q('heard').textContent='';return}
     sttCheck(pn,new Blob(ch,{type:(rec.mimeType||ty||'audio/mp4')}))};
-  rec.start();clearTimeout(s.to);s.to=setTimeout(()=>{if(rec.state==='recording')rec.stop()},12000)}
+  sttWarm(ty);rec.start();clearTimeout(s.to);s.to=setTimeout(()=>{if(rec.state==='recording')rec.stop()},12000)}
+/* Làm nóng đường tới máy chủ lúc bé đang nói: hỏi trước (preflight CORS) và mở sẵn kết nối, đến lúc gửi bài ghi âm khỏi chờ thêm */
+function sttWarm(ty){try{fetch(STTU,{method:'POST',headers:{'content-type':(ty||'audio/mp4').split(';')[0]},body:new Blob([new Uint8Array(8)])}).catch(()=>{})}catch(e){}}
 async function sttCheck(pn,blob){const s=pn.spk,fb=pn.q('fb'),h=pn.q('heard');s.busyChk=true;h.textContent='Đang chấm…';const b=pn.q('micB');if(b)b.textContent='Đang chấm…';
   let j=null;try{const ct=(blob.type||'audio/mp4').split(';')[0];const r=await fetch(STTU,{method:'POST',headers:{'content-type':ct},body:blob});if(r.ok)j=await r.json();else console.warn('stt',r.status,await r.text())}catch(e){console.warn('stt',e)}
   s.busyChk=false;micBtn(pn);if(pn.spk!==s)return;

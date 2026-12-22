@@ -129,3 +129,34 @@ test('câu Nói: xếp đúng hay sai đều có hiệu ứng lớn, không lộ
   await expect(pn).toBeHidden({ timeout: 20_000 });
   await expect(page.locator('.fwTxt')).toHaveCount(0, { timeout: 20_000 });
 });
+
+// Câu hướng dẫn tiếng Việt (vd. câu khinh khí cầu "Chọn câu đúng..."): nút "Nghe câu hỏi" vẫn hiện và đọc bản tiếng Anh
+// (q.sq, vd "Choose the correct sentence."), không bao giờ đưa chữ Việt cho giọng tiếng Anh đọc (nghe rất kì).
+// Lỡ câu thiếu sq thì nút đọc các lựa chọn tiếng Anh (Tung không muốn ẩn nút, 20/12/2026).
+test('câu hướng dẫn tiếng Việt: nút Nghe đọc bản tiếng Anh, không đọc chữ Việt', async ({ page }) => {
+  await page.route('**/dino/game.js*', async route => {
+    const r = await route.fetch(); const t = (await r.text()).replace('window.__v2play={', 'window.__ask=(...a)=>ask(...a);window.__pl=()=>P;window.__say=t=>say(t);window.__v2play={');
+    await route.fulfill({ response: r, body: t });
+  });
+  await quickStartLocal(page, 1, 1);
+  const pn = page.locator('body > .qp').first();
+  await page.evaluate(() => {
+    window.__said = []; window.__say('Chọn câu đúng để khinh khí cầu cất cánh:');
+    window.__ask(window.__pl()[0], { id: 't-vi', tag: 'Kế hoạch', q: 'Chọn câu đúng để khinh khí cầu cất cánh:', sq: 'Choose the correct sentence.', opts: ['I want to go.', 'I wants to go.', 'I want go.', 'I want to going.'], ans: 'I want to go.', say: 'I want to go.', time: 30 }, () => {});
+  });
+  await expect(pn.locator('.qtext')).toContainText('Chọn câu đúng');
+  await expect(pn.locator('.listen')).toBeVisible();
+  // tự đọc bản tiếng Anh khi bảng hiện ra; bấm nút cũng đọc bản đó
+  await expect.poll(() => page.evaluate(() => window.__said.slice())).toContain('Choose the correct sentence.');
+  await page.evaluate(() => { window.__said = []; document.querySelector('body > .qp .listen').click(); });
+  await expect.poll(() => page.evaluate(() => window.__said.slice())).toContain('Choose the correct sentence.');
+  expect(await page.evaluate(() => window.__said.filter(t => /[ăâđêôơư]/i.test(t)))).toEqual([]);
+  // Bấm đúng rồi đọc nút Nghe NGAY trong cùng một lệnh: bảng tự đóng sau 1 s nên chờ bằng expect sẽ chạy đua trên máy CI chậm
+  const after = await page.evaluate(() => {
+    const q = document.querySelector('body > .qp'), b = [...q.querySelectorAll('.opts button')].find(x => /I want to go\.$/.test(x.textContent));
+    b.click();
+    const l = q.querySelector('.listen');
+    return { shown: getComputedStyle(l).display !== 'none', text: l.textContent };
+  });
+  expect(after).toEqual({ shown: true, text: 'Nghe đáp án' });
+});

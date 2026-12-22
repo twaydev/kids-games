@@ -12,6 +12,7 @@
 
 ## Bài học mỗi ngày (mới nhất trước)
 
+- [Candle là gì?](https://kids.tway.dev/articles/candle-la-gi): “candle” nghĩa là cây nến
 - [Star là gì?](https://kids.tway.dev/articles/star-la-gi): “star” nghĩa là ngôi sao
 - [Christmas tree là gì?](https://kids.tway.dev/articles/christmas-tree-la-gi): “Christmas tree” nghĩa là cây thông Noel
 - [Reindeer là gì?](https://kids.tway.dev/articles/reindeer-la-gi): “reindeer” nghĩa là tuần lộc
