@@ -191,5 +191,25 @@
   "pic": "🎄",
   "level": "starters",
   "event": "xmas"
+ },
+ {
+  "n": 20,
+  "slug": "star-la-gi",
+  "date": "2026-12-20",
+  "word": "star",
+  "vi": "ngôi sao",
+  "pic": "⭐",
+  "level": "starters",
+  "event": "xmas"
+ },
+ {
+  "n": 21,
+  "slug": "candle-la-gi",
+  "date": "2026-12-22",
+  "word": "candle",
+  "vi": "cây nến",
+  "pic": "🕯️",
+  "level": "movers",
+  "event": "xmas"
  }
 ]

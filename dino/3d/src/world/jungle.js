@@ -110,6 +110,13 @@ function blob(b, cen, r, det, cTop, cBot, canopyC, f, R, sy = 1) {
   ico.dispose();
 }
 
+/** Bóng nướng sẵn cho đá: chỗ lõm (nz < 1) và phần sát đất tối lại, pha chút xanh tím. nz: độ phồng của đỉnh, y: độ cao đỉnh. */
+function rockAO(c, nz, y) {
+  const a = (.62 + .38 * THREE.MathUtils.smoothstep(nz, .84, 1.06)) * (.56 + .44 * THREE.MathUtils.smoothstep(y, -.28, .32));
+  c.multiplyScalar(a); c.b *= 1 + (1 - a) * .22;
+  return c;
+}
+
 /* ---------- các loài cây ---------- */
 const MK = {
   bamboo(R, hi) {
@@ -191,7 +198,7 @@ const MK = {
         const nz = 1 + .18 * Math.sin(_v.x * 3 + ph[0]) * Math.sin(_v.z * 2.6 + ph[1]) + .1 * Math.sin(_v.y * 5 + ph[2]);
         const p = _v.clone().multiplyScalar(nz); p.y = p.y < 0 ? p.y * .3 : p.y * .75;
         const moss = THREE.MathUtils.smoothstep(_v.y, .25, .7), c = col(0x8a877e).lerp(col(0x5c8a3a), moss * .85).multiplyScalar(.7 + .3 * (_v.y * .5 + .5));
-        map.set(key, b.v(p, _v.clone(), c, 0));
+        map.set(key, b.v(p, _v.clone(), rockAO(c, nz, p.y), 0));
       }
       idx.push(map.get(key));
     }
@@ -338,7 +345,7 @@ const MK = {
         const nz = 1 + .2 * Math.sin(_v.x * 3 + ph[0]) * Math.sin(_v.z * 2.6 + ph[1]) + .1 * Math.sin(_v.y * 5 + ph[2]);
         const p = _v.clone().multiplyScalar(nz); p.y = p.y < 0 ? p.y * .3 : p.y * .75;
         const sn = SNOW && _v.y > .45, L0 = b.L; if (sn) b.L = 0;
-        map.set(key, b.v(p, _v.clone(), sn ? col(0xeef4ff) : col(0xffffff).multiplyScalar(.62 + .45 * (_v.y * .5 + .5) + .06 * Math.sin(_v.x * 7 + ph[2])), 0));
+        map.set(key, b.v(p, _v.clone(), rockAO(sn ? col(0xeef4ff) : col(0xffffff).multiplyScalar(.62 + .45 * (_v.y * .5 + .5) + .06 * Math.sin(_v.x * 7 + ph[2])), nz, p.y), 0));
         b.L = L0;
       }
       idx.push(map.get(key));
@@ -641,6 +648,17 @@ export function tick(t) {
   uT.value = t;
   if (!BM) return;
   if (t - acc > .12 || t < acc) { acc = t; update(false); }
+}
+
+/** Chỗ đứng của mọi cây, đá đã ghi (sau build): x, z, bán kính tán/khối r, chiều cao h (m), loài. Dùng cho bóng chân (contact.js). */
+export function feet() {
+  const out = [];
+  for (const r of REC) {
+    const D = DIM[r.kind]; if (!D) continue;
+    const e = r.m.elements, sc = Math.hypot(e[0], e[1], e[2]);
+    out.push({ x: r.x, z: r.z, r: D[1] * sc, h: D[0] * sc, kind: r.kind });
+  }
+  return out;
 }
 
 /** Số liệu để test và báo cáo. */
