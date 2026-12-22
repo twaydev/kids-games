@@ -4,7 +4,7 @@ DinoKit(30, {
   tT: 'Đồ rơi dưới biển', cN: 'đã lên tàu', intro: 'Đồ đạc rơi xuống đáy biển rồi! Đọc thẻ, tìm đúng món rồi dẫn về tàu ngầm.',
   lbl: 'Là cái này!', give: 'Giao cho tàu ngầm', item: 'divemask', station: 'sub',
   /* boss: Cá mập Khổng lồ đứng ở bãi cát phía tây bắc, hiện sau khi giao đủ đồ; đấu 3 vòng, thắng thì nó hồng lên thành bạn */
-  boss: { n: 'Cá mập Khổng lồ', at: [-30, 68], r: 16, sc: .85, skin: 0x6c8aa8, col: 0xff9ac8, lbl: 'Đấu Cá mập Khổng lồ', win: 'The big shark is our friend now!',
+  boss: { n: 'Cá mập Khổng lồ', at: [-30, 68], r: 13, sc: .6, skin: 0x6c8aa8, col: 0xff9ac8, lbl: 'Đấu Cá mập Khổng lồ', win: 'The big shark is our friend now!',
     m: [['s', 0x6c8aa8, [1], [0, 3.2, 0], 0, [7, 3, 3]], ['s', 0xeef4f8, [1], [0, 2.3, .6], 0, [6.2, 1.9, 2.5]], ['k', 0x6c8aa8, [1.5, 3.4, 8], [0, 6.4, 0], [0, 0, 0]], ['k', 0x6c8aa8, [1.4, 4, 8], [-7.8, 3.4, 0], [0, 0, 1.57]],
       ['k', 0x6c8aa8, [.9, 2.4, 6], [-1, 1.4, 2.6], [.9, 0, 0]], ['k', 0x6c8aa8, [.9, 2.4, 6], [-1, 1.4, -2.6], [-.9, 0, 0]], ['s', 0xffffff, [.55], [5.2, 4.1, 1.7]], ['s', 0x161616, [.3], [5.5, 4.1, 1.95]],
       ['s', 0xffffff, [.55], [5.2, 4.1, -1.7]], ['s', 0x161616, [.3], [5.5, 4.1, -1.95]], ['b', 0xffffff, [.5, .7, 3.2], [6.9, 2.2, 0]], ['k', 0xffffff, [.35, .9, 5], [6.6, 2.7, 1], [3.14, 0, 0]], ['k', 0xffffff, [.35, .9, 5], [6.6, 2.7, -1], [3.14, 0, 0]]] },
