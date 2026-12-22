@@ -428,7 +428,7 @@ MAT.customProgramCacheKey = () => 'jungle-v2';
    màu lấy từ texture gốc rồi nướng thành màu đỉnh (không cần texture), đá giữ nguyên. Chỉ dùng ở chương bật cờ gob
    (enable(..., {mega: true})): loài v1 round/fruit/oak/maple/mango/birch -> mkTree, conifer/pine/spruce -> mkPine, stone -> mkRock. */
 let MEGA = false, MD = null;
-const MEGA_SRC = { mkTree: ['CommonTree_3', 'CommonTree_4', 'CommonTree_5'], mkPine: ['Pine_4', 'Pine_5'], mkRock: ['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], mkTwist: ['TwistedTree_2'] };
+const MEGA_SRC = { mkTree: ['CommonTree_3', 'CommonTree_4', 'CommonTree_5'], mkPine: ['Pine_4', 'Pine_5'], mkRock: ['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], mkTwist: ['TwistedTree_2'], mkBush: ['Bush_Common'] };
 const REMAP = { round: 'mkTree', oak: 'mkTree', maple: 'mkTree', mango: 'mkTree', fruit: 'mkTree', birch: 'mkTree', birchE: 'mkTree', conifer: 'mkPine', pine: 'mkPine', spruce: 'mkPine', stone: 'mkRock', acacia: 'mkTree', palm: 'mkTwist', baobab: 'mkTwist' };
 /** Tải megakit.json (gọi trước khi dựng đảo; lỗi mạng thì trả false và cây v1 giữ nguyên). */
 export async function loadMega() {
@@ -462,6 +462,15 @@ function baked(kind, hi, v) {
   ng.computeBoundingSphere(); ng.computeBoundingBox();
   return ng;
 }
+let _bushMat = null;
+/** Bụi MegaKit (Bush_Common) cho bụi quả của game: Mesh dùng vật liệu màu đỉnh riêng (game gộp tĩnh theo vật liệu). */
+export function bushMesh(hi) {
+  if (!MEGA) return null;
+  _bushMat = _bushMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(baked('mkBush', !!hi, 0), _bushMat);
+  m.castShadow = true; m.userData.shared = false;
+  return m;
+}
 for (const kd of Object.keys(MEGA_SRC)) MK[kd] = (R, hi, v) => baked(kd, hi, v);
 
 /* ---------- ghi cây lúc dựng đảo, dựng một BatchedMesh sau ---------- */
@@ -480,6 +489,7 @@ export function enable(v, o = {}) {
   return on;
 }
 export const isOn = () => on;
+export const megaOn = () => MEGA;
 /** Hiệu ứng của chương đang chơi: {shafts, motes, dapple, few}. Mức Thấp bỏ tia nắng và bóng lá lốm đốm (tốn sức vẽ trên máy yếu). */
 export const fx = () => { const f = FXP[CHN] || FXP.def; return LO ? (f.motes ? { motes: f.motes, few: 1 } : {}) : f; };
 

@@ -100,4 +100,4 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
   nướng sẵn (màu lấy từ texture thành màu đỉnh, giảm poly bằng meshoptimizer: cây ~1.2-1.6k tam giác bản gần, ~0.5k bản xa,
   thân gỗ giữ riêng, đá 100-500). `jungle.loadMega()` tải file, `enable(..., {mega: true})` đổi loài v1
   round/fruit/oak/maple/mango/birch -> mkTree, conifer/pine/spruce -> mkPine, stone -> mkRock. Cây dựng bằng
-  acacia -> mkTree, palm/baobab -> mkTwist (TwistedTree_2, đổi kênh đỏ/xanh cho lá ra màu xanh). Bụi (quả hái được) giữ bản v1.
+  acacia -> mkTree, palm/baobab -> mkTwist (TwistedTree_2, đổi kênh đỏ/xanh cho lá ra màu xanh). Bụi quả dùng Bush_Common (`jungle.bushMesh`), quả hái được vẫn là bản v1.
