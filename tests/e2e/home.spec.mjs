@@ -78,6 +78,22 @@ test('đang chơi đảo online riêng: về Tổ rồi bấm "Quay lại chơi"
   await expect(page.locator('#socB')).toBeVisible();
 });
 
+test('Tổ nối lại máy chủ khi lần đầu hỏng (mạng yếu): thử lại rồi nối được, không kẹt "chưa nối"', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 240_000 : 120_000);
+  // hai lần đọc Tổ đầu tiên bị cắt như mạng điện thoại yếu
+  let cut = 0;
+  await page.route(/^https:\/\/sync\.tway\.dev\/home\/me\//, r => (r.request().method() === 'GET' && cut++ < 2 ? r.abort() : r.fallback()));
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })));
+  await page.goto('/dino/?home=1&event=none');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  await expect.poll(() => cut, { timeout: 30_000 }).toBeGreaterThanOrEqual(1);
+  expect((await dbg(page)).online).toBe(false);
+  // thử lại sau 3 s, 6 s: nối được mà không cần vào lại
+  await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 90_000 : 45_000 }).toBe(true);
+  expect(cut).toBeGreaterThanOrEqual(3);
+});
+
 test('khủng long con trong hàng chờ về Tổ và được lưu lên máy chủ', async ({ page }) => {
   await openHome(page);
   const code = await page.evaluate(() => window.__v2play.P[0].code);
