@@ -42,7 +42,7 @@ test('từ màn chơi về Tổ bằng nút tròn trên màn chơi, Tổ không 
   await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
   expect(await page.evaluate(() => window.__v2play.prey.length)).toBe(0);
   await expect(page.locator('#misT')).toContainText('Tổ của');
-  await expect(page.locator('#eggs')).toContainText('0/30 khủng long con');
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1 · 0/30 khủng long con');
   // Tổ không ghi đè chương đang chơi
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('dinoLast')))).toMatchObject({ ch: 2 });
   // Từ Tổ: nút tròn "Quay lại chơi" -> mở lại chương 2, một máy
@@ -84,7 +84,7 @@ test('khủng long con trong hàng chờ về Tổ và được lưu lên máy c
   await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify([{ kind: 'tri', col: 3, s: .5 }, { kind: 'rex', col: 0, s: .35 }])), code);
   await openHome(page);
   await expect.poll(() => dbg(page).then(d => [d.H.babies.length, d.q, d.kids])).toEqual([2, 0, 2]);
-  await expect(page.locator('#eggs')).toContainText('2/30 khủng long con');
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1 · 2/30 khủng long con');
   // máy chủ giữ đúng 2 bé (đọc thẳng, không qua bản lưu trên máy)
   const srv = await page.evaluate(c => fetch('https://sync.tway.dev/home/me/' + c, { cache: 'no-store' }).then(r => r.json()), code);
   expect(srv.babies).toEqual([{ kind: 'tri', col: 3, s: .5 }, { kind: 'rex', col: 0, s: .35 }]);
@@ -165,6 +165,8 @@ test('xây vườn quả bằng sao và một câu hỏi; thu hoạch khi kho ng
   }
   await expect.poll(() => dbg(page).then(d => [d.H.bld.orchard, d.H.rate.fruit])).toEqual([1, 4]);
   expect(await page.evaluate(() => window.__v2play.P[0].stars)).toBe(70);
+  await expect.poll(() => dbg(page).then(d => d.H.nest && [d.H.nest.lv, d.H.nest.pts, d.H.nest.next])).toEqual([1, 1, 3]);   // máy chủ tính điểm Tổ: 1 điểm, cấp 1, cấp 2 cần 3
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1');
   await goTo(page, 'orchard');   // lúc trả lời khủng long có thể nhích đi
   await expect(page.locator('#actHint')).toContainText('Nâng Vườn quả (60 sao)');
 });
@@ -188,7 +190,7 @@ test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào T�
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
   // 2 bé hiện trong Tổ (hàng chờ gửi lên máy chủ khi vào Tổ)
   await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(2);
-  await expect(page.locator('#eggs')).toContainText('2/30 khủng long con');
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1 · 2/30 khủng long con');
   expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({ '1|local1': 2 });
   await expect.poll(() => page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]').length, code), { timeout: 20_000 }).toBe(0);
   // quay lại chơi: 2 bé vẫn theo mẹ trên đảo; nở thêm 1 bé, xong chương thì chỉ bé mới về Tổ
