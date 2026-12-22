@@ -147,6 +147,12 @@ test('câu hướng dẫn tiếng Việt: ẩn nút Nghe, không đọc chữ Vi
   await expect(pn.locator('.listen')).toBeHidden();
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => window.__said.join(' | '))).not.toMatch(/Ch/);
-  await pn.locator('.opts button').filter({ hasText: /^1?I want to go\.$/ }).first().click();
-  await expect(pn.locator('.listen')).toBeVisible();
+  // Bấm đúng rồi đọc nút Nghe NGAY trong cùng một lệnh: bảng tự đóng sau 1 s nên chờ bằng expect sẽ chạy đua trên máy CI chậm
+  const after = await page.evaluate(() => {
+    const q = document.querySelector('body > .qp'), b = [...q.querySelectorAll('.opts button')].find(x => /I want to go\.$/.test(x.textContent));
+    b.click();
+    const l = q.querySelector('.listen');
+    return { shown: getComputedStyle(l).display !== 'none', text: l.textContent };
+  });
+  expect(after).toEqual({ shown: true, text: 'Nghe đáp án' });
 });
