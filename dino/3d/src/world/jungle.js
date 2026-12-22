@@ -366,11 +366,11 @@ const MK = {
 };
 /** Số dáng khác nhau mỗi loài (mỗi dáng có bản gần và bản xa). */
 const NV = { bamboo: 3, banana: 3, areca: 3, banyan: 2, fern: 2, tuft: 2, rock: 3,
-  round: 3, oak: 2, maple: 2, mango: 2, fruit: 3, birch: 2, birchE: 2, conifer: 3, pine: 2, spruce: 2, redwood: 2, cypress: 2, shroom: 2, palm: 3, acacia: 2, baobab: 2, grass: 2, stone: 3, mkTree: 3, mkPine: 2, mkRock: 3 };
+  round: 3, oak: 2, maple: 2, mango: 2, fruit: 3, birch: 2, birchE: 2, conifer: 3, pine: 2, spruce: 2, redwood: 2, cypress: 2, shroom: 2, palm: 3, acacia: 2, baobab: 2, grass: 2, stone: 3, mkTree: 3, mkPine: 2, mkRock: 3, mkTwist: 1 };
 /** Khoảng cách hiện (m) theo loài [mức Cao, mức Thấp]; cây lớn thì xa tới sương mù. */
 const VIS = { bamboo: [130, 80], banana: [95, 60], areca: [130, 80], banyan: [130, 85], fern: [55, 34], tuft: [42, 26], rock: [80, 50],
   round: [130, 85], oak: [130, 85], maple: [130, 85], mango: [120, 80], fruit: [110, 70], birch: [120, 75], birchE: [120, 75], conifer: [140, 90], pine: [140, 90],
-  spruce: [140, 90], redwood: [150, 95], cypress: [120, 80], shroom: [110, 70], palm: [120, 80], acacia: [140, 90], baobab: [140, 90], grass: [42, 26], stone: [80, 50], mkTree: [130, 85], mkPine: [140, 90], mkRock: [80, 50] };
+  spruce: [140, 90], redwood: [150, 95], cypress: [120, 80], shroom: [110, 70], palm: [120, 80], acacia: [140, 90], baobab: [140, 90], grass: [42, 26], stone: [80, 50], mkTree: [130, 85], mkPine: [140, 90], mkRock: [80, 50], mkTwist: [130, 85] };
 /** Loài có lá nhuộm theo màu riêng từng cây (màu tán của cây v1 hoặc màu chương truyền vào). */
 const TINT = { round: 1, oak: 1, maple: 1, mango: 1, fruit: 1, birch: 1, birchE: 1, conifer: 1, pine: 1, spruce: 1, redwood: 1, cypress: 1, shroom: 1, palm: 1, acacia: 1, baobab: 1, grass: 1, stone: 1 };
 /** Hiệu ứng theo chương: tia nắng xiên, bụi sáng bay (phấn hoa, đom đóm, tàn lửa, bụi cát, lấp lánh), bóng lá trên đất. */
@@ -428,8 +428,8 @@ MAT.customProgramCacheKey = () => 'jungle-v2';
    màu lấy từ texture gốc rồi nướng thành màu đỉnh (không cần texture), đá giữ nguyên. Chỉ dùng ở chương bật cờ gob
    (enable(..., {mega: true})): loài v1 round/fruit/oak/maple/mango/birch -> mkTree, conifer/pine/spruce -> mkPine, stone -> mkRock. */
 let MEGA = false, MD = null;
-const MEGA_SRC = { mkTree: ['CommonTree_3', 'CommonTree_4', 'CommonTree_5'], mkPine: ['Pine_4', 'Pine_5'], mkRock: ['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'] };
-const REMAP = { round: 'mkTree', oak: 'mkTree', maple: 'mkTree', mango: 'mkTree', fruit: 'mkTree', birch: 'mkTree', birchE: 'mkTree', conifer: 'mkPine', pine: 'mkPine', spruce: 'mkPine', stone: 'mkRock' };
+const MEGA_SRC = { mkTree: ['CommonTree_3', 'CommonTree_4', 'CommonTree_5'], mkPine: ['Pine_4', 'Pine_5'], mkRock: ['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'], mkTwist: ['TwistedTree_2'] };
+const REMAP = { round: 'mkTree', oak: 'mkTree', maple: 'mkTree', mango: 'mkTree', fruit: 'mkTree', birch: 'mkTree', birchE: 'mkTree', conifer: 'mkPine', pine: 'mkPine', spruce: 'mkPine', stone: 'mkRock', acacia: 'mkTree', palm: 'mkTwist', baobab: 'mkTwist' };
 /** Tải megakit.json (gọi trước khi dựng đảo; lỗi mạng thì trả false và cây v1 giữ nguyên). */
 export async function loadMega() {
   if (MD) return true;
@@ -446,7 +446,7 @@ function baked(kind, hi, v) {
   for (let i = 0; i < n; i++) {
     for (let a = 0; a < 3; a++) pos[i * 3 + a] = q[i * 3 + a] / 2000;
     k.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255, THREE.SRGBColorSpace);
-    const leaf = !tree || k.g > k.r * 0.95, lift = !tree ? 1.3 : leaf ? 1.4 : 1.15;   // màu nướng từ texture tối hơn tông sáng của game
+    const leaf = !tree || k.g > k.r * 0.95, lift = !tree ? 1.3 : leaf ? (kind === 'mkTwist' ? 0.95 : 1.4) : 1.15;   // màu nướng từ texture tối hơn tông sáng của game
     colr[i * 3] = k.r * lift; colr[i * 3 + 1] = k.g * lift; colr[i * 3 + 2] = k.b * lift;           // thân gỗ (nâu) giữ màu, lá nhận màu riêng từng cây
     lm[i] = leaf ? 1 : 0;
     flex[i] = tree && leaf ? Math.min(1, Math.max(0, (pos[i * 3 + 1] / H - .3) / .7)) * .5 : 0;

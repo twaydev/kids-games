@@ -107,7 +107,7 @@ function make(col, tag, kind, def) {
 const _v = new THREE.Vector3();
 /** Mũ/kính của game vẽ theo đầu nhỏ của khủng long dựng tay: đẩy mốc đầu lên và ra trước, phóng to cho vừa đầu Gobkit. */
 /** Chỗ kính râm trong toạ độ đầu giả (đã nhân HEAD_SCALE), chỉnh theo ảnh chụp. */
-export const GLASS = [0, 0.15, 0.9];
+export const GLASS = [0, 0.3, 0.5];
 const HEAD_UP = 0.9, HEAD_FWD = 0.9, HEAD_SCALE = 2.1;
 /** Thay animDino cho khủng long Gobkit: chọn đoạn idle/walk/attack theo tốc độ, giữ nhịp bước chân và đồng hồ chớp mắt/nhai của game. */
 function step(d, spd, dt, onStep) {
