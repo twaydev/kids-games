@@ -792,6 +792,7 @@ const app = {
       'Access-Control-Allow-Origin': okOrigin ? origin : 'https://kids.tway.dev',
       'Access-Control-Allow-Methods': 'GET,PUT,POST,OPTIONS',
       'Access-Control-Allow-Headers': 'content-type',
+      'Access-Control-Max-Age': '86400', // nhớ kết quả preflight 1 ngày: không phải hỏi OPTIONS trước mỗi lần chấm điểm
       'Vary': 'Origin',
     };
     const reply = (body, status) => new Response(body, { status, headers: cors });
@@ -816,19 +817,23 @@ const app = {
       if (req.method !== 'POST') return reply('method', 405);
       if (!okOrigin) return reply('forbidden', 403);
       if (!env.AI) return reply('no ai', 503);
-      if (await limited(env.RL_STT, 'stt:' + ip)) return reply('slow down', 429);
       const ct = (req.headers.get('content-type') || '').split(';')[0].trim();
       if (!/^audio\/(mp4|webm|ogg|mpeg|wav|x-m4a|aac)$/.test(ct)) return reply('bad type', 415);
       const buf = await req.arrayBuffer();
+      // Bài quá ngắn (cả gói làm nóng của trình duyệt) bị chặn trước, không tính vào giới hạn theo IP
       if (buf.byteLength < 800) return reply('too short', 400);
+      if (await limited(env.RL_STT, 'stt:' + ip)) return reply('slow down', 429);
       if (buf.byteLength > STT_MAX) return reply('too long', 413);
-      // Ước tính thời lượng từ dung lượng (~24 kB/giây là mức cao của ghi âm trên điện thoại)
-      if (!(await budget('stt', Math.max(3, buf.byteLength / 24000)))) { log('warn', 'stt: chạm trần chi phí trong ngày'); return reply('daily limit', 429); }
-      let out; const s0 = Date.now();
+      // Ước tính thời lượng từ dung lượng (~24 kB/giây là mức cao của ghi âm trên điện thoại).
+      // Hỏi trần chi phí song song với lúc nghe, không chờ xong mới nghe (tiết kiệm một vòng tới kho)
+      const s0 = Date.now();
       metric('distribution', 'stt.audio_size', buf.byteLength, 'byte');
-      try {
-        out = await env.AI.run('@cf/deepgram/nova-3', { audio: { body: new Response(buf).body, contentType: ct }, language: 'en', punctuate: false, smart_format: false, numerals: false });
-      } catch (e) { log('error', 'stt error: ' + (e && e.message || e)); return reply('stt failed', 502); }
+      const okBudget = budget('stt', Math.max(3, buf.byteLength / 24000));
+      const aiRun = env.AI.run('@cf/deepgram/nova-3', { audio: { body: new Response(buf).body, contentType: ct }, language: 'en', punctuate: false, smart_format: false, numerals: false });
+      aiRun.catch(() => { });
+      if (!(await okBudget)) { log('warn', 'stt: chạm trần chi phí trong ngày'); return reply('daily limit', 429); }
+      let out;
+      try { out = await aiRun; } catch (e) { log('error', 'stt error: ' + (e && e.message || e)); return reply('stt failed', 502); }
       const r = out && (out.results || (out.result && out.result.results)) || {};
       const alt = (((r.channels || [])[0] || {}).alternatives || [])[0] || {};
       const words = (alt.words || []).map(w => ({ w: String(w.word || ''), c: Math.round((+w.confidence || 0) * 100) / 100 }));
