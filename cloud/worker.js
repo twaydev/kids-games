@@ -190,7 +190,9 @@ export const HOME = {
   yard: { fruit: [30, 45, 60, 80], gem: [0, 15, 25, 40] },      // sức chứa kho ngoài, theo cấp vườn / mỏ
   bank: { fruit: [40, 80, 160, 320], gem: [20, 40, 80, 160] },  // sức chứa két, theo cấp két (safe)
   bld: ['orchard', 'mine', 'safe', 'gate'],                     // các công trình, mỗi cái cấp 0..3
-  maxBabies: 30, maxShelf: 60,
+  maxBabies: 80, maxShelf: 60,                                   // maxBabies là trần tuyệt đối (cấp Tổ 5); mỗi cấp chứa ít hơn, xem nest
+  // Cấp Tổ 1..5 do máy chủ tính từ điểm Tổ = tổng cấp các công trình: điểm cần, chuồng chứa (bé), bán kính đất (m, phần client dùng ở PR đất rộng)
+  nest: { pts: [0, 3, 7, 12, 18], babies: [30, 40, 50, 60, 80], r: [26, 32, 40, 48, 58] },
   gift: { fruit: 30, gem: 10 },                                  // quà mở tổ: có sẵn trong két để bé thử cho ăn, trang trí ngay
   feed: { fruit: 5, step: .1, max: 1, born: .8 },                // cho khủng long con ăn: tốn 5 quả, lớn thêm .1, tối đa 1 (lớn hẳn)
   // đồ trang trí: giá (trả từ két). roof là sơn mái nhà khủng long con, chọn một màu trong roof
@@ -243,6 +245,11 @@ export const homeCap = b => ({
   yard: { fruit: HOME.yard.fruit[b.orchard], gem: HOME.yard.gem[b.mine] },
   bank: { fruit: HOME.bank.fruit[b.safe], gem: HOME.bank.gem[b.safe] },
 });
+export function homeNest(b) {
+  const N = HOME.nest, pts = HOME.bld.reduce((a, k) => a + clampInt(b && b[k], 0, 3), 0);
+  let i = 0; while (i + 1 < N.pts.length && pts >= N.pts[i + 1]) i++;
+  return { lv: i + 1, pts, next: i + 1 < N.pts.length ? N.pts[i + 1] : 0, max: N.babies[i], r: N.r[i] };
+}
 export const homeRate = b => ({ fruit: HOME.rate.fruit[b.orchard], gem: HOME.rate.gem[b.mine] });
 // Cộng của cải sinh ra từ mốc t tới now vào kho ngoài (không vượt sức chứa), dời mốc t. Hàm thuần: trả bản mới.
 export function homeTick(h, now = Date.now()) {
@@ -261,7 +268,7 @@ export function homeClean(d, old) {
   const bld = {};
   for (const k of HOME.bld) { const o = old.bld[k] || 0, n = clampInt(d.bld && d.bld[k], 0, 3); bld[k] = n > o ? o + 1 : o; }
   // Độ lớn do máy chủ giữ (lớn lên nhờ cho ăn): con đã có (cùng chỗ, cùng loài/màu) giữ số cũ; con mới về từ chương tối đa 0.8
-  const babies = (Array.isArray(d.babies) ? d.babies : []).slice(0, HOME.maxBabies).filter(b => b && typeof b === 'object')
+  const babies = (Array.isArray(d.babies) ? d.babies : []).slice(0, homeNest(bld).max).filter(b => b && typeof b === 'object')
     .map((b, i) => { const n = { kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99) }, o = (old.babies || [])[i];
       return { ...n, s: o && o.kind === n.kind && o.col === n.col ? o.s : Math.round(Math.max(.2, Math.min(HOME.feed.born, +b.s || .35)) * 100) / 100 }; });
   const shelf = (Array.isArray(d.shelf) ? d.shelf : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, HOME.maxShelf);
@@ -269,8 +276,8 @@ export function homeClean(d, old) {
 }
 const fl = o => ({ fruit: Math.floor(o.fruit || 0), gem: Math.floor(o.gem || 0) });
 // Bản cho chủ tổ (đủ mọi thứ) và bản công khai (không có két, không có gì lộ mã bé)
-export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, raid: homeRaidMe(h), lv: h.lv || 'starters', name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
-export const homePub = (h, id, now = Date.now()) => ({ v: 1, id, name: h.name, kind: h.kind, col: h.col, lv: h.lv || 'starters', babies: h.babies, shelf: h.shelf, bld: h.bld, deco: homeDeco(h.deco), yard: fl(h.yard), t: h.t,
+export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, raid: homeRaidMe(h), lv: h.lv || 'starters', name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
+export const homePub = (h, id, now = Date.now()) => ({ v: 1, id, name: h.name, kind: h.kind, col: h.col, lv: h.lv || 'starters', babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), t: h.t,
   shield: Math.max(0, ((h.def && h.def.shield) || 0) - now), full: raidDayN(h.def, now) >= HOME.raid.hitPerDay });
 const raidDayN = (o, now) => (o && o.day === vnDay(now) ? o.n : 0);
 // Phần đột kích chủ tổ thấy: còn mấy lượt hôm nay, nhật ký ai đã ghé tổ mình (kèm có Đòi lại được không), khiên
