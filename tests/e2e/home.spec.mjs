@@ -42,7 +42,7 @@ test('từ màn chơi về Tổ bằng nút tròn trên màn chơi, Tổ không 
   await expect.poll(() => dbg(page).then(d => d.online), { timeout: process.env.CI ? 60_000 : 20_000 }).toBe(true);
   expect(await page.evaluate(() => window.__v2play.prey.length)).toBe(0);
   await expect(page.locator('#misT')).toContainText('Tổ của');
-  await expect(page.locator('#eggs')).toContainText('0/30 khủng long con');
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1 · 0/30 khủng long con');
   // Tổ không ghi đè chương đang chơi
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('dinoLast')))).toMatchObject({ ch: 2 });
   // Từ Tổ: nút tròn "Quay lại chơi" -> mở lại chương 2, một máy
@@ -100,7 +100,7 @@ test('khủng long con trong hàng chờ về Tổ và được lưu lên máy c
   await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify([{ kind: 'tri', col: 3, s: .5 }, { kind: 'rex', col: 0, s: .35 }])), code);
   await openHome(page);
   await expect.poll(() => dbg(page).then(d => [d.H.babies.length, d.q, d.kids])).toEqual([2, 0, 2]);
-  await expect(page.locator('#eggs')).toContainText('2/30 khủng long con');
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1 · 2/30 khủng long con');
   // máy chủ giữ đúng 2 bé (đọc thẳng, không qua bản lưu trên máy)
   const srv = await page.evaluate(c => fetch('https://sync.tway.dev/home/me/' + c, { cache: 'no-store' }).then(r => r.json()), code);
   expect(srv.babies).toEqual([{ kind: 'tri', col: 3, s: .5 }, { kind: 'rex', col: 0, s: .35 }]);
@@ -181,6 +181,8 @@ test('xây vườn quả bằng sao và một câu hỏi; thu hoạch khi kho ng
   }
   await expect.poll(() => dbg(page).then(d => [d.H.bld.orchard, d.H.rate.fruit])).toEqual([1, 4]);
   expect(await page.evaluate(() => window.__v2play.P[0].stars)).toBe(70);
+  await expect.poll(() => dbg(page).then(d => d.H.nest && [d.H.nest.lv, d.H.nest.pts, d.H.nest.next])).toEqual([1, 1, 3]);   // máy chủ tính điểm Tổ: 1 điểm, cấp 1, cấp 2 cần 3
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1');
   await goTo(page, 'orchard');   // lúc trả lời khủng long có thể nhích đi
   await expect(page.locator('#actHint')).toContainText('Nâng Vườn quả (60 sao)');
 });
@@ -204,7 +206,7 @@ test('bé vừa nở theo mình (chưa xong chương) về Tổ ngay khi vào T�
   await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
   // 2 bé hiện trong Tổ (hàng chờ gửi lên máy chủ khi vào Tổ)
   await expect.poll(() => dbg(page).then(d => d.H.babies.length + d.q), { timeout: 20_000 }).toBe(2);
-  await expect(page.locator('#eggs')).toContainText('2/30 khủng long con');
+  await expect(page.locator('#eggs')).toContainText('Tổ cấp 1 · 2/30 khủng long con');
   expect(await page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestSent:' + c)), code)).toEqual({ '1|local1': 2 });
   await expect.poll(() => page.evaluate(c => JSON.parse(localStorage.getItem('dinoNestQ:' + c) || '[]').length, code), { timeout: 20_000 }).toBe(0);
   // quay lại chơi: 2 bé vẫn theo mẹ trên đảo; nở thêm 1 bé, xong chương thì chỉ bé mới về Tổ
@@ -252,8 +254,12 @@ test('đảo chung online: bộ đếm gửi cũ không làm mất bé vừa n�
   expect((await dbg(page)).kids).toBe(4);
 });
 
-test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ) và đủ trang trí', async ({ page }) => {
+for (const R of [26, 40, 58]) test(`Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long con (4 bé, 2 bé vẽ đủ), đủ trang trí, đất ${R} m`, async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(r => localStorage.setItem('dinoNestR', String(r)), R);
   await openHome(page, true);
+  expect((await dbg(page)).R0).toBe(R);
   const code = await page.evaluate(() => window.__v2play.P[0].code);
   await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ kind: ['rex', 'tri', 'long'][i % 3], col: i % 8, s: .6 })))), code);
   await openHome(page, true);
@@ -265,9 +271,28 @@ test('Tổ ở mức Thấp giữ ngân sách 3D khi có nhiều khủng long co
   await expect.poll(() => dbg(page).then(d => d.full)).toBe(2);
   await page.waitForTimeout(800);
   const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
-  console.log('Tổ mức Thấp, 4 bé', JSON.stringify(s));
+  console.log('Tổ mức Thấp, 4 bé, đất ' + R + ' m', JSON.stringify(s));
   expect(s.calls).toBeLessThanOrEqual(150);
   expect(s.tris).toBeLessThanOrEqual(150_000);
+  // zoom-out (xem cả Tổ) trên đất rộng nhất: vẫn trong ngân sách
+  await page.evaluate(() => window.__v2play.zoom(5));
+  await page.keyboard.press('KeyV');
+  await page.waitForTimeout(1500);
+  const z = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
+  console.log('Tổ mức Thấp zoom-out, đất ' + R + ' m', JSON.stringify(z));
+  expect(z.calls).toBeLessThanOrEqual(150);
+  expect(z.tris).toBeLessThanOrEqual(150_000);
+});
+
+test('đất đổi cỡ khi máy chủ báo cấp Tổ khác bản đã dựng: báo "Tổ đang rộng ra" rồi mở lại Tổ với cỡ mới', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(() => localStorage.setItem('dinoNestR', '40'));   // máy nhớ 40 m nhưng Tổ mới tinh ở cấp 1 (26 m)
+  await page.evaluate(() => sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1, home: 1 })));
+  await page.goto('/dino/?home=1&event=none');
+  // máy chủ trả cấp 1 (26 m): máy ghi lại cỡ mới, báo "Tổ đang rộng ra" rồi mở lại Tổ (đường mở lại là chỗ dễ vỡ nên chờ cho tới khi dựng xong đất 26 m)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('dinoNestR')), { timeout: 60_000 }).toBe('26');
+  await expect.poll(() => dbg(page).then(d => [d.R0, d.online]).catch(() => null), { timeout: 60_000 }).toEqual([26, true]);
 });
 
 test('đi cướp đồ: lính gác hỏi 3 câu do máy chủ chấm; thắng thì vào kho, thua thì bị đuổi ra; tổ bạn có nhật ký', async ({ page }) => {

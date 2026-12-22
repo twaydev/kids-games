@@ -2306,7 +2306,7 @@ function nestReset(){P.forEach(p=>{if(!p||!p.code)return;const sk='dinoNestSent:
 function nestSend(p,end){if(!p||!p.code||HOME)return 0;const all=babies.filter(b=>b.pc?b.pc===p.code:b.par===p),sk='dinoNestSent:'+p.code,sent=LS.get(sk)||{},
   ik=nestIk(),rest=all.filter(b=>!b.fresh),n0=Math.min(+sent[ik]||0,rest.length),mine=rest.slice(n0).concat(all.filter(b=>b.fresh&&!b.nq));
   mine.forEach(b=>{if(b.fresh)b.nq=1});sent[ik]=all.length/* xong chương cũng giữ số đã gửi: bấm Chơi tiếp rồi Về Tổ không gửi trùng; lượt chơi mới thì nestReset đếm lại */;LS.set(sk,sent);if(!mine.length)return 0;
-  const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-30));return mine.length}
+  const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-80));return mine.length}
 function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);
    mine.forEach(p=>{const n=nestSend(p,1);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});
