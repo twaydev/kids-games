@@ -366,11 +366,11 @@ const MK = {
 };
 /** Số dáng khác nhau mỗi loài (mỗi dáng có bản gần và bản xa). */
 const NV = { bamboo: 3, banana: 3, areca: 3, banyan: 2, fern: 2, tuft: 2, rock: 3,
-  round: 3, oak: 2, maple: 2, mango: 2, fruit: 3, birch: 2, birchE: 2, conifer: 3, pine: 2, spruce: 2, redwood: 2, cypress: 2, shroom: 2, palm: 3, acacia: 2, baobab: 2, grass: 2, stone: 3 };
+  round: 3, oak: 2, maple: 2, mango: 2, fruit: 3, birch: 2, birchE: 2, conifer: 3, pine: 2, spruce: 2, redwood: 2, cypress: 2, shroom: 2, palm: 3, acacia: 2, baobab: 2, grass: 2, stone: 3, mkTree: 3, mkPine: 2, mkRock: 3 };
 /** Khoảng cách hiện (m) theo loài [mức Cao, mức Thấp]; cây lớn thì xa tới sương mù. */
 const VIS = { bamboo: [130, 80], banana: [95, 60], areca: [130, 80], banyan: [130, 85], fern: [55, 34], tuft: [42, 26], rock: [80, 50],
   round: [130, 85], oak: [130, 85], maple: [130, 85], mango: [120, 80], fruit: [110, 70], birch: [120, 75], birchE: [120, 75], conifer: [140, 90], pine: [140, 90],
-  spruce: [140, 90], redwood: [150, 95], cypress: [120, 80], shroom: [110, 70], palm: [120, 80], acacia: [140, 90], baobab: [140, 90], grass: [42, 26], stone: [80, 50] };
+  spruce: [140, 90], redwood: [150, 95], cypress: [120, 80], shroom: [110, 70], palm: [120, 80], acacia: [140, 90], baobab: [140, 90], grass: [42, 26], stone: [80, 50], mkTree: [130, 85], mkPine: [140, 90], mkRock: [80, 50] };
 /** Loài có lá nhuộm theo màu riêng từng cây (màu tán của cây v1 hoặc màu chương truyền vào). */
 const TINT = { round: 1, oak: 1, maple: 1, mango: 1, fruit: 1, birch: 1, birchE: 1, conifer: 1, pine: 1, spruce: 1, redwood: 1, cypress: 1, shroom: 1, palm: 1, acacia: 1, baobab: 1, grass: 1, stone: 1 };
 /** Hiệu ứng theo chương: tia nắng xiên, bụi sáng bay (phấn hoa, đom đóm, tàn lửa, bụi cát, lấp lánh), bóng lá trên đất. */
@@ -423,6 +423,47 @@ MAT.onBeforeCompile = sh => {
 };
 MAT.customProgramCacheKey = () => 'jungle-v2';
 
+/* ---------- cây và đá Quaternius Stylized Nature MegaKit (CC0), đã nướng sẵn ----------
+   dino/3d/assets/megakit/megakit.json: mỗi mô hình gốc 1.6-4k tam giác đã giảm còn ~1.8k (bản gần) và ~0.5-0.7k (bản xa),
+   màu lấy từ texture gốc rồi nướng thành màu đỉnh (không cần texture), đá giữ nguyên. Chỉ dùng ở chương bật cờ gob
+   (enable(..., {mega: true})): loài v1 round/fruit/oak/maple/mango/birch -> mkTree, conifer/pine/spruce -> mkPine, stone -> mkRock. */
+let MEGA = false, MD = null;
+const MEGA_SRC = { mkTree: ['CommonTree_3', 'CommonTree_4', 'CommonTree_5'], mkPine: ['Pine_4', 'Pine_5'], mkRock: ['Rock_Medium_1', 'Rock_Medium_2', 'Rock_Medium_3'] };
+const REMAP = { round: 'mkTree', oak: 'mkTree', maple: 'mkTree', mango: 'mkTree', fruit: 'mkTree', birch: 'mkTree', birchE: 'mkTree', conifer: 'mkPine', pine: 'mkPine', spruce: 'mkPine', stone: 'mkRock' };
+/** Tải megakit.json (gọi trước khi dựng đảo; lỗi mạng thì trả false và cây v1 giữ nguyên). */
+export async function loadMega() {
+  if (MD) return true;
+  try { MD = await (await fetch(new URL('../../assets/megakit/megakit.json', import.meta.url))).json(); return true; }
+  catch (e) { console.warn('megakit: không tải được, dùng cây v1', e); return false; }
+}
+const b64 = (str, T) => { const bin = atob(str), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+function baked(kind, hi, v) {
+  const src = MD[MEGA_SRC[kind][v % MEGA_SRC[kind].length]], d = hi ? src.hi : src.lo;
+  const q = b64(d.p, Int16Array), c = b64(d.c, Uint8Array), ix = b64(d.i, Uint16Array), n = q.length / 3;
+  const pos = new Float32Array(n * 3), colr = new Float32Array(n * 3), flex = new Float32Array(n), lm = new Float32Array(n);
+  let H = 1; for (let i = 0; i < n; i++) H = Math.max(H, q[i * 3 + 1] / 2000);
+  const k = new THREE.Color(), tree = kind !== 'mkRock';
+  for (let i = 0; i < n; i++) {
+    for (let a = 0; a < 3; a++) pos[i * 3 + a] = q[i * 3 + a] / 2000;
+    k.setRGB(c[i * 3] / 255, c[i * 3 + 1] / 255, c[i * 3 + 2] / 255, THREE.SRGBColorSpace);
+    const leaf = !tree || k.g > k.r * 0.95, lift = !tree ? 1.3 : leaf ? 1.4 : 1.15;   // màu nướng từ texture tối hơn tông sáng của game
+    colr[i * 3] = k.r * lift; colr[i * 3 + 1] = k.g * lift; colr[i * 3 + 2] = k.b * lift;           // thân gỗ (nâu) giữ màu, lá nhận màu riêng từng cây
+    lm[i] = leaf ? 1 : 0;
+    flex[i] = tree && leaf ? Math.min(1, Math.max(0, (pos[i * 3 + 1] / H - .3) / .7)) * .5 : 0;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+  g.setAttribute('flex', new THREE.BufferAttribute(flex, 1));
+  g.setAttribute('lm', new THREE.BufferAttribute(lm, 1));
+  g.setIndex(new THREE.BufferAttribute(ix, 1));
+  const ng = g.toNonIndexed(); g.dispose();
+  ng.computeVertexNormals();                            // mặt phẳng: đúng kiểu low poly của game
+  ng.computeBoundingSphere(); ng.computeBoundingBox();
+  return ng;
+}
+for (const kd of Object.keys(MEGA_SRC)) MK[kd] = (R, hi, v) => baked(kd, hi, v);
+
 /* ---------- ghi cây lúc dựng đảo, dựng một BatchedMesh sau ---------- */
 let LO = false, IDS = {}, CAP = 0, REC = [], on = false, SC = null, CAMS = null, FOC = null, REACH = null, DIM = {}, BM = null, HI = true, ST = null, acc = 0, CHN = 3, SNOW = false;
 const hash = (x, z) => { const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return h - Math.floor(h); };
@@ -433,7 +474,7 @@ export const KINDS = { bamboo: 1, banana: 1, areca: 1, banyan: 1, oak: 1, birchE
 
 /** Bật cảnh cây cỏ tự vẽ. o: {ch: số chương (chọn hiệu ứng), snow: tuyết đọng trên lá và đá}. */
 export function enable(v, o = {}) {
-  on = !!v; REC = []; CHN = o.ch || 3; SNOW = !!o.snow; LO = o.hi === false;
+  on = !!v; MEGA = !!(o.mega && MD); REC = []; CHN = o.ch || 3; SNOW = !!o.snow; LO = o.hi === false;
   /* đảo mới (kể cả đổi chương tại chỗ, không tải lại trang): bỏ rừng của đảo trước, không thêm cây vào nó nữa */
   BM = null; IDS = {}; CAP = 0; ST = null; SC = null; FOC = null; DIM = {}; acc = 0; SH = null;
   return on;
@@ -454,6 +495,7 @@ function topHex(g) {
  * g: Group hoặc Mesh; kind: loài; s: tỉ lệ (cây v1 dựng con theo tỉ lệ s bên trong nhóm).
  */
 export function take(g, kind, s = 1, tint = null, v = null) {
+  if (MEGA && REMAP[kind]) { kind = REMAP[kind]; tint = null; }
   if (BM && !(IDS[kind] && REC.length < CAP)) return false; // dựng muộn mà hết chỗ: để v1 giữ hình
   g.updateMatrix();
   const m = g.matrix.clone().multiply(new THREE.Matrix4().makeScale(s, s, s));
@@ -469,6 +511,7 @@ const SPARE = 64, _t = new THREE.Color();
 
 /** Ghi thẳng một vị trí (dùng cho cây trang trí không có nhóm v1). */
 export function put(kind, x, y, z, ry, s, tint = null) {
+  if (MEGA && REMAP[kind]) { kind = REMAP[kind]; tint = null; }
   if (BM && !(IDS[kind] && REC.length < CAP)) return false;
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, s, s));
   REC.push({ m, kind, v: Math.floor(hash(x, z) * NV[kind]), x, z, tint });

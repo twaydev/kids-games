@@ -96,3 +96,8 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
   của skin tính ở tư thế gốc.
 - Gói không có Cổ dài và Parasaurolophus: mượn Plesiosaurus và Carnotaurus. Màu da khác xanh mặc định thì nhân 50%
   màu đó với atlas, nên màu tối/tím ra bẩn hơn bản dựng tay.
+- Cây và đá cùng chương: `dino/3d/assets/megakit/megakit.json` là cây/đá Quaternius Stylized Nature MegaKit (CC0) đã
+  nướng sẵn (màu lấy từ texture thành màu đỉnh, giảm poly bằng meshoptimizer: cây ~1.2-1.6k tam giác bản gần, ~0.5k bản xa,
+  thân gỗ giữ riêng, đá 100-500). `jungle.loadMega()` tải file, `enable(..., {mega: true})` đổi loài v1
+  round/fruit/oak/maple/mango/birch -> mkTree, conifer/pine/spruce -> mkPine, stone -> mkRock. Cây dựng bằng
+  `kitSwap` (ví dụ tán vuông ở chương 5) và cọ chưa đổi. Bụi (Bush_Common) đã nướng nhưng chưa dùng.

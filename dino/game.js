@@ -374,7 +374,7 @@ const V2CH=!!(window.V2&&V2.ch.includes(CH));
 const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra')return v!=='low';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
 V2LOD=V2CH&&!V2HI;
 /* Mọi chương: cây, đá, bụi cỏ vẽ bằng code (dino/3d/src/world/jungle.js), gom vào một BatchedMesh, hiệu ứng theo chương; ?look=old để so */
-const JG=V2CH&&!/[?&]look=old/.test(location.search)&&!!(V2.jungle&&V2.jungle.enable(true,{ch:CH,snow:CH===6,hi:V2HI}));
+const JG=V2CH&&!/[?&]look=old/.test(location.search)&&!!(V2.jungle&&V2.jungle.enable(true,{ch:CH,snow:CH===6,hi:V2HI,mega:!!V2.gob}));
 /* Máy quay bám sau lưng: tự xoay ra sau hướng khủng long đang đi, thấp và gần, nhìn trước mặt, góc rộng hơn khi chạy */
 /* Máy quay bám sau lưng: mặc định bật ở mức Cao; mức Thấp mặc định nhìn từ trên như cũ (máy quay thấp thấy nhiều vật hơn, đo trên GitHub: chương 7 từ 94 lên 193 draw call), bé vẫn bật được bằng nút máy quay */
 let CHASE=JG&&(()=>{try{const v=localStorage.getItem('dinoChase');return v?v!=='0':V2HI}catch(e){return V2HI}})();
@@ -1090,7 +1090,7 @@ function equip(d,id){const add=(geo,c,x,y,z,par,o)=>mesh(geo,c,x,y,z,par,o);
   else if(id==='boots'){d.fts.forEach(ft=>{add(new THREE.BoxGeometry(.38,.26,.55),0x2f6fd6,0,.02,.1,ft);add(new THREE.BoxGeometry(.4,.06,.57),0xffffff,0,.12,.1,ft)})}
   else if(id==='scarf'){const s=add(new THREE.TorusGeometry(.44,.12,8,22),0xe63946,0,d.neck.y,d.neck.z,(d.t||d.b));s.rotation.x=-(Math.PI/2-d.neck.rx);
     const t=add(new THREE.BoxGeometry(.18,.6,.06),0x2a9d4b,.3,d.neck.y-.3,d.neck.z+.2,(d.t||d.b));t.rotation.z=.2}
-  else if(id==='glasses'){const g=new THREE.Group();g.position.set(0,.18,.43);d.head.add(g);
+  else if(id==='glasses'){const g=new THREE.Group();g.position.set(...(d.gob?V2.gob.GLASS:[0,.18,.43]));d.head.add(g);
     for(const s of[-1,1]){const l=add(new THREE.CylinderGeometry(.13,.13,.04,16),0x111111,s*.25,0,0,g,{roughness:.2,metalness:.5});l.rotation.x=Math.PI/2}add(new THREE.BoxGeometry(.25,.04,.04),0x111111,0,.03,0,g)}
   else if(id==='bag'){const y=d.back.y,z=d.back.z;add(new THREE.BoxGeometry(.75,.6,.45),0x8b5a2b,0,y,z,(d.t||d.b));add(new THREE.BoxGeometry(.77,.2,.47),0x6b4220,0,y+.25,z,(d.t||d.b));add(new THREE.BoxGeometry(.12,.1,.05),0xffc83d,0,y+.15,z+.25,(d.t||d.b))}
   else if(id==='fcrown'){const c=new THREE.Group();c.position.set(0,.38,.1);d.head.add(c);add(new THREE.CylinderGeometry(.24,.27,.14,16,1,true),0xff7a2f,0,0,0,c,{metalness:.6,roughness:.3,side:THREE.DoubleSide,emissive:0xff5a1f,emissiveIntensity:.4});

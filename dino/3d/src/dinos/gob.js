@@ -35,7 +35,6 @@ export const gob = {
         const clip = g.animations[0];
         const clips = {};
         for (const [n, [a, b]] of Object.entries(RANGES)) clips[n] = THREE.AnimationUtils.subclip(clip, n, a, b + 1, 24);
-        g.scene.traverse(o => { if (o.isMesh) o.frustumCulled = false });   // hộp bao của skin lấy ở tư thế gốc, không theo xương
         cache[kind] = { scene: g.scene, clips };
       }
       gob.on = true;
@@ -45,12 +44,13 @@ export const gob = {
   },
   make,
   step,
+  get GLASS() { return GLASS },
 };
 
-/** Màu da: gốc của atlas cho màu mặc định (xanh lá), màu khác thì pha 50% vào trắng rồi nhân với atlas. */
+/** Màu da: gốc của atlas cho màu mặc định (xanh lá), màu khác thì pha 28% vào trắng rồi nhân với atlas. */
 function tintOf(col, def) {
   const c = new THREE.Color(1, 1, 1);
-  if (col != null && !(def != null && new THREE.Color(col).equals(new THREE.Color(def)))) c.lerp(new THREE.Color(col), 0.5);
+  if (col != null && !(def != null && new THREE.Color(col).equals(new THREE.Color(def)))) c.lerp(new THREE.Color(col), 0.28);
   return c;
 }
 
@@ -63,8 +63,9 @@ function make(col, tag, kind, def) {
   const mats = [];
   model.traverse(o => {
     if (o.isMesh) {
-      o.castShadow = true; o.frustumCulled = false;
+      o.castShadow = true;
       o.material = o.material.clone(); o.material.roughness = 0.85; o.material.metalness = 0;
+      o.material.emissive = new THREE.Color(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = 0.22;
       if (tag) o.material.name = tag;
       mats.push(o.material);
     }
@@ -77,6 +78,9 @@ function make(col, tag, kind, def) {
   for (const n of Object.keys(RANGES)) { act[n] = mixer.clipAction(src.clips[n]); act[n].setEffectiveWeight(0); act[n].play() }
   act.idle.setEffectiveWeight(1);
   act.idle.time = Math.random() * 1.2;   // các con không đứng đồng bộ
+  // hộp bao của skin: tính một lần ở tư thế idle rồi nới 1.6 lần để đi/há miệng không bị cắt; con ngoài màn hình thì không tốn draw call
+  mixer.update(0); model.updateMatrixWorld(true);
+  model.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingSphere(); o.boundingSphere.radius *= 1.6; o.frustumCulled = true } });
 
   // đối tượng rỗng cho phần game.js/buff.js còn chạm vào
   const dummy = (parent, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.position.set(x, y, z); (parent || b).add(o); return o };
@@ -102,6 +106,8 @@ function make(col, tag, kind, def) {
 
 const _v = new THREE.Vector3();
 /** Mũ/kính của game vẽ theo đầu nhỏ của khủng long dựng tay: đẩy mốc đầu lên và ra trước, phóng to cho vừa đầu Gobkit. */
+/** Chỗ kính râm trong toạ độ đầu giả (đã nhân HEAD_SCALE), chỉnh theo ảnh chụp. */
+export const GLASS = [0, 0.15, 0.9];
 const HEAD_UP = 0.9, HEAD_FWD = 0.9, HEAD_SCALE = 2.1;
 /** Thay animDino cho khủng long Gobkit: chọn đoạn idle/walk/attack theo tốc độ, giữ nhịp bước chân và đồng hồ chớp mắt/nhai của game. */
 function step(d, spd, dt, onStep) {

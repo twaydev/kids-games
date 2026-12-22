@@ -1193,9 +1193,9 @@ window.dinoLoad&&dinoLoad(45);try{performance.mark('dino-mod')}catch(e){}
 window.THREE=Object.assign({},T);
 // Cầu nối sang các module 3D (dino/3d/src/v1bridge.js). V2.ch: các chương dùng hình v2 (mặc định cả 10).
 window.V2=V2;
-// Khủng long Gobkit (dino/3d/src/dinos/gob.js): chỉ tải ở chương có cờ `gob` trong chapters.js, hoặc ?gob=1 (?gob=0 để tắt). Lỗi tải thì game dùng khủng long dựng tay.
+// Khủng long Gobkit (dino/3d/src/dinos/gob.js) cùng cây/đá MegaKit đã nướng (jungle.loadMega): chỉ tải ở chương có cờ `gob` trong chapters.js, hoặc ?gob=1 (?gob=0 để tắt). Lỗi tải thì game dùng khủng long dựng tay.
 {const q=new URLSearchParams(location.search).get('gob'),n=window.dinoChOf?dinoChOf():1,c=window.DINO_CHAPTERS&&DINO_CHAPTERS[n];
- if(q==='1'||(q!=='0'&&c&&c.gob))try{const m=await import('./3d/src/dinos/gob.js');if(await m.gob.load())V2.gob=m.gob}catch(e){console.warn('gob',e)}}
+ if(q==='1'||(q!=='0'&&c&&c.gob))try{const m=await import('./3d/src/dinos/gob.js');if(await m.gob.load()){V2.gob=m.gob;await V2.jungle.loadMega()}}catch(e){console.warn('gob',e)}}
 // game.js nạp sau khi trang đã qua DOMContentLoaded: gọi ngay các hàm chờ sự kiện đó, như khi còn là script trong trang
 const add=window.addEventListener.bind(window);
 window.addEventListener=(t,f,o)=>t==='DOMContentLoaded'&&document.readyState!=='loading'?queueMicrotask(()=>f(new Event(t))):add(t,f,o);
