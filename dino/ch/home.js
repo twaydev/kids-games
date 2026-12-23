@@ -33,6 +33,8 @@
   const firstCode = () => { try { const v = JSON.parse(localStorage.getItem('dinoPl') || 'null'); return (v && v[0] && v[0].code) || ''; } catch (e) { return ''; } };
   const nestMap = () => { try { const m = JSON.parse(localStorage.getItem('dinoNestR') || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
   const nestR = () => { const m = nestMap(), v = +(m[firstCode()] ?? m['']); return NEST_R.includes(v) ? v : 26; };
+  /* món ăn ở Nhà bếp (khớp HOME.dish của máy chủ): tên, hình, giá, cấp bếp cần */
+  const DISH = [{ id: 'berry', ic: '🍓', vi: 'Quả mọng', cost: { fruit: 5 }, k: 0 }, { id: 'stew', ic: '🍲', vi: 'Súp quả', cost: { fruit: 12 }, k: 1 }, { id: 'cake', ic: '🎂', vi: 'Bánh kem', cost: { fruit: 8, gem: 3 }, k: 2 }];
   const COST = [30, 60, 100];                         // sao để lên cấp 1, 2, 3
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
@@ -343,19 +345,23 @@
       const off = m > 0 ? Math.floor(tt / 40) % Math.max(1, Math.ceil(older.length / m)) : 0, pick = older.slice(off * m, off * m + Math.max(0, m)).concat(newer);
       pick.forEach((b, i) => {
         const col = COLS[b.col] ? b.col : 0, d = v2Baby(makeDino(...COLS[col], null, b.kind || 'rex')), a = i / pick.length * 6.28;
-        const x = px + Math.cos(a) * 1.7, z = pz - .4 + Math.sin(a) * 1.5;                          // trong chuồng
-        const arrive = all.indexOf(b) >= fresh, sx = arrive ? AT.nursery[0] : x, sz = arrive ? AT.nursery[1] + 3.6 : z;   // bé vừa về: đi từ cửa nhà ấp tới chuồng
+        const wk = isWorker(b), [ox, oz] = AT.orchard;
+        const x = wk ? ox + Math.cos(a * 1.7) * 2.6 : px + Math.cos(a) * 1.7, z = wk ? oz + 3.4 + Math.sin(a * 1.7) * 1.6 : pz - .4 + Math.sin(a) * 1.5;   // bé lớn hẳn: ra vườn làm việc; còn lại trong chuồng
+        const arrive = !wk && all.indexOf(b) >= fresh, sx = arrive ? AT.nursery[0] : x, sz = arrive ? AT.nursery[1] + 3.6 : z;   // bé vừa về: đi từ cửa nhà ấp tới chuồng
         d.g.position.set(sx, hAt(sx, sz), sz); d.g.scale.setScalar(Math.max(.3, Math.min(.9, b.s || .35))); scene.add(d.g);
         const L = G.V2 && G.V2CH ? G.V2.farLod(d.g) : null;               // bản một mesh cho con ở xa
-        kids.push({ d, L, arr: arrive, s: d.g.scale.x, hx: x, hz: z, ph: i * 1.7, dir: a, go: arrive ? [[px, pz + PEN_H + .8], [x, z]] : [] });
+        kids.push({ d, L, arr: arrive, wk, joy: (b.hp || 0) > Date.now(), s: d.g.scale.x, hx: x, hz: z, ph: i * 1.7, dir: a, go: arrive ? [[px, pz + PEN_H + .8], [x, z]] : [] });
       });
     }
+    /* bé lớn hẳn (s = 1) đi làm ở vườn, tối đa 10 bé (khớp HOME.work.max) */
+    const WORK_MAX = 10;
+    const isWorker = b => { if (!b || !(b.s >= 1)) return false; let n = 0; for (const x of H.babies) { if (x.s >= 1) { if (x === b) return n < WORK_MAX; n++; } } return false; };
     let shown = '', kidsK = '', freshFrom = 1e9, freshUntil = 0;
     function render() {
       if (!G.scene) return;
       const k = JSON.stringify([H.bld, H.deco, (H.badges || []).length, H.babies.length + queue().length, VISIT ? H.shelf : me ? me.items.length : 0, VISIT ? H.name : me && me.name]);
       if (k !== shown) { shown = k; buildNursery(); buildPen(); buildShelf(); for (const n in BUILD) if (!OUTER.includes(n)) BUILD[n](); buildOuter(); buildShop(); buildRaidPost(); buildDeco(); }
-      const kk = JSON.stringify(H.babies.map(b => b.s).concat(queue().length));          // cho ăn làm bé to ra: dựng lại khủng long con
+      const kk = JSON.stringify(H.babies.map(b => [b.s, (b.hp || 0) > Date.now() ? 1 : 0]).concat(queue().length));          // cho ăn làm bé to ra: dựng lại khủng long con
       if (kk !== kidsK) { kidsK = kk; spawnKids(); }
       buildYard();
     }
@@ -369,20 +375,20 @@
     }
     /* cho ăn: chọn bé nhỏ nhất chưa lớn hẳn (trong các bé đã lưu ở máy chủ) */
     const hungry = () => { let k = -1; H.babies.forEach((b, i) => { if (b.s < 1 && (k < 0 || b.s < H.babies[k].s)) k = i; }); return k; };
-    function feedKid(p) {
-      const i = hungry(), n = H.babies.length + queue().length;
+    function feedKid(p, i0, dish) {
+      const i = i0 == null ? hungry() : i0, n = H.babies.length + queue().length, D = DISH.find(x => x.id === (dish || 'berry')), cost = D.cost;
       if (!n) { G.toast('Chưa có khủng long con. Xong một chương thì các bé nở theo bạn sẽ về đây ở!', p.i); return; }
       if (i < 0) { kids.forEach(k => { k.d.roar = .8; }); G.SFX.roar(0, true); G.toast(H.babies.length ? 'Các bé khủng long con đều lớn hẳn rồi! Giỏi quá!' : 'Các bé vừa về tổ, chờ một chút rồi cho ăn nhé!', p.i); return; }
-      if (H.bank.fruit < FEED) { G.toast('Cần ' + FEED + ' quả trong két để cho ăn. Ra kho ngoài thu hoạch nhé!', p.i); return; }
+      if (H.bank.fruit < (cost.fruit || 0) || H.bank.gem < (cost.gem || 0)) { G.toast('Két chưa đủ ' + price(cost) + ' để nấu món này. Ra kho ngoài thu hoạch nhé!', p.i); return; }
       if (!online) { G.toast('Cần có mạng để cho ăn. Thử lại sau nhé!', p.i); return; }
       const b = H.babies[i];
       G.ask(p, G.makeQ('v', p), async ok => {
         if (!ok) { G.toast('Chưa đúng. Bé khủng long con vẫn chờ, thử lại nhé!', p.i); return; }
-        const d = await spend('feed', { i, kind: b.kind, col: b.col }, p); if (!d) return;
-        if (d.err) { G.toast(d.err === 'poor' ? 'Két không đủ quả rồi.' : d.err === 'grown' ? 'Bé này lớn hẳn rồi!' : 'Danh sách khủng long con vừa đổi, thử lại nhé!', p.i); return; }
+        const d = await spend('feed', { i, kind: b.kind, col: b.col, dish: D.id }, p); if (!d) return;
+        if (d.err) { G.toast(d.err === 'poor' ? 'Két không đủ rồi.' : d.err === 'kitchen' ? 'Nhà bếp cần lên cấp để nấu món này.' : d.err === 'grown' ? 'Bé này lớn hẳn rồi!' : 'Danh sách khủng long con vừa đổi, thử lại nhé!', p.i); return; }
         const s = d.babies[i].s, q = grp.pen.position; G.FX.sparkle(q.x, q.y + 1, q.z); G.SFX.good();
-        G.floatText(p.d.g.position, '-' + FEED + ' 🍎', '#ffd23f', p.i);
-        G.toast(s >= 1 ? 'Bé khủng long con đã lớn hẳn! 🎉' : 'Bé khủng long con ăn ngon lành, lớn thêm một chút (' + Math.round(s * 100) + '%).', p.i);
+        G.floatText(p.d.g.position, '-' + price(cost), '#ffd23f', p.i);
+        G.toast(s >= 1 ? 'Bé khủng long con đã lớn hẳn! Bé ra vườn đi làm, mỗi giờ hái thêm quả! 🎉' : 'Bé khủng long con ăn ngon lành, lớn thêm một chút (' + Math.round(s * 100) + '%).', p.i);
       });
     }
     /* ---------- Đi cướp đồ ---------- */
@@ -565,6 +571,54 @@
       }).catch(() => { });
     }
     /* quầy trang trí: bảng chọn món, mua bằng một câu hỏi */
+    /* Nhà bếp (cấp 1 trở lên): chọn bé và món ăn, nâng cấp bếp; món ngon lớn nhanh hơn và làm bé vui */
+    let kitEl = null;
+    function kitClose(p) { if (kitEl) { kitEl.remove(); kitEl = null; } if (p) p.busy = false; }
+    function kitOpen(p) {
+      if (kitEl) return; p.busy = true;
+      const L = lv('kitchen'), el = document.createElement('div'); el.id = 'homeKitchen';
+      el.style.cssText = 'position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);font:600 16px Nunito,system-ui,sans-serif';
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#fffaf0;border:3px solid #c2554a;border-radius:18px;padding:14px 16px;width:min(92vw,400px);max-height:86vh;overflow:auto;box-shadow:0 8px 0 #9a3f36;color:#3b2a14';
+      const h = document.createElement('h3'); h.textContent = '🍳 Nhà bếp cấp ' + L; h.style.margin = '0 0 4px';
+      const bank = document.createElement('p'); bank.style.margin = '0 0 8px'; bank.textContent = 'Két: ' + H.bank.fruit + ' 🍎 · ' + H.bank.gem + ' 💎';
+      card.append(h, bank);
+      // chọn bé: các bé chưa lớn hẳn, nhỏ nhất trước (tối đa 8)
+      const hungryList = H.babies.map((b, i) => ({ b, i })).filter(x => x.b.s < 1).sort((a, c) => a.b.s - c.b.s).slice(0, 8);
+      let pick = hungryList.length ? hungryList[0].i : -1;
+      const who = document.createElement('div'); who.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px';
+      const chips = [];
+      for (const { b, i } of hungryList) {
+        const c = document.createElement('button'); c.className = 'kitKid'; c.dataset.i = i;
+        c.textContent = (b.hp > Date.now() ? '😄 ' : '🦖 ') + Math.round(b.s * 100) + '%';
+        c.style.cssText = 'padding:8px 10px;border-radius:12px;border:2px solid #fff;font:inherit;background:#e6e0d4;color:#3b2a14';
+        c.onclick = () => { pick = i; chips.forEach(x => { x.style.borderColor = +x.dataset.i === pick ? '#3b2a14' : '#fff'; }); };
+        chips.push(c); who.append(c);
+      }
+      chips.forEach(x => { x.style.borderColor = +x.dataset.i === pick ? '#3b2a14' : '#fff'; });
+      if (hungryList.length) { const t = document.createElement('b'); t.textContent = 'Chọn bé'; card.append(t, who); }
+      else { const t = document.createElement('p'); t.textContent = H.babies.length ? 'Các bé đều lớn hẳn rồi, đang đi làm ở vườn!' : 'Chưa có khủng long con nào trong chuồng.'; card.append(t); }
+      for (const D of DISH) {
+        const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:10px;margin:6px 0';
+        const t = document.createElement('div'); t.style.flex = '1'; const b1 = document.createElement('b'); b1.textContent = D.ic + ' ' + D.vi;
+        const sm = document.createElement('small'); sm.style.cssText = 'display:block;opacity:.75'; sm.textContent = D.k > L ? 'Cần Nhà bếp cấp ' + D.k : D.id === 'berry' ? 'Lớn thêm 10%' : D.id === 'stew' ? 'Lớn thêm 25%' : 'Lớn thêm 40%';
+        t.append(b1, sm);
+        const ok = D.k <= L && pick >= 0 && H.bank.fruit >= (D.cost.fruit || 0) && H.bank.gem >= (D.cost.gem || 0);
+        const b = document.createElement('button'); b.className = 'kitDish kitDish-' + D.id; b.textContent = price(D.cost); b.disabled = !ok;
+        b.style.cssText = 'min-width:86px;padding:8px 10px;border-radius:12px;border:0;font:inherit;background:' + (ok ? '#ffd23f' : '#e6e0d4') + ';color:#3b2a14';
+        b.onclick = () => { const i = pick; kitClose(p); feedKid(p, i, D.id); };
+        r.append(t, b); card.append(r);
+      }
+      if (L < 3) {
+        const u = document.createElement('button'); u.className = 'kitUp'; u.textContent = 'Nâng Nhà bếp (' + COST[L] + ' sao)'; u.style.cssText = 'margin-top:8px;width:100%;padding:10px;border-radius:12px;border:0;font:inherit;background:#f0d9a8;color:#3b2a14';
+        u.onclick = () => { kitClose(p); upgrade(p, 'kitchen'); }; card.append(u);
+      }
+      const x = document.createElement('button'); x.textContent = 'Đóng'; x.className = 'kitX'; x.style.cssText = 'margin-top:10px;width:100%;padding:10px;border-radius:12px;border:0;font:inherit;background:#c2554a;color:#fff';
+      x.onclick = () => kitClose(p); card.append(x);
+      el.append(card); el.addEventListener('pointerdown', e => { if (e.target === el) kitClose(p); });
+      el.addEventListener('keydown', e => { if (e.key === 'Escape') kitClose(p); });
+      document.body.append(el); x.focus(); kitEl = el;
+    }
     let shopEl = null;
     function shopClose(p) { if (shopEl) { shopEl.remove(); shopEl = null; } if (p) p.busy = false; }
     function shopOpen(p) {
@@ -668,12 +722,12 @@
           .forEach(([dd, k], i) => { if (!k.L) return; const full = i < FULL() && dd < 16; k.L.hi.visible = full; k.L.lo.visible = !full; k.full = full; }); }
         kids.forEach(k => {
           const g = k.d.g.position; k.ph += dt; if (Math.sin(k.ph * .7) > .2) k.dir += (Math.random() - .5) * dt * 2;
-          const w = k.go && k.go[0], lim = PEN_H - 1;
-          const tx = w ? w[0] : Math.max(AT.pen[0] - lim, Math.min(AT.pen[0] + lim, k.hx + Math.cos(k.dir) * 2)), tz = w ? w[1] : Math.max(AT.pen[1] - lim, Math.min(AT.pen[1] + lim, k.hz + Math.sin(k.dir) * 2)),
+          const w = k.go && k.go[0], lim = PEN_H - 1, C = k.wk ? AT.orchard : AT.pen, LM = k.wk ? 4.2 : lim, CZ = k.wk ? C[1] + 3.4 : C[1];
+          const tx = w ? w[0] : Math.max(C[0] - LM, Math.min(C[0] + LM, k.hx + Math.cos(k.dir) * 2)), tz = w ? w[1] : Math.max(CZ - LM, Math.min(CZ + LM, k.hz + Math.sin(k.dir) * 2)),
             dx = tx - g.x, dz = tz - g.z, d = Math.hypot(dx, dz), sp = d > .3 ? (w ? 2.6 : 1.2) : 0;
           if (w && !sp) k.go.shift();
           if (sp) { g.x += dx / d * sp * dt; g.z += dz / d * sp * dt; turn(k.d.g, Math.atan2(dx, dz), Math.min(1, dt * 4)); }
-          g.y = hAt(g.x, g.z); if (k.full !== false) animDino(k.d, sp / 1.5, dt);
+          g.y = hAt(g.x, g.z) + (k.joy ? Math.abs(Math.sin(k.ph * 4)) * .22 : 0); if (k.full !== false) animDino(k.d, sp / 1.5, dt);   // bé vui nhảy nhót
         });
       },
       cand(p, q, k) {
@@ -694,6 +748,7 @@
         if (near('nursery', 2.6)) return { type: 'h_nest', pos: pos('nursery'), lbl: 'Nhà ấp trứng' };
         if (near('raid', 2.4)) return { type: 'h_raid', pos: pos('raid'), lbl: 'Đi cướp đồ' };
         if (near('shop', 2.4)) return { type: 'h_shop', pos: pos('shop'), lbl: 'Quầy trang trí' };
+        if (open('kitchen') && lv('kitchen') >= 1 && near('kitchen', 2.6)) return { type: 'h_kit', o: 'kitchen', pos: pos('kitchen'), lbl: 'Nhà bếp cấp ' + lv('kitchen') + ' (nấu cho bé)' };
         for (const n in BUILD) if (open(n) && near(n, 2.6)) { const L = lv(n); return { type: 'h_up', o: n, pos: pos(n), lbl: L >= 3 ? BN[n] + ' cấp 3' : (L ? 'Nâng ' : 'Xây ') + BN[n] + ' (' + COST[L] + ' sao)' }; }
       },
       act(p, c) {
@@ -709,18 +764,19 @@
           G.toast(n.length ? (VISIT ? 'Kệ của ' + H.name + ' có ' : 'Kệ có ') + n.length + ' món: ' + n.slice(0, 6).join(', ') + (n.length > 6 ? '…' : '') : 'Kệ còn trống. Mở rương, xong chương để có đồ nhé!', p.i);
         } else if (c.type === 'h_kids') feedKid(p);
         else if (c.type === 'h_nest') G.toast('Nhà ấp trứng. Các bé khủng long con ở trong chuồng bên cạnh, tới đó để cho ăn nhé!', p.i);
+        else if (c.type === 'h_kit') kitOpen(p);
         else if (c.type === 'h_shop') shopOpen(p);
         else if (c.type === 'h_raid') raidOpen(p);
         else return false;
         return true;
       },
       hud() { if (VISIT) { const y = yardNow(); return 'Thăm tổ · ' + H.babies.length + ' khủng long con · kho ngoài 🍎 ' + y.fruit + (y.gem ? ' · 💎 ' + y.gem : '') + (net.owner ? ' · 🟢 chủ ở nhà' : ''); }
-        const y = yardNow(), N = nestOf(H.bld), n = Math.min(N.max, H.babies.length + queue().length); return 'Tổ cấp ' + N.lv + ' · ' + n + '/' + N.max + ' khủng long con · 🍎 ' + (H.bank.fruit + y.fruit) + ' · 💎 ' + (H.bank.gem + y.gem) + (H.raid && H.raid.shield > 0 ? ' · 🛡️' : ''); },
+        const y = yardNow(), N = nestOf(H.bld), n = Math.min(N.max, H.babies.length + queue().length); return 'Tổ cấp ' + N.lv + ' · ' + n + '/' + N.max + ' khủng long con · 🍎 ' + (H.bank.fruit + y.fruit) + ' · 💎 ' + (H.bank.gem + y.gem) + (H.work ? ' · 🧑‍🌾 ' + H.work + ' bé đi làm' : '') + (H.raid && H.raid.shield > 0 ? ' · 🛡️' : ''); },
       misT() { return 'Tổ của ' + (VISIT ? H.name || 'bạn' : me ? me.name : 'bạn'); },
       done() { return false; },
       guide() { if (VISIT) return [{ x: AT.gate[0], z: AT.gate[1] - 2 }]; const y = yardNow(), kids = H.babies.length + queue().length; const n = hungry() >= 0 && H.bank.fruit >= FEED ? 'pen' : y.fruit >= 5 || y.gem >= 2 ? 'yard' : kids ? 'pen' : 'yard'; return [{ x: AT[n][0], z: AT[n][1] }]; },
       guideMsg: 'Đi tới chuồng để cho bé khủng long con ăn, hoặc ra kho ngoài để thu hoạch nhé!',
-      dbg: () => ({ R0, blds: Object.keys(grp).filter(k => grp[k]), H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, arrived: kids.filter(k => k.arr).length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
+      dbg: () => ({ R0, blds: Object.keys(grp).filter(k => grp[k]), H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, kit: !!kitEl, workers: kids.filter(k => k.wk).length, joyful: kids.filter(k => k.joy).length, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, arrived: kids.filter(k => k.arr).length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
     };
   });
 })();

@@ -152,6 +152,24 @@ describe('cho khủng long con ăn và trang trí (tiêu của trong két)', () 
     expect(homeFeed({ ...h, bank: { fruit: 4, gem: 0 } }, 0, 'rex', 0).err).toBe('poor');
   });
 
+  it('món ăn: cần Nhà bếp đủ cấp, tốn đúng của, bé ăn xong vui, bé lớn hẳn đi làm', () => {
+    const t0 = 1_000_000, h = { ...homeNew(t0), babies: [{ kind: 'rex', col: 0, s: .3 }], bank: { fruit: 40, gem: 5 } };
+    expect(homeFeed(h, 0, 'rex', 0, 'nope', t0).err).toBe('bad');
+    expect(homeFeed(h, 0, 'rex', 0, 'stew', t0).err).toBe('kitchen');       // chưa có Nhà bếp
+    const k1 = { ...h, bld: { ...h.bld, kitchen: 1 } };
+    const a = homeFeed(k1, 0, 'rex', 0, 'stew', t0);
+    expect(a.h.babies[0].s).toBe(.55); expect(a.h.bank.fruit).toBe(40 - 12); expect(a.h.babies[0].hp).toBe(t0 + HOME.joyMs);
+    expect(homeFeed(k1, 0, 'rex', 0, 'cake', t0).err).toBe('kitchen');      // bánh cần cấp 2
+    const k2 = { ...h, bld: { ...h.bld, kitchen: 2 } }, c = homeFeed(k2, 0, 'rex', 0, 'cake', t0);
+    expect(c.h.babies[0].s).toBe(.7); expect(c.h.bank).toEqual({ fruit: 32, gem: 2 });
+    expect(homeFeed({ ...k2, bank: { fruit: 40, gem: 2 } }, 0, 'rex', 0, 'cake', t0).err).toBe('poor');
+    // bé lớn hẳn đi làm: 1 quả/giờ, đang vui thì 1.5; tối đa 10 bé
+    const w = { ...homeNew(t0), babies: Array.from({ length: 12 }, () => ({ kind: 'rex', col: 0, s: 1 })), bld: { ...homeNew(t0).bld, orchard: 1 }, t: t0 };
+    expect(homeTick(w, t0 + 3600000).yard.fruit).toBeCloseTo(HOME.rate.fruit[1] + 10, 5);
+    const j = { ...w, babies: [{ kind: 'rex', col: 0, s: 1, hp: t0 + 9e6 }, { kind: 'rex', col: 0, s: .5 }] };
+    expect(homeTick(j, t0 + 3600000).yard.fruit).toBeCloseTo(HOME.rate.fruit[1] + 1.5, 5);
+  });
+
   it('mua trang trí: trừ đúng giá, có rồi không mua lại, thiếu thì từ chối; người khác thấy trang trí', async () => {
     const C = 'HOME-0021';
     await put(C, body());

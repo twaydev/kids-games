@@ -425,3 +425,33 @@ test('thăm tổ bạn online: thấy nhau đi lại, chủ nghe báo, tặng qu
   await page.waitForURL(u => /[?&]home=1/.test(u.search) && !/visit=/.test(u.search));
   await expect.poll(() => dbg(own).then(d => d.net.n), { timeout: 20_000 }).toBe(0);
 });
+
+test('Nhà bếp: chọn bé và món (món cần bếp đủ cấp), bé lớn hẳn ra vườn làm việc, bé vừa ăn thì vui', async ({ page }) => {
+  test.setTimeout(process.env.CI ? 300_000 : 150_000);
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(() => localStorage.setItem('dinoNestR', JSON.stringify({ '': 40 })));
+  await openHome(page, true);
+  const code = await page.evaluate(() => window.__v2play.P[0].code);
+  await page.evaluate(c => localStorage.setItem('dinoNestQ:' + c, JSON.stringify([{ kind: 'rex', col: 0, s: .5 }, { kind: 'tri', col: 1, s: .5 }, { kind: 'long', col: 2, s: .5 }])), code);
+  await openHome(page, true);
+  await expect.poll(() => dbg(page).then(d => d.kids)).toBe(3);
+  // chặn đồng bộ máy chủ để bản dựng trên máy (bếp cấp 1, một bé lớn hẳn, một bé vui) không bị ghi đè; phần máy chủ do test Worker kiểm
+  await page.route(/\/home\/me\//, r => r.abort());
+  await expect.poll(async () => {
+    await page.evaluate(c => { localStorage.removeItem('dinoNestQ:' + c); const d = window.__v2play.CHM.dbg(); Object.keys(d.H.bld).forEach(k => { d.H.bld[k] = 1; }); d.H.bank = { fruit: 40, gem: 2 };
+      d.H.babies = [{ kind: 'rex', col: 0, s: 1 }, { kind: 'tri', col: 1, s: .5, hp: Date.now() + 3_600_000 }, { kind: 'long', col: 2, s: .3 }]; d.H.work = 1; d.redraw(); }, code);
+    const d = await dbg(page); return [d.workers, d.joyful, d.blds.includes('kitchen')];
+  }, { timeout: 30_000 }).toEqual([1, 1, true]);
+  await goTo(page, 'kitchen');
+  await expect(page.locator('#actHint')).toContainText('Nhà bếp cấp 1');
+  await page.keyboard.press('KeyF');
+  await expect(page.locator('#homeKitchen')).toBeVisible();
+  await expect(page.locator('.kitKid')).toHaveCount(2);                     // bé lớn hẳn không còn trong danh sách ăn
+  await expect(page.locator('.kitDish-berry')).toBeEnabled();
+  await expect(page.locator('.kitDish-stew')).toBeEnabled();                // bếp cấp 1 nấu được súp
+  await expect(page.locator('.kitDish-cake')).toBeDisabled();               // bánh cần bếp cấp 2
+  await page.locator('.kitKid').nth(1).click();
+  await page.locator('.kitDish-stew').click();
+  await expect(page.locator('#homeKitchen')).toHaveCount(0);
+  await expect(page.locator('.qp:visible')).toBeVisible({ timeout: 20_000 });   // cho ăn phải trả lời đúng một câu hỏi trước
+});
