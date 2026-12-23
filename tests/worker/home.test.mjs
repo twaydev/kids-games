@@ -1,7 +1,7 @@
 // Tổ riêng của từng bé: /home/me/:code (chủ tổ), /home/me/:code/(collect|feed|deco), /home/:hid (công khai)
 import { describe, it, expect } from 'vitest';
 import { env, runInDurableObject } from 'cloudflare:test';
-import worker, { HOME, homeNest, homeTick, homeCollect, homeClean, homeNew, homeId, homeFeed, homeBuy } from '../../cloud/worker.js';
+import worker, { HOME, homeNest, raidHit, homeTick, homeCollect, homeClean, homeNew, homeId, homeFeed, homeBuy } from '../../cloud/worker.js';
 import { BASE, O, EP } from './helpers.mjs';
 
 let ipN = 1;
@@ -49,10 +49,10 @@ describe('tổ riêng: lưu và xem', () => {
 
   it('công trình mỗi lần chỉ lên 1 cấp, không giảm', async () => {
     let me = await (await put('HOME-0004', body({ bld: { orchard: 3, mine: 2, safe: 1, gate: 0 } }))).json();
-    expect(me.bld).toEqual({ orchard: 1, mine: 1, safe: 1, gate: 0 });
+    expect(me.bld).toEqual({ orchard: 1, mine: 1, safe: 1, gate: 0, kitchen: 0, tower: 0, store: 0, museum: 0 });
     await gap('HOME-0004');
     me = await (await put('HOME-0004', body({ bld: { orchard: 3, mine: 0, safe: 2, gate: 9 } }))).json();
-    expect(me.bld).toEqual({ orchard: 2, mine: 1, safe: 2, gate: 1 });
+    expect(me.bld).toEqual({ orchard: 2, mine: 1, safe: 2, gate: 1, kitchen: 0, tower: 0, store: 0, museum: 0 });
     expect(me.rate).toEqual({ fruit: HOME.rate.fruit[2], gem: HOME.rate.gem[1] });
   });
 
@@ -103,7 +103,7 @@ describe('của cải theo giờ và thu vào két', () => {
 
   it('hàm tính thuần: giới hạn 7 ngày một lần, không trừ khi đang vượt sức chứa', () => {
     const h = homeNew(0);
-    h.bld = { orchard: 3, mine: 3, safe: 0, gate: 0 };
+    h.bld = { ...h.bld, orchard: 3, mine: 3 };
     const a = homeTick(h, 3600000);
     expect(a.yard).toEqual({ fruit: 8, gem: 3 });
     expect(a.t).toBe(3600000);
@@ -199,5 +199,42 @@ describe('cho khủng long con ăn và trang trí (tiêu của trong két)', () 
     const pub = await (await call('/home/' + a.id)).json();
     expect(pub.nest.lv).toBe(1);
     expect(homeClean({ babies: Array.from({ length: 70 }, () => ({ kind: 'tri', col: 1 })), bld: B(3, 3, 3, 3) }, { bld: B(3, 3, 3, 3), babies: [] }).babies).toHaveLength(60);
+  });
+  it('ba nhà mới chỉ xây được khi Tổ đủ cấp (ô vòng ngoài), nâng cấp thì bình thường; Tháp canh kéo dài khiên', () => {
+    const base = Object.fromEntries(HOME.bld.map(k => [k, 0]));
+    const want = { kitchen: 1, tower: 1, store: 1 };
+    // Tổ cấp 1: chưa có ô nào
+    expect(homeClean({ bld: want }, { bld: base, babies: [] }).bld).toMatchObject({ kitchen: 0, tower: 0, store: 0, museum: 0 });
+    // 3 điểm (cấp 2): mở Nhà bếp; Tháp canh cần cấp 3, Kho đồ cần cấp 4
+    const t2 = { ...base, orchard: 1, mine: 1, safe: 1 };
+    expect(homeNest(t2).lv).toBe(2);
+    expect(homeClean({ bld: { ...t2, ...want } }, { bld: t2, babies: [] }).bld).toMatchObject({ kitchen: 1, tower: 0, store: 0 });
+    // đã xây thì nâng bình thường dù cấp Tổ không đổi
+    const k1 = { ...t2, kitchen: 1 };
+    expect(homeClean({ bld: { ...k1, kitchen: 3 } }, { bld: k1, babies: [] }).bld.kitchen).toBe(2);
+    // cấp 4 (12 điểm): đủ ba ô
+    const t4 = { ...base, orchard: 3, mine: 3, safe: 3, gate: 3 };
+    expect(homeNest(t4).lv).toBe(4);
+    expect(homeClean({ bld: { ...t4, ...want } }, { bld: t4, babies: [] }).bld).toMatchObject({ kitchen: 1, tower: 1, store: 1 });
+    // khiên: 8 giờ, mỗi cấp Tháp canh thêm 2 giờ
+    const h0 = { ...homeNew(0), yard: { fruit: 100, gem: 0 } }, now = 10 * 86400000;
+    const r0 = raidHit(h0, { win: true, hid: 'a'.repeat(24), name: 'x', kind: 'rex', col: 0 }, now);
+    expect(r0.h.def.shield - now).toBe(HOME.raid.shieldMs);
+    const r2 = raidHit({ ...h0, bld: { ...h0.bld, tower: 2 } }, { win: true, hid: 'a'.repeat(24), name: 'x', kind: 'rex', col: 0 }, now);
+    expect(r2.h.def.shield - now).toBe(HOME.raid.shieldMs + 2 * HOME.towerMs);
+  });
+  it('Bảo tàng huy hiệu mở ở cấp Tổ 5; huy hiệu được làm sạch, sắp xếp, bỏ trùng và có ở bản công khai', async () => {
+    const base = Object.fromEntries(HOME.bld.map(k => [k, 0]));
+    const t4 = { ...base, orchard: 3, mine: 3, safe: 3, gate: 3 };
+    expect(homeClean({ bld: { ...t4, museum: 1 } }, { bld: t4, babies: [] }).bld.museum).toBe(0);   // cấp 4: chưa mở
+    const t5 = { ...t4, kitchen: 3, tower: 3 };
+    expect(homeNest(t5).lv).toBe(5);
+    expect(homeClean({ bld: { ...t5, museum: 3 } }, { bld: t5, babies: [] }).bld.museum).toBe(1);
+    const c = homeClean({ badges: [5, 1, 5, 'x', -3, 400, 2.9] }, { bld: base, babies: [] });
+    expect(c.badges).toEqual([1, 2, 5, 99]);
+    expect(homeClean({}, { bld: base, babies: [], badges: [7] }).badges).toEqual([7]);   // không gửi thì giữ bản cũ
+    const me = await (await put('HOME-0091', body({ badges: [3, 1, 2] }))).json();
+    expect(me.badges).toEqual([1, 2, 3]);
+    expect((await (await call('/home/' + me.id)).json()).badges).toEqual([1, 2, 3]);
   });
 });
