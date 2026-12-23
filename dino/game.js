@@ -1477,11 +1477,11 @@ function lodTick(){
     const e=L.root.matrixWorld.elements,x=e[12],y=e[13],z=e[14];
     let d=(x-c0.x)**2+(y-c0.y)**2+(z-c0.z)**2;if(c1)d=Math.min(d,(x-c1.x)**2+(y-c1.y)**2+(z-c1.z)**2);
     L.d=d;const far=d>D2&&!own.has(L.root);if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}
-  /* ngân sách rig đầy đủ: khủng long nền (dân làng, đàn, bé theo sau) gần nhất giữ rig đầy đủ (~33 mesh mỗi con) tới hết 92 mesh (40 khi máy quay lùi cao; bé nay chỉ còn ~12-18 mesh nên 110 cũ cho giữ thêm một rig nền và vượt ngân sách), con còn
+  /* ngân sách rig đầy đủ: khủng long nền (dân làng, đàn, bé theo sau) gần nhất giữ rig đầy đủ (~33 mesh mỗi con) tới hết 92 mesh (30 khi máy quay lùi cao; bé nay chỉ còn ~12-18 mesh nên 110 cũ cho giữ thêm một rig nền và vượt ngân sách), con còn
      lại ở xa hơn 14 m dùng bản một mesh. Tổ riêng (4 con trở lên cùng gần) hay làng đông không làm vượt ngân sách draw call */
   if(!V2LOD||Q==='high')return;const bg=[];for(const L of LODS){if(L.d===undefined||L.hi.parent===null||own.has(L.root)||L.lo.visible&&L.d>D2)continue;let n=L.root;while(n.parent)n=n.parent;if(n!==scene)continue;
     if(L.n===undefined){L.n=0;L.hi.traverse(o=>{if(o.isMesh)L.n++})}if(L.n>12)bg.push(L)}
-  bg.sort((a,b)=>a.d-b.d);let sum=0;const BUD=c0.y>30?40:92; /* máy quay lùi cao (zoom ra): chỉ còn ~1 rig đầy đủ */for(const L of bg){sum+=L.n;const far=sum>BUD&&L.d>196;if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
+  bg.sort((a,b)=>a.d-b.d);let sum=0;const BUD=c0.y>30?30:92; /* máy quay lùi cao (zoom ra): chỉ còn ~1 rig đầy đủ */for(const L of bg){sum+=L.n;const far=sum>BUD&&L.d>196;if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
 const zoomBy=(i,f)=>{CS[i].zoom=zClamp(CS[i].zoom*f);zSave()};
 const camAll=fn=>{views().forEach(fn);SFX.click()};
 {const b=$('#camB');if(b&&JG){b.hidden=false;const u=()=>{b.classList.toggle('on',!!CHASE);b.setAttribute('aria-pressed',String(!!CHASE))};u();
