@@ -443,7 +443,11 @@ test('Nhà bếp: chọn bé và món (món cần bếp đủ cấp), bé lớn 
     const d = await dbg(page); return [d.workers, d.joyful, d.blds.includes('kitchen')];
   }, { timeout: 30_000 }).toEqual([1, 1, true]);
   await goTo(page, 'kitchen');
-  await expect(page.locator('#actHint')).toContainText('Nhà bếp cấp 1');
+  await expect(page.locator('#actHint')).toContainText('Vào Nhà bếp cấp 1');
+  await page.keyboard.press('KeyF');                                          // vào phòng bếp, tới bếp lò để nấu
+  await expect.poll(() => dbg(page).then(d => d.inside)).toBe('kitchen');
+  await page.evaluate(() => { const H = window.__v2play, R = H.CHM.dbg().room.kitchen, g = H.P[0].d.g.position; g.set(R.c[0] - .4, g.y, R.c[1] - 1.6); });
+  await expect(page.locator('#actHint')).toContainText('Nấu cho bé');
   await page.keyboard.press('KeyF');
   await expect(page.locator('#homeKitchen')).toBeVisible();
   await expect(page.locator('.kitKid')).toHaveCount(2);                     // bé lớn hẳn không còn trong danh sách ăn
@@ -454,4 +458,37 @@ test('Nhà bếp: chọn bé và món (món cần bếp đủ cấp), bé lớn 
   await page.locator('.kitDish-stew').click();
   await expect(page.locator('#homeKitchen')).toHaveCount(0);
   await expect(page.locator('.qp:visible')).toBeVisible({ timeout: 20_000 });   // cho ăn phải trả lời đúng một câu hỏi trước
+});
+
+for (const room of [{ n: 'kitchen', vi: 'Nhà bếp', hint: 'Nấu cho bé', R: 40 }, { n: 'store', vi: 'Kho đồ', hint: 'Xem đồ trong kho', R: 48 }]) test(`vào nhà: ${room.vi} là phòng đi lại được, làm việc bên trong, bước ra cửa là ra, trong ngân sách`, async ({ page }) => {
+  test.setTimeout(process.env.CI ? 300_000 : 150_000);
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(r => localStorage.setItem('dinoNestR', JSON.stringify({ '': r })), room.R);
+  await openHome(page, true);
+  await page.route(/\/home\/me\//, r => r.abort());       // dựng trên máy; phần máy chủ do test Worker kiểm
+  await expect.poll(async () => {
+    await page.evaluate(() => { const d = window.__v2play.CHM.dbg(); Object.keys(d.H.bld).forEach(k => { d.H.bld[k] = 3; }); d.H.shelf = ['a', 'b', 'c', 'd']; d.redraw(); });
+    return (await dbg(page)).blds.includes(room.n);
+  }, { timeout: 30_000 }).toBe(true);
+  // một phản hồi máy chủ bay dở có thể ghi đè giữa chừng nên đặt lại trạng thái cùng lúc đứng trước cửa
+  await expect.poll(async () => {
+    await page.evaluate(() => { const d = window.__v2play.CHM.dbg(); Object.keys(d.H.bld).forEach(k => { d.H.bld[k] = 3; }); d.redraw(); });
+    await goTo(page, room.n); await page.waitForTimeout(300);
+    return page.locator('#actHint').textContent();
+  }, { timeout: 30_000 }).toContain('Vào ' + room.vi);
+  await page.keyboard.press('KeyF');
+  await expect.poll(() => dbg(page).then(d => d.inside)).toBe(room.n);
+  // đứng trong phòng: có thể đi tới đồ trong phòng (không bị vật cản nhà cũ chặn) và dùng nó
+  const to = (dx, dz) => page.evaluate(([n, dx, dz]) => { const H = window.__v2play, g = H.P[0].d.g.position, R = H.CHM.dbg().room[n]; g.set(R.c[0] + dx, g.y, R.c[1] + dz); }, [room.n, dx, dz]);
+  await to(room.n === 'kitchen' ? -.4 : 0, room.n === 'kitchen' ? -1.6 : -.4);
+  await expect(page.locator('#actHint')).toContainText(room.hint);
+  // ngân sách draw call khi đang ở trong phòng
+  await page.waitForTimeout(800);
+  const s = await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles }); }))));
+  console.log('Trong ' + room.vi, JSON.stringify(s));
+  expect(s.calls).toBeLessThanOrEqual(150);
+  expect(s.tris).toBeLessThanOrEqual(150_000);
+  // bước qua cửa: tự ra ngoài
+  await to(0, 4.6);
+  await expect.poll(() => dbg(page).then(d => d.inside)).toBe(null);
 });
