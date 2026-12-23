@@ -199,6 +199,10 @@ export const HOME = {
   nest: { pts: [0, 3, 7, 12, 18], babies: [30, 40, 50, 60, 80], r: [26, 32, 40, 48, 58] },
   gift: { fruit: 30, gem: 10 },                                  // quà mở tổ: có sẵn trong két để bé thử cho ăn, trang trí ngay
   feed: { fruit: 5, step: .1, max: 1, born: .8 },                // cho khủng long con ăn: tốn 5 quả, lớn thêm .1, tối đa 1 (lớn hẳn)
+  // món ăn: berry ai cũng cho được; stew cần Nhà bếp cấp 1, cake cần cấp 2 (lớn nhanh hơn, tốn nhiều hơn). Ăn xong bé "vui" joyMs (chạy nhảy, làm việc hơn)
+  dish: { berry: { fruit: 5, step: .1, k: 0 }, stew: { fruit: 12, step: .25, k: 1 }, cake: { fruit: 8, gem: 3, step: .4, k: 2 } }, joyMs: 6 * 3600000,
+  // bé lớn hẳn (s = 1) đi làm ở vườn: mỗi bé 1 quả mỗi giờ (bé đang vui +50%), tối đa 10 bé làm việc
+  work: { fruit: 1, joy: .5, max: 10 },
   // đồ trang trí: giá (trả từ két). roof là sơn mái nhà khủng long con, chọn một màu trong roof
   deco: { fence: { fruit: 20 }, lamp: { gem: 6 }, flag: { gem: 8 }, roof: { fruit: 15 } },
   roof: ['green', 'red', 'blue', 'purple', 'orange'],
@@ -227,14 +231,21 @@ export function homeNew(now = Date.now()) {
 }
 export const homeDeco = d => ({ fence: d && d.fence ? 1 : 0, lamp: d && d.lamp ? 1 : 0, flag: d && d.flag ? 1 : 0, roof: d && HOME.roof.includes(d.roof) ? d.roof : 'green' });
 // Cho khủng long con thứ i ăn (phải đúng loài/màu bé thấy trên máy, để không cho nhầm con khi danh sách vừa đổi). Hàm thuần.
-export function homeFeed(h, i, kind, col) {
-  const b = h.babies[i], c = HOME.feed;
+export function homeFeed(h, i, kind, col, dish = 'berry', now = Date.now()) {
+  const b = h.babies[i], c = HOME.feed, m = Object.hasOwn(HOME.dish, dish) ? HOME.dish[dish] : null;
+  if (!m) return { err: 'bad' };
   if (!b || b.kind !== cleanKind(kind) || b.col !== clampInt(col, 0, 99)) return { err: 'gone' };
   if (b.s >= c.max) return { err: 'grown' };
-  if ((h.bank.fruit || 0) < c.fruit) return { err: 'poor' };
-  const babies = h.babies.slice(); babies[i] = { ...b, s: Math.round(Math.min(c.max, b.s + c.step) * 100) / 100 };
-  return { h: { ...h, babies, bank: { ...h.bank, fruit: h.bank.fruit - c.fruit } } };
+  if (clampInt(h.bld && h.bld.kitchen, 0, 3) < m.k) return { err: 'kitchen' };
+  const bank = { ...h.bank };
+  for (const k of ['fruit', 'gem']) if ((bank[k] || 0) < (m[k] || 0)) return { err: 'poor' };
+  for (const k of ['fruit', 'gem']) bank[k] = (bank[k] || 0) - (m[k] || 0);
+  const babies = h.babies.slice(); babies[i] = { ...b, s: Math.round(Math.min(c.max, b.s + m.step) * 100) / 100, hp: now + HOME.joyMs };
+  return { h: { ...h, babies, bank } };
 }
+// Quả mỗi giờ do bé lớn hẳn làm ra (tối đa work.max bé), tính cho khoảng bắt đầu từ mốc t
+export const homeWork = (h, t = Date.now()) => (h.babies || []).filter(b => b.s >= HOME.feed.max).slice(0, HOME.work.max)
+  .reduce((a, b) => a + HOME.work.fruit * (b.hp > t ? 1 + HOME.work.joy : 1), 0);
 // Mua đồ trang trí (một lần là có mãi; sơn mái thì mỗi lần sơn màu khác trả tiền). Hàm thuần.
 export function homeBuy(h, id, color) {
   const price = Object.hasOwn(HOME.deco, id) ? HOME.deco[id] : null, deco = homeDeco(h.deco);
@@ -258,6 +269,7 @@ export const homeRate = b => ({ fruit: HOME.rate.fruit[b.orchard], gem: HOME.rat
 // Cộng của cải sinh ra từ mốc t tới now vào kho ngoài (không vượt sức chứa), dời mốc t. Hàm thuần: trả bản mới.
 export function homeTick(h, now = Date.now()) {
   const dt = Math.max(0, Math.min(HOME.maxCalcMs, now - (h.t ?? now))) / 3600000, r = homeRate(h.bld), c = homeCap(h.bld).yard, y = {};
+  r.fruit += homeWork(h, h.t ?? now);
   for (const k of ['fruit', 'gem']) y[k] = Math.max(h.yard[k] || 0, Math.min(c[k], (h.yard[k] || 0) + r[k] * dt)); // đang vượt sức chứa thì giữ, không trừ
   return { ...h, yard: y, t: Math.max(h.t || 0, now) };
 }
@@ -275,14 +287,15 @@ export function homeClean(d, old) {
   // Độ lớn do máy chủ giữ (lớn lên nhờ cho ăn): con đã có (cùng chỗ, cùng loài/màu) giữ số cũ; con mới về từ chương tối đa 0.8
   const babies = (Array.isArray(d.babies) ? d.babies : []).slice(0, homeNest(bld).max).filter(b => b && typeof b === 'object')
     .map((b, i) => { const n = { kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99) }, o = (old.babies || [])[i];
-      return { ...n, s: o && o.kind === n.kind && o.col === n.col ? o.s : Math.round(Math.max(.2, Math.min(HOME.feed.born, +b.s || .35)) * 100) / 100 }; });
+      return { ...n, ...(o && o.kind === n.kind && o.col === n.col && o.hp ? { hp: o.hp } : {}), s: o && o.kind === n.kind && o.col === n.col ? o.s : Math.round(Math.max(.2, Math.min(HOME.feed.born, +b.s || .35)) * 100) / 100 }; });
   const shelf = (Array.isArray(d.shelf) ? d.shelf : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, HOME.maxShelf);
   const badges = Array.isArray(d.badges) ? [...new Set(d.badges.map(x => clampInt(x, 0, 99)).filter(x => x > 0))].sort((a, b) => a - b).slice(0, HOME.maxBadges) : old.badges || [];
   return { ...old, badges, lv: HOME.lv.includes(d.lv) ? d.lv : old.lv || 'starters', name: String(d.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), kind: cleanKind(d.kind), col: clampInt(d.col, 0, 99), babies, shelf, bld };
 }
 const fl = o => ({ fruit: Math.floor(o.fruit || 0), gem: Math.floor(o.gem || 0) });
 // Bản cho chủ tổ (đủ mọi thứ) và bản công khai (không có két, không có gì lộ mã bé)
-export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, badges: h.badges || [], raid: homeRaidMe(h), lv: h.lv || 'starters', name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: homeRate(h.bld), t: h.t });
+export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, badges: h.badges || [], raid: homeRaidMe(h), lv: h.lv || 'starters', name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: (r => ({ ...r, fruit: r.fruit + homeWork(h, h.t ?? Date.now()) }))(homeRate(h.bld)), t: h.t,
+  work: (h.babies || []).filter(b => b.s >= HOME.feed.max).slice(0, HOME.work.max).length });
 export const homePub = (h, id, now = Date.now()) => ({ v: 1, id, badges: h.badges || [], name: h.name, kind: h.kind, col: h.col, lv: h.lv || 'starters', babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), t: h.t,
   shield: Math.max(0, ((h.def && h.def.shield) || 0) - now), full: raidDayN(h.def, now) >= HOME.raid.hitPerDay });
 const raidDayN = (o, now) => (o && o.day === vnDay(now) ? o.n : 0);
@@ -406,7 +419,7 @@ export class HomeStore {
       if (now - (this.lastBuy || 0) < 2000) return new Response('slow down', { status: 429 });
       let d; try { d = JSON.parse(await req.text()); } catch { return new Response('bad json', { status: 400 }); }
       if (!d || typeof d !== 'object') return new Response('bad data', { status: 400 });
-      const r = op === 'feed' ? homeFeed(cur, clampInt(d.i, 0, HOME.maxBabies), d.kind, d.col) : homeBuy(cur, String(d.id || ''), String(d.c || ''));
+      const r = op === 'feed' ? homeFeed(cur, clampInt(d.i, 0, HOME.maxBabies), d.kind, d.col, String(d.dish || 'berry'), now) : homeBuy(cur, String(d.id || ''), String(d.c || ''));
       if (r.err) return json({ ...homeMe(cur, id), err: r.err });
       this.lastBuy = now; await this.save(r.h);
       return json(homeMe(r.h, id));
