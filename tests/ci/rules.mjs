@@ -34,9 +34,11 @@ const CH_EXTRA = {
   11: [{ f: 'chapter-mod.spec.mjs', t: /chương 11/ }],
 };
 const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+// Chương 21 trở đi dùng khung dino/kit.js: mỗi chương một test trong kit.spec.mjs (không có ch<N>.spec.mjs riêng)
+export const KIT_FROM = 21;
 export function chapterTests(n) {
   return [
-    { f: `ch${n}.spec.mjs` },
+    n >= KIT_FROM ? { f: 'kit.spec.mjs', t: new RegExp(`^chương ${n} `) } : { f: `ch${n}.spec.mjs` },
     { f: 'chapters.spec.mjs', t: new RegExp(`^chapter ${n} starts`) },
     { f: 'hinh3d.spec.mjs', t: new RegExp(`^${esc('/dino/')} chương ${n}: hình v2`) },
     ...(CH_EXTRA[n] || []),
@@ -66,6 +68,7 @@ export const RULES = [
   [/^dino\/epoch\.js$/, [{ f: 'epoch.spec.mjs' }, { f: 'profile-settings.spec.mjs' }]],
   [/^dino\/progress\.html$/, [{ f: 'progress-flow.spec.mjs' }, { f: 'links.spec.mjs' }, { f: 'pages.spec.mjs' }]],
   [/^dino\/words\.html$/, [{ f: 'words.spec.mjs' }, { f: 'links.spec.mjs' }, { f: 'pages.spec.mjs' }]],
+  [/^dino\/kit\.js$/, [{ f: 'kit.spec.mjs' }, { f: 'chapter-mod.spec.mjs' }]],  // khung chung của chương 21+
   [/^dino\/ch\/home\.js$/, [{ f: 'home.spec.mjs' }]],                  // Tổ riêng (không phải chương)
   [/^cloud\//, CLOUD],
   // Trang chủ, bảng xếp hạng, mẫu trang bài học. Riêng bài học mới (articles/) KHÔNG chạy E2E: bot đăng bài mỗi ngày.
