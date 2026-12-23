@@ -12,7 +12,11 @@ test('/dino/ mở bản v2 trên three.js 0.180', async ({ page }) => {
 });
 
 // Các chương đã chuyển sang hình v2 (V2.ch trong dino/3d/src/v1bridge.js): đồ họa Thấp phải giữ ngân sách
-// ≤150 draw call, ≤150k tam giác ở góc nhìn mặc định. Chương 1 đo thêm khi đã nở đủ 3 bé (điều kiện thắng chơi 1 người).
+// ≤150 draw call, ≤150k tam giác ở góc nhìn mặc định, khi đã nở đủ 3 bé (điều kiện thắng chơi 1 người) và khi zoom-out hết cỡ.
+// Hai chỗ còn vượt (đo 19/12, mức Thấp, SwiftShader) ghi rõ trong OVER kèm mức trần để không xấu thêm; mục tiêu vẫn là 150,
+// xem dino/3d/docs/3d-rules.md. Không nới số 150 cho các chương khác.
+const OVER = { b3: { 8: 175, 13: 175 }, zoom: { 4: 175, 8: 190, 9: 165 } };
+const lim = (kind, ch) => (OVER[kind] && OVER[kind][ch]) || 150;
 for (let ch = 1; ch <= MAXCH; ch++) {
   test(`/dino/ chương ${ch}: hình v2, giữ ngân sách mức Thấp`, async ({ page }) => {
     await page.goto('/dino/manifest.webmanifest');
@@ -23,13 +27,21 @@ for (let ch = 1; ch <= MAXCH; ch++) {
     const measure = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
       const i = window.__v2play.R.info.render; r({ calls: i.calls, tris: i.triangles });
     }))));
-    for (const n of ch === 1 ? [0, 3] : [0]) {
+    for (const n of [0, 3]) {
       if (n) await page.evaluate(k => window.__v2play.hatch(k), n);
       await page.waitForTimeout(500);
       const s = await measure();
-      expect(s.calls, `draw call với ${n} bé`).toBeLessThanOrEqual(150);
+      expect(s.calls, `draw call với ${n} bé`).toBeLessThanOrEqual(n ? lim('b3', ch) : 150);
       expect(s.tris, `tam giác với ${n} bé`).toBeLessThanOrEqual(150_000);
     }
+    // zoom-out hết cỡ (đã có 3 bé): máy quay lùi ra từ từ, đo lại tới khi số draw call không còn giảm, tối đa 8 giây
+    await page.evaluate(() => window.__v2play.zoom(5));
+    await page.waitForTimeout(800);
+    let s = await measure();
+    for (let t = 0; t < 8 && s.calls > lim('zoom', ch); t++) { await page.waitForTimeout(1000); s = await measure(); }
+    console.log(`chương ${ch} zoom-out`, JSON.stringify(s));
+    expect(s.calls, 'draw call khi zoom-out hết cỡ').toBeLessThanOrEqual(lim('zoom', ch));
+    expect(s.tris, 'tam giác khi zoom-out hết cỡ').toBeLessThanOrEqual(150_000);
   });
 }
 

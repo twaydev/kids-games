@@ -1200,7 +1200,7 @@ window.addEventListener=(t,f,o)=>t==='DOMContentLoaded'&&document.readyState!=='
 const load=(src,p)=>{const s=document.createElement('script');s.src=src;s.async=false;if(p)s.onload=()=>window.dinoLoad&&dinoLoad(p);document.body.appendChild(s)};
 // Tổ riêng (?home=1): nạp dino/ch/home.js thay cho file chương
 if(/[?&]home=1(&|$)/.test(location.search)&&!/[?&]dao=/.test(location.search))load('ch/home.js');
-else {const n=window.dinoChOf?dinoChOf():1;if(window.DINO_CHAPTERS&&DINO_CHAPTERS[n]&&DINO_CHAPTERS[n].mod)load('ch/ch'+n+'.js')}
+else {const n=window.dinoChOf?dinoChOf():1;if(window.DINO_CHAPTERS&&DINO_CHAPTERS[n]&&DINO_CHAPTERS[n].mod){if(DINO_CHAPTERS[n].kit)load('kit.js');load('ch/ch'+n+'.js')}}
 // Kỹ năng rơi và biểu cảm của khủng long (dino/buff.js): nạp trước game.js
 load('buff.js',70);
 load('game.js');

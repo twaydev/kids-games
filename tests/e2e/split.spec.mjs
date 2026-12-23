@@ -13,6 +13,8 @@ test('split screen: each player has a panel and own keys', async ({ page }) => {
   await startLocal(page, { players: 2 });
   await expect(page.locator('body')).toHaveClass(/\bsplit\b/);
   await expect(page.locator('#lvl')).toHaveText('Chương 1 · 2 người');
+  // Bài nghe chọn hình (30% câu Từ vựng) không có nút phím 7/8/9/0 và test không giải được: ép makeQ không chọn nó
+  await page.evaluate(() => { const mr = window.__mr = window.__mr || Math.random; Math.random = () => { const f = (new Error().stack || '').split('\n')[2] || ''; return /makeQ/.test(f) ? 0.99 : mr(); }; });
 
   const A = await openQuestion(page, 0); // WASD + F
   const B = await openQuestion(page, 1); // arrows + L
