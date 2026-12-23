@@ -3,7 +3,7 @@
    Dời nguyên từ game.js, giữ đúng luật, số sao, thứ tự gọi rnd(). Bão tuyết vẫn dùng TIDE chung (như chương 2)
    và makeOrderQ vẫn ở lõi vì chương 10 ôn lại. */
 DinoCh(6, G => {
-  const fireFl = [], snowP = { pts: null };
+  const fireFl = [], snowP = { pts: null }, bushIce = {};
   const snowTick = dt => { /* tuyết rơi quanh camera người chơi 1, bão thì rơi nhanh và dạt theo gió */
     const P2 = snowP.pts; if (!P2) return; const { TIDE, CS } = G, a = P2.geometry.attributes.position, sp = 2 + 7 * TIDE.lv, wx = 1.5 + 8 * TIDE.lv; P2.position.set(CS[0].T.x, 0, CS[0].T.z);
     for (let i = 0; i < a.count; i++) { let y = a.getY(i) - sp * dt, x = a.getX(i) + wx * dt * .3; if (y < 0) { y += 30 } if (x > 35) x -= 70; a.setXY(i, x, y) } a.needsUpdate = true; P2.material.size = .85 + .3 * TIDE.lv;
@@ -29,7 +29,17 @@ DinoCh(6, G => {
     },
     bush(g) { /* khối băng thay cho bụi quả */
       const { THREE, mesh, dotTex } = G, br = new THREE.Group(); g.add(br);
-      for (let k = 0; k < 5; k++) { const c = mesh(new THREE.BoxGeometry(.7, .55, .7), [0xcfeaf8, 0xb8dff5, 0xe2f3fc][k % 3], (k % 3 - 1) * .62, .28 + (k > 2 ? .55 : 0), (k > 2 ? 0 : (k % 2) * .3 - .15), br, { roughness: .15, metalness: .1, transparent: true, opacity: .92 }); c.rotation.y = k * .7 }
+      /* v2: 5 khối băng dùng chung một vật liệu màu đỉnh (iceMat) và gắn mergeT để gộp thành 1 mesh (5 draw call -> 1) */
+      const ice = G.V2CH ? (bushIce.m || (bushIce.m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .15, metalness: .1, transparent: true, opacity: .92 }))) : null;
+      for (let k = 0; k < 5; k++) {
+        const col = [0xcfeaf8, 0xb8dff5, 0xe2f3fc][k % 3], px = (k % 3 - 1) * .62, py = .28 + (k > 2 ? .55 : 0), pz = (k > 2 ? 0 : (k % 2) * .3 - .15);
+        if (ice) {
+          const bg = new THREE.BoxGeometry(.7, .55, .7), cc = new THREE.Color(col), n = bg.attributes.position.count, ca = new Float32Array(n * 3);
+          for (let i = 0; i < n; i++) { ca[i * 3] = cc.r; ca[i * 3 + 1] = cc.g; ca[i * 3 + 2] = cc.b }
+          bg.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+          const c = new THREE.Mesh(bg, ice); c.position.set(px, py, pz); c.rotation.y = k * .7; c.userData.mergeT = 1; br.add(c);
+        } else { const c = mesh(new THREE.BoxGeometry(.7, .55, .7), col, px, py, pz, br, { roughness: .15, metalness: .1, transparent: true, opacity: .92 }); c.rotation.y = k * .7 }
+      }
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xbfe8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(2.6); gl.position.y = .6; br.add(gl);
       return [br, .9];
     },

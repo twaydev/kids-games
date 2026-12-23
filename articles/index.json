@@ -211,5 +211,15 @@
   "pic": "🕯️",
   "level": "movers",
   "event": "xmas"
+ },
+ {
+  "n": 22,
+  "slug": "present-la-gi",
+  "date": "2026-12-23",
+  "word": "present",
+  "vi": "món quà",
+  "pic": "🎁",
+  "level": "movers",
+  "event": "xmas"
  }
 ]
