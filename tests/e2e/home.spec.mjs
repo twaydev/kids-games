@@ -489,6 +489,6 @@ for (const room of [{ n: 'kitchen', vi: 'Nhà bếp', hint: 'Nấu cho bé', R: 
   expect(s.calls).toBeLessThanOrEqual(150);
   expect(s.tris).toBeLessThanOrEqual(150_000);
   // bước qua cửa: tự ra ngoài
-  await to(0, 4.6);
+  await to(0, 5.6);
   await expect.poll(() => dbg(page).then(d => d.inside)).toBe(null);
 });

@@ -39,7 +39,7 @@
   /* chỗ đặt: [x, z, bán kính chặn]. Camera lúc vào nhìn từ phía +z về phía -z: nhà khủng long con ở phía trước (-z), cửa
      quay về phía bé; cổng ở sau lưng (+z) như lối vào tổ. Hồ nước ở bên trái (-15, -6). */
   const AT = { nursery: [0, -13, 3.6], shelf: [11, -3, 2], yard: [-5, -4, 2.2], orchard: [14, 8, 4], mine: [-13, 9, 3], safe: [7, -12, 1.8], gate: [0, 22, 1], shop: [-8, 16, 1.6], raid: [7.5, 17, 1.2], pen: [-9, -17, 3.4],
-    kitchen: [26, 12, 2.4], tower: [-31, -23, 2], store: [29, -34, 2.2], museum: [-38, 34, 3] };   // ba nhà vòng ngoài: mỗi nhà một ô, mở khi đất đủ rộng
+    kitchen: [24, 5, 2.4], tower: [-31, -23, 2], store: [26, -31, 2.2], museum: [-38, 34, 3] };   // ba nhà vòng ngoài: mỗi nhà một ô, mở khi đất đủ rộng
   /* đồ trang trí: tên tiếng Anh để bé đọc, giá (khớp HOME.deco ở cloud/worker.js) */
   const DECO = [
     { id: 'fence', en: 'fence', vi: 'Hàng rào', ic: '🪵', cost: { fruit: 20 } },
@@ -253,7 +253,7 @@
     /* ---------- Vào nhà: phòng đi lại được ----------
        Phòng dựng ngay tại ô của nhà (thay phần ngoài của nhà), tường thấp để máy quay nhìn vào, cửa ở phía +z.
        Tường là chuỗi vật cản tròn; bước qua cửa ra ngoài là tự ra. Chỉ Nhà bếp và Kho đồ (có phòng), tự ra khi rời khỏi phòng. */
-    const ROOM = { kitchen: { c: [26, 12], w: 9, d: 6 }, store: { c: [26, -31], w: 9, d: 6 } };
+    const ROOM = { kitchen: { c: [24, 5], w: 12, d: 8 }, store: { c: [26, -31], w: 12, d: 8 } };
     let inside = null;
     function roomShell(g, R, wallC, floorC) {
       const hw = R.w / 2, hd = R.d / 2, at = (x, z) => G.hAt(R.c[0] + x, R.c[1] + z) - G.hAt(R.c[0], R.c[1]);
@@ -267,21 +267,21 @@
     }
     mk.kitchenIn = (g) => { const R = ROOM.kitchen, L = lv('kitchen'), hd = R.d / 2;
       roomShell(g, R, 0xf0d9a8, 0xd8b98a);
-      box(6.4, .9, .8, 0xb98550, 0, .5, -hd + .6, g); box(6.4, .1, .9, 0xe8d3a8, 0, .98, -hd + .6, g);       // quầy bếp dọc tường sau
-      box(1.2, .9, .85, 0x3d3a38, -2, .55, -hd + .65, g); G.mesh(G.S(.3, 8, 6), 0xff8a2b, -2, 1.15, -hd + .7, g, { emissive: 0xff7a00, emissiveIntensity: .9 });   // bếp lò có lửa
-      for (const [x, c] of [[-.4, 0xc0c0c8], [.6, 0xb0b0ba], [1.6, 0xd89a5a]]) cyl(.22, .26, .35, c, x, 1.2, -hd + .6, g, 8);                           // nồi trên quầy
-      box(1.8, .75, 1.1, 0x8a5a2b, 1.6, .38, .6, g); for (const [x, z] of [[.5, .6], [2.7, .6], [1.6, -.7]]) box(.5, .45, .5, 0xa8733a, x, .23, z, g);   // bàn và ghế
-      for (let i = 0; i < 4; i++) box(.3, .4, .3, [0xe63946, 0x6fb04a, 0xffd23f, 0x8a5cf0][i], -3.1 + 0, .6 + i * .45, -.6 + i * .5, g);                  // lọ trên kệ trái
-      for (const x of [-2.4, 0, 2.4]) cyl(.05, .05, .5, 0x4a4a4a, x, 2.05, -hd + .2, g, 6);                                                              // móc treo
-      if (L >= 2) for (const x of [-2.2, 2.2]) box(.9, .8, .08, 0xffe08a, x, 1.7, -hd + .02, g);                                                       // cửa sổ sáng
-      if (L >= 3) { G.mesh(G.S(.4, 8, 6), 0xff9ec4, 1.6, 1.0, .6, g); box(.7, .25, .7, 0xfff1d0, 1.6, .88, .6, g); }                                    // bánh kem trên bàn
+      box(9, .9, .8, 0xb98550, 0, .5, -hd + .6, g); box(9, .1, .9, 0xe8d3a8, 0, .98, -hd + .6, g);       // quầy bếp dọc tường sau
+      box(1.2, .9, .85, 0x3d3a38, -3, .55, -hd + .65, g); G.mesh(G.S(.3, 8, 6), 0xff8a2b, -3, 1.15, -hd + .7, g, { emissive: 0xff7a00, emissiveIntensity: .9 });   // bếp lò có lửa
+      for (const [x, c] of [[-1.4, 0xc0c0c8], [-.4, 0xb0b0ba], [.6, 0xd89a5a], [2.2, 0xc0c0c8], [3.2, 0xb0b0ba]]) cyl(.22, .26, .35, c, x, 1.2, -hd + .6, g, 8);                           // nồi trên quầy
+      box(2.4, .75, 1.3, 0x8a5a2b, 2.2, .38, .6, g); for (const [x, z] of [[.8, .6], [3.6, .6], [2.2, -.9], [2.2, 2.1]]) box(.5, .45, .5, 0xa8733a, x, .23, z, g);   // bàn và ghế
+      for (let i = 0; i < 4; i++) box(.3, .4, .3, [0xe63946, 0x6fb04a, 0xffd23f, 0x8a5cf0][i], -4.6, .6 + i * .45, -.6 + i * .5, g);                  // lọ trên kệ trái
+      for (const x of [-3.6, -1.2, 1.2, 3.6]) cyl(.05, .05, .5, 0x4a4a4a, x, 2.05, -hd + .2, g, 6);                                                              // móc treo
+      if (L >= 2) for (const x of [-3, 3]) box(.9, .8, .08, 0xffe08a, x, 1.7, -hd + .02, g);                                                       // cửa sổ sáng
+      if (L >= 3) { G.mesh(G.S(.4, 8, 6), 0xff9ec4, 2.2, 1.0, .6, g); box(.7, .25, .7, 0xfff1d0, 2.2, .88, .6, g); }                                    // bánh kem trên bàn
     };
     mk.storeIn = (g) => { const R = ROOM.store, L = lv('store'), hd = R.d / 2, n = Math.min((H.shelf || []).length, [6, 10, 16][L - 1] || 6);
       roomShell(g, R, 0xa86c34, 0x8a6a42);
-      for (let r = 0; r < 2 + (L >= 2 ? 1 : 0); r++) box(6.4, .12, .6, 0x6b4423, 0, .7 + r * .8, -hd + .5, g);                                        // kệ dọc tường sau
-      for (let i = 0; i < n; i++) box(.5, .5, .4, [0xe63946, 0x6fb04a, 0xffd23f, 0x8a5cf0, 0x3a9ad9][i % 5], -2.9 + (i % 8) * .8, .98 + Math.floor(i / 8) * .8, -hd + .5, g);   // đồ trên kệ: mỗi món trong kệ một hộp
-      for (let i = 0; i < 3 + L * 2; i++) box(.7, .7, .7, i % 2 ? 0xc99a4a : 0xb98550, -2.9 + (i % 3) * .85, .4 + Math.floor(i / 3) * .7, 1 + (i % 2) * .1, g);   // chồng thùng bên trái
-      for (const x of [2.4, 3.1]) cyl(.4, .4, .9, 0x7a4a22, x, .5, .4 + (x > 3 ? .5 : 0), g, 10);                                                       // thùng tròn bên phải
+      for (let r = 0; r < 2 + (L >= 2 ? 1 : 0); r++) box(9, .12, .6, 0x6b4423, 0, .7 + r * .8, -hd + .5, g);                                        // kệ dọc tường sau
+      for (let i = 0; i < n; i++) box(.5, .5, .4, [0xe63946, 0x6fb04a, 0xffd23f, 0x8a5cf0, 0x3a9ad9][i % 5], -3.9 + (i % 10) * .85, .98 + Math.floor(i / 10) * .8, -hd + .5, g);   // đồ trên kệ: mỗi món trong kệ một hộp
+      for (let i = 0; i < 3 + L * 2; i++) box(.7, .7, .7, i % 2 ? 0xc99a4a : 0xb98550, -4.4 + (i % 3) * .85, .4 + Math.floor(i / 3) * .7, 1 + (i % 2) * .1, g);   // chồng thùng bên trái
+      for (const x of [3.6, 4.4]) cyl(.4, .4, .9, 0x7a4a22, x, .5, .4 + (x > 4 ? .5 : 0), g, 10);                                                       // thùng tròn bên phải
       box(1.3, .7, .8, 0x8a5a2b, 0, .38, -.4, g); box(1.4, .3, .9, L >= 3 ? 0xffc23d : 0x6b4220, 0, .85, -.4, g);                                        // rương giữa phòng (vàng ở cấp 3)
     };
     /* tháp canh: tháp đá, mỗi cấp cao thêm một tầng; có cờ và đèn ở cấp cao */
@@ -760,7 +760,9 @@
       intro: G.VISIT ? '' : 'Đây là Tổ của bạn! Thu hoạch quả, xây vườn và mỏ bằng sao, thăm các bé khủng long con.',
       wr: R0, islk: 1, nprey: 0, nbush: 0, nchest: 0, nests: [], noBig: 1,
       lake: { x: -15, z: -6, r: 4, shore: 6 },
-      slots: Object.fromEntries(Object.entries(AT).map(([k, v]) => [k, [v[0], v[1], v[2] + 3]])),
+      // chỗ trống (không mọc cây, nấm, đá): quanh mỗi ô, và phủ cả phòng đi lại được của Nhà bếp / Kho đồ (cây chỉ bị chặn trong khoảng 4.5 m quanh mỗi điểm)
+      slots: Object.assign(Object.fromEntries(Object.entries(AT).map(([k, v]) => [k, [v[0], v[1], v[2] + 3]])),
+        ...Object.entries(ROOM).map(([k, R]) => Object.fromEntries([[-4.8, -2.5], [0, -2.5], [4.8, -2.5], [-4.8, 1.5], [0, 1.5], [4.8, 1.5], [-2.4, 5], [2.4, 5]].map(([x, z], i) => [k + 'Room' + i, [R.c[0] + x, R.c[1] + z, 4.5]])))),
       trees: [Math.round(14 * KA), Math.round(12 * KA)], flowers: Math.round(360 * KA),   // đất rộng thì thêm cây, hoa theo diện tích
       build() {
         const { solids } = G;
@@ -848,7 +850,7 @@
       done() { return false; },
       guide() { if (VISIT) return [{ x: AT.gate[0], z: AT.gate[1] - 2 }]; const y = yardNow(), kids = H.babies.length + queue().length; const n = hungry() >= 0 && H.bank.fruit >= FEED ? 'pen' : y.fruit >= 5 || y.gem >= 2 ? 'yard' : kids ? 'pen' : 'yard'; return [{ x: AT[n][0], z: AT[n][1] }]; },
       guideMsg: 'Đi tới chuồng để cho bé khủng long con ăn, hoặc ra kho ngoài để thu hoạch nhé!',
-      dbg: () => ({ R0, blds: Object.keys(grp).filter(k => grp[k]), H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, kit: !!kitEl, inside, room: ROOM, workers: kids.filter(k => k.wk).length, joyful: kids.filter(k => k.joy).length, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, arrived: kids.filter(k => k.arr).length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
+      dbg: () => ({ R0, blds: Object.keys(grp).filter(k => grp[k]), H, online, visit: VISIT, net: { owner: net.owner, n: net.n, on: net.on, av: net.av }, shop: !!shopEl, kit: !!kitEl, inside, room: ROOM, enter: n => enterRoom(G.P[0], n), workers: kids.filter(k => k.wk).length, joyful: kids.filter(k => k.joy).length, raid: !!raidEl, raiding, hungry: hungry(), kids: kids.length, arrived: kids.filter(k => k.arr).length, full: kids.filter(k => k.full !== false).length, at: AT, yard: yardNow(), q: queue().length, redraw() { shown = ''; render(); } }),   // cho test E2E và chụp ảnh
     };
   });
 })();
