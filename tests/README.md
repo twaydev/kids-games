@@ -1,13 +1,13 @@
 # Bộ test Đảo Khủng Long
 
-Ba tầng, chạy hoàn toàn trên máy (không cần mạng, không gọi AI thật):
+Bốn tầng, chạy hoàn toàn trên máy (không cần mạng, không gọi AI thật):
 
 | Lệnh (trong `tests/`) | Kiểm tra gì | Thời gian |
 | --- | --- | --- |
 | `npm run test:data` | Danh sách chương `dino/chapters.js` (đủ thông tin, có ảnh, file `dino/ch/chN.js` khớp `mod`); dữ liệu câu hỏi (`dino/bank.js`, `dino/questions.js`): đúng dạng, đáp án không trùng câu sai, gợi ý không lộ đáp án, đủ từ cho mỗi bộ, ký tự đọc được, `dino/tts-list.txt` đủ câu; logic cắt từ `index.html`: bảng hình của bài nghe, lịch sự kiện Giáng sinh/Tết, nhiệm vụ ngày, chuỗi ngày học | < 1 giây |
 | `python3 -m unittest discover -s tests/social -v` (từ thư mục gốc) | Công cụ tạo bài học mỗi ngày (`tools/social`): chọn từ, slug, trang bài, JSON-LD, sitemap, chạy lại không đổi, lệnh ffmpeg (giả lập), `nghia.json` | ~2 giây |
 | `npm run test:worker` | `cloud/worker.js` chạy trong Miniflare với Durable Object thật: lưu đảo/hồ sơ, giới hạn ghi, CORS, relay WebSocket, `/tts`, `/stt` (AI giả), giới hạn theo IP, trần chi phí AI, `/log` và gửi tiếp sang Sentry | ~3 giây |
-| `npm run test:e2e` | Game thật trong Chromium (Playwright): trang chủ, 10 chương, trả lời câu hỏi, chạm mặt đất để đi, chia đôi màn hình, lưu/chơi tiếp, đảo chung 2 máy, đảo riêng, PWA khi mất mạng, micro chấm phát âm, nhiệm vụ ngày + chuỗi ngày, sự kiện Giáng sinh/Tết, linh vật, trang Bài học mỗi ngày (chia sẻ, câu đố, chuyển hướng), kiểm tra mọi liên kết, game gửi lỗi/log/hiệu năng | ~4 phút |
+| `npm run test:e2e` | Game thật trong Chromium (Playwright): trang chủ, các chương (số chương lấy từ `dino/chapters.js`), trả lời câu hỏi, chạm mặt đất để đi, chia đôi màn hình, lưu/chơi tiếp, đảo chung 2 máy, đảo riêng, PWA khi mất mạng, micro chấm phát âm, nhiệm vụ ngày + chuỗi ngày, sự kiện Giáng sinh/Tết, linh vật, trang Bài học mỗi ngày (chia sẻ, câu đố, chuyển hướng), kiểm tra mọi liên kết, game gửi lỗi/log/hiệu năng | ~4 phút |
 
 ## Cài đặt
 
@@ -15,7 +15,7 @@ Ba tầng, chạy hoàn toàn trên máy (không cần mạng, không gọi AI t
 cd tests
 npm ci --legacy-peer-deps        # npm 10 bị lỗi nếu không có cờ này
 npx playwright install chromium  # chỉ cần cho e2e
-npm test                         # chạy cả ba
+npm test                         # chạy data, worker và e2e (Python chạy riêng, xem trên)
 ```
 
 ## Cách e2e chạy offline

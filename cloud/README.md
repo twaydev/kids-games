@@ -21,6 +21,12 @@ Mỗi tổ là một Durable Object `HomeStore` (`home:<hid>`, migration `v5`). 
 | Két `safe` | Két chứa 40/80/160/320 quả và 20/40/80/160 đá quý |
 | Cổng `gate` | Trang trí (tên tổ) |
 
+- `POST /board-put`, `GET /board` — bảng xếp hạng tuần (mỗi bé một bản ghi theo mã băm, top 50 sao tuần, chuỗi ngày, số từ thuộc; tính lại tối đa mỗi phút)
+- `GET /tts?t=<câu>` — giọng đọc tiếng Anh (≤ 220 ký tự). Thứ tự: lưu đệm edge → kho `TtsStore` → tạo mới (Kokoro nếu có khóa, rồi Deepgram Aura 2, Aura 1). Câu đã tạo lưu vĩnh viễn; tạo mới cần Origin hợp lệ, giới hạn theo IP và trần ký tự mỗi ngày
+- `POST /stt` — nhận bài ghi âm (mp4/webm/ogg…), Deepgram Nova-3 trả `{text, words:[{w,c}]}`; game chấm từng từ. Giới hạn theo IP và trần giây ghi âm mỗi ngày
+- `GET /rooms?n=` — số bạn đang ở đảo chung của từng chương (lưu đệm 15 giây)
+- `POST /raid/(find|start|answer|end|gift)/:code` — đột kích tổ bạn: máy chủ ra đề, chấm và chia của
+- `POST /log` — game gửi lỗi, log, đo hiệu năng (xem phần Sentry bên dưới)
 - `GET /ws/:island` (WebSocket) — **kết nối chơi online**. Mỗi đảo là một Durable Object `Relay`; mọi máy nối vào đó và Durable Object chuyển tin giữa các máy (thay cho WebRTC/PeerJS, không cần STUN/TURN, chạy được trên 4G và wifi trường học)
 
 Mỗi `:id` là một Durable Object dùng SQLite (chạy được trên gói Workers Free).
@@ -43,13 +49,11 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-Worker sẽ chạy ở `https://sync.tway.dev`. Game đọc địa chỉ này trong hằng `SYNC_URL` (file `dino/index.html`).
+Worker chạy ở `https://sync.tway.dev`; địa chỉ được ghi thẳng trong `dino/game.js` (`TTSU`, `STTU`, `SIG`). Gộp vào `main` có đổi `cloud/` thì workflow **Deploy Worker** tự chạy `test:worker` rồi deploy (và mỗi đêm tạo tiếp tiếng đọc từ `dino/tts-list.txt`).
 Nếu Worker chưa chạy hoặc bị chặn, game vẫn chơi bình thường và vẫn lưu trên máy, chỉ không lưu/khôi phục được qua mạng.
 
-### Thứ tự đưa lên (quan trọng)
-1. `npx wrangler deploy` (Worker mới có thêm Durable Object `Relay`, migration `v2`).
-2. Mở bản xem trước của nhánh `relay` trên Vercel, thử chơi online trên 2–3 máy (có 4G).
-3. Ổn rồi mới gộp nhánh `relay` vào `main`. Nếu gộp trước khi Worker chạy, chế độ online "Internet" sẽ không vào được đảo (chế độ "Cùng wifi" vẫn chạy).
+### Thứ tự đưa lên
+Worker lên trước, web lên sau: gộp vào `main` thì Worker tự deploy cùng lúc với Vercel. Đổi giao thức mà máy cũ còn dùng thì giữ tương thích cũ (khóa bản lưu và tin online giữ nguyên).
 
 ## Chốt chặn chi phí có sẵn trong code
 
@@ -65,6 +69,7 @@ Nếu Worker chưa chạy hoặc bị chặn, game vẫn chơi bình thường v
 | Tổ riêng: ghi cần Origin hợp lệ, ≤ 16 KB, 1 lần ghi / 10 giây, không đổi thì không ghi; kho và két chỉ Worker tính | Worker + Durable Object | Máy bé không tự cộng của cải được; xem tổ người khác không lộ mã bé |
 | Relay: chỉ nhận WebSocket từ trang game, tên đảo đúng dạng | Worker | Trang khác không mở được kết nối (403/404) |
 | Relay: tối đa 24 kết nối mỗi đảo, tin tối đa 32 KB | Durable Object | Một đảo không phình to |
+| `/tts`, `/stt`: giới hạn theo IP và trần chi phí AI mỗi ngày (429 khi chạm) | Worker + Durable Object | Không ai làm cháy hạn mức AI; câu đã đọc rồi không tốn thêm |
 | Relay: WebSocket Hibernation, ping trả lời tự động | Durable Object | Đảo im lặng thì không tính thời gian chạy |
 
 ## Gửi lỗi sang Sentry (tuỳ chọn, gói Developer miễn phí)
