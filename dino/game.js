@@ -832,9 +832,9 @@ function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3
 /* v2: bé khủng long nhỏ và có tới 3-6 con, nên rig gọn hơn: tay gộp vào thân, cả đuôi vẫy như một khối,
    da vảy đổi thành màu trơn (nhìn từ xa không thấy vảy) rồi gộp theo màu đỉnh. ~35 draw call -> ~11 mỗi bé */
 function v2Baby(d){if(!V2CH)return d;d.g.updateMatrixWorld(true);const at=(from,to)=>[...from.children].forEach(c=>{if(c.isMesh&&!c.userData.keep)to.attach(c)});
-  d.arms.forEach(a=>at(a,d.b));d.tail.slice(1).forEach(t=>at(t,d.tail[0]));
+  d.arms.forEach(a=>at(a,d.b));d.tail.slice(1).forEach(t=>at(t,d.tail[0]));d.fts.forEach(f=>at(f,f.parent));/* bàn chân không cử động riêng (chỉ hông xoay): gộp vào chân; đồ đeo ở chân vẫn gắn vào nhóm bàn chân */
   d.g.traverse(m=>{if(m.isMesh&&m.material.map&&!m.userData.keep)m.material=M(m.material.color.getHex())});
-  if(V2.outline&&OLON)V2.outline(d.g,{skip:d.g.userData.lod&&d.g.userData.lod.lo});V2.compactRig(d.g,{colors:true});return d}
+  if(V2.outline&&OLON)V2.outline(d.g,{skip:d.g.userData.lod&&d.g.userData.lod.lo});V2.compactRig(d.g,{colors:true,again:true});return d}
 const COLS=[[0x58ad3c,0xdcf0a8,0x2e6a27],[0xf2813a,0xffdcae,0xa84a14]];
 for(const c of[0x3f8fe0,0x9b6ad6,0xf06ba8,0xe9c230,0x2bb5a6,0xd9483b,0x9c6b3e,0x8f9aa6]){const a=new THREE.Color(c);COLS.push([c,a.clone().lerp(new THREE.Color(0xffffff),.6).getHex(),a.clone().lerp(new THREE.Color(0x000000),.45).getHex()])}
 const HEX=COLS.map((c,i)=>i===0?'#7fd35a':i===1?'#ff8a3d':'#'+new THREE.Color(c[0]).lerp(new THREE.Color(0xffffff),.25).getHexString());
@@ -1477,11 +1477,11 @@ function lodTick(){
     const e=L.root.matrixWorld.elements,x=e[12],y=e[13],z=e[14];
     let d=(x-c0.x)**2+(y-c0.y)**2+(z-c0.z)**2;if(c1)d=Math.min(d,(x-c1.x)**2+(y-c1.y)**2+(z-c1.z)**2);
     L.d=d;const far=d>D2&&!own.has(L.root);if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}
-  /* ngân sách rig đầy đủ: khủng long nền (dân làng, đàn, bé theo sau) gần nhất giữ rig đầy đủ (~33 mesh mỗi con) tới hết 110 mesh (40 khi máy quay lùi cao), con còn
+  /* ngân sách rig đầy đủ: khủng long nền (dân làng, đàn, bé theo sau) gần nhất giữ rig đầy đủ (~33 mesh mỗi con) tới hết 92 mesh (30 khi máy quay lùi cao; bé nay chỉ còn ~12-18 mesh nên 110 cũ cho giữ thêm một rig nền và vượt ngân sách), con còn
      lại ở xa hơn 14 m dùng bản một mesh. Tổ riêng (4 con trở lên cùng gần) hay làng đông không làm vượt ngân sách draw call */
   if(!V2LOD||Q==='high')return;const bg=[];for(const L of LODS){if(L.d===undefined||L.hi.parent===null||own.has(L.root)||L.lo.visible&&L.d>D2)continue;let n=L.root;while(n.parent)n=n.parent;if(n!==scene)continue;
     if(L.n===undefined){L.n=0;L.hi.traverse(o=>{if(o.isMesh)L.n++})}if(L.n>12)bg.push(L)}
-  bg.sort((a,b)=>a.d-b.d);let sum=0;const BUD=c0.y>30?40:110; /* máy quay lùi cao (zoom ra): chỉ còn ~1 rig đầy đủ */for(const L of bg){sum+=L.n;const far=sum>BUD&&L.d>196;if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
+  bg.sort((a,b)=>a.d-b.d);let sum=0;const BUD=c0.y>30?30:92; /* máy quay lùi cao (zoom ra): chỉ còn ~1 rig đầy đủ */for(const L of bg){sum+=L.n;const far=sum>BUD&&L.d>196;if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
 const zoomBy=(i,f)=>{CS[i].zoom=zClamp(CS[i].zoom*f);zSave()};
 const camAll=fn=>{views().forEach(fn);SFX.click()};
 {const b=$('#camB');if(b&&JG){b.hidden=false;const u=()=>{b.classList.toggle('on',!!CHASE);b.setAttribute('aria-pressed',String(!!CHASE))};u();

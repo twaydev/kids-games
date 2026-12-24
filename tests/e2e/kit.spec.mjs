@@ -64,9 +64,15 @@ for (const ch of KIT) {
     expect(d0.A).toHaveLength(8);
     const wrong = d0.A.findIndex((_, i) => i !== d0.t);
     // Chọn nhầm: bị nhắc đọc lại thẻ, không có câu hỏi
-    let pn = await press(page, '', () => goTo(page, wrong));
-    if (pn) { await answer(page); await press(page, '', () => goTo(page, wrong)); }
-    await expect(page.locator('body')).toContainText('Chưa đúng');
+    // Máy chậm: phím F có thể tới trước khi game nhận ra vật ở cạnh (khi đó khủng long chỉ gầm hoặc vồ con mồi), và lời nhắc
+    // chỉ hiện 2,6 giây. Ghi lại lời nhắc bằng MutationObserver và bấm lại tới khi thật sự chọn vào vật.
+    await page.evaluate(() => { window.__nhac = false; new MutationObserver(() => { if (document.body.textContent.includes('Chưa đúng. Nghe cái này')) window.__nhac = true; }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    let pn = null;
+    for (let i = 0; i < 8 && !(await page.evaluate(() => window.__nhac)); i++) {
+      pn = await press(page, '', () => goTo(page, wrong));
+      if (pn) await answer(page);
+    }
+    expect(await page.evaluate(() => window.__nhac), 'chọn nhầm phải bị nhắc').toBe(true);
     expect((await dbg(page)).FA).toBe(-1);
     // Chọn đúng: trả lời tới khi đúng thì vật đi theo
     for (let i = 0; i < 8 && (await dbg(page)).FA < 0; i++) {

@@ -70,16 +70,19 @@ export function bakeStatic(root) {
 const plainKey = m => m.isMeshStandardMaterial && !m.map && !m.transparent && !m.vertexColors && m.side === THREE.FrontSide &&
   (!m.emissiveIntensity || m.emissive.getHex() === 0) && m.metalness <= 0.2 ? (m.userData.ol ? 'vco' : 'vc') : null;
 const vcMats = new Map();
+// mesh đã gộp từ lần trước (vật liệu màu đỉnh dùng chung): với again:true vẫn gộp tiếp được với mesh trơn của cùng khớp
+const vcKey = m => { for (const [k, v] of vcMats) if (v === m) return k; return null; };
 
-/** colors: true = vật liệu trơn khác màu cũng gộp chung (màu ghi vào màu đỉnh), dùng cho con vật nhỏ số lượng lớn. */
-export function compactRig(root, { colors = false } = {}) {
+/** colors: true = vật liệu trơn khác màu cũng gộp chung (màu ghi vào màu đỉnh), dùng cho con vật nhỏ số lượng lớn.
+ *  again: true = mesh đã gộp trước đó cũng nhập tiếp (chỉ dùng cho rig nhỏ như bé khủng long; gộp cả khối lớn thì mất khả năng cắt theo khung nhìn). */
+export function compactRig(root, { colors = false, again = false } = {}) {
   const groups = [];
   root.traverse(n => { if (!n.isMesh) groups.push(n); });
   for (const g of groups) {
     const byMat = new Map();
     for (const c of g.children) {
       if (!c.isMesh || c.isInstancedMesh || (c.material.transparent && !c.userData.mergeT) || c.userData.keep) continue;   // keep: mesh còn được cử động riêng; mergeT: mesh trong suốt dùng chung một vật liệu (màu đỉnh) vẫn gộp (khối băng chương 6)
-      const key = (colors && plainKey(c.material)) || c.material;
+      const key = (colors && (plainKey(c.material) || (again && vcKey(c.material)))) || c.material;
       if (!byMat.has(key)) byMat.set(key, []);
       byMat.get(key).push(c);
     }
@@ -95,7 +98,7 @@ export function compactRig(root, { colors = false } = {}) {
       }
       const geos = list.map(m => { m.updateMatrix(); const x = m.geometry.clone().applyMatrix4(m.matrix);
         for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'ol' && !(k === 'color' && m.material.vertexColors) && (vc || k !== 'uv')) x.deleteAttribute(k);
-        if (vc) { const n = x.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color;
+        if (vc && !m.material.vertexColors) { const n = x.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color; // mesh đã gộp: giữ màu đỉnh sẵn có
           for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
           x.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
         return x; });
