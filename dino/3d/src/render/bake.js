@@ -98,7 +98,7 @@ export function compactRig(root, { colors = false, again = false } = {}) {
       }
       const geos = list.map(m => { m.updateMatrix(); const x = m.geometry.clone().applyMatrix4(m.matrix);
         for (const k of Object.keys(x.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'ol' && !(k === 'color' && m.material.vertexColors) && (vc || k !== 'uv')) x.deleteAttribute(k);
-        if (vc) { const n = x.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color;
+        if (vc && !m.material.vertexColors) { const n = x.attributes.position.count, col = new Float32Array(n * 3), c = m.material.color; // mesh đã gộp: giữ màu đỉnh sẵn có
           for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
           x.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
         return x; });
