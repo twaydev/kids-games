@@ -1,6 +1,6 @@
 // Flow 4: two players on one screen: two question panels, separate controls and answer keys.
 import { test, expect } from './fixtures.mjs';
-import { openGame, startLocal, openQuestion, solve, panel, goMode } from './helpers.mjs';
+import { openGame, startLocal, openQuestion, solve, panel, goMode, finishSpeaking } from './helpers.mjs';
 
 test.describe.configure({ timeout: process.env.CI ? 3 * 150_000 : 150_000 }); // máy CI chậm hơn
 
@@ -16,8 +16,18 @@ test('split screen: each player has a panel and own keys', async ({ page }) => {
   // Bài nghe chọn hình (30% câu Từ vựng) không có nút phím 7/8/9/0 và test không giải được: ép makeQ không chọn nó
   await page.evaluate(() => { const mr = window.__mr = window.__mr || Math.random; Math.random = () => { const f = (new Error().stack || '').split('\n')[2] || ''; return /makeQ/.test(f) ? 0.99 : mr(); }; });
 
-  const A = await openQuestion(page, 0); // WASD + F
-  const B = await openQuestion(page, 1); // arrows + L
+  // Đi xoắn ốc có thể gặp tổ trứng trước con mồi (no 70 >= 50 nên được ấp): bảng khi đó là bài NÓI, không có 4 đáp án.
+  // Làm xong bài nói rồi đi tìm tiếp tới khi mở được câu chọn đáp án.
+  const openChoice = async who => {
+    for (let i = 0; i < 4; i++) {
+      const pn = await openQuestion(page, who);
+      if (!(await pn.locator('.micB').count())) return pn;
+      await finishSpeaking(pn);
+    }
+    throw new Error('chỉ gặp bài nói, không mở được câu chọn đáp án');
+  };
+  const A = await openChoice(0); // WASD + F
+  const B = await openChoice(1); // arrows + L
   await expect(A).toBeVisible();
   await expect(B).toBeVisible();
   // Panels sit side by side (or stacked on tall screens), never overlapping.
