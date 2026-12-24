@@ -30,10 +30,10 @@ describe('items-reset', () => {
     expect(await (await reset('items-test')).json()).toMatchObject({ reset: 0, same: 1, island: 'same' });
     expect((await get('/player/AAAA-1111')).items).toEqual(['boots']);
 
-    // Máy chưa cập nhật (không có dấu) gửi đồ cũ: bỏ phần đồ, giữ dấu
+    // Máy chưa cập nhật (không có dấu) gửi đồ cũ: bỏ phần đồ cũ, giữ dấu; đồ bé kiếm sau lần dọn (đôi ủng) vẫn còn
     await gap('player:AAAA-1111');
     await put('/player/AAAA-1111', prof('AAAA-1111', ['hat', 'crown']));
-    expect(await get('/player/AAAA-1111')).toMatchObject({ items: [], ir: 'items-test' });
+    expect(await get('/player/AAAA-1111')).toMatchObject({ items: ['boots'], ir: 'items-test' });
 
     // Ảnh chụp đảo: bé đã dọn mà máy chủ đảo chưa biết dấu thì bỏ đồ; bé mới vào đảo giữ đồ
     await gap(ISL);

@@ -1942,7 +1942,7 @@ function rejoin(n){try{NET.peer&&NET.peer.destroy()}catch(e){}const peer=mkPeer(
     conn.on('open',()=>{ok=true;guestWire(conn)});
     setTimeout(()=>{if(ok)return;peer.destroy();if(n<6)rejoin(n+1);else{toast('Chúa đảo mới chưa vào được, bạn sẽ giữ đảo.');becomeHost(0)}},4000)});
   peer.on('error',e=>{if(e.type==='peer-unavailable'&&!ok){peer.destroy();if(n<6)setTimeout(()=>rejoin(n+1),1500);else becomeHost(0)}})}
-function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);babies.forEach(b=>{if(b.par===np)b.par=null});np.items=[];np.hid=(o.hid||[]).slice();np.kind=null;np.ir=o.ir;np.who=o.code||o.name;np.code=o.code;np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.food=o.food;setLook(np,o.kind,o.col);
+function moveSelf(ns){const o=P[NET.me],np=ensurePlayer(ns);babies.forEach(b=>{if(b.par===np)b.par=null});np.items=[];np.hid=(o.hid||[]).slice();np.kind=null;np.ir=o.ir;np.who=o.code||o.name;np.code=o.code;np.name=o.name;np.lv=o.lv;np.stars=o.stars;np.cloudOk=o.cloudOk;np.food=o.food;setLook(np,o.kind,o.col);
   o.items.forEach(id=>{if(!has(np,id)){np.items.push(id);if(worn(np,id))equip(np.d,id)}});np.d.g.position.copy(o.d.g.position);np.d.g.rotation.y=o.d.g.rotation.y;
   babies.forEach(b=>{if(b.par===o)b.par=np});o.off=true;o.d.g.visible=false;np.off=false;np.d.g.visible=true;NET.me=ns;np.tag=null;setTag(np);bagHud(np)}
 function goOnline(role){netBusy(false);NET.role=role;
@@ -2376,20 +2376,22 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e)
 const PROF_URL=c=>'https://sync.tway.dev/player/'+encodeURIComponent(c);
 function profOf(p){return{v:1,ep:window.DINO_EPOCH||'',t:Date.now(),st:statSum(statOf(p.code)),bd:badgesOf(p.code),sk:streakOf(p.code),dq:dailyOf(p.code),code:p.code,name:p.name,lv:p.lv,kind:p.kind,col:p.col,stars:p.stars,food:Math.round(p.food),items:p.items.slice(),hid:(p.hid||[]).slice(),ir:p.ir||''}}
 function saveProf(p,cloud){if(!p||!p.code)return;const d=profOf(p);LS.set('dinoProf:'+p.code,d);
-  const cs=JSON.stringify([d.items,d.hid,d.stars,d.name,d.kind,d.col,d.lv,d.bd,d.st&&d.st.n,d.sk,d.dq]);if(cloud&&cs!==p.cloudSig){p.cloudSig=cs;putProf(p.code,d)}}
+  const cs=JSON.stringify([d.items,d.hid,d.stars,d.name,d.kind,d.col,d.lv,d.bd,d.st&&d.st.n,d.sk,d.dq]);if(cloud&&cs!==p.cloudSig){if(p.cloudOk===false){LS.set('dinoProfDirty:'+p.code,1);return}p.cloudSig=cs;putProf(p.code,d)}}
 /* Gửi hồ sơ lên mạng. Máy chủ từ chối ghi 2 lần trong 10 giây (429): khi đó thử lại sau 11 giây với bản mới nhất trong máy.
    Cờ dinoProfDirty giữ lại hồ sơ chưa gửi được (tải lại trang, mất mạng) để lần mở game sau gửi tiếp. */
 function putProf(code,d){LS.set('dinoProfDirty:'+code,1);
   fetch(PROF_URL(code),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d),keepalive:true}).then(r=>{if(r.ok)LS.del('dinoProfDirty:'+code);
     else if(r.status===429){clearTimeout(putProf[code]);putProf[code]=setTimeout(()=>{const x=LS.get('dinoProf:'+code);if(x)putProf(code,x)},11000)}}).catch(()=>{})}
-setTimeout(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('dinoProfDirty:')){const c=k.slice(14),x=LS.get('dinoProf:'+c);if(x)putProf(c,x)}}}catch(e){}},3000);
+setTimeout(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('dinoProfDirty:')){const c=k.slice(14),x=LS.get('dinoProf:'+c);if(x&&!(typeof P!=='undefined'&&P&&P.some(q=>q&&q.code===c&&q.cloudOk===false)))putProf(c,x)}}}catch(e){}},3000);
 /* Tự định dạng mã khi gõ: viết hoa, bỏ ký tự lạ, thêm gạch sau 4 ký tự */
 function codeFmt(el,n){if(!el||el.dataset.fmt)return;el.dataset.fmt=1;el.setAttribute('autocapitalize','characters');el.setAttribute('inputmode','text');el.maxLength=n+1;
   el.addEventListener('input',()=>{const x=el.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,n),v=x.length>4?x.slice(0,4)+'-'+x.slice(4):x;if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(e){}}})}
-async function fetchProf(code){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(PROF_URL(code),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)return null;const d=await r.json();return d&&d.v===1?d:null}catch(e){return null}}
+async function fetchProf(code){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(PROF_URL(code),{cache:'no-store',signal:ac.signal});clearTimeout(tm);if(!r.ok)return undefined;const d=await r.json();return d&&d.v===1?d:null}catch(e){return undefined}}
 /* late=true: hồ sơ trên mây đến sau khi bé đã vào chơi: không đè phần đang chơi (đồ ăn), chỉ lấy đồ cất/mặc khi bản mây mới hơn bản trong máy */
-function restoreStats(p,d,late){if(!d)return false;if(late){const t=(LS.get('dinoProf:'+p.code)||{}).t||0;d=Object.assign({},d,{food:0});if(!((d.t||0)>t))delete d.hid}try{const ls=streakOf(p.code);if(d.sk&&d.sk.last&&(d.sk.last>ls.last||(d.sk.last===ls.last&&d.sk.n>ls.n)))LS.set('dinoStreak:'+p.code,d.sk);
-    const lq=dailyOf(p.code);if(d.dq&&d.dq.d===lq.d){const sum=q=>q.q.reduce((a,x)=>a+x.c,0);if(sum(d.dq)>sum(lq))LS.set('dinoDaily:'+p.code,d.dq)}}catch(e){}if(d.st&&d.st.n>(statOf(p.code).n||0))statSave(p.code,statFromSum(d.st));if(d.bd&&d.bd.length){const b=badgesOf(p.code);d.bd.forEach(x=>{if(!b.includes(x))b.push(x)});b.sort((x,y)=>x-y);LS.set('dinoBadges:'+p.code,b)}p.stars=Math.max(p.stars,d.stars||0);if(d.food)p.food=d.food;
+function restoreStats(p,d,late){if(!d)return false;const lt=late&&late.t0!=null?late.t0:null;if(late){const t=lt!=null?lt:(LS.get('dinoProf:'+p.code)||{}).t||0;d=Object.assign({},d,{food:0});if(!((d.t||0)>t))delete d.hid}try{const ls=streakOf(p.code);if(d.sk&&d.sk.last&&(d.sk.last>ls.last||(d.sk.last===ls.last&&d.sk.n>ls.n)))LS.set('dinoStreak:'+p.code,d.sk);
+    const lq=dailyOf(p.code);if(d.dq&&d.dq.d===lq.d){const sum=q=>q.q.reduce((a,x)=>a+x.c,0);if(sum(d.dq)>sum(lq))LS.set('dinoDaily:'+p.code,d.dq)}}catch(e){}if(d.st&&d.st.n>(statOf(p.code).n||0))statSave(p.code,statFromSum(d.st));if(d.bd&&d.bd.length){const b=badgesOf(p.code);d.bd.forEach(x=>{if(!b.includes(x))b.push(x)});b.sort((x,y)=>x-y);LS.set('dinoBadges:'+p.code,b)}/* Sao tiêu được (xây vườn...) nên không lấy số lớn hơn: bản mây mới hơn bản trong máy lúc mở game thì lấy sao trên mây
+     cộng phần bé kiếm/tiêu từ lúc mở game; bản trong máy mới hơn thì giữ nguyên (máy này vừa tiêu sao mà mây chưa kịp ghi) */
+  if(lt!=null){if((d.t||0)>lt)p.stars=Math.max(0,(d.stars||0)+(p.stars-(late.s0||0)))}else p.stars=Math.max(p.stars,d.stars||0);if(d.food)p.food=d.food;
   if(d.ir&&d.ir!==(p.ir||'')){itemsClear(p);p.ir=d.ir}else if(d.ir)p.ir=d.ir;
   {const re=hidSet(p,d.hid);(d.items||[]).forEach(id=>{if(ITEMS.some(it=>it.id===id)&&!has(p,id)){p.items.push(id);if(!re&&worn(p,id))equip(p.d,id)}});if(re)redress(p)}bagHud(p);return(d.stars||0)>0||(d.items||[]).length>0}
 /* Túi đồ bị làm trống theo lệnh dọn của máy chủ (đồ bị lẫn giữa các bé trên đảo chung trước 11/12/2026): gỡ cả đồ đang đeo */
@@ -2510,7 +2512,13 @@ function setLook(p,kind,col){kind=KINDS[kind]?kind:'rex';col=COLS[col]?col:p.i%C
 function applyPlayer(p,row){p.name=PL[row].name||(p.i?'Cam':'Xanh');p.lv=PL[row].lv||LK;p.code=PL[row].code;setLook(p,PL[row].kind,PL[row].col);setTag(p);
   if(restoreStats(p,LS.get('dinoProf:'+p.code)))setTimeout(()=>toast('Chào '+p.name+'! Sao và túi đồ của bạn vẫn còn nguyên.',p.i),900);
   /* hồ sơ trên mây luôn được gộp (sao lấy số lớn hơn, đồ hợp lại): bé chơi trên máy khác thì máy này không còn ghi đè bản mây bằng số cũ */
-  if(p.code)fetchProf(p.code).then(d=>{if(!d||p.code!==PL[row].code)return;const ir=!!(d.ir&&d.ir!==(p.ir||'')),n0=p.stars,k0=p.items.length;restoreStats(p,d,!ir);if(ir||p.stars!==n0||p.items.length!==k0)saveProf(p,false);bagHud(p)})}
+  /* Máy này chỉ ghi hồ sơ lên mây sau khi đã đọc và gộp bản trên mây (cloudOk). Không đọc được (mất mạng, máy chủ lỗi) thì
+     thử lại sau 20 giây; trong lúc chờ, hồ sơ vẫn lưu trong máy và được đánh dấu để gửi sau. */
+  p.cloudOk=p.code?false:undefined;if(p.code)cloudPull(p,row,(LS.get('dinoProf:'+p.code)||{}).t||0,p.stars)}
+function cloudPull(p,row,t0,s0){const code=p.code;fetchProf(code).then(d=>{if(p.code!==code||PL[row].code!==code)return;
+    if(d===undefined){clearTimeout(p.cloudRt);p.cloudRt=setTimeout(()=>cloudPull(p,row,t0,s0),20000);return}
+    if(d){const ir=!!(d.ir&&d.ir!==(p.ir||'')),n0=p.stars,k0=p.items.length;restoreStats(p,d,ir?false:{t0,s0});if(ir||p.stars!==n0||p.items.length!==k0)saveProf(p,false);bagHud(p)}
+    p.cloudOk=true})}
 /* Lần chơi gần nhất (chương + chế độ) cho nút "Chơi ngay" */
 const lastGet=()=>{try{return JSON.parse(localStorage.getItem('dinoLast')||'null')}catch(e){return null}},lastSet=o=>{try{localStorage.setItem('dinoLast',JSON.stringify(o))}catch(e){}};
 const go=(s,resume)=>{if(started||go.on)return;if(!needNames(s?1:2))return;go.on=1;if(!HOME)lastSet({ch:CH,m:'local',n:s?1:2});document.body.classList.toggle('solo',!!s);$('#start').hidden=true;$('#lvl').textContent=HOME?'Tổ của tôi':'Chương '+CH+' · '+(s?'1 người':'2 người');chIntro();applyPlayer(P[0],0);if(s){P[1].off=true;P[1].d.g.visible=false;markers[1].g.visible=markers[1].r.visible=false}else{P[1].off=false;P[1].d.g.visible=true;applyPlayer(P[1],1)}solo=s;if(resume)restoreLocal(LS.get(saveKey(s)));else{LS.del(saveKey(s));if(!HOME)nestReset()}started=true;try{layout()}catch(e){console.error(e)}try{SFX.init()}catch(e){}paused=false;applyQ();setTimeout(()=>{try{saveAll(true)}catch(e){}},8000)/* đồng bộ hồ sơ khi vào chơi: bé cũ lên bảng xếp hạng */;setTimeout(()=>{roar(P[0]);setTimeout(()=>roar(P[1]),400)},300)};
