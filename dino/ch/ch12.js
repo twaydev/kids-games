@@ -56,14 +56,14 @@
     function qDx(p, k) { // bước 1: nghe bệnh nhân kể, chọn chỗ đau (hình)
       const c = CASE[k], lv = lvOf(p), say = c[lv[0]] || c.s, e = PART[c.p];
       const opts = shuffle([e, ...shuffle(Object.values(PART).filter(x => x !== e)).slice(0, 3)]);
-      return { id: 'clin-dx-' + lv + '-' + k, label: say + ' → ' + c.p, tag: 'Khám bệnh', listen: say, q: 'Nghe bệnh nhân kể rồi chọn chỗ đau.', opts, ans: e,
+      return { id: 'clin-dx-' + lv + '-' + k, label: say + ' → ' + c.p, tag: 'Khám bệnh', listen: say, q: 'Nghe bệnh nhân kể rồi chọn chỗ đau.', sq: 'Listen to the patient and choose where it hurts.', opts, ans: e,
         ansTxt: e + ' ' + c.p, pics: 1, say, time: lv === 'flyers' ? 40 : 32 };
     }
     function qRx(p, k) { // bước 2: ở tủ thuốc chọn thứ giúp được (Starters, hình) hoặc lời khuyên đúng
       const c = CASE[k], lv = lvOf(p);
       if (lv === 'starters') {
         const q = c.s.replace('.', '') + '. What do I need?', opts = shuffle([c.e, ...others(k, x => x.e)]);
-        return { id: 'clin-rx-s-' + k, label: c.s + ' → ' + c.w, tag: 'Tủ thuốc', listen: q, q: 'Bệnh nhân cần gì?', opts, ans: c.e, ansTxt: c.e + ' ' + c.w, pics: 1,
+        return { id: 'clin-rx-s-' + k, label: c.s + ' → ' + c.w, tag: 'Tủ thuốc', listen: q, q: 'Bệnh nhân cần gì?', sq: 'What does the patient need?', opts, ans: c.e, ansTxt: c.e + ' ' + c.w, pics: 1,
           say: 'You need ' + c.w + '.', time: 30 };
       }
       if (lv === 'movers') {

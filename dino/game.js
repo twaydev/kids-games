@@ -52,7 +52,7 @@ function picPool(lv){const out=new Map(),addL=L=>(L||[]).forEach(([w,d])=>{const
 function makePicQ(p){const lv=p&&p.lv||LK,pool=picPool(lv);if(pool.length<4)return null;const K=lv+'-pic-',i=pick(K,pool.length,{id:j=>K+String(pool[j][0]).toLowerCase().replace(/\s+/g,'_'),w:j=>wkey(pool[j][0])}),[w,d]=pool[i],e=PICE[String(w).toLowerCase()];
   const ds=shuffle(pool.filter((x,j)=>j!==i&&PICE[String(x[0]).toLowerCase()]!==e)).slice(0,3);if(ds.length<3)return null;
   const opts=shuffle([e,...ds.map(x=>PICE[String(x[0]).toLowerCase()])]);
-  return{id:K+String(w).toLowerCase().replace(/\s+/g,'_'),label:w+' – '+d,tag:'Nghe hình',listen:d,q:'Nghe rồi chọn hình đúng.',opts,ans:e,ansTxt:e+' '+w,pics:1,say:w+'. '+d,time:lv==='starters'?30:35}}
+  return{id:K+String(w).toLowerCase().replace(/\s+/g,'_'),label:w+' – '+d,tag:'Nghe hình',listen:d,q:'Nghe rồi chọn hình đúng.',sq:'Listen and choose the right picture.',opts,ans:e,ansTxt:e+' '+w,pics:1,say:w+'. '+d,time:lv==='starters'?30:35}}
 function makeQ(k,p){if(k==='v'&&Math.random()<.3){const pq=makePicQ(p);if(pq)return pq}const LKp=p&&p.lv||LK,L=LV[LKp],K=LKp+'-'+k;
   if((k==='v'&&CHC.listen)||k==='l'){const tp=themePool(LKp),V=tp?tp.p:L.VOC,KK=tp?tp.K+'l':K,i=pick(KK,V.length,{w:j=>wkey(V[j][0])}),[w,d]=V[i],st=LKp==='starters';const o=shuffle(V.filter((_,j)=>j!==i).map(x=>x[0])).slice(0,3);
     return{id:KK+i,label:w+' – '+d,tag:'Nghe',listen:st?w:d,q:st?'Nghe và chọn từ bạn nghe thấy.':'Nghe gợi ý rồi chọn từ đúng.',opts:shuffle([w,...o]),ans:w,say:w+'. '+d,time:st?30:35}}
@@ -1289,7 +1289,7 @@ function makeFlyQ(p,dest){const lv=p.lv||LK,nm=dest?ISL[dest].n.replace(' island
   const T={starters:['I want to go to '+isl+'.','I wants to go to '+isl+'.','I want go to '+isl+'.','I want to going to '+isl+'.'],
    movers:["I'm going to fly to "+isl+'.',"I going to fly to "+isl+'.',"I'm go to fly to "+isl+'.',"I'm going fly to "+isl+'.'],
    flyers:['If the wind is strong, we will fly to '+isl+'.','If the wind is strong, we flew to '+isl+'.','If the wind will be strong, we fly to '+isl+'.','If the wind is strong, we will flying to '+isl+'.']}[lv]||[];
-  return{id:'fly-'+lv+'-'+nm,label:T[0],tag:'Kế hoạch',q:'Chọn câu đúng để khinh khí cầu cất cánh:',opts:shuffle(T.slice()),ans:T[0],say:T[0],time:lv==='starters'?30:40}}
+  return{id:'fly-'+lv+'-'+nm,label:T[0],tag:'Kế hoạch',q:'Chọn câu đúng để khinh khí cầu cất cánh:',sq:'Choose the correct sentence.',opts:shuffle(T.slice()),ans:T[0],say:T[0],time:lv==='starters'?30:40}}
 if(CHM.build)CHM.build(); /* dựng riêng của chương (chương 5: chợ và vườn) */
 if(V2CH)staticLoBuild(); /* bản giản lược nhìn xa của khối tĩnh, sau lần gộp cuối (nhà thị trấn chương 7 gộp trong build) */
 const FRUITS={apples:'🍎',bananas:'🍌',oranges:'🍊',pears:'🍐',lemons:'🍋',grapes:'🍇',strawberries:'🍓',cherries:'🍒'};
@@ -1360,7 +1360,7 @@ const WIN={starters:["I have got a red hat.","It is cold and snowy today.","The 
   flyers:["While we were skiing, it started to snow.","We will build an igloo if it doesn't snow tomorrow.","The mountain was colder than we expected.","She was wearing gloves because her hands were freezing."]};
 function makeOrderQ(p){const lv=p.lv||LK,B=[...(WIN[lv]||WIN.flyers),...LV[lv].SPK],K=lv+'-o',i=pick(K,B.length,{w:j=>wkey(B[j])}),sen=B[i],end=(sen.match(/[.?!]$/)||['.'])[0],words=sen.replace(/[.?!]$/,'').split(' ');
   let ch=shuffle(words.slice());for(let t=0;t<5&&ch.join(' ')===words.join(' ');t++)ch=shuffle(words.slice());
-  return{id:K+i,label:sen,tag:'Xếp câu',q:'Chạm các từ theo đúng thứ tự để làm câu.',order:words,chips:ch,end,opts:[],ans:words.join(' ')+end,say:sen,time:{starters:45,movers:55}[lv]||65}}
+  return{id:K+i,label:sen,tag:'Xếp câu',q:'Chạm các từ theo đúng thứ tự để làm câu.',sq:'Put the words in order to make a sentence.',order:words,chips:ch,end,opts:[],ans:words.join(' ')+end,say:sen,time:{starters:45,movers:55}[lv]||65}}
 function renderOrder(pn,q){const o=pn.q('opts'),pa=pn.q('passage');pa.hidden=false;pa.textContent='…';o.innerHTML='';o.classList.add('ord');const got=[];
   const sep=q.sep||' ',upd=()=>{pa.textContent=got.length?got.map(x=>x.w).join(sep):'…'};
   q.chips.forEach((w,k)=>{const b=document.createElement('button');b.className='chip';b.textContent=w;b.onclick=()=>{if(b.disabled||q.built)return;b.disabled=true;got.push({w,b});upd();SFX.click();
@@ -1961,13 +1961,16 @@ function frame(pn,p,tag){pn.q('card').style.setProperty('--c',p.css);{const w=pn
 function ask(p,q,cb0){const cb=ok=>{BUF.mood(p,ok?'yay':'sad');if(cb0)cb0(ok)};const pn=panelFor(p);pn.cur={p,q,cb,t:q.time,done:false,ok:false,tk:6};pn.spk=null;frame(pn,p,q.tag);
   const pa=pn.q('passage');pa.hidden=!q.passage&&!q.html;if(q.html)pa.innerHTML=q.html;else pa.textContent=q.passage||'';pn.q('qtext').textContent=q.q;pn.q('spk').innerHTML='';pn.q('tbar').hidden=false;
   const o=pn.q('opts');o.hidden=false;o.innerHTML='';o.classList.remove('ord');o.classList.toggle('pics',!!q.pics);q.opts.forEach((v,k)=>{const b=document.createElement('button'),kb=document.createElement('span'),tx=document.createElement('span');kb.className='kb';kb.textContent=coarse?'ABCD'[k]:(LAY.split&&pn.i?['7','8','9','0'][k]:k+1);tx.textContent=v;b.append(kb,tx);b.style.setProperty('--d',k*.04+'s');b.onclick=()=>choose(pn,k);o.appendChild(b)});
-  /* Câu hướng dẫn tiếng Việt (vd. "Chọn câu đúng...") không có gì để đọc bằng giọng tiếng Anh: ẩn nút Nghe, không thì giọng Anh đọc chữ Việt nghe rất kì */
-  const l=pn.q('listen'),viQ=VI_RE.test(q.q||'');l.style.display=viQ&&!q.passage?'none':'';l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(q.passage?q.passage+(viQ?'':' '+q.q):q.q.replace('___','blank'));
+  /* Giọng đọc là giọng tiếng Anh: câu hướng dẫn viết tiếng Việt mà đưa vào đọc thì ra tiếng lạ (bỏ hết chữ có dấu).
+     Câu nào có lời dẫn tiếng Việt phải ghi kèm bản đọc tiếng Anh ở q.sq (vd "Choose the correct sentence."); tests/data/spoken.test.mjs
+     kiểm tra điều này. Lỡ thiếu thì đọc các lựa chọn (tiếng Anh), không bao giờ đưa tiếng Việt vào giọng đọc. */
+  let qs=q.sq||(q.passage?q.passage+(VI_RE.test(q.q||'')?'':' '+q.q):q.q.replace('___','blank'));const qfb=VI_RE.test(qs);if(qfb){qs=q.pics?'':q.opts.join('. ');window.__log&&__log('warn','câu hỏi thiếu bản đọc tiếng Anh (sq)',{id:q.id})}
+  const l=pn.q('listen');l.hidden=false;l.style.display='';l.textContent=q.passage?'Nghe đoạn văn':'Nghe câu hỏi';l.onclick=()=>say(qs);
   if(q.order){renderOrder(pn,q);l.textContent='Nghe gợi ý';l.onclick=()=>say(q.say)}
   if(q.listen){l.textContent='Nghe lại';l.onclick=()=>say(q.listen);ttsPre(q.listen);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(q.listen)},120)}
   /* Tự đọc câu hỏi tiếng Anh khi bảng hiện ra (bài đọc chỉ đọc câu hỏi, không đọc cả đoạn văn để bé tự đọc).
      Câu hướng dẫn tiếng Việt, bài nghe (đã tự đọc ở trên) và bài xếp câu (đọc ra là lộ đáp án) thì không đọc. */
-  else if(!q.order&&q.q&&!VI_RE.test(q.q)){const t=q.q.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},120)}
+  else if(!q.order&&qs&&!qfb){const t=qs.replace(/_{2,}/g,'blank');ttsPre(t);setTimeout(()=>{if(pn.cur&&pn.cur.q===q&&!pn.cur.done)say(t)},120)}
   /* Tải trước các câu sẽ đọc tiếp (câu tự đọc ở trên đã tải từ lúc gọi say) để bấm "Nghe" là có tiếng ngay */
   ttsPre(q.say,1);if(q.passage)ttsPre(q.passage+' '+q.q,1)}
 const VI_RE=/[ăâđêôơưạảãàáậầấẩẫằắẳẵặèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/i;
