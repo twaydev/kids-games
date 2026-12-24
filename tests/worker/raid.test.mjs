@@ -36,6 +36,26 @@ async function play(code, target, right, rev) {
 }
 
 describe('đột kích tổ bạn', () => {
+  it('cướp bé thật: thắng thì một bé chuyển hẳn sang tổ kẻ cướp, chủ tổ mất bé và thấy trong nhật ký, không có Đòi lại bé', async () => {
+    const A = 'RAID-011A', B = 'RAID-011B';
+    const put = async (code, name, babies) => { await gap(code); const r = await call('/home/me/' + code, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, ep: EP, name, kind: 'rex', col: 1, lv: 'starters', babies, shelf: [], bld: { orchard: 0, mine: 0, safe: 0, gate: 0 } }) }); await settle(); return r.json(); };
+    const a = await put(A, 'An', [{ kind: 'rex', col: 0, s: .5 }]);
+    const b = await put(B, 'Bi', [{ kind: 'tri', col: 1, s: .5 }, { kind: 'long', col: 2, s: .8 }, { kind: 'ptero', col: 3, s: .4 }]);
+    const e = await play(A, b.id, 3);
+    expect(e.win).toBe(true);
+    expect(e.baby).toMatchObject({ kind: expect.any(String), col: expect.any(Number), s: expect.any(Number) });
+    expect(e.me.babies.map(x => x.kind)).toEqual(['rex', e.baby.kind]);          // bé bắt được nằm cuối chuồng kẻ cướp
+    expect(e.me.bv).toBe(1);
+    const bm = await (await call('/home/me/' + B)).json();
+    expect(bm.babies.length).toBe(2); expect(bm.babies.map(x => x.kind)).not.toContain(e.baby.kind); expect(bm.bv).toBe(1);
+    expect(bm.raid.log[0].baby).toEqual({ kind: e.baby.kind, col: e.baby.col });
+    // máy của Bi còn thấy ba bé (chưa kịp tải lại) gửi lên: bé đã bị bắt không sống lại
+    await gap(B);
+    const stale = await (await call('/home/me/' + B, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v: 1, ep: EP, name: 'Bi', kind: 'rex', col: 1, lv: 'starters', babies: [{ kind: 'tri', col: 1, s: .5 }, { kind: 'long', col: 2, s: .8 }, { kind: 'ptero', col: 3, s: .4 }], bv: 0, known: 3, shelf: [], bld: bm.bld }) })).json();
+    await settle();
+    expect(stale.babies.length).toBe(2);
+  });
+
   it('ghép cặp, lính gác hỏi 3 câu, đúng 2/3 thì lấy 30% kho ngoài, tổ bị cướp có khiên và nhật ký', async () => {
     const A = 'RAID-000A', B = 'RAID-000B';
     const a = await mk(A, 'An'), b = await mk(B, 'Bi');
