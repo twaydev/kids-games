@@ -5,7 +5,7 @@
    - Thư viện CDN có số phiên bản trong đường dẫn: lưu một lần, dùng mãi.
    - Ảnh, icon: dùng bản đã lưu, cập nhật ngầm.
    - Không đụng tới sync.tway.dev (lưu đảo, hồ sơ) và máy chủ PeerJS. */
-const V='dino-v130';
+const V='dino-v142';
 /* Danh sách chương (dino/chapters.js): lấy số chương để lưu sẵn ảnh, và các file code riêng của chương (mod) */
 importScripts('/dino/chapters.js');
 const CHN=Object.keys(self.DINO_CHAPTERS||{}),CHMODS=CHN.filter(n=>self.DINO_CHAPTERS[n].mod).map(n=>'/dino/ch/ch'+n+'.js');
@@ -15,7 +15,7 @@ const V2MODS=['vendor/three.module.min.js','vendor/three.core.min.js','vendor/ad
   'src/world/kitdecor.js','src/world/chapterdecor.js','src/world/jungle.js','lib/skill/kit-core.js','lib/skill/kit-walk.js','lib/skill/nature/tree-round.js','lib/skill/nature/tree-conifer.js','lib/skill/nature/rock-cluster.js'].map(f=>'/dino/3d/'+f);
 /* Khủng long Gobkit (chương có cờ gob): tải bằng import() chỉ ở chương đó nên không modulepreload, nhưng vẫn lưu sẵn để chơi offline */
 const GOBMODS=['vendor/addons/GLTFLoader.js','vendor/addons/SkeletonUtils.js','src/dinos/gob.js','assets/megakit/megakit.json','assets/gobkit/Trex.glb','assets/gobkit/Triceratops.glb','assets/gobkit/Stegosaurus.glb','assets/gobkit/Ankylosaurus.glb','assets/gobkit/Carnotaurus.glb','assets/gobkit/Oviraptor.glb','assets/gobkit/Pachycephalosaurus.glb','assets/gobkit/Plesiosaurus.glb','assets/gobkit/Pterodactylus.glb','assets/gobkit/Spinosaurus.glb'].map(f=>'/dino/3d/'+f);
-const CORE=['/dino/game.js','/dino/buff.js','/dino/soft.js','/dino/chapters.js',...CHMODS,'/dino/ch/home.js','/dino/epoch.js','/fonts/nunito-latin-800-normal.woff2','/fonts/nunito-vietnamese-800-normal.woff2','/fonts/nunito-latin-900-normal.woff2','/fonts/nunito-vietnamese-900-normal.woff2',...V2MODS,...GOBMODS,'/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
+const CORE=['/dino/game.js','/dino/buff.js','/dino/soft.js','/dino/chapters.js','/dino/kit.js',...CHMODS,'/dino/ch/home.js','/dino/epoch.js','/fonts/nunito-latin-800-normal.woff2','/fonts/nunito-vietnamese-800-normal.woff2','/fonts/nunito-latin-900-normal.woff2','/fonts/nunito-vietnamese-900-normal.woff2',...V2MODS,...GOBMODS,'/dino/questions.js','/dino/bank.js','/dino/manifest.webmanifest','/dino/icons/icon-192.png','/dino/icons/apple-touch-icon.png','/dino/icons/favicon-32.png'];
 const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
 const IMGS=CHN.map(n=>'/dino/img/ch'+n+'.jpg');
 const LIB_HOSTS=['cdnjs.cloudflare.com','cdn.jsdelivr.net'];

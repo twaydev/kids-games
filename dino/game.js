@@ -187,6 +187,10 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
 const dictReady=tryUse('dictation').then(d=>(dict=d||webDict()));
 /* Giọng đọc: phát file mp3 từ máy chủ (Cloudflare) bằng <audio> vì iPhone hay không đọc speechSynthesis; lỗi thì quay về giọng của máy */
 /* Gọi máy chủ có giới hạn thời gian: mạng treo thì bỏ sau ms, không giữ kết nối mãi */
+/* Hẹn giờ "đồng hồ khoẻ": chỉ tính thời gian khi trang còn chạy kịp (nhịp 250 ms không bị trễ quá 2,5 lần).
+   Máy yếu đang vẽ 3D bận tới mức trang đứng hình vài giây thì mạng chưa chậm, chỉ là kết quả chưa kịp xử lý; đồng hồ thường sẽ hết giờ oan và rơi về giọng máy.
+   Có trần cap (mặc định 4 lần ms) để mạng đứt thật vẫn dừng. Trả về hàm huỷ. */
+function calm(ms,cb,cap=ms*4){let acc=0,last=performance.now();const t0=last,id=setInterval(()=>{const n=performance.now(),d=n-last;last=n;if(d<=625)acc+=d;if(acc>=ms||n-t0>=cap){clearInterval(id);cb()}},250);return()=>clearInterval(id)}
 const fetchT=(u,o={},ms=8000)=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);return fetch(u,{...o,signal:ac.signal}).finally(()=>clearTimeout(t))};
 const TTSU='https://sync.tway.dev/tts?t=';let ttsA=null,ttsOk=true,ttsN=0;
 function ttsEl(){if(!ttsA){ttsA=new Audio();ttsA.setAttribute('playsinline','');ttsA.setAttribute('x-webkit-airplay','deny');ttsA.disableRemotePlayback=true;ttsA.preload='auto';
@@ -206,7 +210,7 @@ const ttsNorm=text=>String(text||'').replace(/[‘’]/g,"'").replace(/[“”]/
 function ttsGet(t){let p=ttsMem.get(t);if(p)return p;
   p=(async()=>{const url=TTSU+encodeURIComponent(t);let c=null,r=null;
     try{c=await caches.open(TTSC);r=await c.match(url)}catch(e){c=null}
-    if(!r){r=await fetchT(url,{mode:'cors'},6000);if(!r.ok)throw new Error('http '+r.status);
+    if(!r){{const ac=new AbortController(),cx=calm(6000,()=>ac.abort());try{r=await fetch(url,{mode:'cors',signal:ac.signal})}finally{cx()}}if(!r.ok)throw new Error('http '+r.status);
       if(c){c.put(url,r.clone()).catch(()=>{});
         /* giữ tối đa ~400 câu (khoảng vài MB), xoá câu cũ nhất */
         if(!ttsTrim++)c.keys().then(ks=>{for(const k of ks.slice(0,Math.max(0,ks.length-400)))c.delete(k)}).catch(()=>{})}}
@@ -226,7 +230,7 @@ function ttsPlay(text,fb){const t=ttsNorm(text);
   if(!t||!ttsOk){fb();return}const n=++ttsN,a=ttsEl();let done=false;
   const fail=why=>{if(done||n!==ttsN)return;done=true;try{a.pause()}catch(e){}window.__log&&__log('warn','tts: dùng giọng của máy ('+why+')',{why,online:navigator.onLine});window.__metric&&__metric('counter','tts.device_voice',1,'',{why});fb()};
   try{a.pause()}catch(e){}
-  const wait=setTimeout(()=>fail('timeout'),6500);
+  const wait=calm(6500,()=>fail('timeout'));
   const go=x=>{if(done||n!==ttsN)return;
     /* iPhone: sau khi dùng micro, tiếng hay bị đẩy ra loa thoại (rất nhỏ). Đặt lại phiên âm thanh 'playback' để phát ra loa ngoài */
     if(!micPn)aSess('playback');
@@ -236,7 +240,7 @@ function ttsPlay(text,fb){const t=ttsNorm(text);
       /* File đã nằm trong máy (blob) nên không còn chờ mạng: chỉ quay về giọng máy khi play() bị từ chối hoặc file lỗi.
          Không hẹn giờ ở đây: máy chậm báo 'playing' trễ thì sẽ thành đọc chồng hai giọng. */
       const p=a.play();if(p&&p.then)p.then(()=>{if(n===ttsN)done=true},e=>fail(e&&e.name||'play'))}catch(e){fail('exception')}};
-  ttsGet(t).then(x=>{clearTimeout(wait);go(x)},e=>{clearTimeout(wait);if(n!==ttsN||done)return;
+  ttsGet(t).then(x=>{wait();go(x)},e=>{wait();if(n!==ttsN||done)return;
     if(!(e&&e.name==='AbortError')){ttsOk=false;setTimeout(()=>ttsOk=true,60000)}fail(e&&e.name==='AbortError'?'timeout':'error')})}
 function say(text){
   if(VI_RE.test(String(text||'')))return; /* chữ có dấu tiếng Việt: giọng tiếng Anh sẽ đọc sai, không đọc */
@@ -333,7 +337,7 @@ const G={get THREE(){return THREE},get V2(){return window.V2},get CH(){return CH
   get mesh(){return mesh},get S(){return S},get hAt(){return hAt},get rnd(){return rnd},get RS(){return RS},set RS(v){RS=v?1:0},get freeSpot(){return freeSpot},get solids(){return solids},get WR(){return WR},get ISLK(){return ISLK},get AK(){return AK},get WR0(){return WR0},get LAKE(){return LAKE},get LMK(){return LMK},
   get FX(){return FX},get SFX(){return SFX},get panOf(){return panOf},get toast(){return toast},get floatText(){return floatText},get say(){return say},
   get ask(){return ask},get cheer(){return cheer},get makeQ(){return makeQ},get feed(){return feed},get world(){return world},get send(){return send},get has(){return has},get dist(){return dist},
-  get shells(){return shells},set shells(v){shells=v},get goalN(){return goalN},get castleUpd(){return castleUpd},get EVT(){return EVT},get sky(){return sky},get sun(){return sun},get HEMI(){return HEMI},get sunDisc(){return sunDisc},get jit(){return jit},get dotTex(){return dotTex},get emit(){return emit},get makeDino(){return makeDino},get animDino(){return animDino},get tSec(){return tSec},get DR(){return DR},get drNeed(){return drNeed},get makeOrderQ(){return makeOrderQ},get makeFlyQ(){return makeFlyQ},get bushes(){return bushes},get tree(){return tree},get makeTag(){return makeTag},get V2CH(){return V2CH},get babies(){return babies},get LAY(){return LAY},get CS(){return CS},get FLG(){return FLG},get shuffle(){return shuffle},get nearLmk(){return nearLmk},get water(){return water},get track(){return track},get vils(){return vils},get v2House(){return v2House},get BLDG(){return BLDG},get mergeStatic(){return mergeStatic},get coarse(){return coarse},get TIDE(){return TIDE},get nearNest(){return nearNest},get mapUpd(){return mapUpd},get LV(){return LV},get V2LOD(){return V2LOD},get WATER_Y(){return WATER_Y},get sm(){return sm},get makeCountQ(){return makeCountQ},get makeCritter(){return makeCritter},get G0(){return G0},get faceC(){return faceC},get villager(){return villager},get canopy(){return canopy},get blobShadow(){return blobShadow},get SHADOWLESS(){return SHADOWLESS},get DYNC(){return DYNC},get HOME(){return HOME},get VISIT(){return VISIT},get gotoCh(){return gotoCh},get misDraw(){return misDraw},get COLS(){return COLS},get HEX(){return HEX},get v2Baby(){return v2Baby},get turn(){return turn},get push(){return push},get ITEMS(){return ITEMS},get saveAll(){return saveAll},get KINDS(){return KINDS},get started(){return started},get paused(){return paused}};
+  calm,get shells(){return shells},set shells(v){shells=v},get goalN(){return goalN},get castleUpd(){return castleUpd},get EVT(){return EVT},get sky(){return sky},get sun(){return sun},get HEMI(){return HEMI},get sunDisc(){return sunDisc},get jit(){return jit},get dotTex(){return dotTex},get emit(){return emit},get makeDino(){return makeDino},get animDino(){return animDino},get tSec(){return tSec},get DR(){return DR},get drNeed(){return drNeed},get makeOrderQ(){return makeOrderQ},get makeFlyQ(){return makeFlyQ},get bushes(){return bushes},get tree(){return tree},get makeTag(){return makeTag},get V2CH(){return V2CH},get babies(){return babies},get LAY(){return LAY},get CS(){return CS},get FLG(){return FLG},get shuffle(){return shuffle},get nearLmk(){return nearLmk},get water(){return water},get track(){return track},get vils(){return vils},get v2House(){return v2House},get BLDG(){return BLDG},get mergeStatic(){return mergeStatic},get coarse(){return coarse},get TIDE(){return TIDE},get nearNest(){return nearNest},get mapUpd(){return mapUpd},get LV(){return LV},get V2LOD(){return V2LOD},get WATER_Y(){return WATER_Y},get sm(){return sm},get makeCountQ(){return makeCountQ},get makeCritter(){return makeCritter},get G0(){return G0},get faceC(){return faceC},get villager(){return villager},get canopy(){return canopy},get blobShadow(){return blobShadow},get SHADOWLESS(){return SHADOWLESS},get DYNC(){return DYNC},get HOME(){return HOME},get VISIT(){return VISIT},get gotoCh(){return gotoCh},get misDraw(){return misDraw},get COLS(){return COLS},get HEX(){return HEX},get v2Baby(){return v2Baby},get turn(){return turn},get push(){return push},get ITEMS(){return ITEMS},get saveAll(){return saveAll},get KINDS(){return KINDS},get started(){return started},get paused(){return paused}};
 const CHM=(()=>{const f=window.DCH&&window.DCH[HOME?'home':CH];if(!f){if(HOME)throw new Error('Chưa tải được Tổ của bạn. Kiểm tra mạng rồi mở lại.');if(CHC.mod)throw new Error('Chưa tải được code của chương '+CH+'. Kiểm tra mạng rồi mở lại.');return{}}return f(G)||{}})();
 /* Kỹ năng rơi và biểu cảm của khủng long (dino/buff.js). Không tải được thì mọi móc là 1/không làm gì: luật như cũ */
 const BUF=window.DinoBuff?DinoBuff(G,{get prey(){return prey},get cams(){return cams}}):{spd:()=>1,hun:()=>1,reach:()=>1,star:()=>1,sneak:()=>false,drop(){},mood(){},face(){},tick(){},net:()=>({}),rx(){},txt:p=>p.food<30?'Mệt mỏi':p.food>72?'Khỏe mạnh':'Hơi đói'};
@@ -896,9 +900,11 @@ const prey=[];for(let n=0;n<NPREY;n++){RS=n>=28?1:0;const kind=CRIT[n%CRIT.lengt
 /* v2: quả mọng dùng khối 20 mặt (20 tam giác) thay cho cầu 160 tam giác: quả nhỏ, nhìn không khác */
 RS=0;DYNC.push(...prey.map(r=>r.g));
 const BERRY=new THREE.IcosahedronGeometry(.15,0),BLEAF=[];
+/* bụi riêng của chương (vỏ sò, khối băng, đống đá...): phần đứng yên gộp tĩnh cùng lá bụi, vật nhặt (br) gộp mesh cùng màu, còn lại ~2 draw call mỗi bụi thay vì ~9 */
+const bushLo=(g,br)=>{if(!V2CH||!br)return;V2.compactRig(br,{colors:true});g.updateMatrixWorld(true);g.children.forEach(c=>{if(c!==br)BLEAF.push(c)})};
 const bushes=[];for(let n=0;n<NBUSH;n++){RS=n>=24?1:0;const g=new THREE.Group(),[x,z]=spot(6,n>=24);g.position.set(x,hAt(x,z),z);
-  if(CHM.pick&&CHM.pick.bush){const br=CHM.pick.bush(g,n);scene.add(g);bushes.push({g,br,has:true,t:0,x,z});solids.push({x,z,r:.9});continue}
-  if(CHM.bush){const r=CHM.bush(g,n);if(r){scene.add(g);bushes.push({g,br:r[0],has:true,t:0,x,z});if(r[1])solids.push({x,z,r:r[1]});continue}}
+  if(CHM.pick&&CHM.pick.bush){const br=CHM.pick.bush(g,n);scene.add(g);bushLo(g,br);bushes.push({g,br,has:true,t:0,x,z});solids.push({x,z,r:.9});continue}
+  if(CHM.bush){const r=CHM.bush(g,n);if(r){scene.add(g);bushLo(g,r[0]);bushes.push({g,br:r[0],has:true,t:0,x,z});if(r[1])solids.push({x,z,r:r[1]});continue}}
   const mkb=JG&&V2.jungle.megaOn()?V2.jungle.bushMesh(!V2LOD):null;/* bụi MegaKit ở chương bật gob */
   if(mkb){mkb.rotation.y=rnd()*6;mkb.scale.setScalar(1.4+rnd()*.3);g.add(mkb)}
   else for(let i=0;i<4;i++){const l=mesh(jit(new THREE.IcosahedronGeometry(.75,V2LOD?1:2),.1),[0x2f7d32,0x37903a][i%2],(i%2-.5)*.8,.75+(i>1?.3:0),(i>>1)*.6-.3,g);l.scale.setScalar(1+rnd()*.3)}
@@ -990,6 +996,8 @@ const SLOTN={head:'Mũ',eyes:'Kính, mặt nạ',feet:'Giày',back:'Đeo lưng',
 const WIC={claws:'🐾',hat:'🥳',boots:'🥾',scarf:'🧣',glasses:'🕶️',bag:'🎒',crown:'👑',float:'🛟',safari:'🤠',watch:'⌚',basket:'🧺',sweater:'🧶',postcap:'🧢',lamp:'🔦',wings:'🪽',fcrown:'🔥',straw:'👒',steth:'🩺',trainers:'👟',satchel:'💼',loupe:'🔍',bow:'🎀',headph:'🎧',canteen:'💧',nightcap:'🌙',trident:'🔱',
   kite:'🪁',skate:'🛹',horn:'📯',bubble:'🫧',drum:'🥁',firework:'🎆',sparkle:'✨',balloon:'🎈',mask:'🎭',cape:'🦸',dwings:'🐉',halo:'🌈',goldegg:'🥚',santahat:'🎅',tetlantern:'🏮'};
 const NOWEAR=[];
+/* Vật thưởng của chương dùng khung dino/kit.js (21 trở đi): khai báo ở chapters.js (item: {id, n, fx, ic, col, col2}); mọi món là mũ đội đầu cùng một kiểu, đổi màu theo chương */
+const KITIT={};for(const n in CHS){const it=CHS[n].item;if(!it)continue;KITIT[it.id]=it;ITEMS.push({id:it.id,n:it.n,fx:it.fx,rw:+n});WIC[it.id]=it.ic;SLOT.head.push(it.id)}
 const slotOf=id=>Object.keys(SLOT).find(k=>SLOT[k].includes(id))||'other';
 const worn=(p,id)=>NOWEAR.includes(id)||!(p.hid||[]).includes(id);
 /* Dựng lại khủng long (đồ đang cất thì không gắn hình) */
@@ -1085,6 +1093,7 @@ function roarItems(p){const g=p.d.g.position;
   if(has(p,'drum')){for(let k=0;k<4;k++)setTimeout(()=>{try{SFX.step(1,panOf(g));FX.dust(g.x,g.y,g.z,3)}catch(e){}},k*260);P.forEach(q=>{if(q.off)return;if(Math.hypot(q.d.g.position.x-g.x,q.d.g.position.z-g.z)<9)q.dance=3.2})}}
 function equip(d,id){const add=(geo,c,x,y,z,par,o)=>mesh(geo,c,x,y,z,par,o);
   if(equip2(d,id,add))return;
+  if(KITIT[id]){/* mũ chung của chương kit: chỏm tròn màu chính, vành, quả bông màu phụ */const it=KITIT[id],h=new THREE.Group();h.position.set(0,.3,.02);d.head.add(h);add(new THREE.SphereGeometry(.38,14,10,0,Math.PI*2,0,Math.PI/2),it.col,0,0,0,h);add(new THREE.CylinderGeometry(.42,.42,.06,16),it.col2,0,0,0,h);add(new THREE.SphereGeometry(.1,8,6),it.col2,0,.4,0,h);return}
   if(id==='claws'){d.fts.forEach(ft=>{for(const tx of[-.12,0,.12]){const c=new THREE.ConeGeometry(.05,.45,6);c.rotateX(Math.PI/2);add(c,0xfff6d8,tx,-.03,.55,ft)}});
     d.arms.forEach(a=>{for(const tx of[-.05,.05]){const c=new THREE.ConeGeometry(.04,.3,5);c.rotateX(Math.PI*.7);add(c,0xfff6d8,tx,-.45,.42,a)}})}
   else if(id==='hat'){const h=new THREE.Group();h.position.set(0,.33,.02);h.rotation.x=-.35;d.head.add(h);add(new THREE.ConeGeometry(.3,.75,18),0xd62828,0,.38,0,h);
@@ -1459,7 +1468,9 @@ function cullStatic(cm){if(WR<=120||!STC.length)return;const L=(Q==='low'?55:Mat
   for(const m of STC){const u=m.userData;if(u.tile){const b=m.boundingSphere||m.geometry.boundingSphere;m.visible=Math.hypot(b.center.x-cp.x,b.center.z-cp.z)-b.radius<LT}else if(u.cell)m.visible=near(u.cell)!==!!u.lo}
   /* vật nhỏ động (con mồi, bụi quả, rương): xa hơn L+10 thì chuyển sang lớp 1 (camera không vẽ). Không đụng .visible vì game
      dùng nó cho trạng thái (con mồi bị ăn, rương đã mở) */
-  const L2=(L+10)**2;for(const g of DYNC){const q=g.position,dx=q.x-cp.x,dz=q.z-cp.z,on=dx*dx+dz*dz<L2;if(on!==g.userData.inL){g.userData.inL=on;g.traverse(o=>o.layers.set(on?0:1))}}}
+  /* máy quay lùi cao (zoom ra, toàn cảnh): con mồi, bụi, rương, vật nhặt chỉ còn vài điểm ảnh mà mỗi cái vài draw call, nên chỉ giữ những cái
+     trong 42 m quanh chỗ đang nhìn (bé và nhà, mốc vẫn đủ) */
+  const L2=(L+10)**2,ti=cams.indexOf(cm),T=ti>=0&&cp.y>30?CS[ti].T:null,F2=42*42;for(const g of DYNC){const q=g.position,dx=q.x-cp.x,dz=q.z-cp.z,on=dx*dx+dz*dz<L2&&(!T||(q.x-T.x)**2+(q.z-T.z)**2<F2);if(on!==g.userData.inL){g.userData.inL=on;g.traverse(o=>o.layers.set(on?0:1))}}}
 function lodTick(){
   /* mức Thấp, zoom ra xa (>2.4): lá cỏ và hoa chỉ còn vài điểm ảnh nên rải thưa hơn */
   if(V2LOD&&Q!=='high'){const far=Math.min(CS[0].zoom,solo?9:CS[1].zoom)>2.4;if(far!==lodTick.far){lodTick.far=far;
@@ -1468,7 +1479,12 @@ function lodTick(){
   for(const L of LODS){let n=L.root;while(n.parent)n=n.parent;if(n!==scene){if(L.lo.visible){L.lo.visible=false;L.hi.visible=true}continue} /* xem trước ở menu/hồ sơ: luôn bản đầy đủ */
     const e=L.root.matrixWorld.elements,x=e[12],y=e[13],z=e[14];
     let d=(x-c0.x)**2+(y-c0.y)**2+(z-c0.z)**2;if(c1)d=Math.min(d,(x-c1.x)**2+(y-c1.y)**2+(z-c1.z)**2);
-    const far=d>D2&&!own.has(L.root);if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
+    L.d=d;const far=d>D2&&!own.has(L.root);if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}
+  /* ngân sách rig đầy đủ: khủng long nền (dân làng, đàn, bé theo sau) gần nhất giữ rig đầy đủ (~33 mesh mỗi con) tới hết 110 mesh (40 khi máy quay lùi cao), con còn
+     lại ở xa hơn 14 m dùng bản một mesh. Tổ riêng (4 con trở lên cùng gần) hay làng đông không làm vượt ngân sách draw call */
+  if(!V2LOD||Q==='high')return;const bg=[];for(const L of LODS){if(L.d===undefined||L.hi.parent===null||own.has(L.root)||L.lo.visible&&L.d>D2)continue;let n=L.root;while(n.parent)n=n.parent;if(n!==scene)continue;
+    if(L.n===undefined){L.n=0;L.hi.traverse(o=>{if(o.isMesh)L.n++})}if(L.n>12)bg.push(L)}
+  bg.sort((a,b)=>a.d-b.d);let sum=0;const BUD=c0.y>30?40:110; /* máy quay lùi cao (zoom ra): chỉ còn ~1 rig đầy đủ */for(const L of bg){sum+=L.n;const far=sum>BUD&&L.d>196;if(L.lo.visible!==far){L.lo.visible=far;L.hi.visible=!far}}}
 const zoomBy=(i,f)=>{CS[i].zoom=zClamp(CS[i].zoom*f);zSave()};
 const camAll=fn=>{views().forEach(fn);SFX.click()};
 {const b=$('#camB');if(b&&JG){b.hidden=false;const u=()=>{b.classList.toggle('on',!!CHASE);b.setAttribute('aria-pressed',String(!!CHASE))};u();
@@ -2207,6 +2223,7 @@ function loop(now){if(started&&!window.__frameMarked){window.__frameMarked=1;try
     scene.fog.near=40+CS[i].D;scene.fog.far=130+CS[i].D*1.6;
     /* Không vẽ gì xa hơn sương mù (ở đó mọi thứ đã chìm hết vào màu sương): hình như cũ mà bớt draw call, nhất là góc nhìn
        thấp thấy tới chân trời. Bầu trời và mặt trời thu vào trong tầm nhìn đó (mặt trời giữ nguyên cỡ nhìn thấy) */
+    /* máy quay lùi cao (zoom ra, toàn cảnh): chim và bướm chỉ còn là chấm nhỏ, mỗi con 2-3 draw call nên không vẽ */const hiCam=cm.position.y>30;for(const b of birds)b.g.visible=!hiCam;for(const f of flies)f.g.visible=!hiCam;for(const f of prints)if(f.t>0)f.m.layers.set(hiCam?1:0);/* dấu chân: mỗi vết một draw call */
     cullStatic(cm);signFit(cm);const F=scene.fog.far+20,sd=Math.min(300,F*.8);cm.far=F;cm.aspect=r.w/r.h;cm.updateProjectionMatrix();
     sky.position.copy(cm.position);sky.scale.setScalar(Math.min(1,F*.9/400));sunDisc.position.copy(cm.position).addScaledVector(SUNDIR,sd);sunDisc.scale.setScalar((sunDisc.userData.s||90)*sd/300);
     R.render(scene,cm)}}
@@ -2305,7 +2322,7 @@ function nestReset(){P.forEach(p=>{if(!p||!p.code)return;const sk='dinoNestSent:
 function nestSend(p,end){if(!p||!p.code||HOME)return 0;const all=babies.filter(b=>b.pc?b.pc===p.code:b.par===p),sk='dinoNestSent:'+p.code,sent=LS.get(sk)||{},
   ik=nestIk(),rest=all.filter(b=>!b.fresh),n0=Math.min(+sent[ik]||0,rest.length),mine=rest.slice(n0).concat(all.filter(b=>b.fresh&&!b.nq));
   mine.forEach(b=>{if(b.fresh)b.nq=1});sent[ik]=all.length/* xong chương cũng giữ số đã gửi: bấm Chơi tiếp rồi Về Tổ không gửi trùng; lượt chơi mới thì nestReset đếm lại */;LS.set(sk,sent);if(!mine.length)return 0;
-  const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-30));return mine.length}
+  const k='dinoNestQ:'+p.code,q=(LS.get(k)||[]).concat(mine.map(b=>({kind:b.kind||p.kind||'rex',col:b.col??p.col??0,s:r2(b.s)})));LS.set(k,q.slice(-80));return mine.length}
 function showEnd(){if(!NET.role)paused=true;try{window.pwaTip&&pwaTip($('#pwaTipE'))}catch(e){}$('#endH').textContent=CHC.end;
   {const mine=P.filter(p=>!p.off&&(!NET.role||p.i===NET.me)),nb=[];mine.forEach(p=>{const had=badgesOf(p.code).includes(CH);giveBadge(p);if(!had)nb.push(p.name)});saveAll(true);
    mine.forEach(p=>{const n=nestSend(p,1);if(n)setTimeout(()=>toast(n+' khủng long con của '+p.name+' đã về Tổ riêng. Vào Tổ của tôi để thăm nhé!',p.i),2500)});

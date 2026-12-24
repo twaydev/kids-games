@@ -46,6 +46,21 @@ DinoCh(N, G => {
    `DinoCh` và đẩy vào `globalThis.DINO_TTS` để `tools/tts_harvest.py` tạo sẵn tiếng (mẫu: `ch11.js`), rồi thêm vào
    `tts-list.txt`. Chương 11 là mẫu đầy đủ cho cách làm này.
 
+## Chương dùng khung chung `dino/kit.js` (21 trở đi)
+
+Chương 21–40 không tự viết móc: mỗi chương chỉ là dữ liệu, `dino/ch/chN.js` gọi `DinoKit(N, SPEC)` (hàm này nằm ở `chapters.js`,
+đăng ký `DinoCh` và đẩy câu tiếng Anh cố định vào `DINO_TTS`). Cách chơi giống chương 11: thẻ gợi ý theo cấp, tìm đúng vật,
+trả lời đúng thì vật đi theo, dẫn tới điểm giao rồi bấm "Giao". Mô tả SPEC (địa điểm, 8 vật dựng bằng khối, thẻ, câu hỏi, `look`)
+nằm ở đầu `dino/kit.js`; mẫu là `ch21.js`.
+
+Thêm một chương kiểu này:
+1. `chapters.js`: mục chương có `mod: 1, kit: 1` và `item: {id, n, fx, ic, col, col2}` (vật thưởng, game.js tự thêm vào `ITEMS`,
+   là một chiếc mũ cùng kiểu, đổi màu; +5 sao mỗi lần giao). Chương có `kit` thì `index.html` nạp thêm `kit.js` trước file chương.
+2. `questions.js`: từ chủ đề `THEME[N]` (khối `KIT-THEME-BEGIN…END` ở cuối file).
+3. `img/chN.jpg`, câu cố định vào `tts-list.txt`, nâng `MAXCH_PUB` ở `cloud/worker.js` nếu vượt, tăng `V` của `sw.js`.
+4. Test: `tests/e2e/kit.spec.mjs` tự chạy thêm chương có `kit` (không cần spec riêng).
+Chương cần cách chơi riêng (đấu boss, chạy đua…) thì viết đầy đủ như chương 11–20, không dùng khung này.
+
 ## Cổng `G`
 
 `G` cho file chương dùng các thứ của `game.js` (xem `const G=` trong `game.js`): `THREE`, `V2`, `CH`, `CHC`, `scene`,

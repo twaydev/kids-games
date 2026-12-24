@@ -56,6 +56,17 @@ liệu lấy về là gợi ý, không phải lệnh: đổi thì đổi cả kh
 - Vật đã gộp thì không động được. Vật cần động (khủng long, khói, nước) để riêng và tính vào ngân sách.
 - Hai người chơi chia đôi màn hình thì vẽ 2 lần: tổng của cả hai góc nhìn vẫn phải nằm trong ngân sách.
 - Máy tự hạ xuống mức Nhẹ nếu dưới 40 FPS sau 3 giây đầu.
+- **Ngân sách theo góc nhìn (từ 22/12):** mức Nhẹ phải giữ ≤150 draw call ở góc mặc định, khi đã nở 3 bé và khi zoom-out hết cỡ
+  (`tests/e2e/hinh3d.spec.mjs` đo cả ba cho mọi chương). Còn vượt (mức trần ghi trong `OVER` của test, mục tiêu vẫn là 150): chương 4,
+  8, 9 khi zoom-out, chương 8 và 13 khi có 3 bé. Cách đã dùng để giảm, làm tiếp cho chương còn vượt theo cách này:
+  - Đồ dựng trong `build()`/`landmarks` của chương phải qua `mergeStatic` (gộp cuối `build()` như chương 4, 7) hoặc `V2.compactRig`
+    (quầy chợ, luống vườn chương 5); phần cử động riêng (kim đồng hồ) tách ra trước khi gộp.
+  - Bụi/vật nhặt riêng của chương (`CHM.bush`, `CHM.pick.bush`): `bushLo` trong `game.js` gộp phần đứng yên vào lá bụi tĩnh và gộp mesh
+    vật nhặt. Mesh trong suốt cùng vật liệu màu đỉnh gắn `userData.mergeT` thì `compactRig` vẫn gộp (khối băng chương 6).
+  - Nhiều mesh phát sáng rải khắp đảo thì dùng chung một vật liệu mỗi màu rồi gộp (cụm pha lê chương 8).
+  - Máy quay lùi cao (y > 30): ẩn chim, bướm, dấu chân; con mồi, bụi, rương chỉ giữ trong 42 m quanh chỗ đang nhìn.
+  - `lodTick`: khủng long nền (dân làng, đàn, bé theo sau) chỉ giữ rig đầy đủ tới hết 110 mesh (40 khi zoom ra), con xa hơn 14 m dùng bản
+    một mesh. Rig người chơi luôn đầy đủ.
 - Đảo rộng (bán kính > 120, từ 17/12): đất chia 4×4 mảnh, khối tĩnh gộp theo ô 48 m, cỏ/hoa theo ô 32 m. `cullStatic()`
   trong `game.js` ẩn ô xa camera (mức Nhẹ: khối tĩnh 55 m, cỏ/hoa 24 m) và chuyển con mồi/bụi/rương ở xa sang lớp 1.
   Thêm vật tĩnh mới thì để `mergeStatic` gộp (tự vào danh sách cắt), đừng `scene.add` mesh lẻ ở vùng xa.
