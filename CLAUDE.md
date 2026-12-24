@@ -1,5 +1,7 @@
 # Ghi chú cho Claude khi làm việc trong repo này
 
+Bản đồ tài liệu: [README.md](README.md). Kiến trúc và luồng câu hỏi/chấm nói có sơ đồ ở [docs/](docs/). Đổi cách chạy của game, Worker hay luồng câu hỏi thì cập nhật sơ đồ tương ứng.
+
 Người dùng viết tiếng Việt: trả lời, viết commit, viết chú thích code bằng tiếng Việt.
 
 ## Đảo Khủng Long (`/dino`, phần 3D ở `dino/3d`) và skill 3dviz-pro-max
