@@ -66,3 +66,21 @@ test('/dino/ chương 1: zoom-out hết cỡ với 3 bé vẫn trong ngân sách
   expect(s.calls).toBeLessThanOrEqual(150);
   expect(s.tris).toBeLessThanOrEqual(150_000);
 });
+
+// Bé khủng long gộp mesh hai lần (compactRig again:true): lần hai phải giữ màu đỉnh đã có, không ghi đè thành trắng
+test('gộp mesh lần hai giữ nguyên màu', async ({ page }) => {
+  await page.goto('/dino/manifest.webmanifest');
+  await page.evaluate(() => { sessionStorage.setItem('dinoAuto', JSON.stringify({ m: 'local', n: 1 })); localStorage.setItem('dinoQm', 'low'); });
+  await page.goto('/dino/');
+  await expect(page.locator('#start')).toBeHidden({ timeout: 30_000 });
+  const r = await page.evaluate(() => {
+    const T = window.THREE, g = new T.Group();
+    const add = c => g.add(new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color: c })));
+    add(0xff0000); add(0x00ff00); window.V2.compactRig(g, { colors: true });
+    add(0x0000ff); window.V2.compactRig(g, { colors: true, again: true });
+    const c = g.children[0].geometry.attributes.color, s = new Set();
+    for (let i = 0; i < c.count; i++) s.add([c.getX(i), c.getY(i), c.getZ(i)].join());
+    return { n: g.children.length, mau: [...s].sort() };
+  });
+  expect(r).toEqual({ n: 1, mau: ['0,0,1', '0,1,0', '1,0,0'] });
+});
