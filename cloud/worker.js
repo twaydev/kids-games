@@ -208,7 +208,7 @@ export const HOME = {
   roof: ['green', 'red', 'blue', 'purple', 'orange'],
   // đột kích: lấy tối đa 30% kho ngoài, khiên 8 giờ, mỗi bé đi cướp 3 lần/ngày, một tổ bị cướp tối đa 2 lần/ngày,
   // không cướp lại cùng tổ trong 24 giờ; đúng 2/3 câu lính gác mới vào được kho; vé có hạn 3 phút
-  raid: { take: .3, shieldMs: 8 * 3600000, perDay: 3, hitPerDay: 2, againMs: 24 * 3600000, qn: 3, need: 2, ticketMs: 180000, log: 20, keepDays: 14, idxMax: 1000 },
+  raid: { take: .3, babyPerDay: 1, shieldMs: 8 * 3600000, perDay: 3, hitPerDay: 2, againMs: 24 * 3600000, qn: 3, need: 2, ticketMs: 180000, log: 20, keepDays: 14, idxMax: 1000 },
   lv: ['starters', 'movers', 'flyers'],
   maxCalcMs: 7 * 86400000,                                       // mỗi lần tính tối đa 7 ngày (không tràn số)
 };
@@ -285,16 +285,21 @@ export function homeClean(d, old) {
   const tier = homeNest(old.bld).lv;   // ô xây mở theo cấp Tổ đã lưu (không tính cấp vừa nâng trong cùng lần gửi)
   for (const k of HOME.bld) { const o = old.bld[k] || 0, n = clampInt(d.bld && d.bld[k], 0, 3); bld[k] = n > o && (o > 0 || tier >= (HOME.slotLv[k] || 0)) ? o + 1 : o; }
   // Độ lớn do máy chủ giữ (lớn lên nhờ cho ăn): con đã có (cùng chỗ, cùng loài/màu) giữ số cũ; con mới về từ chương tối đa 0.8
-  const babies = (Array.isArray(d.babies) ? d.babies : []).slice(0, homeNest(bld).max).filter(b => b && typeof b === 'object')
-    .map((b, i) => { const n = { kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99) }, o = (old.babies || [])[i];
-      return { ...n, ...(o && o.kind === n.kind && o.col === n.col && o.hp ? { hp: o.hp } : {}), s: o && o.kind === n.kind && o.col === n.col ? o.s : Math.round(Math.max(.2, Math.min(HOME.feed.born, +b.s || .35)) * 100) / 100 }; });
+  const cleanBaby = (b, o) => { const n = { kind: cleanKind(b.kind), col: clampInt(b.col, 0, 99) };
+    return { ...n, ...(o && o.kind === n.kind && o.col === n.col && o.hp ? { hp: o.hp } : {}), s: o && o.kind === n.kind && o.col === n.col ? o.s : Math.round(Math.max(.2, Math.min(HOME.feed.born, +b.s || .35)) * 100) / 100 }; };
+  const sent = (Array.isArray(d.babies) ? d.babies : []).filter(b => b && typeof b === 'object');
+  let babies;
+  // Số phiên bản bé (bv): máy chủ tăng khi bé đổi chỗ (bị bắt / bắt được). Máy gửi bản cũ (chưa thấy thay đổi) thì không được làm sống lại bé đã mất:
+  // giữ danh sách của máy chủ, chỉ nhận thêm các bé mới về nằm sau phần máy đã biết (known). Máy quá cũ (không có known) thì bỏ danh sách.
+  if ((d.bv | 0) !== (old.bv | 0)) babies = (old.babies || []).concat(d.known == null ? [] : sent.slice(clampInt(d.known, 0, 999)).map(b => cleanBaby(b, null))).slice(0, homeNest(bld).max);
+  else babies = sent.slice(0, homeNest(bld).max).map((b, i) => cleanBaby(b, (old.babies || [])[i]));
   const shelf = (Array.isArray(d.shelf) ? d.shelf : []).filter(x => typeof x === 'string' && /^[a-z0-9]{1,16}$/.test(x)).slice(0, HOME.maxShelf);
   const badges = Array.isArray(d.badges) ? [...new Set(d.badges.map(x => clampInt(x, 0, 99)).filter(x => x > 0))].sort((a, b) => a - b).slice(0, HOME.maxBadges) : old.badges || [];
-  return { ...old, badges, lv: HOME.lv.includes(d.lv) ? d.lv : old.lv || 'starters', name: String(d.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), kind: cleanKind(d.kind), col: clampInt(d.col, 0, 99), babies, shelf, bld };
+  return { ...old, bv: old.bv || 0, badges, lv: HOME.lv.includes(d.lv) ? d.lv : old.lv || 'starters', name: String(d.name || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), kind: cleanKind(d.kind), col: clampInt(d.col, 0, 99), babies, shelf, bld };
 }
 const fl = o => ({ fruit: Math.floor(o.fruit || 0), gem: Math.floor(o.gem || 0) });
 // Bản cho chủ tổ (đủ mọi thứ) và bản công khai (không có két, không có gì lộ mã bé)
-export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, badges: h.badges || [], raid: homeRaidMe(h), lv: h.lv || 'starters', name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: (r => ({ ...r, fruit: r.fruit + homeWork(h, h.t ?? Date.now()) }))(homeRate(h.bld)), t: h.t,
+export const homeMe = (h, id) => ({ v: 1, ep: DATA_EPOCH, id, bv: h.bv || 0, badges: h.badges || [], raid: homeRaidMe(h), lv: h.lv || 'starters', name: h.name, kind: h.kind, col: h.col, babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), bank: fl(h.bank), cap: homeCap(h.bld), rate: (r => ({ ...r, fruit: r.fruit + homeWork(h, h.t ?? Date.now()) }))(homeRate(h.bld)), t: h.t,
   work: (h.babies || []).filter(b => b.s >= HOME.feed.max).slice(0, HOME.work.max).length });
 export const homePub = (h, id, now = Date.now()) => ({ v: 1, id, badges: h.badges || [], name: h.name, kind: h.kind, col: h.col, lv: h.lv || 'starters', babies: h.babies, shelf: h.shelf, bld: h.bld, nest: homeNest(h.bld), deco: homeDeco(h.deco), yard: fl(h.yard), t: h.t,
   shield: Math.max(0, ((h.def && h.def.shield) || 0) - now), full: raidDayN(h.def, now) >= HOME.raid.hitPerDay });
@@ -302,7 +307,7 @@ const raidDayN = (o, now) => (o && o.day === vnDay(now) ? o.n : 0);
 // Phần đột kích chủ tổ thấy: còn mấy lượt hôm nay, nhật ký ai đã ghé tổ mình (kèm có Đòi lại được không), khiên
 export const homeRaidMe = (h, now = Date.now()) => ({
   left: Math.max(0, HOME.raid.perDay - raidDayN(h.raid, now)), shield: Math.max(0, ((h.def && h.def.shield) || 0) - now),
-  log: ((h.def && h.def.log) || []).map(e => ({ ...e, back: e.got && !e.back && now - e.t < HOME.raid.againMs ? 1 : 0, used: e.back ? 1 : 0 })),
+  log: ((h.def && h.def.log) || []).map(e => ({ ...e, back: e.got && !e.baby && !e.back && now - e.t < HOME.raid.againMs ? 1 : 0, used: e.back ? 1 : 0 })),
 });
 // Chọn 3 câu lính gác: từ vựng (gợi ý -> chọn từ) ở cấp lv, 4 phương án. Trả câu (không đáp án) và đáp án riêng.
 export function raidQs(lv, rnd = Math.random) {
@@ -321,7 +326,7 @@ export function raidStart(h, { target, rev, qs, ans, id }, now = Date.now()) {
   const R = HOME.raid, raid = { ...(h.raid || {}) }, hit = { ...(raid.hit || {}) };
   for (const k in hit) if (now - hit[k] > R.againMs) delete hit[k];
   let logI = -1;
-  if (rev) { logI = ((h.def && h.def.log) || []).findIndex(e => e.hid === target && e.got && !e.back && now - e.t < R.againMs); if (logI < 0) return { err: 'norev' }; }
+  if (rev) { logI = ((h.def && h.def.log) || []).findIndex(e => e.hid === target && e.got && !e.baby && !e.back && now - e.t < R.againMs); if (logI < 0) return { err: 'norev' }; }
   else {
     if (raidDayN(raid, now) >= R.perDay) return { err: 'tired' };
     if (hit[target]) return { err: 'again' };
@@ -348,22 +353,36 @@ export function raidEnd(h, { id }, now = Date.now()) {
   return { h: { ...h, raid, def }, win, ok, target: t.target, rev: t.rev };
 }
 // Tổ bị đột kích: thắng thì lấy 30% kho ngoài (làm tròn xuống), bật khiên 8 giờ nếu mất gì; thua thì chủ tổ được +1 đá quý.
-export function raidHit(h, { win, hid, name, kind, col, rev }, now = Date.now()) {
+// Thắng còn bắt được MỘT khủng long con (ngẫu nhiên, mãi mãi, không Đòi lại) nếu: không phải lượt Đòi lại của của cải, tổ bị cướp còn từ 2 bé trở lên
+// (không bao giờ cướp bé cuối cùng), hôm nay chưa mất bé nào, và kẻ cướp còn chỗ trong chuồng (room).
+export function raidHit(h, { win, hid, name, kind, col, rev, room }, now = Date.now(), rnd = Math.random) {
   const R = HOME.raid, def = { ...(h.def || {}) }, day = vnDay(now);
   if (!rev && ((def.shield || 0) > now || raidDayN(def, now) >= R.hitPerDay)) win = false;
   const got = { fruit: 0, gem: 0 }, yard = { ...h.yard }, bank = { ...h.bank };
   if (win) for (const k of ['fruit', 'gem']) { got[k] = Math.floor(Math.floor(yard[k] || 0) * R.take); yard[k] -= got[k]; }
   else bank.gem = Math.min(homeCap(h.bld).bank.gem, (bank.gem || 0) + 1);
   def.n = raidDayN(def, now) + 1; def.day = day;
-  if (got.fruit || got.gem) def.shield = now + R.shieldMs + (clampInt(h.bld && h.bld.tower, 0, 3)) * HOME.towerMs;
-  def.log = [{ t: now, hid, name: String(name || '').slice(0, 24), kind: cleanKind(kind), col: clampInt(col, 0, 99), got: win ? got : null }, ...(def.log || [])].slice(0, R.log);
-  return { h: { ...h, yard, bank, def }, got, win };
+  let babies = h.babies, baby = null, bv = h.bv || 0;
+  if (win && !rev && room && (h.babies || []).length >= 2 && def.babyDay !== day) {
+    const i = Math.min(h.babies.length - 1, Math.floor(rnd() * h.babies.length));
+    baby = h.babies[i]; babies = h.babies.filter((_, j) => j !== i); def.babyDay = day; bv++;
+  }
+  if (got.fruit || got.gem || baby) def.shield = now + R.shieldMs + (clampInt(h.bld && h.bld.tower, 0, 3)) * HOME.towerMs;
+  def.log = [{ t: now, hid, name: String(name || '').slice(0, 24), kind: cleanKind(kind), col: clampInt(col, 0, 99), got: win ? got : null, ...(baby ? { baby: { kind: baby.kind, col: baby.col } } : {}) }, ...(def.log || [])].slice(0, R.log);
+  return { h: { ...h, yard, bank, def, babies, bv }, got, win, baby };
 }
 // Kẻ cướp nhận của: vào két tới sức chứa, phần dư để ở kho ngoài
-export function raidGain(h, got) {
+export function raidGain(h, got, baby) {
   const c = homeCap(h.bld).bank, bank = { ...h.bank }, yard = { ...h.yard };
   for (const k of ['fruit', 'gem']) { const n = clampInt(got && got[k], 0, 1e6), room = Math.max(0, c[k] - (bank[k] || 0)), a = Math.min(n, room); bank[k] = (bank[k] || 0) + a; yard[k] = (yard[k] || 0) + n - a; }
-  return { ...h, bank, yard };
+  let babies = h.babies, bv = h.bv || 0;
+  if (baby && baby.kind && (h.babies || []).length < homeNest(h.bld).max) { babies = [...h.babies, { kind: cleanKind(baby.kind), col: clampInt(baby.col, 0, 99), s: Math.round(Math.max(.2, Math.min(HOME.feed.max, +baby.s || .35)) * 100) / 100, ...(baby.hp ? { hp: +baby.hp || 0 } : {}) }]; bv++; }
+  return { ...h, bank, yard, babies, bv };
+}
+// Chuyển bé không tới nơi (kẻ cướp lỡ không nhận được): trả bé về tổ bị cướp, tính lại lượt trong ngày
+export function raidBack(h, { baby }) {
+  const def = { ...(h.def || {}) }; delete def.babyDay;
+  return { h: { ...h, def, babies: [...h.babies, { kind: cleanKind(baby.kind), col: clampInt(baby.col, 0, 99), s: Math.round(Math.max(.2, Math.min(HOME.feed.max, +baby.s || .35)) * 100) / 100, ...(baby.hp ? { hp: +baby.hp || 0 } : {}) }], bv: (h.bv || 0) + 1 } };
 }
 // Người tặng: kiểm két và lượt tặng, trừ quả. Trả { h } hoặc { err }.
 export function giftPay(h, { target }, now = Date.now()) {
@@ -444,14 +463,14 @@ export class HomeStore {
     if (!saved) return json({ err: 'nohome' });
     let d; try { d = await req.json(); } catch { return new Response('bad json', { status: 400 }); }
     const cur = homeTick(saved, now);
-    const f = { rstart: raidStart, rans: raidAnswer, rend: raidEnd, rhit: raidHit, rgpay: giftPay, rgback: giftBack, rggot: giftGot };
-    if (op === 'rgain') { const h = raidGain(cur, d.got); await this.save(h); return json(homeMe(h, id)); }
+    const f = { rstart: raidStart, rans: raidAnswer, rend: raidEnd, rhit: raidHit, rbback: raidBack, rgpay: giftPay, rgback: giftBack, rggot: giftGot };
+    if (op === 'rgain') { const h = raidGain(cur, d.got, d.baby); await this.save(h); return json(homeMe(h, id)); }
     if (!f[op]) return new Response('bad op', { status: 400 });
     const r = f[op](cur, d, now);
     if (r.err) return json({ err: r.err });
     await this.save(r.h);
     const { h, ...rest } = r;
-    return json(op === 'rhit' || op === 'rggot' ? rest : { ...rest, me: op === 'rstart' || op === 'rans' ? undefined : homeMe(h, id) });
+    return json(op === 'rhit' || op === 'rggot' || op === 'rbback' ? rest : { ...rest, me: op === 'rstart' || op === 'rans' ? undefined : homeMe(h, id) });
   }
   // Danh sách tổ để ghép cặp (một đối tượng chung 'home:index'): hid -> [tên, loài, màu, lần cuối vào tổ]
   async index(op, req, now) {
@@ -1051,10 +1070,14 @@ const app = {
       // end: chấm ở tổ kẻ cướp -> trừ ở tổ bị cướp -> cộng vào két kẻ cướp
       const e = await (await homeCall(env, hid, 'rend', { id: String(d.id || '') })).json();
       if (e.err) return out(e);
-      const hit = await (await homeCall(env, e.target, 'rhit', { win: e.win, hid, name: me.name, kind: me.kind, col: me.col, rev: e.rev })).json();
+      const room = (me.babies || []).length < ((me.nest && me.nest.max) || 0);   // kẻ cướp còn chỗ cho bé bắt được
+      const hit = await (await homeCall(env, e.target, 'rhit', { win: e.win, hid, name: me.name, kind: me.kind, col: me.col, rev: e.rev, room })).json();
       let mine = e.me;
-      if (hit.win && (hit.got.fruit || hit.got.gem)) mine = await (await homeCall(env, hid, 'rgain', { got: hit.got })).json();
-      return out({ win: !!hit.win, ok: e.ok, got: hit.got || { fruit: 0, gem: 0 }, me: mine });
+      if (hit.win && (hit.got.fruit || hit.got.gem || hit.baby)) {
+        try { mine = await (await homeCall(env, hid, 'rgain', { got: hit.got, baby: hit.baby })).json(); }
+        catch { if (hit.baby) await homeCall(env, e.target, 'rbback', { baby: hit.baby }).catch(() => { }); throw new Error('gain'); }   // chuyển bé hỏng giữa chừng: trả bé về tổ cũ
+      }
+      return out({ win: !!hit.win, ok: e.ok, got: hit.got || { fruit: 0, gem: 0 }, baby: hit.baby ? { kind: hit.baby.kind, col: hit.baby.col, s: hit.baby.s } : null, babyFull: !!(hit.win && !e.rev && !room), me: mine });
     }
     const m = new URL(req.url).pathname.match(/^\/(island|player)\/([\w-]{1,64})$/);
     if (!m || !['GET', 'PUT'].includes(req.method)) return reply('not found', 404);
