@@ -258,7 +258,7 @@ R.shadowMap.autoUpdate=false;R.toneMapping=THREE.ACESFilmicToneMapping;
 const OLON=(()=>{if(/[?&]vien=1(&|$)/.test(location.search))return true;try{const gl=R.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),rn=String((x&&gl.getParameter(x.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'');return!/swiftshader|llvmpipe|softpipe|software/i.test(rn)}catch(e){return true}})();R.toneMappingExposure=1.05;view.appendChild(R.domElement);
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6ec,60,150);
 /* v2: hook cho công cụ chụp ảnh và test (số draw call, tam giác, người chơi) */
-window.__v2play={goto(n,a){gotoCh(n,a)},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,P[0],true);babies[babies.length-1].fresh=true}}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
+window.__v2play={goto(n,a){gotoCh(n,a)},look(k,c){return setLook(P[0],k,c)},equip(...ids){ids.forEach(id=>equip(P[0].d,id))},speak(){askSpeak(P[0])},zoom(f){views().forEach(i=>zoomBy(i,f))},hatch(n=1){for(let i=0;i<n;i++){const e=eggs.find(z=>!z.done);if(e){hatchWorld(e,P[0],true);babies[babies.length-1].fresh=true}}return babies.length},get R(){return R},get scene(){return scene},get P(){return P},get V2CH(){return V2CH},get HERD(){return HERD},get FST(){return FST},get WR(){return WR},get LMK(){return LMK},get cams(){return cams},get LODS(){return LODS},get prey(){return prey},get bushes(){return bushes},get paused(){return paused},get CHM(){return CHM},get babies(){return babies}};
 const cams=[0,1].map(()=>new THREE.PerspectiveCamera(48,1,.3,700));
 /* v2: LOD xa cho khủng long/con mồi (farLod): xa camera thì thay rig vài chục draw call bằng một mesh chụp sẵn */
 const LODS=[],LOD_D=46;
@@ -378,7 +378,7 @@ const V2CH=!!(window.V2&&V2.ch.includes(CH));
 const V2HI=(()=>{try{const v=localStorage.getItem('dinoQm');if(v==='high'||v==='low'||v==='ultra')return v!=='low';return sessionStorage.getItem('dinoQa')!=='low'}catch(e){return true}})();
 V2LOD=V2CH&&!V2HI;
 /* Mọi chương: cây, đá, bụi cỏ vẽ bằng code (dino/3d/src/world/jungle.js), gom vào một BatchedMesh, hiệu ứng theo chương; ?look=old để so */
-const JG=V2CH&&!/[?&]look=old/.test(location.search)&&!!(V2.jungle&&V2.jungle.enable(true,{ch:CH,snow:CH===6,hi:V2HI}));
+const JG=V2CH&&!/[?&]look=old/.test(location.search)&&!!(V2.jungle&&V2.jungle.enable(true,{ch:CH,snow:CH===6,hi:V2HI,mega:!!V2.gob&&!/[?&]mega=0/.test(location.search)}));
 /* Máy quay bám sau lưng: tự xoay ra sau hướng khủng long đang đi, thấp và gần, nhìn trước mặt, góc rộng hơn khi chạy */
 /* Máy quay bám sau lưng: mặc định bật ở mức Cao; mức Thấp mặc định nhìn từ trên như cũ (máy quay thấp thấy nhiều vật hơn, đo trên GitHub: chương 7 từ 94 lên 193 draw call), bé vẫn bật được bằng nút máy quay */
 let CHASE=JG&&(()=>{try{const v=localStorage.getItem('dinoChase');return v?v!=='0':V2HI}catch(e){return V2HI}})();
@@ -650,6 +650,7 @@ const GOLD=M(0xffc83d,{metalness:.55,roughness:.32,emissive:0xb07800,emissiveInt
 let _starG=null;function starGeo(r){if(!_starG){const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?.45:1;sh[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr)}
   _starG=new THREE.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:true,bevelThickness:.12,bevelSize:.1,bevelSegments:2});_starG.translate(0,0,-.12)}const g=_starG.clone();g.scale(r,r,r);return g}
 function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
+  if(V2.gob&&V2.gob.on&&V2.gob.has(kind))return V2.gob.make(col,tag,kind,COLS[0][0]);/* khủng long Gobkit (chương có cờ gob) */
   const o=tag?{name:tag}:undefined,MC=V2CH?V2.skinMat(col,'hide'):M(col,o),MB=V2CH?V2.skinMat(belly,'belly'):M(belly,o);
   /* Kiểu dễ thương: gai lưng tròn màu nổi bật, đốm trên mình, má hồng, móng sẫm */
   const C0=new THREE.Color(col),hsl={};C0.getHSL(hsl);const ACC=dark===0x6a1010?0xffb347:(hsl.h<.12||hsl.h>.9)&&hsl.s>.4?0xffd23f:hsl.h>.12&&hsl.h<.2?0xe0603f:0xd9573f,
@@ -816,7 +817,7 @@ function makeDino(col,belly,dark,tag,kind){kind=KINDS[kind]?kind:'rex';
   if(V2CH){body.userData.keep=1;lids.forEach(l=>l.userData.keep=1);(lids.arcs||[]).forEach(a=>a.userData.keep=1);LODS.push(g.userData.lod=V2.farLod(g,{skin:col}));/* v2: nét viền hoạt hình (outline.js), gộp chung hình nên không thêm draw call */if(V2.outline&&OLON)V2.outline(g,{skip:g.userData.lod.lo});V2.compactRig(g,{colors:true});blobShadow(g,kind==='long'||kind==='anky'||kind==='steg'?1.6:1.2).visible=SHADOWLESS}
   return{g,b,t:torso,wink:0,body,hips,tail,head,jaw,lids,fts,arms,MC,MB,kind,neck,back,tagY,legPh:hips.length>2?[0,Math.PI,Math.PI,0]:[0,Math.PI],
     base:[new THREE.Color(col),new THREE.Color(belly)],ph:0,chomp:0,roar:0,lastS:1,seed:Math.random()*9,look:0,blink:2,tired:0,happy:0}}
-function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3),s=Math.sin(d.ph),t=performance.now()/1000,quad=d.hips.length>2;
+function animDino(d,spd,dt,onStep){if(d.gob)return V2.gob.step(d,spd,dt,onStep);d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3),s=Math.sin(d.ph),t=performance.now()/1000,quad=d.hips.length>2;
   d.hips.forEach((h,i)=>h.rotation.x=Math.sin(d.ph+d.legPh[i])*(quad?.55:.75)*k);
   d.b.position.y=Math.abs(s)*(quad?.06:.1)*k-d.tired*.12-(d.xy||0)+(k<.2?Math.abs(Math.sin(t*4.5+d.seed))*.1*d.happy:0);d.b.rotation.z=s*(quad?.02:.04)*k;
   d.body.scale.y=d.body.userData.sy||(d.body.userData.sy=d.body.scale.y);d.body.scale.y=d.body.userData.sy*(1+Math.sin(t*(2.3+d.tired*2)+d.seed)*(.024+d.tired*.02));
@@ -831,7 +832,7 @@ function animDino(d,spd,dt,onStep){d.ph+=dt*(2+spd*1.6);const k=Math.min(1,spd/3
 
 /* v2: bé khủng long nhỏ và có tới 3-6 con, nên rig gọn hơn: tay gộp vào thân, cả đuôi vẫy như một khối,
    da vảy đổi thành màu trơn (nhìn từ xa không thấy vảy) rồi gộp theo màu đỉnh. ~35 draw call -> ~11 mỗi bé */
-function v2Baby(d){if(!V2CH)return d;d.g.updateMatrixWorld(true);const at=(from,to)=>[...from.children].forEach(c=>{if(c.isMesh&&!c.userData.keep)to.attach(c)});
+function v2Baby(d){if(!V2CH||d.gob)return d;d.g.updateMatrixWorld(true);const at=(from,to)=>[...from.children].forEach(c=>{if(c.isMesh&&!c.userData.keep)to.attach(c)});
   d.arms.forEach(a=>at(a,d.b));d.tail.slice(1).forEach(t=>at(t,d.tail[0]));d.fts.forEach(f=>at(f,f.parent));/* bàn chân không cử động riêng (chỉ hông xoay): gộp vào chân; đồ đeo ở chân vẫn gắn vào nhóm bàn chân */
   d.g.traverse(m=>{if(m.isMesh&&m.material.map&&!m.userData.keep)m.material=M(m.material.color.getHex())});
   if(V2.outline&&OLON)V2.outline(d.g,{skip:d.g.userData.lod&&d.g.userData.lod.lo});V2.compactRig(d.g,{colors:true,again:true});return d}
@@ -904,7 +905,9 @@ const bushLo=(g,br)=>{if(!V2CH||!br)return;V2.compactRig(br,{colors:true});g.upd
 const bushes=[];for(let n=0;n<NBUSH;n++){RS=n>=24?1:0;const g=new THREE.Group(),[x,z]=spot(6,n>=24);g.position.set(x,hAt(x,z),z);
   if(CHM.pick&&CHM.pick.bush){const br=CHM.pick.bush(g,n);scene.add(g);bushLo(g,br);bushes.push({g,br,has:true,t:0,x,z});solids.push({x,z,r:.9});continue}
   if(CHM.bush){const r=CHM.bush(g,n);if(r){scene.add(g);bushLo(g,r[0]);bushes.push({g,br:r[0],has:true,t:0,x,z});if(r[1])solids.push({x,z,r:r[1]});continue}}
-  for(let i=0;i<4;i++){const l=mesh(jit(new THREE.IcosahedronGeometry(.75,V2LOD?1:2),.1),[0x2f7d32,0x37903a][i%2],(i%2-.5)*.8,.75+(i>1?.3:0),(i>>1)*.6-.3,g);l.scale.setScalar(1+rnd()*.3)}
+  const mkb=JG&&V2.jungle.megaOn()?V2.jungle.bushMesh(!V2LOD):null;/* bụi MegaKit ở chương bật gob */
+  if(mkb){mkb.rotation.y=rnd()*6;mkb.scale.setScalar(1.4+rnd()*.3);g.add(mkb)}
+  else for(let i=0;i<4;i++){const l=mesh(jit(new THREE.IcosahedronGeometry(.75,V2LOD?1:2),.1),[0x2f7d32,0x37903a][i%2],(i%2-.5)*.8,.75+(i>1?.3:0),(i>>1)*.6-.3,g);l.scale.setScalar(1+rnd()*.3)}
   const br=new THREE.Group();g.add(br);
   for(let k=0;k<11;k++){const a=k*.57,h=.55+((k*37)%5)*.14;mesh(V2CH?BERRY:S(.15,10,8),0xd81f3a,Math.cos(a)*1.15,h+.3,Math.sin(a)*1.05,br,{roughness:.3})}
   scene.add(g);if(V2CH){V2.compactRig(br);g.updateMatrixWorld(true);g.children.forEach(c=>{if(c!==br)BLEAF.push(c)})}
@@ -1098,7 +1101,7 @@ function equip(d,id){const add=(geo,c,x,y,z,par,o)=>mesh(geo,c,x,y,z,par,o);
   else if(id==='boots'){d.fts.forEach(ft=>{add(new THREE.BoxGeometry(.38,.26,.55),0x2f6fd6,0,.02,.1,ft);add(new THREE.BoxGeometry(.4,.06,.57),0xffffff,0,.12,.1,ft)})}
   else if(id==='scarf'){const s=add(new THREE.TorusGeometry(.44,.12,8,22),0xe63946,0,d.neck.y,d.neck.z,(d.t||d.b));s.rotation.x=-(Math.PI/2-d.neck.rx);
     const t=add(new THREE.BoxGeometry(.18,.6,.06),0x2a9d4b,.3,d.neck.y-.3,d.neck.z+.2,(d.t||d.b));t.rotation.z=.2}
-  else if(id==='glasses'){const g=new THREE.Group();g.position.set(0,.18,.43);d.head.add(g);
+  else if(id==='glasses'){const g=new THREE.Group();g.position.set(...(d.gob?V2.gob.GLASS:[0,.18,.43]));d.head.add(g);
     for(const s of[-1,1]){const l=add(new THREE.CylinderGeometry(.13,.13,.04,16),0x111111,s*.25,0,0,g,{roughness:.2,metalness:.5});l.rotation.x=Math.PI/2}add(new THREE.BoxGeometry(.25,.04,.04),0x111111,0,.03,0,g)}
   else if(id==='bag'){const y=d.back.y,z=d.back.z;add(new THREE.BoxGeometry(.75,.6,.45),0x8b5a2b,0,y,z,(d.t||d.b));add(new THREE.BoxGeometry(.77,.2,.47),0x6b4220,0,y+.25,z,(d.t||d.b));add(new THREE.BoxGeometry(.12,.1,.05),0xffc83d,0,y+.15,z+.25,(d.t||d.b))}
   else if(id==='fcrown'){const c=new THREE.Group();c.position.set(0,.38,.1);d.head.add(c);add(new THREE.CylinderGeometry(.24,.27,.14,16,1,true),0xff7a2f,0,0,0,c,{metalness:.6,roughness:.3,side:THREE.DoubleSide,emissive:0xff5a1f,emissiveIntensity:.4});

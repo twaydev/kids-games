@@ -92,3 +92,23 @@ bản ghi hay kit nào của skill; còn hạn chế gì. Build xanh không có 
   `tools/capture.mjs` dùng.
 - Module 3D mới phải có trong `V2MODS` của `dino/sw.js` (tăng `V`) để chơi được khi mất mạng; test
   `tests/data/sw-modules.test.mjs` bắt lỗi quên.
+
+## 8. Khủng long Gobkit (chương có cờ `gob`)
+
+- Bộ [Gobkit Free Dinosaur Pack](https://gobkit.itch.io/gobkit-free-dinosaur-pack), CC0, nằm ở `dino/3d/assets/gobkit/`
+  (kèm README và giấy phép). Mỗi con là 1 SkinnedMesh 500-1000 tam giác, chung atlas màu, một clip 24 FPS chia
+  idle 0-29, attack 30-59, walk 90-119 (`dead` 60-89 chưa dùng).
+- `dino/3d/src/dinos/gob.js` tạo hình có cùng "hợp đồng" với `makeDino` (g, b, head, tail, lids, jaw, fts, arms,
+  neck, back, MC, MB, base, tagY) nên mũ, đồ đeo, buff, thẻ tên không phải sửa. Phần Gobkit không có thì là Object3D rỗng.
+  `animDino` gọi `V2.gob.step` thay cho dáng đi dựng tay.
+- Bật theo chương bằng `gob: 1` trong `dino/chapters.js`; thử chương khác bằng `?gob=1`, tắt bằng `?gob=0`. Chỉ chương
+  bật cờ mới tải `gob.js`, GLTFLoader và 10 file glb (~1.1 MB). Tải lỗi thì game dùng khủng long dựng tay.
+- Không qua `compactRig`/`farLod`/`outline` (một SkinnedMesh đã là 1 draw call). `frustumCulled = false` vì hộp bao
+  của skin tính ở tư thế gốc.
+- Gói không có Cổ dài và Parasaurolophus: mượn Plesiosaurus và Carnotaurus. Màu da khác xanh mặc định thì nhân 50%
+  màu đó với atlas, nên màu tối/tím ra bẩn hơn bản dựng tay.
+- Cây và đá cùng chương: `dino/3d/assets/megakit/megakit.json` là cây/đá Quaternius Stylized Nature MegaKit (CC0) đã
+  nướng sẵn (màu lấy từ texture thành màu đỉnh, giảm poly bằng meshoptimizer: cây ~1.2-1.6k tam giác bản gần, ~0.5k bản xa,
+  thân gỗ giữ riêng, đá 100-500). `jungle.loadMega()` tải file, `enable(..., {mega: true})` đổi loài v1
+  round/fruit/oak/maple/mango/birch -> mkTree, conifer/pine/spruce -> mkPine, stone -> mkRock. Cây dựng bằng
+  acacia -> mkTree, palm/baobab -> mkTwist (TwistedTree_2, đổi kênh đỏ/xanh cho lá ra màu xanh). Bụi quả dùng Bush_Common (`jungle.bushMesh`), quả hái được vẫn là bản v1.
