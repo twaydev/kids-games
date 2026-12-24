@@ -1,7 +1,7 @@
 // Tổ riêng của từng bé: /home/me/:code (chủ tổ), /home/me/:code/(collect|feed|deco), /home/:hid (công khai)
 import { describe, it, expect } from 'vitest';
 import { env, runInDurableObject } from 'cloudflare:test';
-import worker, { HOME, homeNest, raidHit, homeTick, homeCollect, homeClean, homeNew, homeId, homeFeed, homeBuy } from '../../cloud/worker.js';
+import worker, { HOME, homeNest, raidHit, raidGain, raidBack, homeTick, homeCollect, homeClean, homeNew, homeId, homeFeed, homeBuy } from '../../cloud/worker.js';
 import { BASE, O, EP } from './helpers.mjs';
 
 let ipN = 1;
@@ -168,6 +168,46 @@ describe('cho khủng long con ăn và trang trí (tiêu của trong két)', () 
     expect(homeTick(w, t0 + 3600000).yard.fruit).toBeCloseTo(HOME.rate.fruit[1] + 10, 5);
     const j = { ...w, babies: [{ kind: 'rex', col: 0, s: 1, hp: t0 + 9e6 }, { kind: 'rex', col: 0, s: .5 }] };
     expect(homeTick(j, t0 + 3600000).yard.fruit).toBeCloseTo(HOME.rate.fruit[1] + 1.5, 5);
+  });
+
+  it('cướp bé thật: thắng bắt một bé (ngẫu nhiên), không bé cuối, mỗi ngày một bé, không khi Đòi lại hay kẻ cướp hết chỗ; bv tăng', () => {
+    const now = 5_000_000_000, hid = 'a'.repeat(24), ev = { win: true, hid, name: 'x', kind: 'rex', col: 0, room: true };
+    const h = { ...homeNew(now), babies: [{ kind: 'rex', col: 0, s: 1 }, { kind: 'tri', col: 1, s: .5, hp: 99 }, { kind: 'long', col: 2, s: .3 }], yard: { fruit: 10, gem: 0 } };
+    const r = raidHit(h, ev, now, () => .5);                                   // 3 bé, .5 -> bé thứ 2 (tri)
+    expect(r.baby).toMatchObject({ kind: 'tri', col: 1, s: .5, hp: 99 });
+    expect(r.h.babies.map(b => b.kind)).toEqual(['rex', 'long']);
+    expect(r.h.bv).toBe(1); expect(r.h.def.babyDay).toBeTruthy(); expect(r.h.def.log[0].baby).toEqual({ kind: 'tri', col: 1 });
+    expect(r.h.def.shield).toBeGreaterThan(now);                                // mất bé cũng bật khiên
+    // hôm nay đã mất một bé rồi: không mất thêm (dù hết khiên)
+    const again = raidHit({ ...r.h, def: { ...r.h.def, shield: 0, n: 0 } }, ev, now + 60_000, () => 0);
+    expect(again.baby).toBeNull(); expect(again.h.babies.length).toBe(2);
+    // hôm sau lại bị được
+    expect(raidHit({ ...r.h, def: { ...r.h.def, shield: 0, n: 0 } }, ev, now + 86_400_000 + 60_000, () => 0).baby).toMatchObject({ kind: 'rex' });
+    // không bao giờ cướp bé cuối cùng
+    expect(raidHit({ ...h, babies: [h.babies[0]] }, ev, now).baby).toBeNull();
+    expect(raidHit({ ...h, babies: [h.babies[0], h.babies[1]] }, ev, now, () => 0).h.babies.length).toBe(1);
+    // lượt Đòi lại (của cải), thua, kẻ cướp hết chỗ: không bắt bé
+    expect(raidHit(h, { ...ev, rev: true }, now).baby).toBeNull();
+    expect(raidHit(h, { ...ev, win: false }, now).baby).toBeNull();
+    expect(raidHit(h, { ...ev, room: false }, now).baby).toBeNull();
+    // kẻ cướp nhận bé: vào cuối chuồng, bv tăng; hết chỗ thì không nhận
+    const mine = { ...homeNew(now), babies: [{ kind: 'rex', col: 0, s: .4 }] }, g = raidGain(mine, { fruit: 0, gem: 0 }, r.baby);
+    expect(g.babies.map(b => b.kind)).toEqual(['rex', 'tri']); expect(g.bv).toBe(1); expect(g.babies[1].s).toBe(.5);
+    const full = { ...mine, babies: Array.from({ length: homeNest(mine.bld).max }, () => ({ kind: 'rex', col: 0, s: .5 })) };
+    expect(raidGain(full, { fruit: 0, gem: 0 }, r.baby).babies.length).toBe(full.babies.length);
+    // chuyển hỏng giữa chừng: bé về lại tổ cũ và lượt trong ngày được trả
+    const back = raidBack(r.h, { baby: r.baby }).h;
+    expect(back.babies.length).toBe(3); expect(back.def.babyDay).toBeUndefined(); expect(back.bv).toBe(2);
+  });
+
+  it('máy gửi bản cũ (bv lệch) không làm sống lại bé đã bị bắt; bé mới về vẫn được nhận', () => {
+    const old = { ...homeNew(0), bv: 2, babies: [{ kind: 'rex', col: 0, s: 1 }, { kind: 'long', col: 2, s: .3 }] };
+    const body = (o) => ({ v: 1, name: 'A', kind: 'rex', col: 0, shelf: [], bld: old.bld, lv: 'starters', ...o });
+    const stale = [{ kind: 'rex', col: 0, s: 1 }, { kind: 'tri', col: 1, s: .5 }, { kind: 'long', col: 2, s: .3 }];   // máy còn thấy bé tri đã bị bắt
+    expect(homeClean(body({ bv: 1, known: 3, babies: stale }), old).babies.map(b => b.kind)).toEqual(['rex', 'long']);
+    expect(homeClean(body({ bv: 1, known: 3, babies: [...stale, { kind: 'ptero', col: 4, s: .35 }] }), old).babies.map(b => b.kind)).toEqual(['rex', 'long', 'ptero']);   // bé mới về sau phần đã biết
+    expect(homeClean(body({ bv: 1, babies: stale }), old).babies.map(b => b.kind)).toEqual(['rex', 'long']);             // máy quá cũ (không có known): bỏ danh sách
+    expect(homeClean(body({ bv: 2, known: 2, babies: [...old.babies, { kind: 'ptero', col: 4, s: .35 }] }), old).babies.map(b => b.kind)).toEqual(['rex', 'long', 'ptero']);   // bản mới nhất: như cũ
   });
 
   it('mua trang trí: trừ đúng giá, có rồi không mua lại, thiếu thì từ chối; người khác thấy trang trí', async () => {

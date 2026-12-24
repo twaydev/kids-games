@@ -92,7 +92,7 @@
       return true;
     }
     /* bản bé muốn lưu: khủng long con (cả hàng chờ), đồ trên kệ, tên và dáng khủng long của bé, cấp công trình */
-    const want = () => ({ v: 1, ep: window.DINO_EPOCH || '', name: me.name || '', kind: me.kind || '', col: me.col || 0, babies: H.babies.concat(queue()).slice(-NEST.babies[4]), shelf: me.items.slice(0, 60), badges: myBadges(), bld: H.bld, lv: me.lv || 'starters' });
+    const want = () => ({ v: 1, ep: window.DINO_EPOCH || '', name: me.name || '', kind: me.kind || '', col: me.col || 0, babies: H.babies.concat(queue()).slice(-NEST.babies[4]), shelf: me.items.slice(0, 60), bv: H.bv || 0, known: H.babies.length, badges: myBadges(), bld: H.bld, lv: me.lv || 'starters' });
     async function put() {
       if (!code()) return false; clearTimeout(putT); putT = 0;
       const body = want(), q = queue().length, s0 = wseq, r = await req('', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -126,7 +126,7 @@
       if (!log.length || !seen) return;
       const won = log.filter(e => e.got), gift = log.filter(e => e.gift), lost = log.length - won.length - gift.length, sum = { fruit: 0, gem: 0 }; won.forEach(e => { sum.fruit += e.got.fruit; sum.gem += e.got.gem; });
       G.toast((gift.length ? gift.map(e => e.name).slice(0, 3).join(', ') + ' đến thăm và tặng ' + gift.length * GIFT + ' 🍎! ' : '') +
-        (won.length ? won.map(e => e.name).slice(0, 3).join(', ') + ' đã lấy ' + sum.fruit + ' 🍎' + (sum.gem ? ', ' + sum.gem + ' 💎' : '') + ' ở kho ngoài. Ra cột kiếm để Đòi lại! ' : '') +
+        (won.length ? won.map(e => e.name).slice(0, 3).join(', ') + ' đã lấy ' + sum.fruit + ' 🍎' + (sum.gem ? ', ' + sum.gem + ' 💎' : '') + ' ở kho ngoài' + (won.some(e => e.baby) ? ' và bắt mất ' + won.filter(e => e.baby).length + ' bé khủng long con' : '') + '. ' + (won.every(e => e.baby) ? '' : 'Ra cột kiếm để Đòi lại! ') : '') +
         (lost ? lost + ' bạn bị lính gác đuổi ra' + (won.length ? '.' : ', tổ được thưởng đá quý!') : ''));
     }
 
@@ -467,7 +467,7 @@
       const log = (f.raid && f.raid.log) || [];
       if (log.length) {
         card.insertBefore(txt('b', '📜 Ai đã ghé tổ bạn', 'display:block;margin-top:12px'), x);
-        for (const e of log.slice(0, 6)) row(e.name + (e.gift ? ' đến thăm, tặng ' + e.gift.fruit + ' 🍎' : e.got ? ' lấy ' + e.got.fruit + ' 🍎' + (e.got.gem ? ', ' + e.got.gem + ' 💎' : '') : ' bị lính gác đuổi ra'), hhmm(e.t),
+        for (const e of log.slice(0, 6)) row(e.name + (e.gift ? ' đến thăm, tặng ' + e.gift.fruit + ' 🍎' : e.got ? ' lấy ' + e.got.fruit + ' 🍎' + (e.got.gem ? ', ' + e.got.gem + ' 💎' : '') + (e.baby ? ' và bắt mất một bé khủng long con' : '') : ' bị lính gác đuổi ra'), hhmm(e.t),
           e.gift ? btn('Ghé thăm', true, () => { raidClose(p); visit(e.hid); }, 'rdVisit', '#9fd8ff') : e.back ? btn('Đòi lại', true, () => go(p, { hid: e.hid, name: e.name }, true), 'rdBack', '#ff9f6b') : txt('span', e.used ? 'Đã đòi' : '', 'min-width:92px;text-align:center;opacity:.6'));
       }
     }
@@ -490,13 +490,16 @@
     async function finish(p, s) {
       const e = await rreq('end', { id: s.id }); raiding = 0;
       if (e.err) { G.toast(RERR[e.err] || RERR.net, p.i); return; }
-      if (VISIT) { net.ev({ e: 'raid', win: e.win ? 1 : 0, got: e.got }); if (await loadPub()) render(); }
+      if (VISIT) { net.ev({ e: 'raid', win: e.win ? 1 : 0, got: e.got, baby: e.baby ? 1 : 0 }); if (await loadPub()) render(); }
       else if (e.me) { take(e.me); render(); }
-      const g = e.got || {}, q = p.d.g.position;
-      if (e.win && (g.fruit || g.gem)) {
-        G.SFX.good(); G.FX.sparkle(q.x, q.y + 1, q.z); G.floatText(q, '+' + g.fruit + ' 🍎' + (g.gem ? ' +' + g.gem + ' 💎' : ''), '#ffd23f', p.i);
-        G.toast('Vào được kho tổ của ' + s.tname + '! Lấy được ' + g.fruit + ' quả' + (g.gem ? ' và ' + g.gem + ' đá quý' : '') + ', đã cất vào két.', p.i);
-      } else if (e.win) G.toast('Vào được kho tổ của ' + s.tname + ' nhưng kho trống trơn!', p.i);
+      const g = e.got || {}, q = p.d.g.position, goods = g.fruit || g.gem;
+      if (e.win && (goods || e.baby)) {
+        G.SFX.good(); G.FX.sparkle(q.x, q.y + 1, q.z);
+        if (goods) G.floatText(q, '+' + g.fruit + ' 🍎' + (g.gem ? ' +' + g.gem + ' 💎' : ''), '#ffd23f', p.i);
+        if (e.baby) { G.SFX.roar(0, true); G.floatText(q, '+1 🦖', '#ffd23f', p.i); }
+        G.toast('Vào được ' + (e.baby ? 'tổ' : 'kho tổ') + ' của ' + s.tname + '! ' + (goods ? 'Lấy được ' + g.fruit + ' quả' + (g.gem ? ' và ' + g.gem + ' đá quý' : '') + ', đã cất vào két. ' : '') +
+          (e.baby ? 'Còn bắt được một bé khủng long con, bé về ở Tổ của bạn mãi mãi! 🦖' : e.babyFull ? 'Chuồng của bạn đã đầy nên chưa mang được bé khủng long con nào về.' : ''), p.i);
+      } else if (e.win) G.toast('Vào được kho tổ của ' + s.tname + ' nhưng kho trống trơn!' + (e.babyFull ? ' Chuồng của bạn đã đầy nên cũng chưa mang được bé nào về.' : ''), p.i);
       else { G.SFX.roar(0, true); G.toast('Lính gác đuổi bạn ra rồi (đúng ' + e.ok + '/3). Lần sau cố lên nhé!', p.i); }
     }
     /* ---------- Thăm tổ bạn ---------- */
@@ -556,7 +559,7 @@
           const q = peers.get(from), n = (q && q.n) || 'Một bạn';
           if (o.e === 'gift') { G.toast(n + ' tặng bạn ' + GIFT + ' 🍎! Quả đã vào két.'); G.SFX.good(); refresh(1); }
           else if (o.e === 'raid0') { G.toast(n + ' đang đột kích tổ bạn! Lính gác đang hỏi bài…'); G.SFX.roar(0, true); }
-          else if (o.e === 'raid') { G.toast(o.win ? n + ' qua được lính gác, lấy ' + ((o.got && o.got.fruit) || 0) + ' 🍎 ở kho ngoài. Ra cột kiếm để Đòi lại!' : n + ' bị lính gác đuổi ra! Tổ được thưởng 1 💎.'); refresh(1); }
+          else if (o.e === 'raid') { G.toast(o.win ? n + ' qua được lính gác, lấy ' + ((o.got && o.got.fruit) || 0) + ' 🍎 ở kho ngoài' + (o.baby ? ' và bắt mất một bé khủng long con' : '. Ra cột kiếm để Đòi lại') + '!' : n + ' bị lính gác đuổi ra! Tổ được thưởng 1 💎.'); refresh(1); }
         }
       }
       /* khủng long của bạn khác: vẽ đủ khớp cho con gần nhất (Thấp 1, Cao 2), các con khác dùng bản một mesh */
