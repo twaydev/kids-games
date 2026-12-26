@@ -231,5 +231,15 @@
   "pic": "🧦",
   "level": "movers",
   "event": "xmas"
+ },
+ {
+  "n": 24,
+  "slug": "snowman-la-gi",
+  "date": "2026-12-26",
+  "word": "snowman",
+  "vi": "người tuyết",
+  "pic": "⛄",
+  "level": "movers",
+  "event": "xmas"
  }
 ]
