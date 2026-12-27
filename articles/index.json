@@ -241,5 +241,15 @@
   "pic": "⛄",
   "level": "movers",
   "event": "xmas"
+ },
+ {
+  "n": 25,
+  "slug": "santa-claus-la-gi",
+  "date": "2026-12-27",
+  "word": "Santa Claus",
+  "vi": "ông già Noel",
+  "pic": "🎅",
+  "level": "movers",
+  "event": "xmas"
  }
 ]
