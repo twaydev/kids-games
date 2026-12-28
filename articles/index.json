@@ -251,5 +251,15 @@
   "pic": "🎅",
   "level": "movers",
   "event": "xmas"
+ },
+ {
+  "n": 26,
+  "slug": "card-la-gi",
+  "date": "2026-12-28",
+  "word": "card",
+  "vi": "tấm thiệp",
+  "pic": "💌",
+  "level": "flyers",
+  "event": "xmas"
  }
 ]
