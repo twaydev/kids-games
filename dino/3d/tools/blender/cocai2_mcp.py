@@ -84,9 +84,8 @@ sm = body.modifiers.new('sm', 'SMOOTH'); sm.factor = .6; sm.iterations = 8
 dg = bpy.context.evaluated_depsgraph_get()
 nm = bpy.data.meshes.new_from_object(body.evaluated_get(dg)); body.modifiers.clear(); body.data = nm
 # hốc miệng: cắt thật, nghiêng xuống phía trước
-CUT_C, CUT_S, CUT_A = Vector((4.0, 0, 5.0)), Vector((1.0, .46, .17)), 16
+CUT_C, CUT_S, CUT_A = Vector((4.35, 0, 4.7)), Vector((1.2, .9, .5)), 6
 cut_parts = [blob('cut', CUT_C, CUT_S, rot=(0, CUT_A, 0))]
-for sy in (1, -1): cut_parts.append(blob('cutc', (3.15, sy*.5, 5.15), (.3, .19, .1), rot=(0, 0, 0)))
 
 bpy.ops.object.select_all(action='DESELECT')
 for o in cut_parts: o.select_set(True)
@@ -108,9 +107,6 @@ bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.normal_up
 def _ray(o, d):
     ok, loc, nrm, _ = body.ray_cast(Vector(o), Vector(d)); return loc if ok else None
 mid = []
-for x in (3.9, 3.6, 3.3, 3.0, 2.7, 2.4):                       # cằm: bắn từ dưới lên
-    l = _ray((x + .013, .011, -3), (0, 0, 1)); 
-    if l and l.z > 3.5: mid.append((l, .62))
 for z in (4.05, 3.9, 3.7, 3.5, 3.3, 3.1, 2.9, 2.7):             # cổ trước: bắn từ trước ra sau
     l = _ray((7, .011, z + DZ - .35), (-1, 0, 0))
     if l: mid.append((l, .62 + (3.0 - min(z, 3.0)) * .0))
@@ -135,7 +131,7 @@ rot_inv = Euler((0, math.radians(CUT_A), 0)).to_matrix().inverted()
 for f in bm.faces:
     c = f.calc_center_median(); k = sum(vals[v.index] for v in f.verts) / len(f.verts)
     q = rot_inv @ (c - CUT_C); d = Vector((q.x/CUT_S.x, q.y/CUT_S.y, q.z/CUT_S.z)).length
-    f.material_index = 2 if (.94 < d < 1.06 and c.x > 3.4) else (1 if k > .5 else 0)
+    f.material_index = 2 if (.9 < d < 1.1 and c.x > 3.1) else (1 if k > .5 else 0)
     f.smooth = True
 bm.to_mesh(me); bm.free()
 bpy.context.view_layer.update()
@@ -170,7 +166,12 @@ for s in (1, -1):
     blob('shine2', c + d*.3 + Vector((-.03, 0, -.08)), (.035, .025, .04), white)
     loc, n = hit(4.35, s*.16, 14, (0, 0, -1))
     if loc: blob('mui', loc, (.05, .06, .025), dspot)
-tong = blob('luoi', (4.05, 0, 4.9), (.55, .3, .09), mat('tg', '#f28b9b', .4), (0, 16, 0))
+# hàm dưới là mảnh riêng, hạ xuống như cái muỗng; lưỡi nằm trên hàm dưới
+M_TEAL2 = M_TEAL
+jaw_top = blob('ham', (3.6, 0, 4.5), (1.2, .6, .25), M_TEAL, (0, 6, 0))
+jaw_bot = blob('hamduoi', (3.6, 0, 4.36), (1.12, .56, .17), M_CREAM, (0, 6, 0))
+tong = blob('luoi', (3.95, 0, 4.72), (.7, .36, .1), mat('tg', '#f28b9b', .4), (0, 6, 0))
+
 # =============================================================== GIÀY
 shoe_w, sole_b, lace = mat('shoe', '#f6f6f6', .25, 0, .5), mat('sole', '#2457b5', .5), mat('lace', '#2e63c4', .5)
 def shoe(x, y, rr, sx):
