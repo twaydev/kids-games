@@ -66,9 +66,10 @@ parts = []
 parts.append(blob('than', (0, 0, 2.6 + DZ), (2.3, 1.55, 1.45)))                    # thân trứng nằm ngang, to hơn
 for x, y, r, h in ((1.05, .85, .52, 1.75), (1.05, -.85, .52, 1.75), (-1.05, .9, .58, 1.75), (-1.05, -.9, .58, 1.75)):
     parts.append(blob('chan', (x, y, .6 + h/2 + .1), (r, r, h/2 + .2)))               # trụ chân thẳng, bo đầu
-parts.append(tube_rounded('co', [(1.15, 0, 3.15 + DZ, 1.0), (1.55, 0, 3.7 + DZ, .84), (1.95, 0, 4.2 + DZ, .68), (2.35, 0, 4.7 + DZ, .58)]))
-parts.append(blob('dau', (2.95, 0, 4.95 + DZ), (.98, .8, .74), rot=(0, -8, 0)))        # sọ to
-parts.append(blob('moom', (3.7, 0, 4.78 + DZ), (.85, .62, .52), rot=(0, -8, 0)))      # mõm dài, tròn
+parts.append(tube_rounded('co', [(1.15, 0, 3.15 + DZ, 1.05), (1.55, 0, 3.7 + DZ, .92), (1.95, 0, 4.2 + DZ, .78), (2.4, 0, 4.7 + DZ, .7), (2.8, 0, 5.0 + DZ, .62)]))
+parts.append(blob('dau', (3.0, 0, 4.98 + DZ), (.98, .74, .72), rot=(0, -8, 0)))
+parts.append(blob('tran', (3.35, 0, 5.2 + DZ - .02), (.85, .62, .55), rot=(0, -10, 0)))   # lấp chỗ thắt giữa mắt và mũi        # sọ to
+parts.append(blob('moom', (3.75, 0, 4.92 + DZ), (.92, .66, .55), rot=(0, -6, 0)))      # mõm dài, tròn
 TAIL = ((-2.45, 2.85, .78), (-3.25, 3.25, .62), (-3.95, 3.8, .5), (-4.5, 4.4, .4), (-4.9, 5.05, .32))
 for (x, z, r) in TAIL:
     parts.append(blob('duoi', (x, 0, z + DZ), (r*1.05, r, r)))                        # đuôi: cầu to dần đều về thân
@@ -83,7 +84,9 @@ sm = body.modifiers.new('sm', 'SMOOTH'); sm.factor = .6; sm.iterations = 8
 dg = bpy.context.evaluated_depsgraph_get()
 nm = bpy.data.meshes.new_from_object(body.evaluated_get(dg)); body.modifiers.clear(); body.data = nm
 # hốc miệng: cắt thật, nghiêng xuống phía trước
-cut_parts = [blob('cut', (4.05, 0, 5.02), (.82, .44, .2), rot=(0, 20, 0))]
+CUT_C, CUT_S, CUT_A = Vector((4.0, 0, 5.0)), Vector((1.0, .46, .17)), 16
+cut_parts = [blob('cut', CUT_C, CUT_S, rot=(0, CUT_A, 0))]
+for sy in (1, -1): cut_parts.append(blob('cutc', (3.15, sy*.5, 5.15), (.3, .19, .1), rot=(0, 0, 0)))
 
 bpy.ops.object.select_all(action='DESELECT')
 for o in cut_parts: o.select_set(True)
@@ -117,6 +120,7 @@ for x in (1.35, 1.1, .8, .5, .2, -.1, -.4, -.7, -1.0, -1.3, -1.6, -1.9):  # bụ
 def seg_d(p, a, b):
     ab = b - a; t = max(0.0, min(1.0, (p - a).dot(ab) / max(1e-9, ab.dot(ab)))); return (p - (a + ab*t)).length, t
 def cream_v(v):
+    if abs(v.co.y) > .6 and v.co.z < 2.0: return 0.0
     best = 9.0; wbest = .6
     for i in range(len(mid) - 1):
         a_, wa = mid[i]; b_, wb = mid[i+1]
@@ -126,11 +130,12 @@ def cream_v(v):
         if d - w < best - wbest: best, wbest = d, w
     return max(0.0, min(1.0, (wbest - best) / .12 + .5))
 vals = [cream_v(v) for v in bm.verts]
-cc, cs = Vector((4.05, 0, 5.02)), Vector((.82*1.12, .44*1.25, .2*1.6))
+from mathutils import Euler
+rot_inv = Euler((0, math.radians(CUT_A), 0)).to_matrix().inverted()
 for f in bm.faces:
     c = f.calc_center_median(); k = sum(vals[v.index] for v in f.verts) / len(f.verts)
-    d = Vector(((c.x - cc.x)/cs.x, (c.y - cc.y)/cs.y, (c.z - cc.z)/cs.z)).length
-    f.material_index = 2 if d < 1.0 and c.x > 3.5 else (1 if k > .5 else 0)
+    q = rot_inv @ (c - CUT_C); d = Vector((q.x/CUT_S.x, q.y/CUT_S.y, q.z/CUT_S.z)).length
+    f.material_index = 2 if (.94 < d < 1.06 and c.x > 3.4) else (1 if k > .5 else 0)
     f.smooth = True
 bm.to_mesh(me); bm.free()
 bpy.context.view_layer.update()
@@ -165,11 +170,11 @@ for s in (1, -1):
     blob('shine2', c + d*.3 + Vector((-.03, 0, -.08)), (.035, .025, .04), white)
     loc, n = hit(4.35, s*.16, 14, (0, 0, -1))
     if loc: blob('mui', loc, (.05, .06, .025), dspot)
-tong = blob('luoi', (4.1, 0, 4.9), (.5, .28, .1), mat('tg', '#f28b9b', .4), (0, 20, 0))
+tong = blob('luoi', (4.05, 0, 4.9), (.55, .3, .09), mat('tg', '#f28b9b', .4), (0, 16, 0))
 # =============================================================== GIÀY
 shoe_w, sole_b, lace = mat('shoe', '#f6f6f6', .25, 0, .5), mat('sole', '#2457b5', .5), mat('lace', '#2e63c4', .5)
 def shoe(x, y, rr, sx):
-    blob('de', (x + .2, y, .17), (rr + .55, rr + .1, .17), sole_b, seg=40, ring=14)               # đế xanh
+    blob('de', (x + .2, y, .17), (rr + .4, rr + .05, .16), sole_b, seg=40, ring=14)               # đế xanh
     blob('mui', (x + .45, y, .42), (rr + .42, rr + .02, .3), shoe_w)                               # mũi giày tròn
     blob('got', (x - .05, y, .62), (rr + .02, rr, .45), shoe_w)                                     # cổ giày
     torus('vien', (x - .05, y, .98), rr - .06, .06, sole_b)                                         # viền cổ giày xanh
@@ -178,7 +183,7 @@ for x, y, rr in ((1.05, .85, .52), (1.05, -.85, .52), (-1.05, .9, .58), (-1.05, 
 # =============================================================== NÓN CÓI + KÍNH
 straw, red2, brown, gold, silver, glass = mat('straw', '#dcb36a', .85), mat('band', '#c42a2a', .45), mat('brown', '#7a4423', .5, 0, .3), mat('gold', '#eab524', .2, 1.0), mat('si', '#c4c8d0', .15, 1.0), mat('gl', '#16233b', .03)
 hz = hit(2.95, 0, 14, (0, 0, -1))[0].z
-H = Vector((2.5, 0, hz + .08))
+H = Vector((2.7, 0, hz - .12))
 hat_parts = [blob('crown', (0, 0, .28), (.9, .85, .7), straw), blob('brim', (0, 0, 0), (1.32, 1.27, .09), straw)]
 hat_parts += [torus('rim', (0, 0, 0), 1.28, .08, straw), torus('band', (0, 0, .28), .88, .1, red2), torus('hstrap', (0, 0, .45), .86, .05, brown)]
 for s in (1, -1):
@@ -188,7 +193,7 @@ bpy.ops.object.select_all(action='DESELECT')
 for o in hat_parts: o.select_set(True)
 bpy.context.view_layer.objects.active = hat_parts[0]; bpy.ops.object.join()
 hat = bpy.context.active_object; hat.name = 'non'
-hat.location = H; hat.rotation_euler = [math.radians(a) for a in (6, -16, 0)]
+hat.location = H; hat.rotation_euler = [math.radians(a) for a in (4, -22, 0)]
 # =============================================================== VÒNG CỔ DA + CHUÔNG, TÚI, CHĂN, CÁNH
 def strap(name, center, phi, material, off=.03, half=.1, thick=.04, n=96, studs=None, zmin=None):
     u, v = Vector((0, 1, 0)), Vector((math.sin(math.radians(phi)), 0, math.cos(math.radians(phi))))
@@ -256,5 +261,5 @@ def shot(name, az, el, dist=16, target=(.2, 0, 3.7)):
     cam.location = t + Vector((math.cos(a)*math.cos(e), math.sin(a)*math.cos(e), math.sin(e))) * dist
     cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = f'/tmp/dino_out/cocai2-{name}.png'; bpy.ops.render.render(write_still=True)
-shot('34', 38, 12); shot('ben', 0, 4, 17); shot('dau', 50, 6, 9, (3.0, 0, 5.3))
+shot('34', 38, 12); shot('ben', 0, 4, 17); shot('dau', 38, 8, 8, (3.0, 0, 5.2))
 print('tris', sum(len(p.vertices)-2 for p in body.data.polygons), 'objs', len(bpy.data.objects))
