@@ -12,6 +12,7 @@
 
 ## Bài học mỗi ngày (mới nhất trước)
 
+- [Carol là gì?](https://kids.tway.dev/articles/carol-la-gi-2): “carol” nghĩa là bài hát mừng Giáng sinh
 - [Card là gì?](https://kids.tway.dev/articles/card-la-gi): “card” nghĩa là tấm thiệp
 - [Santa Claus là gì?](https://kids.tway.dev/articles/santa-claus-la-gi): “Santa Claus” nghĩa là ông già Noel
 - [Snowman là gì?](https://kids.tway.dev/articles/snowman-la-gi): “snowman” nghĩa là người tuyết
