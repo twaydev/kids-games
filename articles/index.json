@@ -271,5 +271,15 @@
   "pic": "🎶",
   "level": "flyers",
   "event": "xmas"
+ },
+ {
+  "n": 28,
+  "slug": "snowman-la-gi-2",
+  "date": "2026-12-30",
+  "word": "snowman",
+  "vi": "người tuyết",
+  "pic": "⛄",
+  "level": "flyers",
+  "event": "xmas"
  }
 ]
